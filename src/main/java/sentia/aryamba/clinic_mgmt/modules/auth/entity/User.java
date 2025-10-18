@@ -1,0 +1,18 @@
+package sentia.aryamba.clinic_mgmt.modules.auth.entity;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.Setter;
+import sentia.aryamba.clinic_mgmt.constants.DBConstants;
+import sentia.aryamba.clinic_mgmt.core.TableObj;
+
+@Getter
+@Setter
+@Entity
+@Table(name = DBConstants.UserTable)
+public class User extends TableObj {
+    String userName;
+    String email;
+    String password;
+}
