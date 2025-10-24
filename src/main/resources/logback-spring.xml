@@ -12,8 +12,8 @@
     <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
         <file>logs/Logs.log</file>
         <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
-            <!-- Rotate daily -->
-            <fileNamePattern>logs/Logs-%d{yyyy-MM-dd}.log</fileNamePattern>
+            <!-- Rotate dailylog files  with compression-->
+            <fileNamePattern>logs/Logs-%d{yyyy-MM-dd}.log.gz</fileNamePattern>
             <!-- Keep 30 days of logs -->
             <maxHistory>30</maxHistory>
         </rollingPolicy>

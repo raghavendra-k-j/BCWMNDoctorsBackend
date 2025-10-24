@@ -43,7 +43,8 @@ public class SecurityConfig {
                         // Public endpoints
                         .requestMatchers(publicUrls).permitAll()
                         // All other endpoints require authentication
-                        .anyRequest().authenticated())
+                      //  .anyRequest().authenticated()) - Restrict - todo
+                        .anyRequest().permitAll())
 
                 // Add JWT filter before Spring Security authentication
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)

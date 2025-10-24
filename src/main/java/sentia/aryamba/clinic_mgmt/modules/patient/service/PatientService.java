@@ -21,7 +21,7 @@ public class PatientService {
         patient.setLastName(request.getLastName());
 
         Patient saved = patientRepository.save(patient);
-        log.info("Patient is created {}", saved.getId());
+       // log.info("Patient is created {}", saved.getId());
         return PatientResponseDto.fromEntity(saved);
 
     }

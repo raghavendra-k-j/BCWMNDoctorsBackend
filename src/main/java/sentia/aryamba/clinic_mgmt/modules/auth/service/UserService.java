@@ -27,9 +27,9 @@ public class UserService {
             return null;
         }
         User user = null;
-        String username = requestParams.getUserName();
-        if (!requestParams.getUserName().isEmpty()) {
-            user = userRepository.findByUserNameAndPassword(username, password).orElse(null);
+        String username = requestParams.getUsername();
+        if (!requestParams.getUsername().isEmpty()) {
+            user = userRepository.findByUsernameAndPassword(username, password).orElse(null);
 
         } else if (!requestParams.getEmail().isEmpty()) {
             String email = requestParams.getEmail();

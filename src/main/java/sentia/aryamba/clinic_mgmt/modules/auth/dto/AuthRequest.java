@@ -5,7 +5,7 @@ import lombok.Setter;
 
 @Getter
 public class AuthRequest {
-    String userName;
+    String username;
     String email;
     String password;
 }

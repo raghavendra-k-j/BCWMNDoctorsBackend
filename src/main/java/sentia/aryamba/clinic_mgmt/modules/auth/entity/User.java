@@ -12,7 +12,7 @@ import sentia.aryamba.clinic_mgmt.core.TableObj;
 @Entity
 @Table(name = DBConstants.UserTable)
 public class User extends TableObj {
-    String userName;
+    String username;
     String email;
     String password;
 }

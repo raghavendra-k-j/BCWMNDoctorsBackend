@@ -16,6 +16,7 @@ public class PatientController {
     // Create a new patient
     @PostMapping
     public PatientResponseDto createPatient(@RequestBody PatientRequestDto request) {
+        System.out.println(request.getFirstName());
         return patientService.createPatient(request);
     }
 
