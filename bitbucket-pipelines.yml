@@ -2,7 +2,8 @@
 image: maven:3.9.3-eclipse-temurin-17
 
 pipelines:
-  default:
+  custom:
+    manual-build:
     - step:
         name: Build and Package Spring Boot
         caches:
