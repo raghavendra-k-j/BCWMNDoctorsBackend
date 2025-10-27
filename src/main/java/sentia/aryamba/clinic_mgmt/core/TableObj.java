@@ -6,6 +6,7 @@ import lombok.Setter;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
+import sentia.aryamba.clinic_mgmt.constants.DBConstants;
 
 import java.time.LocalDateTime;
 
@@ -14,16 +15,17 @@ import java.time.LocalDateTime;
 @MappedSuperclass
 @EntityListeners(AuditingEntityListener.class)
 public class TableObj {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-
     @CreatedDate
-    @Column(name = "created_at", nullable = false, updatable = false)
+    @Column(name = DBConstants.BasicDateColumns.CREATED_DATE, nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
     @LastModifiedDate
-    @Column(name = "updated_at")
+    @Column(name = DBConstants.BasicDateColumns.UPDATED_DATE)
     private LocalDateTime updatedAt;
 
+    @Column(name = DBConstants.BasicDateColumns.CREATED_BY)
+    private String createdBy;
+
+    @Column(name = DBConstants.BasicDateColumns.UPDATED_BY)
+    private String updatedBy;
 }
