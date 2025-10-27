@@ -84,4 +84,145 @@ public class DBConstants {
         }
 
     }
+
+    // ---------------- Facility_branch Table ----------------
+    public static final class TblFacility_Branch {
+        public static final String TABLE_NAME = "facility_branch";
+
+        public static final class Columns {
+            // facility_branch Columns
+            public static final String BRANCH_ID = "branch_id";
+            public static final String FACILITY_ID = "facility_id";
+            public static final String BRANCH_NAME = "branch_name";
+            public static final String BRANCH_TYPE = "branch_type";
+            public static final String BRANCH_LOGO = "branch_logo";
+            public static final String BRANCH_ADDRESS_LINE1 = "branch_address_line1";
+            public static final String BRANCH_ADDRESS_LANDMARK = "branch_address_landmark";
+            public static final String BRANCH_CITY = "branch_city";
+            public static final String BRANCH_STATE = "branch_state";
+            public static final String BRANCH_PINCODE = "branch_pincode";
+            public static final String BRANCH_COUNTRY = "branch_country";
+            public static final String BRANCH_CONTACT_NUMBER = "branch_contact_number";
+            public static final String BRANCH_WEBSITE = "branch_website";
+            public static final String BRANCH_EMAIL = "branch_email";
+            public static final String BRANCH_IS_ACTIVE = "branch_is_active";
+            public static final String BRANCH_ACTIVATED_AT = "branch_activated_at";
+            public static final String BRANCH_INACTIVATED_AT = "branch_inactivated_at";
+            public static final String BRANCH_INACTIVE_REASON = "branch_inactive_reason";
+            public static final String CREATED_BY = "created_by";
+            public static final String CREATED_DATE = "created_date";
+            public static final String UPDATED_BY = "updated_by";
+            public static final String UPDATED_DATE = "updated_date";
+        }
+    }
+
+    // ---------------- Facility_branch Table ----------------
+    public static final class TblAudit_Log {
+        public static final String TABLE_NAME = "facility_branch";
+
+        public static final class Columns {
+            // audit_log Columns
+            public static final String AUDIT_ID = "AuditId";
+            public static final String USER_NAME = "UserName";
+            public static final String TBL_NAME = "TblName";
+            public static final String COLUMN_NAME = "ColumnName";
+            public static final String RECORD_ID = "RecordId";
+            public static final String OLD_VALUE = "Old_Value";
+            public static final String NEW_VALUE = "New_Value";
+            public static final String RECORD_CREATED_DATE = "RecordCreatedDate";
+        }
+    }
+
+    // ---------------- DoctorAvailability Table ----------------
+    public static class TblDoctorAvailability {
+
+        public static final String TABLE_NAME = "doctor_availability";
+
+        public static final String AVAILABILITY_ID = "Availability_Id";
+        public static final String FACILITY_ID = "facility_id";
+        public static final String BRANCH_ID = "branch_id";
+        public static final String DOCTOR_ID = "Doctor_Id";
+        public static final String CONSULTATION_TYPE = "consultation_type";
+        public static final String DAY_OF_WEEK = "Day_Of_Week";
+        public static final String START_TIME = "Start_Time";
+        public static final String END_TIME = "End_Time";
+        public static final String SLOT_DURATION = "Slot_Duration";
+        public static final String BREAK_SLOTS = "Break_Slots";
+        public static final String IS_RECURRING = "IsRecurring";
+        public static final String EFFECTIVE_FROM = "Effective_From";
+        public static final String EFFECTIVE_TO = "Effective_To";
+        public static final String IS_ACTIVE = "Is_Active";
+        public static final String CREATED_BY = "CreatedBy";
+        public static final String CREATED_DATE = "CreatedDate";
+        public static final String UPDATED_BY = "UpdatedBy";
+        public static final String UPDATED_DATE = "UpdatedDate";
+    }
+
+    public static class TblDoctorTimeslots {
+        public static final String TABLE_NAME = "doctor_timeslots";
+        public static final String SLOT_ID = "slot_id";
+        public static final String AVAILABILITY_ID = "availability_id";
+        public static final String FACILITY_ID = "facility_id";
+        public static final String BRANCH_ID = "branch_id";
+        public static final String DOCTOR_ID = "doctor_id";
+        public static final String SLOT_DATE = "slot_date";
+        public static final String SLOT_START = "slot_start";
+        public static final String SLOT_END = "slot_end";
+        public static final String IS_BOOKED = "is_booked";
+        public static final String BOOKED_BY = "booked_by";
+        public static final String BOOKING_DATE = "booking_date";
+        public static final String CREATED_BY = "created_by";
+        public static final String CREATED_DATE = "created_date";
+        public static final String UPDATED_BY = "updated_by";
+        public static final String UPDATED_DATE = "updated_date";
+    }
+
+    public static class TblFacilityHoliday {
+        public static final String TABLE_NAME = "facility_holiday";
+        public static final String HOLIDAY_ID = "holiday_id";
+        public static final String FACILITY_ID = "facility_id";
+        public static final String BRANCH_ID = "branch_id";
+        public static final String HOLIDAY_DATE = "holiday_date";
+        public static final String DESCRIPTION = "description";
+        public static final String RECURRENCE_TYPE = "recurrence_type";
+        public static final String CREATED_BY = "created_by";
+        public static final String CREATED_DATE = "created_date";
+        public static final String UPDATED_BY = "updated_by";
+        public static final String UPDATED_DATE = "updated_date";
+    }
+
+    public static class TblDoctorNonWorkingDays {
+        public static final String TABLE_NAME = "doctor_nonworkingdays";
+        public static final String LEAVE_ID = "leave_id";
+        public static final String DOCTOR_ID = "doctor_id";
+        public static final String FACILITY_ID = "facility_id";
+        public static final String BRANCH_ID = "branch_id";
+        public static final String LEAVE_DATE = "leave_date";
+        public static final String DESCRIPTION = "description";
+        public static final String CREATED_BY = "created_by";
+        public static final String CREATED_DATE = "created_date";
+        public static final String UPDATED_BY = "updated_by";
+        public static final String UPDATED_DATE = "updated_date";
+    }
+
+    public static class NotificationChannelDBConstants {
+
+        public static final String TABLE_NAME = "notification_channel_master";
+
+        public static final String ID = "id";
+        public static final String FACILITY_ID = "facility_id";
+        public static final String CODE = "notif_code";
+        public static final String NAME = "notif_name";
+        public static final String DESCRIPTION = "notif_description";
+        public static final String SMS_ENABLED = "notif_sms_enabled";
+        public static final String WHATSAPP_ENABLED = "notif_whatsapp_enabled";
+        public static final String EMAIL_ENABLED = "notif_email_enabled";
+        public static final String INAPP_ENABLED = "notif_inapp_enabled";
+        public static final String IS_ACTIVE = "is_active";
+        public static final String INACTIVATED_AT = "inactivated_at";
+        public static final String CREATED_BY = "created_by";
+        public static final String CREATED_DATE = "created_date";
+        public static final String UPDATED_BY = "updated_by";
+        public static final String UPDATED_DATE = "updated_date";
+    }
 }
