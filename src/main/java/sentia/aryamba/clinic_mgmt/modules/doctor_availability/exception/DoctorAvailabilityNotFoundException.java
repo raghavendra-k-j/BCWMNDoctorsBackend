@@ -1,6 +1,8 @@
 package sentia.aryamba.clinic_mgmt.modules.doctor_availability.exception;
 
-public class DoctorAvailabilityNotFoundException extends RuntimeException {
+import sentia.aryamba.clinic_mgmt.exceptions.custom_exceptions.AppValidationException;
+
+public class DoctorAvailabilityNotFoundException extends AppValidationException {
     public DoctorAvailabilityNotFoundException(String message) {
         super(message);
     }

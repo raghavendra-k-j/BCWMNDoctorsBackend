@@ -50,7 +50,7 @@ public class FacilityStaffServiceImpl implements FacilityStaffCRUDService {
         if (savedStaff.getUserRole()==2) { // Todo 2 is hardcoded for the Doctor
             DoctorDetailsRequestDTO doctorDetailsRequest = requestDTO.getDoctorDetails();
             if (doctorDetailsRequest==null) throw new AppValidationException("Doctor details No found");
-            DoctorDetails doctorDetailsEntity = doctorMapper.toEntity(doctorDetailsRequest);
+            DoctorDetails doctorDetailsEntity = doctorMapper.toEntity(doctorDetailsRequest,savedStaff);
             doctorDetailsEntity.setFacilityStaff(savedStaff);
             DoctorDetails savedDoctor = doctorDetailsRepo.save(doctorDetailsEntity);
             response.setDoctorDetails(doctorMapper.toDTO(savedDoctor));
@@ -100,7 +100,7 @@ public class FacilityStaffServiceImpl implements FacilityStaffCRUDService {
             DoctorDetails doctorDetailsFromDB = doctorDetailsRepo.findByDoctorId(staff.getUserId());
             if (doctorDetailsFromDB==null) throw new AppValidationException("Doctor Details are not found in Database");
             if (request.getDoctorDetails()!=null) {
-                DoctorDetails doctorDetailsRequest = doctorMapper.toEntity(request.getDoctorDetails());
+                DoctorDetails doctorDetailsRequest = doctorMapper.toEntity(request.getDoctorDetails(),updatedStaff);
                 if (doctorDetailsRequest.getDoctorSpeciality()!=null) doctorDetailsFromDB.setDoctorSpeciality(doctorDetailsRequest.getDoctorSpeciality());
                 if (doctorDetailsRequest.getDoctorQualification()!=null) doctorDetailsFromDB.setDoctorQualification(doctorDetailsRequest.getDoctorQualification());
                 if (doctorDetailsRequest.getDoctorRegistrationNo()!=null) doctorDetailsFromDB.setDoctorRegistrationNo(doctorDetailsRequest.getDoctorRegistrationNo());

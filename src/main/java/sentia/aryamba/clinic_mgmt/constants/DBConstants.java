@@ -8,17 +8,17 @@ public class DBConstants {
 
     // Columns related to Active/InActive-able tables, we can implement it.
     public interface DeactivatableColumns {
-        public static final String IS_ACTIVE = "is_active";
-        public static final String ACTIVATED_AT = "activated_at";
-        public static final String INACTIVATED_AT = "inactivated_at";
-        public static final String INACTIVE_REASON = "inactivated_reason";
+        String IS_ACTIVE = "is_active";
+        String ACTIVATED_AT = "activated_at";
+        String INACTIVATED_AT = "inactivated_at";
+        String INACTIVE_REASON = "inactivated_reason";
     }
     /// this will implement to most of the tables. to add the date and created by for each row
     public interface BasicDateColumns {
-        public static final String CREATED_BY = "created_by";
-        public static final String CREATED_DATE = "created_at";
-        public static final String UPDATED_BY = "updated_by";
-        public static final String UPDATED_DATE = "updated_at";
+        String CREATED_BY = "created_by";
+        String CREATED_DATE = "created_at";
+        String UPDATED_BY = "updated_by";
+        String UPDATED_DATE = "updated_at";
     }
 
     public static final class CommonColumns{
