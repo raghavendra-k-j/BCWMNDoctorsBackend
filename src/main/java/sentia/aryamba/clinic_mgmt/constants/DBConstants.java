@@ -225,4 +225,24 @@ public class DBConstants {
         public static final String UPDATED_BY = "updated_by";
         public static final String UPDATED_DATE = "updated_date";
     }
+
+    public static class User_Role {
+
+        public static final String TABLE_NAME = "user_role";
+
+        public static final class Columns implements DeactivatableColumns, BasicDateColumns {
+
+            public static final String FACILITY_ID = "facility_id";
+            public static final String BRANCH_ID = "branch_id";
+            public static final String ROLE_ID = "role_id";
+            public static final String ROLE_NAME = "role_name";
+            public static final String ROLE_DESCRIPTION = "role_description";
+            public static final String IS_ACTIVE = "is_active";
+            public static final String INACTIVATED_AT = "inactivated_at";
+            public static final String CREATED_BY = "created_by";
+            public static final String CREATED_AT = "created_at";
+            public static final String UPDATED_BY = "updated_by";
+            public static final String UPDATED_AT = "updated_at";
+        }
+    }
 }
