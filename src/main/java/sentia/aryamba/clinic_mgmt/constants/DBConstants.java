@@ -226,6 +226,7 @@ public class DBConstants {
         public static final String UPDATED_DATE = "updated_date";
     }
 
+//    Arpitha - 28Oct2025
     public static class User_Role {
 
         public static final String TABLE_NAME = "user_role";
@@ -243,6 +244,63 @@ public class DBConstants {
             public static final String CREATED_AT = "created_at";
             public static final String UPDATED_BY = "updated_by";
             public static final String UPDATED_AT = "updated_at";
+        }
+    }
+
+    //    Arpitha - 28Oct2025
+    public static class WomanReg {
+
+        public static final String TABLE_NAME = "woman_registration";
+
+        public static final class Columns implements DeactivatableColumns, BasicDateColumns {
+
+            public static final String AUTO_ID = "auto_id";
+            public static final String WOMAN_ID = "woman_id";
+            public static final String FACILITY_ID = "facility_id";
+            public static final String BRANCH_ID = "branch_id";
+            public static final String USER_ID = "user_id";
+            public static final String WOMAN_NAME = "woman_name";
+            public static final String PHOTO_URL = "photo_url";
+            public static final String HOSPITAL_NO = "hospital_no";
+            public static final String DOB = "dob";
+            public static final String AGE = "age";
+            public static final String OCCUPATION = "occupation";
+            public static final String ADDRESS_LINE1 = "address_line1";
+            public static final String ADDRESS_LINE2 = "address_line2";
+            public static final String PINCODE = "pincode";
+            public static final String CITY = "city";
+            public static final String STATE = "state";
+            public static final String COUNTRY = "country";
+            public static final String PHONE_PRIMARY = "phone_primary";
+            public static final String PHONE_SECONDARY = "phone_secondary";
+            public static final String WHATSAPP_NO = "whatsapp_no";
+            public static final String EMAIL = "email";
+            public static final String BLOOD_GROUP = "blood_group";
+            public static final String BLOOD_RH_FACTOR = "blood_rh_factor";
+            public static final String HUSBAND_NAME = "husband_name";
+            public static final String HUSBAND_OCCUPATION = "husband_occupation";
+            public static final String HUSBAND_BLOOD_GROUP = "husband_blood_group";
+            public static final String EMERGENCY_CONTACT_NAME = "emergency_contact_name";
+            public static final String EMERGENCY_CONTACT_NO = "emergency_contact_no";
+            public static final String EMERGENCY_RELATIONSHIP = "emergency_relationship";
+            public static final String ALLERGIES = "allergies";
+            public static final String REG_RISK_FACTORS = "reg_risk_factors";
+            public static final String WOMAN_ALLRISKS = "woman_allrisks";
+            public static final String PLAN_OF_MANAGEMENT = "plan_of_management";
+            public static final String PREGNANCY_STATUS = "pregnancy_status";
+            public static final String BASIC_COMMENTS = "basic_comments";
+            public static final String CONSULTANT_INCHARGE = "consultant_incharge";
+            public static final String WOMAN_TAC_ACCEPT = "woman_TAC_accept";
+            public static final String TAC_ACCEPTEDAT = "TAC_acceptedat";
+            public static final String WOMAN_ISACTIVE = "woman_isactive";
+            public static final String INACTIVATED_AT = "inactivated_at";
+            public static final String INACTIVATED_REASON = "inactivated_reason";
+            public static final String CREATED_BY = "created_by";
+            public static final String CREATED_AT = "created_at";
+            public static final String UPDATED_BY = "updated_by";
+            public static final String UPDATED_AT = "updated_at";
+
+
         }
     }
 }
