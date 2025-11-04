@@ -90,15 +90,20 @@ public class PatientController {
 
     // Update Facility
     @Operation(summary = "Update womanIsactive,inactivatedAt,inactivatedReason by womanId")
-    @PutMapping("deactivate/{womanId}")
+    @PutMapping("deactivate/{womanId}/{inactivatedReason}")
     public ResponseEntity<PatientDTO> updateIfDeleted(
             @PathVariable String womanId,
-            @Valid @RequestBody PatientDTO userRoleDTO,
     @PathVariable String inactivatedReason) {
-        Patient patient = PatientResponseDto.toEntity(userRoleDTO, false);
-        patient.setWomanId(womanId); // set manually from URL
-        Patient updated = patientCRUDService.updateIfDeleted(womanId,inactivatedReason, patient);
+        Patient updated = patientCRUDService.updateIfDeleted(womanId,inactivatedReason);
         return ResponseEntity.ok(PatientResponseDto.toDTO(updated));
+    }
+
+    // Get a patient by ID
+    @Operation(summary = "Get a patient by ID")
+    @GetMapping("/{autoId}")
+    public ResponseEntity<PatientDTO> getPatientById(@PathVariable Long autoId) {
+        Patient facility = patientCRUDService.getPatientById(autoId);
+        return ResponseEntity.ok(PatientResponseDto.toDTO(facility));
     }
 
 
@@ -108,11 +113,7 @@ public class PatientController {
         return patientService.getAllPatients();
     }
 
-    // Get a patient by ID
-    @GetMapping("/{id}")
-    public PatientResponseDto getPatientById(@PathVariable Long id) {
-        return patientService.getPatientById(id);
-    }
+
 
     // Update a patient
     @PutMapping("/{id}")

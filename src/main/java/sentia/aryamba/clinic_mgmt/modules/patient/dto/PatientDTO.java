@@ -48,6 +48,9 @@ public class PatientDTO {
     private String  woman_allrisks;
     private String  plan_of_management;
     private Integer  pregnancy_status;
+    private String  menstural_cycle;
+    private String  height;
+    private String  weight;
     private String  basic_comments;
     private String  consultant_incharge;
     private Integer  woman_TAC_accept;

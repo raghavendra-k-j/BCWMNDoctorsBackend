@@ -50,8 +50,10 @@ public class DBConstants {
         public static final String TABLE_NAME = "facility_staff";
 
         public static final class Columns implements DeactivatableColumns, BasicDateColumns {
+            public static final String ID = "id";
             public static final String FACILITY_ID = "facility_id";
             public static final String BRANCH_ID = "branch_id";
+            public static final String USER_ID = "user_id";
             public static final String FIRST_NAME = "first_name";
             public static final String LAST_NAME = "last_name";
             public static final String USER_NAME = "user_name";
@@ -288,6 +290,9 @@ public class DBConstants {
             public static final String WOMAN_ALLRISKS = "woman_allrisks";
             public static final String PLAN_OF_MANAGEMENT = "plan_of_management";
             public static final String PREGNANCY_STATUS = "pregnancy_status";
+            public static final String MENSTURAL_CYCLE = "menstural_cycle";
+            public static final String HEIGHT = "height";
+            public static final String WEIGHT = "weight";
             public static final String BASIC_COMMENTS = "basic_comments";
             public static final String CONSULTANT_INCHARGE = "consultant_incharge";
             public static final String WOMAN_TAC_ACCEPT = "woman_TAC_accept";
@@ -299,6 +304,52 @@ public class DBConstants {
             public static final String CREATED_AT = "created_at";
             public static final String UPDATED_BY = "updated_by";
             public static final String UPDATED_AT = "updated_at";
+
+
+        }
+    }
+
+    //    Arpitha - 02Nov2025
+    public static class Email_Configuration {
+
+        public static final String TABLE_NAME = "email_configuration";
+
+        public static final class Columns implements DeactivatableColumns, BasicDateColumns {
+
+            public static final String ID = "id";
+            public static final String FACILITY_ID = "facility_id";
+            public static final String HOST = "host";
+            public static final String PORT = "port";
+            public static final String USERNAME = "username";
+            public static final String PASSWORD = "password";
+            public static final String FROM_EMAIL = "from_email";
+            public static final String DISPLAY_NAME = "display_name";
+            public static final String ENCRYPTION_TYPE = "encryption_type";
+            public static final String CREATED_BY = "created_by";
+            public static final String CREATED_DATE = "created_date";
+            public static final String UPDATED_BY = "updated_by";
+            public static final String UPDATED_DATE = "updated_date";
+
+        }
+    }
+
+    //    Arpitha - 02Nov2025
+    public static class Email_Template {
+
+        public static final String TABLE_NAME = "email_templates";
+
+        public static final class Columns implements DeactivatableColumns, BasicDateColumns {
+
+            public static final String EMAIL_TEMP_ID = "email_temp_id";
+            public static final String FACILITY_ID = "facility_id";
+            public static final String NOTIFICATION_ID = "notification_id";
+            public static final String EMAIL_TEMP_SUBJECT = "email_temp_subject";
+            public static final String EMAIL_TEMP_BODY_HTML = "email_temp_body_html";
+            public static final String EMAIL_TEMP_PLACEHOLDERS = "email_temp_placeholders";
+            public static final String CREATED_BY = "created_by";
+            public static final String CREATED_DATE = "created_date";
+            public static final String UPDATED_BY = "updated_by";
+            public static final String UPDATED_DATE = "updated_date";
 
 
         }

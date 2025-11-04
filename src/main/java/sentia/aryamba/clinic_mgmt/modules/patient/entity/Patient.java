@@ -85,6 +85,12 @@ public class Patient extends TableObj {
     private String planOfManagement;
     @Column(name = DBConstants.WomanReg.Columns.PREGNANCY_STATUS)
     private Integer pregnancyStatus;
+    @Column(name = DBConstants.WomanReg.Columns.MENSTURAL_CYCLE)
+    private String mensturalCycle;
+    @Column(name = DBConstants.WomanReg.Columns.HEIGHT)
+    private String height;
+    @Column(name = DBConstants.WomanReg.Columns.WEIGHT)
+    private String weight;
     @Column(name = DBConstants.WomanReg.Columns.BASIC_COMMENTS)
     private String basicComments;
     @Column(name = DBConstants.WomanReg.Columns.CONSULTANT_INCHARGE)

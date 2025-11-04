@@ -17,62 +17,66 @@ public class PatientResponseDto {
     private PatientResponseDto() {}
 
     // Entity → DTO
-    public static PatientDTO toDTO(Patient userRole) {
-        if (userRole == null) return null;
+    public static PatientDTO toDTO(Patient patient) {
+        if (patient == null) return null;
 
         PatientDTO dto = new PatientDTO();
-        dto.setWoman_id(userRole.getWomanId());
-        dto.setFacility_id(userRole.getBranchId());
-        dto.setBranch_id(userRole.getBranchId());
-        dto.setUser_id(userRole.getUserId());
-        dto.setWoman_name(userRole.getWomanName());
-        dto.setPhoto_url(userRole.getPhotoUrl());
-        dto.setHospital_no(userRole.getHospitalNo());
+        dto.setAuto_id(patient.getAutoId());
+        dto.setWoman_id(patient.getWomanId());
+        dto.setFacility_id(patient.getBranchId());
+        dto.setBranch_id(patient.getBranchId());
+        dto.setUser_id(patient.getUserId());
+        dto.setWoman_name(patient.getWomanName());
+        dto.setPhoto_url(patient.getPhotoUrl());
+        dto.setHospital_no(patient.getHospitalNo());
 
-        dto.setDob(userRole.getDob());
-        dto.setAge(userRole.getAge());
-        dto.setOccupation(userRole.getOccupation());
-        dto.setAddress_line1(userRole.getAddressLine1());
-        dto.setAddress_line2(userRole.getAddressLine2());
-        dto.setPincode(userRole.getPincode());
-        dto.setCity(userRole.getCity());
+        dto.setDob(patient.getDob());
+        dto.setAge(patient.getAge());
+        dto.setOccupation(patient.getOccupation());
+        dto.setAddress_line1(patient.getAddressLine1());
+        dto.setAddress_line2(patient.getAddressLine2());
+        dto.setPincode(patient.getPincode());
+        dto.setCity(patient.getCity());
 
-        dto.setState(userRole.getState());
-        dto.setCountry(userRole.getCountry());
-        dto.setPhone_primary(userRole.getPhonePrimary());
-        dto.setPhone_secondary(userRole.getPhoneSecondary());
-        dto.setWhatsapp_no(userRole.getWhatsappNo());
-        dto.setEmail(userRole.getEmail());
-        dto.setBlood_group(userRole.getBloodGroup());
-
-
-        dto.setBlood_rh_factor(userRole.getBloodRhFactor());
-        dto.setHusband_name(userRole.getHusbandName());
-        dto.setHusband_occupation(userRole.getHusbandOccupation());
-        dto.setHusband_blood_group(userRole.getHusbandBloodGroup());
-        dto.setEmergency_contact_no(userRole.getEmergencyContactNo());
-        dto.setEmergency_contact_name(userRole.getEmergencyContactName());
-        dto.setEmergency_relationship(userRole.getEmergencyRelationship());
-
-        dto.setAllergies(userRole.getAllergies());
-        dto.setReg_risk_factors(userRole.getRegRiskFactors());
-        dto.setWoman_allrisks(userRole.getWomanAllrisks());
-        dto.setPlan_of_management(userRole.getPlanOfManagement());
-        dto.setPregnancy_status(userRole.getPregnancyStatus());
-        dto.setBasic_comments(userRole.getBasicComments());
-        dto.setConsultant_incharge(userRole.getConsultantIncharge());
-
-        dto.setWoman_TAC_accept(userRole.getWomanTACAccept());
-        dto.setTAC_acceptedat(userRole.getTACAcceptedat());
-        dto.setWoman_isactive(userRole.getWomanIsactive());
-        dto.setInactivated_at(userRole.getInactivatedAt());
-        dto.setInactivated_reason(userRole.getInactivatedReason());
+        dto.setState(patient.getState());
+        dto.setCountry(patient.getCountry());
+        dto.setPhone_primary(patient.getPhonePrimary());
+        dto.setPhone_secondary(patient.getPhoneSecondary());
+        dto.setWhatsapp_no(patient.getWhatsappNo());
+        dto.setEmail(patient.getEmail());
+        dto.setBlood_group(patient.getBloodGroup());
 
 
-        dto.setCreated_by(userRole.getCreatedBy());
-        dto.setCreated_at(userRole.getCreatedAt());
-        dto.setUpdated_by(userRole.getUpdatedBy());
-        dto.setUpdated_at(userRole.getUpdatedAt());
+        dto.setBlood_rh_factor(patient.getBloodRhFactor());
+        dto.setHusband_name(patient.getHusbandName());
+        dto.setHusband_occupation(patient.getHusbandOccupation());
+        dto.setHusband_blood_group(patient.getHusbandBloodGroup());
+        dto.setEmergency_contact_no(patient.getEmergencyContactNo());
+        dto.setEmergency_contact_name(patient.getEmergencyContactName());
+        dto.setEmergency_relationship(patient.getEmergencyRelationship());
+
+        dto.setAllergies(patient.getAllergies());
+        dto.setReg_risk_factors(patient.getRegRiskFactors());
+        dto.setWoman_allrisks(patient.getWomanAllrisks());
+        dto.setPlan_of_management(patient.getPlanOfManagement());
+        dto.setPregnancy_status(patient.getPregnancyStatus());
+        dto.setMenstural_cycle(patient.getMensturalCycle());
+        dto.setWeight(patient.getWeight());
+        dto.setHeight(patient.getHeight());
+        dto.setBasic_comments(patient.getBasicComments());
+        dto.setConsultant_incharge(patient.getConsultantIncharge());
+
+        dto.setWoman_TAC_accept(patient.getWomanTACAccept());
+        dto.setTAC_acceptedat(patient.getTACAcceptedat());
+        dto.setWoman_isactive(patient.getWomanIsactive());
+        dto.setInactivated_at(patient.getInactivatedAt());
+        dto.setInactivated_reason(patient.getInactivatedReason());
+
+
+        dto.setCreated_by(patient.getCreatedBy());
+        dto.setCreated_at(patient.getCreatedAt());
+        dto.setUpdated_by(patient.getUpdatedBy());
+        dto.setUpdated_at(patient.getUpdatedAt());
 
 
 
@@ -130,6 +134,9 @@ public class PatientResponseDto {
         patient.setWomanAllrisks(dto.getWoman_allrisks());
         patient.setPlanOfManagement(dto.getPlan_of_management());
         patient.setPregnancyStatus(dto.getPregnancy_status());
+        patient.setMensturalCycle(dto.getMenstural_cycle());
+        patient.setWeight(dto.getWeight());
+        patient.setHeight(dto.getHeight());
         patient.setBasicComments(dto.getBasic_comments());
         patient.setConsultantIncharge(dto.getConsultant_incharge());
 
