@@ -23,7 +23,16 @@
     </appender>
 
     <springProfile name="dev">
-        <root level="DEBUG">
+        <logger name="org.springframework" level="WARN"/>
+        <logger name="org.hibernate" level="WARN"/>
+        <logger name="com.zaxxer.hikari" level="WARN"/>
+        <logger name="org.apache.catalina" level="WARN"/>
+        <logger name="jdk.event.security" level="WARN"/>
+        <logger name="org.springframework.web.servlet.handler" level="WARN"/>
+        <logger name="org.apache.catalina.webresources" level="WARN"/>
+        <logger name="org.jboss.logging" level="WARN"/>
+        <logger name="org.springframework.boot" level="WARN"/>
+        <root level="INFO">
             <appender-ref ref="CONSOLE"/>
             <appender-ref ref="FILE"/>
         </root>

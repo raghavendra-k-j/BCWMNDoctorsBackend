@@ -1,0 +1,87 @@
+package sentia.aryamba.clinic_mgmt.modules.commons.services;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.util.CollectionUtils;
+import sentia.aryamba.clinic_mgmt.modules.audit.*;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
+
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class AuditHelperService {
+
+    private final AuditService auditService;
+
+    /**
+     * Prepares audit request for updates without saving
+     *
+     * @return AuditReq if changes detected, null otherwise
+     */
+    public <T extends AuditTrackable<T>> AuditReq prepareAuditUpdates(T newEntity, T oldEntity, CurrentStaff actor) {
+        List<AuditValue> changes = newEntity.getAuditData(oldEntity);
+        if (!CollectionUtils.isEmpty(changes)) {
+            AuditReq auditReq = new AuditReq();
+            auditReq.setUserName(actor.getUsername());
+            auditReq.setAction(AuditActions.UPDATE);
+            auditReq.setTableName(newEntity.getTableName());
+            auditReq.setRecordId(newEntity.getAuditRecordId());
+            auditReq.setChanges(changes);
+            return auditReq;
+        }
+        return null;
+    }
+
+    /**
+     * Audits and saves updates if changes are detected
+     */
+    public <T extends AuditTrackable<T>> void auditUpdates(T newEntity, T oldEntity, CurrentStaff actor) {
+        AuditReq auditReq = prepareAuditUpdates(newEntity, oldEntity, actor);
+        if (auditReq != null) {
+            auditService.doAudit(auditReq);
+        }
+    }
+
+    /**
+     * Prepares audit request for delete without saving
+     *
+     * @return AuditReq if delete audit data exists, null otherwise
+     */
+    public <T extends AuditTrackable<T>> AuditReq prepareAuditDelete(T entity, CurrentStaff actor) {
+        List<AuditValue> deleteData = entity.getDeleteAuditData();
+        if (!CollectionUtils.isEmpty(deleteData)) {
+            AuditReq auditReq = new AuditReq();
+            auditReq.setUserName(actor.getUsername());
+            auditReq.setAction(AuditActions.DELETE);
+            auditReq.setTableName(entity.getTableName());
+            auditReq.setRecordId(entity.getAuditRecordId());
+            auditReq.setChanges(deleteData);
+            return auditReq;
+        }
+        return null;
+    }
+
+    /**
+     * Audits and saves delete if delete audit data exists
+     */
+    public <T extends AuditTrackable<T>> void auditDelete(T entity, CurrentStaff actor) {
+        AuditReq auditReq = prepareAuditDelete(entity, actor);
+        if (auditReq != null) {
+            auditService.doAudit(auditReq);
+        }
+    }
+
+
+    @SuppressWarnings("unchecked")
+    public <T extends Cloneable> T cloneIfEdit(T entity, boolean isEdit) {
+        // Only make copy if updating existing record
+        if (!isEdit || entity == null) return null;
+        try {
+            return (T) entity.getClass().getMethod("clone").invoke(entity);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to clone entity for audit", e);
+        }
+    }
+
+}

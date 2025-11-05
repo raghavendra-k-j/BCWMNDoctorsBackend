@@ -1,0 +1,226 @@
+package sentia.aryamba.clinic_mgmt.modules.usermgmt.services;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
+import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
+import sentia.aryamba.clinic_mgmt.i18n.MError;
+import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
+import sentia.aryamba.clinic_mgmt.modules.commons.services.PasswordService;
+import sentia.aryamba.clinic_mgmt.modules.commons.services.UIDService;
+import sentia.aryamba.clinic_mgmt.modules.commons.utils.DateFns;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
+import sentia.aryamba.clinic_mgmt.modules.usermgmt.entity.DoctorEntity;
+import sentia.aryamba.clinic_mgmt.modules.usermgmt.entity.RoleEntity;
+import sentia.aryamba.clinic_mgmt.modules.usermgmt.entity.StaffEntity;
+import sentia.aryamba.clinic_mgmt.modules.usermgmt.models.StaffUpsertData;
+import sentia.aryamba.clinic_mgmt.modules.usermgmt.models.StaffUpsertReq;
+import sentia.aryamba.clinic_mgmt.modules.usermgmt.repos.DoctorRepo;
+import sentia.aryamba.clinic_mgmt.modules.usermgmt.repos.RoleRepo;
+import sentia.aryamba.clinic_mgmt.modules.usermgmt.repos.StaffRepo;
+
+@Service
+@RequiredArgsConstructor
+public class StaffUpsertHelper {
+
+    private final StaffRepo staffRepo;
+    private final DoctorRepo doctorRepo;
+    private final RoleRepo roleRepo;
+    private final AuditHelperService auditHelperService;
+    private final UIDService uidService;
+    private final StaffCodeService staffCodeService;
+    private final PasswordService passwordService;
+    private final AppMessageSource ms;
+
+    //region Public API
+
+    public HttpError validateAndPrepareUpsertData(StaffUpsertData upsertData) {
+        StaffUpsertReq req = upsertData.getReq();
+
+        // Clean input data
+        req.performBasicNormalization();
+
+        // Fetch existing entities or create new ones
+        HttpError entityError = fetchOrCreateEntities(upsertData);
+        if (entityError != null) return entityError;
+
+        // Prepare derived only
+        prepareDerivedFields(upsertData);
+
+        return null;
+    }
+
+    @Transactional
+    public void prepareEntitiesAndPersistData(StaffUpsertData upsertData) {
+        boolean isDoctor = upsertData.getRoleEntity().getType().isDoctor();
+
+        // Keep copy of old data for tracking changes
+        StaffEntity oldStaff = auditHelperService.cloneIfEdit(upsertData.getStaffEntity(), upsertData.isEdit());
+        DoctorEntity oldDoctor = isDoctor ? auditHelperService.cloneIfEdit(upsertData.getDoctorEntity(), upsertData.isEdit()) : null;
+
+        // Save staff information to database
+        saveStaffEntity(upsertData);
+
+        // Save doctor information if staff is a doctor
+        if (isDoctor) {
+            saveDoctorEntity(upsertData);
+        }
+
+        // Record what changed for updates
+        if (upsertData.isEdit()) {
+            auditHelperService.auditUpdates(upsertData.getStaffEntity(), oldStaff, upsertData.getActor());
+            if (isDoctor && oldDoctor != null) {
+                auditHelperService.auditUpdates(upsertData.getDoctorEntity(), oldDoctor, upsertData.getActor());
+            }
+        }
+    }
+
+    //endregion
+
+    //region Entity Fetching
+
+    private HttpError fetchOrCreateEntities(StaffUpsertData upsertData) {
+        StaffUpsertReq req = upsertData.getReq();
+        boolean isEdit = upsertData.isEdit();
+
+        StaffEntity staffEntity;
+        RoleEntity roleEntity;
+        Long resolvedRoleId = null;
+
+        if (isEdit) {
+            // Get existing staff from database
+            staffEntity = staffRepo.findByFacilityIdAndBranchIdAndId(
+                    upsertData.getFacilityId(),
+                    upsertData.getBranchId(),
+                    req.getId()
+            ).orElse(null);
+
+
+            if (staffEntity == null) {
+                return HttpError.badRequest(ms.get(MError.field_invalid_reasoned, "id", "Staff does not exist"));
+            }
+
+            resolvedRoleId = staffEntity.getRoleId();
+        } else {
+            // Create new staff record
+            staffEntity = new StaffEntity();
+            resolvedRoleId = req.getRoleId();
+        }
+
+        // Fetch role entity
+        roleEntity = roleRepo.findByFacilityIdAndBranchIdAndId(
+                upsertData.getFacilityId(),
+                upsertData.getBranchId(),
+                resolvedRoleId
+        ).orElse(null);
+
+        // Check if role exists
+        if (roleEntity == null) {
+            return HttpError.badRequest(ms.get(MError.field_invalid_reasoned, "roleId", "Role does not exist"));
+        }
+
+        // Store staff and role in upsert data
+        upsertData.setStaffEntity(staffEntity);
+        upsertData.setRoleEntity(roleEntity);
+
+        // Get or create doctor record if role is doctor
+        if (roleEntity.getType().isDoctor()) {
+            DoctorEntity doctorEntity = isEdit
+                    ? doctorRepo.findById(staffEntity.getId()).orElse(null)
+                    : new DoctorEntity();
+            upsertData.setDoctorEntity(doctorEntity);
+        }
+
+        return null;
+    }
+
+    //endregion
+
+    //region Data Preparation
+
+    private void prepareDerivedFields(StaffUpsertData upsertData) {
+        StaffUpsertReq req = upsertData.getReq();
+        // Encrypt password if provided (this is derived/transformed data)
+        if (req.getPassword() != null) {
+            upsertData.setPasswordHash(passwordService.encode(req.getPassword()));
+        }
+    }
+
+    //endregion
+
+    //region Entity Persistence
+
+    private void saveStaffEntity(StaffUpsertData upsertData) {
+        StaffEntity staff = upsertData.getStaffEntity();
+        StaffUpsertReq req = upsertData.getReq();
+        CurrentStaff actor = upsertData.getActor();
+        boolean isCreate = !upsertData.isEdit();
+
+        // Set values that can't be changed later (only for new staff)
+        if (isCreate) {
+            staff.setFacilityId(upsertData.getFacilityId());
+            staff.setBranchId(upsertData.getBranchId());
+            staff.setRoleId(upsertData.getRoleEntity().getId());
+            staff.setUid(uidService.generateUID());
+            staff.setUsername(req.getUsername());
+        }
+
+        // Set or update staff details (read directly from request)
+        staff.setFirstName(req.getFirstName());
+        staff.setLastName(req.getLastName());
+        staff.setEmail(req.getEmail());
+        staff.setPhone(req.getPhone());
+        staff.setGender(req.getGender());
+        staff.setShowProfilePicture(req.getShowProfilePicture());
+
+        // Update password only if new password provided
+        if (upsertData.getPasswordHash() != null) {
+            staff.setPasswordHash(upsertData.getPasswordHash());
+        }
+
+        // Record who made this change
+        staff.setActor(actor.getId(), actor.getUsername());
+
+        // Save to database
+        staffRepo.save(staff);
+
+        // Generate and save staff code (only for new staff)
+        if (isCreate) {
+            staff.setCode(staffCodeService.generateStaffCode(staff.getId()));
+            staffRepo.save(staff);
+        }
+    }
+
+    private void saveDoctorEntity(StaffUpsertData upsertData) {
+        DoctorEntity doctor = upsertData.getDoctorEntity();
+        StaffEntity staff = upsertData.getStaffEntity();
+        StaffUpsertReq req = upsertData.getReq();
+        CurrentStaff actor = upsertData.getActor();
+
+        // Set values that can't be changed later (only for new doctor)
+        if (!upsertData.isEdit()) {
+            doctor.setStaffId(staff.getId());
+            doctor.setFacilityId(staff.getFacilityId());
+            doctor.setBranchId(staff.getBranchId());
+        }
+
+        // Set or update doctor details (read directly from request)
+        doctor.setSpeciality(req.getDoctorSpeciality());
+        doctor.setQualification(req.getDoctorQualification());
+        doctor.setRegistrationNo(req.getDoctorRegistrationNo());
+        doctor.setCareerStartDate(req.getDoctorCareerStartDate());
+        doctor.setJoinDate(req.getDoctorJoinDate());
+
+        // Calculate years of experience from career start date
+        doctor.setYearsOfExperience(DateFns.years(req.getDoctorCareerStartDate()));
+
+        // Record who made this change
+        doctor.setActor(actor.getId(), actor.getUsername());
+
+        // Save to database
+        doctorRepo.save(doctor);
+    }
+
+    //endregion
+}

@@ -1,0 +1,31 @@
+package sentia.aryamba.clinic_mgmt.modules.usermgmt.models;
+
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import sentia.aryamba.clinic_mgmt.modules.usermgmt.entity.RoleType;
+
+import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.Set;
+
+@AllArgsConstructor
+@NoArgsConstructor
+@Getter
+@Setter
+public class RoleDetail {
+    private Long id;
+    private RoleType type;
+    private String name;
+    private String description;
+    private Boolean isActive;
+    private LocalDateTime activatedAt;
+    private LocalDateTime inactivatedAt;
+    private String inactivatedReason;
+    private LocalDateTime createdAt;
+    private StaffActor creator;
+    private LocalDateTime updatedAt;
+    private StaffActor updater;
+    private Set<String> permissions = new HashSet<>();
+}
