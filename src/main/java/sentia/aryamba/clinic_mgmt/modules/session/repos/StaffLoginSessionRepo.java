@@ -10,6 +10,7 @@ import java.time.LocalDateTime;
 
 public interface StaffLoginSessionRepo extends JpaRepository<StaffLoginSessionEntity, Long> {
 
+    @SuppressWarnings("UnusedReturnValue")
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""
            UPDATE StaffLoginSessionEntity s

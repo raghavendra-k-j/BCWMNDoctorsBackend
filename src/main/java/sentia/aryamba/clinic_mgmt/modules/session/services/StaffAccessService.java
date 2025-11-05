@@ -13,5 +13,7 @@ public class StaffAccessService {
         if(staff == null) {
             throw HttpException.unauthorized();
         }
+        // TODO: Implement actual authorization logic
+        // TODO: Permission Handling with method overloading
     }
 }
