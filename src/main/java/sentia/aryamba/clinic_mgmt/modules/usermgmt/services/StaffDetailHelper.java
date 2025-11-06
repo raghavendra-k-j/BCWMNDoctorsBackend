@@ -135,8 +135,12 @@ public class StaffDetailHelper {
         Map<Long, StaffActor> actorMap = staffActorService.findAllByIds(actorIds);
 
         // Set staff creator/updater
-        details.setCreator(actorMap.get(staffEntity.getCreatedById()));
-        details.setUpdater(actorMap.get(staffEntity.getUpdatedById()));
+        if (staffEntity.getCreatedById() != null) {
+            details.setCreator(actorMap.get(staffEntity.getCreatedById()));
+        }
+        if (staffEntity.getUpdatedById() != null) {
+            details.setUpdater(actorMap.get(staffEntity.getUpdatedById()));
+        }
 
         // Set doctor details (with creator/updater) if present
         if (doctor != null) {
