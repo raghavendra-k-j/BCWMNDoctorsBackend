@@ -260,5 +260,52 @@ CREATE TABLE `audit_log` (
   `new_value`    TEXT,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+-- =========================================================
+
+CREATE TABLE `permission_group` (
+  `id` varchar(100) NOT NULL,
+  `name` varchar(150) NOT NULL,
+  `display_order` int DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_permission_group_name` (`name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 
+CREATE TABLE `permission` (
+  `id` varchar(100) NOT NULL,
+  `name` varchar(150) NOT NULL,
+  `description` text,
+  `display_order` int DEFAULT NULL,
+  `group_id` varchar(100) NOT NULL,
+  `implicit_ids` json DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_permission_name` (`name`),
+  KEY `idx_permission_group_id` (`group_id`),
+  KEY `idx_permission_display_order` (`group_id`,`display_order`),
+  CONSTRAINT `fk_permission_group` FOREIGN KEY (`group_id`) REFERENCES `permission_group` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `role_type_permission` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `role_type` varchar(50) NOT NULL,
+  `permission_id` varchar(100) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_role_type_permission` (`role_type`,`permission_id`),
+  KEY `idx_role_type_permission_type` (`role_type`),
+  KEY `idx_role_type_permission_permission` (`permission_id`),
+  CONSTRAINT `fk_role_type_permission` FOREIGN KEY (`permission_id`) REFERENCES `permission` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+
+CREATE TABLE `staff_role_permission` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `role_id` bigint NOT NULL,
+  `permission_id` varchar(100) NOT NULL,
+  `created_at` datetime(6) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_staff_role_permission` (`role_id`,`permission_id`),
+  KEY `idx_staff_role_permission_role` (`role_id`),
+  KEY `idx_staff_role_permission_permission` (`permission_id`),
+  CONSTRAINT `fk_staff_role_permission_permission` FOREIGN KEY (`permission_id`) REFERENCES `permission` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_staff_role_permission_role` FOREIGN KEY (`role_id`) REFERENCES `staff_role` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

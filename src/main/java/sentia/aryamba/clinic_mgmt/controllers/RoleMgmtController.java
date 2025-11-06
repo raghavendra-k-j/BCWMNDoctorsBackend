@@ -8,6 +8,7 @@ import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.UpdateActivatableReq;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentStaffService;
+import sentia.aryamba.clinic_mgmt.modules.usermgmt.entity.RoleType;
 import sentia.aryamba.clinic_mgmt.modules.usermgmt.models.*;
 import sentia.aryamba.clinic_mgmt.modules.usermgmt.services.PermissionGroupQueryService;
 import sentia.aryamba.clinic_mgmt.modules.usermgmt.services.RoleQueryService;
@@ -77,8 +78,9 @@ public class RoleMgmtController {
 
     // Get permission groups
     @GetMapping("/permission-groups")
-    public ResponseEntity<List<PermissionGroup>> getPermissionGroups() {
-        List<PermissionGroup> res = permissionGroupQueryService.getPermissionGroups();
+    public ResponseEntity<List<PermissionGroup>> getPermissionGroups(@RequestParam(name = "roleType", required = true) String roleTypeStr) {
+        RoleType roleType = RoleType.requireFromValue(roleTypeStr);
+        List<PermissionGroup> res = permissionGroupQueryService.getPermissionGroups(roleType);
         return ResponseEntity.ok(res);
     }
 }

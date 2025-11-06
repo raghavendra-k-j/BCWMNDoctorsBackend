@@ -5,7 +5,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.util.List;
+import java.util.LinkedHashSet;
 
 @AllArgsConstructor
 @NoArgsConstructor
@@ -15,5 +15,5 @@ public class Permission {
     private String id;
     private String name;
     private String description;
-    private List<String> implicitIds;
+    private LinkedHashSet<String> implicitIds;
 }
