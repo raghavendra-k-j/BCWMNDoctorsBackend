@@ -10,13 +10,18 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.RoleBase;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.RoleRepo;
 
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RolePermissionEntity;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.RolePermissionRepo;
+
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class StaffSessionService {
 
     private final RoleRepo roleRepo;
+    private final RolePermissionRepo rolePermissionRepo;
 
 
 
@@ -29,7 +34,12 @@ public class StaffSessionService {
                 role.getIsDefault(),
                 role.getName()
         );
-        SessionRole sessionRole = new SessionRole(roleBase, List.of());
+
+        // Fetch permissions
+        List<RolePermissionEntity> perms = rolePermissionRepo.findByRoleId(role.getId());
+        List<String> permIds = perms.stream().map(RolePermissionEntity::getPermissionId).collect(Collectors.toList());
+
+        SessionRole sessionRole = new SessionRole(roleBase, permIds);
 
         StaffSessionUser user = new StaffSessionUser();
         user.setId(staff.getId());
