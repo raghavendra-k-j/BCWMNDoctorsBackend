@@ -60,6 +60,6 @@ public class EmailTemplateServiceImpl implements EmailTemplateCURDService, Email
                 return emailTemplateRepository.findAll(pageable);
 
         }
-        return null;
+        return emailTemplateRepository.findAll(pageable);
     }
 }

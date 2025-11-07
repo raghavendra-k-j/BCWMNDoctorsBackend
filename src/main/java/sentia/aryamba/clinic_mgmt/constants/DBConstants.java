@@ -354,4 +354,42 @@ public class DBConstants {
 
         }
     }
+
+
+    //    Arpitha - 02Nov2025
+    public static class Appointments {
+
+        public static final String TABLE_NAME = "appointments";
+
+        public static final class Columns implements DeactivatableColumns, BasicDateColumns {
+
+            public static final String APPOINTMENT_ID = "appointment_id";
+            public static final String FACILITY_ID = "facility_id";
+            public static final String BRANCH_ID = "branch_id";
+            public static final String APPOINTMENT_CODE = "appointment_code";
+            public static final String PATIENT_ID = "patient_id";
+            public static final String DOCTOR_ID = "doctor_id";
+            public static final String SLOT_ID = "slot_id";
+            public static final String APPOINTMENT_DATE = "appointment_date";
+            public static final String APPOINTMENT_START = "appointment_start";
+            public static final String APPOINTMENT_END = "appointment_end";
+            public static final String CONSULTATION_TYPE = "consultation_type";
+            public static final String APPOINTMENT_STATUS = "appointment_status";
+            public static final String REASON_FOR_VISIT = "reason_for_visit";
+            public static final String FEE_COLLECTED = "fee_collected";
+            public static final String DISCOUNT = "discount";
+            public static final String PAYMENT_STATUS = "payment_status";
+            public static final String PAYMENT_REFERENCE = "payment_reference";
+            public static final String MEETING_LINK = "meeting_link";
+            public static final String MEETING_ID = "meeting_id";
+            public static final String ACCESS_TOKEN = "access_token";
+            public static final String MEETING_EXPIRY = "meeting_expiry";
+            public static final String NOTES = "notes";
+            public static final String CREATED_DATE = "created_date";
+            public static final String UPDATED_DATE = "updated_date";
+
+
+        }
+    }
+
 }

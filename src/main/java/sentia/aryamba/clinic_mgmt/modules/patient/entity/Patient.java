@@ -5,6 +5,7 @@ import lombok.Getter;
 import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.constants.DBConstants;
 import sentia.aryamba.clinic_mgmt.core.TableObj;
+import sentia.aryamba.clinic_mgmt.encryption.EncryptionConverter;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -51,6 +52,7 @@ public class Patient extends TableObj {
     private String state;
     @Column(name = DBConstants.WomanReg.Columns.COUNTRY)
     private String country;
+    @Convert(converter = EncryptionConverter.class)
     @Column(name = DBConstants.WomanReg.Columns.PHONE_PRIMARY)
     private String phonePrimary;
     @Column(name = DBConstants.WomanReg.Columns.PHONE_SECONDARY)
@@ -77,6 +79,7 @@ public class Patient extends TableObj {
     private String emergencyRelationship;
     @Column(name = DBConstants.WomanReg.Columns.ALLERGIES)
     private String allergies;
+    @Convert(converter = EncryptionConverter.class)
     @Column(name = DBConstants.WomanReg.Columns.REG_RISK_FACTORS)
     private String regRiskFactors;
     @Column(name = DBConstants.WomanReg.Columns.WOMAN_ALLRISKS)

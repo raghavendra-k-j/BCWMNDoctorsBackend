@@ -12,7 +12,6 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = DBConstants.Email_Configuration.TABLE_NAME)
 public class EmailConfig {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = DBConstants.Email_Configuration.Columns.ID)

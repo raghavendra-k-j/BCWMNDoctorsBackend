@@ -45,8 +45,8 @@ public class EmailTemplateController {
     //  Create email template
     @Operation(summary = "Create a new email template")
     @PostMapping
-    public ResponseEntity<EmailTemplateDTO> createUserRole(@Valid @RequestBody EmailTemplateDTO userRoleDTO) {
-        EmailTemplate emailTemplate = EmailTemplateResponseDTO.toEntity(userRoleDTO, true);
+    public ResponseEntity<EmailTemplateDTO> createEmailTemplate(@Valid @RequestBody EmailTemplateDTO emailTemplateDTO) {
+        EmailTemplate emailTemplate = EmailTemplateResponseDTO.toEntity(emailTemplateDTO, true);
         EmailTemplate saved = emailTemplateCURDService.createEmailTemplate(emailTemplate);
         return ResponseEntity.ok(EmailTemplateResponseDTO.toDTO(saved));
     }
@@ -56,8 +56,8 @@ public class EmailTemplateController {
     @PutMapping("/{emailTempId}")
     public ResponseEntity<EmailTemplateDTO> updateEmailTemplate(
             @PathVariable Integer emailTempId,
-            @Valid @RequestBody EmailTemplateDTO userRoleDTO) {
-        EmailTemplate emailTemplate = EmailTemplateResponseDTO.toEntity(userRoleDTO, false);
+            @Valid @RequestBody EmailTemplateDTO emailTemplateDTO) {
+        EmailTemplate emailTemplate = EmailTemplateResponseDTO.toEntity(emailTemplateDTO, false);
         emailTemplate.setEmailTempId(emailTempId); // set manually from URL
         EmailTemplate updated = emailTemplateCURDService.updateEmailTemplate(emailTempId, emailTemplate);
         return ResponseEntity.ok(EmailTemplateResponseDTO.toDTO(updated));
@@ -73,7 +73,7 @@ public class EmailTemplateController {
 
 
     @GetMapping
-    @Operation(summary = "Get all email templates (with pagination , sorting filters and search)")
+    @Operation(summary = "Get all email templates (with pagination , sorting, filters and search)")
     public ResponseEntity<PageResponse<EmailTemplateDTO>> getAllEmailTemplates(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
@@ -110,12 +110,6 @@ public class EmailTemplateController {
                 facilitiesPage.getTotalPages(),
                 facilitiesPage.isLast()
         );
-
-//        Specification<EmailTemplate> spec = Specification
-//                .where(EmailTemplateSpecification.hasEmailSubLike(useCase)).and(EmailTemplateSpecification.hasSearch(search));
-//                .and(FacilitySpecification.hasType(type))
-//                .and(FacilitySpecification.isActive(active)
-
 
         return ResponseEntity.ok(response);
     }
