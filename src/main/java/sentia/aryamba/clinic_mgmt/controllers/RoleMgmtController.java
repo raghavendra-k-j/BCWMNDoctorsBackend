@@ -8,11 +8,11 @@ import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.UpdateActivatableReq;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentStaffService;
-import sentia.aryamba.clinic_mgmt.modules.usermgmt.entity.RoleType;
-import sentia.aryamba.clinic_mgmt.modules.usermgmt.models.*;
-import sentia.aryamba.clinic_mgmt.modules.usermgmt.services.PermissionGroupQueryService;
-import sentia.aryamba.clinic_mgmt.modules.usermgmt.services.RoleQueryService;
-import sentia.aryamba.clinic_mgmt.modules.usermgmt.services.RoleUpsertService;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RoleType;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.*;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.PermissionGroupQueryService;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.RoleQueryService;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.RoleUpsertService;
 
 import java.util.List;
 

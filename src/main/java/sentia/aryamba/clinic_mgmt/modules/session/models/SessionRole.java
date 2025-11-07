@@ -4,7 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import sentia.aryamba.clinic_mgmt.modules.usermgmt.models.RoleBase;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.RoleBase;
 
 import java.util.List;
 

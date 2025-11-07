@@ -9,14 +9,14 @@ import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.UpdateActivatableReq;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentStaffService;
-import sentia.aryamba.clinic_mgmt.modules.usermgmt.models.QueryStaffsReq;
-import sentia.aryamba.clinic_mgmt.modules.usermgmt.models.StaffDetails;
-import sentia.aryamba.clinic_mgmt.modules.usermgmt.models.StaffListItem;
-import sentia.aryamba.clinic_mgmt.modules.usermgmt.models.StaffUpsertReq;
-import sentia.aryamba.clinic_mgmt.modules.usermgmt.services.StaffDetailsService;
-import sentia.aryamba.clinic_mgmt.modules.usermgmt.services.StaffMediaService;
-import sentia.aryamba.clinic_mgmt.modules.usermgmt.services.StaffUpsertService;
-import sentia.aryamba.clinic_mgmt.modules.usermgmt.services.StaffsQueryService;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.QueryStaffsReq;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffDetails;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffListItem;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffUpsertReq;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffDetailsService;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffMediaService;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffUpsertService;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffsQueryService;
 
 @RestController
 @RequestMapping("/staff")

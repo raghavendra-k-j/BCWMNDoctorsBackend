@@ -15,12 +15,12 @@ import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.CreateFacilityReq;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.CreateFacilityRes;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.BranchRepo;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.FacilityRepo;
-import sentia.aryamba.clinic_mgmt.modules.usermgmt.entity.RoleEntity;
-import sentia.aryamba.clinic_mgmt.modules.usermgmt.entity.RoleType;
-import sentia.aryamba.clinic_mgmt.modules.usermgmt.entity.StaffEntity;
-import sentia.aryamba.clinic_mgmt.modules.usermgmt.repos.RoleRepo;
-import sentia.aryamba.clinic_mgmt.modules.usermgmt.repos.StaffRepo;
-import sentia.aryamba.clinic_mgmt.modules.usermgmt.services.StaffCodeService;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RoleEntity;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RoleType;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.RoleRepo;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffCodeService;
 
 import java.time.LocalDateTime;
 import java.util.List;

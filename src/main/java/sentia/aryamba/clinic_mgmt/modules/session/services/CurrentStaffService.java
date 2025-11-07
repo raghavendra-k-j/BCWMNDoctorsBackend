@@ -9,8 +9,8 @@ import sentia.aryamba.clinic_mgmt.modules.session.entities.StaffLoginSessionEnti
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.models.StaffAccessTokenDetails;
 import sentia.aryamba.clinic_mgmt.modules.session.repos.StaffLoginSessionRepo;
-import sentia.aryamba.clinic_mgmt.modules.usermgmt.entity.StaffEntity;
-import sentia.aryamba.clinic_mgmt.modules.usermgmt.repos.StaffRepo;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 
 import java.time.LocalDateTime;
 

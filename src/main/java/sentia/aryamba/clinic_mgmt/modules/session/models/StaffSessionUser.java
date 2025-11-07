@@ -4,7 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import sentia.aryamba.clinic_mgmt.modules.commons.models.UserType;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 
 
 @Getter

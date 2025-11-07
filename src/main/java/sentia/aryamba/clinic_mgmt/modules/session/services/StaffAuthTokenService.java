@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.modules.session.entities.StaffLoginSessionEntity;
 import sentia.aryamba.clinic_mgmt.modules.session.models.AuthToken;
 import sentia.aryamba.clinic_mgmt.modules.session.models.StaffAccessTokenDetails;
-import sentia.aryamba.clinic_mgmt.modules.usermgmt.entity.StaffEntity;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;

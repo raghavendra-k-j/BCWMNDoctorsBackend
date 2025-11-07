@@ -5,10 +5,10 @@ import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.modules.session.models.SessionRole;
 import sentia.aryamba.clinic_mgmt.modules.session.models.StaffSessionUser;
-import sentia.aryamba.clinic_mgmt.modules.usermgmt.entity.RoleEntity;
-import sentia.aryamba.clinic_mgmt.modules.usermgmt.entity.StaffEntity;
-import sentia.aryamba.clinic_mgmt.modules.usermgmt.models.RoleBase;
-import sentia.aryamba.clinic_mgmt.modules.usermgmt.repos.RoleRepo;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RoleEntity;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.RoleBase;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.RoleRepo;
 
 import java.util.List;
 
@@ -24,7 +24,11 @@ public class StaffSessionService {
         RoleEntity role = roleRepo.findById(staff.getRoleId())
                 .orElseThrow(() -> HttpException.unauthorized("Role not found"));
 
-        RoleBase roleBase = new RoleBase(role.getId(), role.getType(), role.getName());
+        RoleBase roleBase = new RoleBase(role.getId(),
+                role.getType(),
+                role.getIsDefault(),
+                role.getName()
+        );
         SessionRole sessionRole = new SessionRole(roleBase, List.of());
 
         StaffSessionUser user = new StaffSessionUser();
