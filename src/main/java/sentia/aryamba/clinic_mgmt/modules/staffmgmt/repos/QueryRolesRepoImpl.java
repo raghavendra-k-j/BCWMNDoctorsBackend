@@ -38,9 +38,7 @@ public class QueryRolesRepoImpl implements QueryRolesRepo {
         TypedQuery<RoleBase> dataQuery = em.createQuery(dataJpql.toString(), RoleBase.class);
         lookupRolesBindParams(dataQuery, specs);
 
-        List<RoleBase> content = dataQuery.getResultList();
-
-        return content;
+        return dataQuery.getResultList();
     }
     // endregion
 

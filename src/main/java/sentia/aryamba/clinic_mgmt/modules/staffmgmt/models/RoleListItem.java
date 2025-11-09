@@ -19,6 +19,6 @@ public class RoleListItem {
     private String name;
     private String description;
     private Boolean isActive;
-    private Long totalUsers;
+    private Long totalStaff;
     private LocalDateTime createdAt;
 }
