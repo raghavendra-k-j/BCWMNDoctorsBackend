@@ -15,7 +15,16 @@ public enum MStaffMgmt implements Msg {
 
     staff_not_found_title("Staff Not Found"),
     staff_not_found_details("The requested staff could not be found."),
-    ;
+
+    remove_profile_picture_failed_title("Couldn't Remove Profile Picture"),
+    update_profile_picture_failed_title("Couldn't Update Profile Picture"),
+    update_reg_certificate_failed_title("Couldn't Update Certificate"),
+    remove_reg_certificate_failed_title("Couldn't Remove Certificate"),
+    update_digital_signature_failed_title("Couldn't Update Signature"),
+    remove_digital_signature_failed_title("Couldn't Remove Signature"),
+
+    doctor_not_found_details("The staff member could not be found or is not registered as a doctor.");
+
 
     public static final String PREFIX = "staff-mgmt.";
 
@@ -31,4 +40,3 @@ public enum MStaffMgmt implements Msg {
         return PREFIX + this.name();
     }
 }
-

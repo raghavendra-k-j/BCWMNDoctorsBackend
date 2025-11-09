@@ -38,7 +38,6 @@ public class QueryStaffsRepoImpl implements QueryStaffsRepo {
                 .append("  d.qualification, ")
                 .append("  d.registrationNo, ")
                 .append("  d.careerStartDate, ")
-                .append("  d.joinDate, ")
                 .append("  d.yearsOfExperience, ")
                 .append("  s.createdAt")
                 .append(") FROM ").append(StaffEntity.class.getName()).append(" s ")

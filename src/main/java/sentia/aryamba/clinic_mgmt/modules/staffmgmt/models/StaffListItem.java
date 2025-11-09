@@ -27,7 +27,6 @@ public class StaffListItem {
     private String qualification;
     private String registrationNo;
     private LocalDate careerStartDate;
-    private LocalDate joinDate;
     private Integer yearsOfExperience;
     private LocalDateTime createdAt;
 }

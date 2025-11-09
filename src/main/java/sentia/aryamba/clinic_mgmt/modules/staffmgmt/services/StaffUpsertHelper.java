@@ -206,14 +206,15 @@ public class StaffUpsertHelper {
         }
 
         // Set or update doctor details (read directly from request)
-        doctor.setSpeciality(req.getDoctorSpeciality());
-        doctor.setQualification(req.getDoctorQualification());
-        doctor.setRegistrationNo(req.getDoctorRegistrationNo());
-        doctor.setCareerStartDate(req.getDoctorCareerStartDate());
-        doctor.setJoinDate(req.getDoctorJoinDate());
-
-        // Calculate years of experience from career start date
-        doctor.setYearsOfExperience(DateFns.years(req.getDoctorCareerStartDate()));
+        var doctorDetails = req.getDoctorDetails();
+        if (doctorDetails != null) {
+            doctor.setSpeciality(doctorDetails.getSpeciality());
+            doctor.setQualification(doctorDetails.getQualification());
+            doctor.setRegistrationNo(doctorDetails.getRegistrationNo());
+            doctor.setCareerStartDate(doctorDetails.getCareerStartDate());
+            Integer yearsOfExperience = doctorDetails.getCareerStartDate() != null ? DateFns.years(doctorDetails.getCareerStartDate()) : null;
+            doctor.setYearsOfExperience(yearsOfExperience);
+        }
 
         // Record who made this change
         doctor.setActor(actor.getId(), actor.getUsername());

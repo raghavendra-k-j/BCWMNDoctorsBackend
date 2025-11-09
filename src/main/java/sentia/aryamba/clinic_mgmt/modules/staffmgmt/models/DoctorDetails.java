@@ -18,11 +18,6 @@ public class DoctorDetails {
     private String registrationNo;
     private String registrationCertificateUrl;
     private LocalDate careerStartDate;
-    private LocalDate joinDate;
     private Integer yearsOfExperience;
     private String digitalSignatureUrl;
-    private LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
-    private StaffActor creator;
-    private StaffActor updater;
 }

@@ -4,6 +4,7 @@ import lombok.Getter;
 
 public enum MError implements Msg {
 
+    //region Common Field Validation Errors
     field_required("Field: {0} is required."),
     fields_required("Fields: {0} are required."),
     field_invalid("Field: {0} is invalid."),
@@ -15,7 +16,17 @@ public enum MError implements Msg {
     field_length_range_invalid("Field: {0} length must be between {1} and {2}."),
     field_not_allowed_to_update("Field: {0} is not allowed to be updated."),
     field_invalid_format("Field: {0} has an invalid format."),
-    validation_failed("Validation failed."),;
+    validation_failed("Validation failed."),
+    //endregion
+
+    //region Common File Upload Errors
+    upload_file_file_required("Please select a file to upload."),
+    upload_file_file_size_exceeded("File is too large ({0}). Maximum size is {1}."),
+    upload_file_file_extension_not_allowed("Invalid file type ({0}). Allowed types: {1}."),
+    upload_file_file_save_failed("Couldn't save file due to a server error."),
+    //endregion
+
+    ;
 
     public static final String PREFIX = "error.";
 

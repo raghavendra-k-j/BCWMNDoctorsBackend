@@ -60,7 +60,7 @@ public class FacilityEntity {
     @Column(name = FacilityConst.COL_COUNTRY, nullable = false, length = EntityConst.COUNTRY_NAME_MAX_LEN)
     private String country;
 
-    @Column(name = FacilityConst.COL_CONTACT_NUMBER, length = EntityConst.PHONE_MAX_LEN)
+    @Column(name = FacilityConst.COL_CONTACT_NUMBER, length = EntityConst.PHONE_MAX_LEN, nullable = false)
     private String contactNumber;
 
     @Column(name = FacilityConst.COL_WEBSITE, length = EntityConst.WEBSITE_MAX_LEN)

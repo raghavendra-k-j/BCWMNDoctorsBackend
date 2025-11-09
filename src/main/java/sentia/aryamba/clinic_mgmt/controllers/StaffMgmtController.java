@@ -30,89 +30,46 @@ public class StaffMgmtController {
     private final StaffMediaService staffMediaService;
 
     @PostMapping("/query")
-    public ResponseEntity<PagedRes<StaffListItem>> query(
-            HttpServletRequest request,
-            @RequestBody QueryStaffsReq req
-    ) {
-        CurrentStaff staff = currentStaffService.requireFromRequest(request);
-        PagedRes<StaffListItem> res = staffsQueryService.queryStaffs(staff, req);
+    public ResponseEntity<PagedRes<StaffListItem>> query(HttpServletRequest request, @RequestBody QueryStaffsReq req) {
+        CurrentStaff actor = currentStaffService.requireFromRequest(request);
+        PagedRes<StaffListItem> res = staffsQueryService.queryStaffs(actor, req);
         return ResponseEntity.ok(res);
     }
 
     @GetMapping("/{staffId}")
-    public ResponseEntity<StaffDetails> getStaffDetail(
-            HttpServletRequest request,
-            @PathVariable Long staffId
-    ) {
-        CurrentStaff staff = currentStaffService.requireFromRequest(request);
-        StaffDetails staffDetail = staffDetailsService.getStaffDetailsById(staff, staffId);
+    public ResponseEntity<StaffDetails> getStaffDetail(HttpServletRequest request, @PathVariable Long staffId) {
+        CurrentStaff actor = currentStaffService.requireFromRequest(request);
+        StaffDetails staffDetail = staffDetailsService.getStaffDetailsById(actor, staffId);
         return ResponseEntity.ok(staffDetail);
     }
 
     @PostMapping
-    public ResponseEntity<StaffDetails> createStaff(
-            HttpServletRequest request,
-            @RequestBody StaffUpsertReq req
-    ) {
-        CurrentStaff currentStaff = currentStaffService.requireFromRequest(request);
-        StaffDetails createdStaff = staffUpsertService.createStaff(currentStaff, req);
+    public ResponseEntity<StaffDetails> createStaff(HttpServletRequest request, @RequestBody StaffUpsertReq req) {
+        CurrentStaff actor = currentStaffService.requireFromRequest(request);
+        StaffDetails createdStaff = staffUpsertService.createStaff(actor, req);
         return ResponseEntity.ok(createdStaff);
     }
 
     @PostMapping("/{staffId}/update")
-    public ResponseEntity<StaffDetails> updateStaff(
-            HttpServletRequest request,
-            @PathVariable Long staffId,
-            @RequestBody StaffUpsertReq req
-    ) {
-        CurrentStaff currentStaff = currentStaffService.requireFromRequest(request);
+    public ResponseEntity<StaffDetails> updateStaff(HttpServletRequest request, @PathVariable Long staffId, @RequestBody StaffUpsertReq req) {
+        CurrentStaff actor = currentStaffService.requireFromRequest(request);
         req.setId(staffId);
-        StaffDetails updatedStaff = staffUpsertService.updateStaff(currentStaff, req);
+        StaffDetails updatedStaff = staffUpsertService.updateStaff(actor, req);
         return ResponseEntity.ok(updatedStaff);
     }
 
     @PostMapping("/{staffId}/update-profile-picture")
-    public ResponseEntity<StaffDetails> updateProfilePicture(
-            HttpServletRequest request,
-            @PathVariable Long staffId,
-            @RequestParam("file") MultipartFile file
-    ) {
-        CurrentStaff currentStaff = currentStaffService.requireFromRequest(request);
-        StaffDetails updatedStaff = staffMediaService.updateProfilePicture(currentStaff, staffId, file);
-        return ResponseEntity.ok(updatedStaff);
-    }
-
-    @PostMapping("/{staffId}/update-registration-certificate")
-    public ResponseEntity<StaffDetails> updateRegistrationCertificate(
-            HttpServletRequest request,
-            @PathVariable Long staffId,
-            @RequestParam("file") MultipartFile file
-    ) {
-        CurrentStaff currentStaff = currentStaffService.requireFromRequest(request);
-        StaffDetails updatedStaff = staffMediaService.updateRegistrationCertificate(currentStaff, staffId, file);
-        return ResponseEntity.ok(updatedStaff);
-    }
-
-    @PostMapping("/{staffId}/update-digital-signature")
-    public ResponseEntity<StaffDetails> updateDigitalSignature(
-            HttpServletRequest request,
-            @PathVariable Long staffId,
-            @RequestParam("file") MultipartFile file
-    ) {
-        CurrentStaff currentStaff = currentStaffService.requireFromRequest(request);
-        StaffDetails updatedStaff = staffMediaService.updateDigitalSignature(currentStaff, staffId, file);
+    public ResponseEntity<StaffDetails> updateProfilePicture(HttpServletRequest request, @PathVariable Long staffId, @RequestParam(value = "file", required = false) MultipartFile file) {
+        CurrentStaff actor = currentStaffService.requireFromRequest(request);
+        StaffDetails updatedStaff = staffMediaService.updateProfilePicture(actor, staffId, file);
         return ResponseEntity.ok(updatedStaff);
     }
 
     @PostMapping("/{staffId}/update-status")
-    public ResponseEntity<StaffDetails> updateStatus(
-            HttpServletRequest request,
-            @PathVariable Long staffId,
-            @RequestBody UpdateActivatableReq req
-    ) {
-        CurrentStaff currentStaff = currentStaffService.requireFromRequest(request);
+    public ResponseEntity<StaffDetails> updateStatus(HttpServletRequest request, @PathVariable Long staffId, @RequestBody UpdateActivatableReq req) {
+        CurrentStaff actor = currentStaffService.requireFromRequest(request);
         req.setId(staffId);
-        StaffDetails updatedStaff = staffUpsertService.updateActiveStatus(currentStaff, req);
+        StaffDetails updatedStaff = staffUpsertService.updateActiveStatus(actor, req);
         return ResponseEntity.ok(updatedStaff);
     }
 }

@@ -1,0 +1,62 @@
+package sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants;
+
+/**
+ * Permission identifiers used across the application.
+ */
+public final class Permissions {
+
+	private Permissions() {
+		// utility class
+	}
+
+	// Patient Management
+	public static final String PATIENT_VIEW = "patient_view";
+	public static final String PATIENT_CREATE = "patient_create";
+	public static final String PATIENT_EDIT = "patient_edit";
+	public static final String PATIENT_DEACTIVATE = "patient_deactivate";
+
+	// Online Appointments
+	public static final String ONLINE_APPOINTMENTS_VIEW = "online_appointments_view";
+	public static final String ONLINE_APPOINTMENTS_CREATE = "online_appointments_create";
+	public static final String ONLINE_APPOINTMENTS_EDIT = "online_appointments_edit";
+	public static final String ONLINE_APPOINTMENTS_RESCHEDULE = "online_appointments_reschedule";
+	public static final String ONLINE_APPOINTMENTS_CANCEL = "online_appointments_cancel";
+
+	// Staff Management
+	public static final String STAFF_VIEW = "staff_view";
+	public static final String STAFF_CREATE = "staff_create";
+	public static final String STAFF_EDIT = "staff_edit";
+	public static final String STAFF_DEACTIVATE = "staff_deactivate";
+
+	// Role Management
+	public static final String ROLE_VIEW = "role_view";
+	public static final String ROLE_CREATE = "role_create";
+	public static final String ROLE_EDIT = "role_edit";
+	public static final String ROLE_DEACTIVATE = "role_deactivate";
+
+	// Facility Settings
+	public static final String FACILITY_SETTINGS_VIEW = "facility_settings_view";
+	public static final String FACILITY_SETTINGS_EDIT = "facility_settings_edit";
+
+	// Email Settings & Templates
+	public static final String EMAIL_CONFIG_VIEW = "email_config_view";
+	public static final String EMAIL_CONFIG_EDIT = "email_config_edit";
+	public static final String EMAIL_TEMPLATE_VIEW = "email_template_view";
+	public static final String EMAIL_TEMPLATE_CREATE = "email_template_create";
+	public static final String EMAIL_TEMPLATE_EDIT = "email_template_edit";
+
+	// SMS Settings & Templates
+	public static final String SMS_CONFIG_VIEW = "sms_config_view";
+	public static final String SMS_CONFIG_EDIT = "sms_config_edit";
+	public static final String SMS_TEMPLATE_VIEW = "sms_template_view";
+	public static final String SMS_TEMPLATE_CREATE = "sms_template_create";
+	public static final String SMS_TEMPLATE_EDIT = "sms_template_edit";
+
+	// WhatsApp Settings & Templates
+	public static final String WHATSAPP_CONFIG_VIEW = "whatsapp_config_view";
+	public static final String WHATSAPP_CONFIG_EDIT = "whatsapp_config_edit";
+	public static final String WHATSAPP_TEMPLATE_VIEW = "whatsapp_template_view";
+	public static final String WHATSAPP_TEMPLATE_CREATE = "whatsapp_template_create";
+	public static final String WHATSAPP_TEMPLATE_EDIT = "whatsapp_template_edit";
+
+}

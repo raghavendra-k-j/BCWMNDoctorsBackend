@@ -67,11 +67,8 @@ public class StaffDetailHelper {
         details.setRegistrationNo(doctor.getRegistrationNo());
         details.setRegistrationCertificateUrl(doctor.getRegistrationCertificateUrl());
         details.setCareerStartDate(doctor.getCareerStartDate());
-        details.setJoinDate(doctor.getJoinDate());
         details.setYearsOfExperience(doctor.getYearsOfExperience());
         details.setDigitalSignatureUrl(doctor.getDigitalSignatureUrl());
-        details.setCreatedAt(doctor.getCreatedAt());
-        details.setUpdatedAt(doctor.getUpdatedAt());
         return details;
     }
 
@@ -144,8 +141,6 @@ public class StaffDetailHelper {
         // Set doctor details (with creator/updater) if present
         if (doctor != null) {
             DoctorDetails doctorDetails = buildDoctorDetailsRawFromEntity(doctor);
-            doctorDetails.setCreator(actorMap.get(doctor.getCreatedById()));
-            doctorDetails.setUpdater(actorMap.get(doctor.getUpdatedById()));
             details.setDoctorDetails(doctorDetails);
         }
 

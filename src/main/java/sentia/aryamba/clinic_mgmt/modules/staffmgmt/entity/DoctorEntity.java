@@ -54,9 +54,6 @@ public class DoctorEntity extends AuditableEntity implements AuditTrackable<Doct
     @Column(name = DoctorConst.COL_CAREER_START_DATE)
     private LocalDate careerStartDate;
 
-    @Column(name = DoctorConst.COL_JOIN_DATE)
-    private LocalDate joinDate;
-
     @Column(name = DoctorConst.COL_YEARS_OF_EXPERIENCE)
     private Integer yearsOfExperience;
 

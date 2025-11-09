@@ -31,25 +31,33 @@ public class StaffUpsertReq {
 
     // Password only applied if non-blank on update; required on create
     private String password;
+    private DoctorDetails doctorDetails;
 
     // Doctor-only inputs
-    private String doctorSpeciality;
-    private String doctorQualification;
-    private String doctorRegistrationNo;
-    private LocalDate doctorCareerStartDate;
-    private LocalDate doctorJoinDate;
+    @Getter
+    @Setter
+    @AllArgsConstructor
+    @NoArgsConstructor
+    public static class DoctorDetails {
+        private String speciality;
+        private String qualification;
+        private String registrationNo;
+        private LocalDate careerStartDate;
+    }
 
     public void performBasicNormalization() {
-        this.username = StringUtils.trimToNull(this.username);
-        this.firstName = StringUtils.trimToNull(this.firstName);
-        this.lastName = StringUtils.trimToNull(this.lastName);
-        this.email = StringUtils.trimToNull(this.email);
-        this.phone = StringUtils.trimToNull(this.phone);
-        this.password = StringUtils.trimToNull(this.password);
-        this.showProfilePicture = this.showProfilePicture != null ? this.showProfilePicture : Boolean.FALSE;
-        this.doctorSpeciality = StringUtils.trimToNull(this.doctorSpeciality);
-        this.doctorQualification = StringUtils.trimToNull(this.doctorQualification);
-        this.doctorRegistrationNo = StringUtils.trimToNull(this.doctorRegistrationNo);
+        username = StringUtils.trimToNull(username);
+        firstName = StringUtils.trimToNull(firstName);
+        lastName = StringUtils.trimToNull(lastName);
+        email = StringUtils.trimToNull(email);
+        phone = StringUtils.trimToNull(phone);
+        password = StringUtils.trimToNull(password);
+        showProfilePicture = showProfilePicture != null ? showProfilePicture : Boolean.FALSE;
+        if(doctorDetails != null) {
+            doctorDetails.speciality = StringUtils.trimToNull(doctorDetails.speciality);
+            doctorDetails.qualification = StringUtils.trimToNull(doctorDetails.qualification);
+            doctorDetails.registrationNo = StringUtils.trimToNull(doctorDetails.registrationNo);
+        }
     }
 
 }
