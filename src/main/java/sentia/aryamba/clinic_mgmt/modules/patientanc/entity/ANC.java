@@ -2,6 +2,8 @@ package sentia.aryamba.clinic_mgmt.modules.patientanc.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.modules.patientanc.constants.ANCConstants;
@@ -9,8 +11,10 @@ import sentia.aryamba.clinic_mgmt.modules.patientanc.constants.ANCConstants;
 @Entity
 @Setter
 @Getter
+@Table(name = "anc")
 public class ANC {
 
+    @Id
     @Column(name = ANCConstants.Columns.AUTO_ID)
     private Integer Id;
     @Column(name = ANCConstants.Columns.ANC_VISITID)
@@ -37,7 +41,7 @@ public class ANC {
     private Integer ancGestdays;
     @Column(name = ANCConstants.Columns.ANC_SFH)
     private String ancSfh;
-    @Column(name = ANCConstants.Columns.ANC_PRESCRIPTIONS)
+    @Column(name = ANCConstants.Columns.ANC_PRESENTATION)
     private String ancPresentation;
     @Column(name = ANCConstants.Columns.ANC_FETALHEART)
     private Integer ancFetalheart;
