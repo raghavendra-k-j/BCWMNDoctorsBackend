@@ -8,17 +8,17 @@ public class DBConstants {
 
     // Columns related to Active/InActive-able tables, we can implement it.
     public interface DeactivatableColumns {
-        public static final String IS_ACTIVE = "is_active";
-        public static final String ACTIVATED_AT = "activated_at";
-        public static final String INACTIVATED_AT = "inactivated_at";
-        public static final String INACTIVE_REASON = "inactivated_reason";
+        String IS_ACTIVE = "is_active";
+        String ACTIVATED_AT = "activated_at";
+        String INACTIVATED_AT = "inactivated_at";
+        String INACTIVE_REASON = "inactivated_reason";
     }
     /// this will implement to most of the tables. to add the date and created by for each row
     public interface BasicDateColumns {
-        public static final String CREATED_BY = "created_by";
-        public static final String CREATED_DATE = "created_at";
-        public static final String UPDATED_BY = "updated_by";
-        public static final String UPDATED_DATE = "updated_at";
+        String CREATED_BY = "created_by";
+        String CREATED_DATE = "created_at";
+        String UPDATED_BY = "updated_by";
+        String UPDATED_DATE = "updated_at";
     }
 
     public static final class CommonColumns{
@@ -50,8 +50,10 @@ public class DBConstants {
         public static final String TABLE_NAME = "facility_staff";
 
         public static final class Columns implements DeactivatableColumns, BasicDateColumns {
+            public static final String ID = "id";
             public static final String FACILITY_ID = "facility_id";
             public static final String BRANCH_ID = "branch_id";
+            public static final String USER_ID = "user_id";
             public static final String FIRST_NAME = "first_name";
             public static final String LAST_NAME = "last_name";
             public static final String USER_NAME = "user_name";
@@ -225,4 +227,169 @@ public class DBConstants {
         public static final String UPDATED_BY = "updated_by";
         public static final String UPDATED_DATE = "updated_date";
     }
+
+//    Arpitha - 28Oct2025
+    public static class User_Role {
+
+        public static final String TABLE_NAME = "user_role";
+
+        public static final class Columns implements DeactivatableColumns, BasicDateColumns {
+
+            public static final String FACILITY_ID = "facility_id";
+            public static final String BRANCH_ID = "branch_id";
+            public static final String ROLE_ID = "role_id";
+            public static final String ROLE_NAME = "role_name";
+            public static final String ROLE_DESCRIPTION = "role_description";
+            public static final String IS_ACTIVE = "is_active";
+            public static final String INACTIVATED_AT = "inactivated_at";
+            public static final String CREATED_BY = "created_by";
+            public static final String CREATED_AT = "created_at";
+            public static final String UPDATED_BY = "updated_by";
+            public static final String UPDATED_AT = "updated_at";
+        }
+    }
+
+    //    Arpitha - 28Oct2025
+    public static class WomanReg {
+
+        public static final String TABLE_NAME = "woman_registration";
+
+        public static final class Columns implements DeactivatableColumns, BasicDateColumns {
+
+            public static final String AUTO_ID = "auto_id";
+            public static final String WOMAN_ID = "woman_id";
+            public static final String FACILITY_ID = "facility_id";
+            public static final String BRANCH_ID = "branch_id";
+            public static final String USER_ID = "user_id";
+            public static final String WOMAN_NAME = "woman_name";
+            public static final String PHOTO_URL = "photo_url";
+            public static final String HOSPITAL_NO = "hospital_no";
+            public static final String DOB = "dob";
+            public static final String AGE = "age";
+            public static final String OCCUPATION = "occupation";
+            public static final String ADDRESS_LINE1 = "address_line1";
+            public static final String ADDRESS_LINE2 = "address_line2";
+            public static final String PINCODE = "pincode";
+            public static final String CITY = "city";
+            public static final String STATE = "state";
+            public static final String COUNTRY = "country";
+            public static final String PHONE_PRIMARY = "phone_primary";
+            public static final String PHONE_SECONDARY = "phone_secondary";
+            public static final String WHATSAPP_NO = "whatsapp_no";
+            public static final String EMAIL = "email";
+            public static final String BLOOD_GROUP = "blood_group";
+            public static final String BLOOD_RH_FACTOR = "blood_rh_factor";
+            public static final String HUSBAND_NAME = "husband_name";
+            public static final String HUSBAND_OCCUPATION = "husband_occupation";
+            public static final String HUSBAND_BLOOD_GROUP = "husband_blood_group";
+            public static final String EMERGENCY_CONTACT_NAME = "emergency_contact_name";
+            public static final String EMERGENCY_CONTACT_NO = "emergency_contact_no";
+            public static final String EMERGENCY_RELATIONSHIP = "emergency_relationship";
+            public static final String ALLERGIES = "allergies";
+            public static final String REG_RISK_FACTORS = "reg_risk_factors";
+            public static final String WOMAN_ALLRISKS = "woman_allrisks";
+            public static final String PLAN_OF_MANAGEMENT = "plan_of_management";
+            public static final String PREGNANCY_STATUS = "pregnancy_status";
+            public static final String MENSTURAL_CYCLE = "menstural_cycle";
+            public static final String HEIGHT = "height";
+            public static final String WEIGHT = "weight";
+            public static final String BASIC_COMMENTS = "basic_comments";
+            public static final String CONSULTANT_INCHARGE = "consultant_incharge";
+            public static final String WOMAN_TAC_ACCEPT = "woman_TAC_accept";
+            public static final String TAC_ACCEPTEDAT = "TAC_acceptedat";
+            public static final String WOMAN_ISACTIVE = "woman_isactive";
+            public static final String INACTIVATED_AT = "inactivated_at";
+            public static final String INACTIVATED_REASON = "inactivated_reason";
+            public static final String CREATED_BY = "created_by";
+            public static final String CREATED_AT = "created_at";
+            public static final String UPDATED_BY = "updated_by";
+            public static final String UPDATED_AT = "updated_at";
+
+
+        }
+    }
+
+    //    Arpitha - 02Nov2025
+    public static class Email_Configuration {
+
+        public static final String TABLE_NAME = "email_configuration";
+
+        public static final class Columns implements DeactivatableColumns, BasicDateColumns {
+
+            public static final String ID = "id";
+            public static final String FACILITY_ID = "facility_id";
+            public static final String HOST = "host";
+            public static final String PORT = "port";
+            public static final String USERNAME = "username";
+            public static final String PASSWORD = "password";
+            public static final String FROM_EMAIL = "from_email";
+            public static final String DISPLAY_NAME = "display_name";
+            public static final String ENCRYPTION_TYPE = "encryption_type";
+            public static final String CREATED_BY = "created_by";
+            public static final String CREATED_DATE = "created_date";
+            public static final String UPDATED_BY = "updated_by";
+            public static final String UPDATED_DATE = "updated_date";
+
+        }
+    }
+
+    //    Arpitha - 02Nov2025
+    public static class Email_Template {
+
+        public static final String TABLE_NAME = "email_templates";
+
+        public static final class Columns implements DeactivatableColumns, BasicDateColumns {
+
+            public static final String EMAIL_TEMP_ID = "email_temp_id";
+            public static final String FACILITY_ID = "facility_id";
+            public static final String NOTIFICATION_ID = "notification_id";
+            public static final String EMAIL_TEMP_SUBJECT = "email_temp_subject";
+            public static final String EMAIL_TEMP_BODY_HTML = "email_temp_body_html";
+            public static final String EMAIL_TEMP_PLACEHOLDERS = "email_temp_placeholders";
+            public static final String CREATED_BY = "created_by";
+            public static final String CREATED_DATE = "created_date";
+            public static final String UPDATED_BY = "updated_by";
+            public static final String UPDATED_DATE = "updated_date";
+
+
+        }
+    }
+
+
+    //    Arpitha - 02Nov2025
+    public static class Appointments {
+
+        public static final String TABLE_NAME = "appointments";
+
+        public static final class Columns implements DeactivatableColumns, BasicDateColumns {
+
+            public static final String APPOINTMENT_ID = "appointment_id";
+            public static final String FACILITY_ID = "facility_id";
+            public static final String BRANCH_ID = "branch_id";
+            public static final String APPOINTMENT_CODE = "appointment_code";
+            public static final String PATIENT_ID = "patient_id";
+            public static final String DOCTOR_ID = "doctor_id";
+            public static final String SLOT_ID = "slot_id";
+            public static final String APPOINTMENT_DATE = "appointment_date";
+            public static final String APPOINTMENT_START = "appointment_start";
+            public static final String APPOINTMENT_END = "appointment_end";
+            public static final String CONSULTATION_TYPE = "consultation_type";
+            public static final String APPOINTMENT_STATUS = "appointment_status";
+            public static final String REASON_FOR_VISIT = "reason_for_visit";
+            public static final String FEE_COLLECTED = "fee_collected";
+            public static final String DISCOUNT = "discount";
+            public static final String PAYMENT_STATUS = "payment_status";
+            public static final String PAYMENT_REFERENCE = "payment_reference";
+            public static final String MEETING_LINK = "meeting_link";
+            public static final String MEETING_ID = "meeting_id";
+            public static final String ACCESS_TOKEN = "access_token";
+            public static final String MEETING_EXPIRY = "meeting_expiry";
+            public static final String NOTES = "notes";
+            public static final String CREATED_DATE = "created_date";
+            public static final String UPDATED_DATE = "updated_date";
+
+
+        }
+    }
+
 }
