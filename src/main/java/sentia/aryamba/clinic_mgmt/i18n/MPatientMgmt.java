@@ -1,0 +1,30 @@
+package sentia.aryamba.clinic_mgmt.i18n;
+
+import lombok.Getter;
+
+public enum MPatientMgmt implements Msg {
+
+    patient_id_required("Patient ID is required."),
+    get_patient_details_failed_title("Patient Not Found"),
+    get_patient_details_failed_details("The patient details you are looking for could not be found."),
+
+    create_patient_failed_title("Create Patient Failed"),
+    update_patient_failed_title("Update Patient Failed"),
+
+    patient_not_found_title("Patient Not Found"),
+    patient_not_found_details("The requested patient could not be found.");
+
+    public static final String PREFIX = "patient-mgmt.";
+
+    @Getter
+    private final String value;
+
+    MPatientMgmt(String value) {
+        this.value = value;
+    }
+
+    @Override
+    public String getKey() {
+        return PREFIX + this.name();
+    }
+}

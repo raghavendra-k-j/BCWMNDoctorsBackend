@@ -309,3 +309,61 @@ CREATE TABLE `staff_role_permission` (
   CONSTRAINT `fk_staff_role_permission_permission` FOREIGN KEY (`permission_id`) REFERENCES `permission` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_staff_role_permission_role` FOREIGN KEY (`role_id`) REFERENCES `staff_role` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+
+
+
+CREATE TABLE patients (
+    patient_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+
+    facility_id BIGINT UNSIGNED NOT NULL,
+    branch_id BIGINT UNSIGNED NOT NULL,
+    hospital_no VARCHAR(20),
+
+    full_name VARCHAR(100) NOT NULL,
+    dob DATE NOT NULL,
+    age SMALLINT UNSIGNED,
+    photo_url VARCHAR(255),
+    password_hash VARCHAR(255),
+    occupation VARCHAR(100),
+
+    phone VARCHAR(15),
+    phone_secondary VARCHAR(15),
+    whatsapp_number VARCHAR(15),
+    email VARCHAR(100),
+
+    address_line_1 VARCHAR(100),
+    address_line_2 VARCHAR(100),
+    city VARCHAR(50),
+    state VARCHAR(50),
+    country VARCHAR(50),
+    pincode VARCHAR(10),
+
+    blood_group ENUM('A', 'B', 'AB', 'O'),
+    blood_rh_factor ENUM('Positive', 'Negative'),
+
+    emergency_contact_name VARCHAR(100),
+    emergency_contact_relationship VARCHAR(50),
+    emergency_contact_phone VARCHAR(15),
+
+    tac_accepted BOOLEAN,
+    tac_accepted_at DATETIME,
+
+    is_active BOOLEAN,
+    inactivated_at DATETIME,
+    inactivated_reason VARCHAR(255),
+
+    created_at DATETIME NOT NULL,
+    created_by BIGINT UNSIGNED,
+    updated_at DATETIME NOT NULL,
+    updated_by BIGINT UNSIGNED,
+
+    CONSTRAINT fk_patient_facility
+        FOREIGN KEY (facility_id) REFERENCES facilities(facility_id),
+    CONSTRAINT fk_patient_branch
+        FOREIGN KEY (branch_id) REFERENCES branches(branch_id),
+    CONSTRAINT fk_patient_created_by
+        FOREIGN KEY (created_by) REFERENCES users(user_id),
+    CONSTRAINT fk_patient_updated_by
+        FOREIGN KEY (updated_by) REFERENCES users(user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
