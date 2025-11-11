@@ -19,14 +19,14 @@ public class FacilityDetailHelper {
 
     public FacilityDetails buildFacilityDetails(FacilityEntity entity) {
         FacilityDetails details = new FacilityDetails();
-        details.setId(entity.getId());
+        details.setFacilityId(entity.getFacilityId());
         details.setName(entity.getName());
         return details;
     }
 
     public BranchDetails buildBranchDetails(BranchEntity entity) {
         BranchDetails details = new BranchDetails();
-        details.setId(entity.getId());
+        details.setBranchId(entity.getBranchId());
         details.setFacilityId(entity.getFacilityId());
         details.setName(entity.getName());
         return details;
@@ -38,6 +38,5 @@ public class FacilityDetailHelper {
         facilityBranch.setBranch(buildBranchDetails(branchEntity));
         return facilityBranch;
     }
-
 
 }

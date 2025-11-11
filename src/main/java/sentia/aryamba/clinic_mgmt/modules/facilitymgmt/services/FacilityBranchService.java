@@ -32,7 +32,7 @@ public class FacilityBranchService {
 
 
         // Get the branch details
-        var branchEntityOpt = branchRepo.findByFacilityIdAndId(facilityId, branchId);
+        var branchEntityOpt = branchRepo.findByFacilityIdAndBranchId(facilityId, branchId);
         if (branchEntityOpt.isEmpty()) {
             throw HttpException.notFound("Branch not found with id: " + branchId + " for facility id: " + facilityId);
         }
@@ -90,10 +90,6 @@ public class FacilityBranchService {
 
         return facilityEnv;
     }
-
-
-
-
 
 
 }

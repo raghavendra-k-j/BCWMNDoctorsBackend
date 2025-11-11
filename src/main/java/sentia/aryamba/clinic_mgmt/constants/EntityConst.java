@@ -45,12 +45,17 @@ public class EntityConst {
     public static final int USERNAME_MAX_LEN = 150;
 
     // Common Audit Column Names
+    public static final String COL_CREATED_BY = "created_by";
     public static final String COL_CREATED_BY_ID = "created_by_id";
     public static final String COL_CREATED_BY_USERNAME = "created_by_username";
     public static final String COL_CREATED_AT = "created_at";
+    public static final String COL_UPDATED_BY = "updated_by";
     public static final String COL_UPDATED_BY_ID = "updated_by_id";
     public static final String COL_UPDATED_BY_USERNAME = "updated_by_username";
     public static final String COL_UPDATED_AT = "updated_at";
+
+    public static final String COL_TAC_ACCEPTED = "tac_accepted";
+    public static final String COL_TAC_ACCEPTED_AT = "tac_accepted_at";
 
     // Common Status Columns
     public static final String COL_IS_ACTIVE = "is_active";

@@ -23,6 +23,7 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffCodeService;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -43,164 +44,182 @@ public class CreateFacilityService {
 
     @Transactional
     public CreateFacilityRes createFacility(CreateFacilityReq req) {
-
-        // 0) Perform Basic Validation
-        String validationRes = validateAndSanitize(req);
-        if(validationRes != null) {
-            throw HttpException.badRequest(validationRes);
+        String validationError = validateAndSanitize(req);
+        if (validationError != null) {
+            throw HttpException.badRequest(validationError);
         }
 
         LocalDateTime now = LocalDateTime.now();
 
-        // 1) Create Facility
-        FacilityEntity facility = FacilityEntity.builder()
-                .name(req.getName())
-                .type("Hospital")
-                .addressLine1("123 MG Road")
-                .addressLandmark("Near Metro")
-                .city("Bengaluru")
-                .state("Karnataka")
-                .pincode("560001")
-                .country("India")
-                .contactNumber("+91-9876543210")
-                .website("https://example.com")
-                .email("contact@example.com")
-                .isActive(true)
-                .activatedAt(now)
-                .createdAt(now)
-                .updatedAt(now)
-                .build();
-        facility = facilityRepo.save(facility);
-
-        // Update Facility Code
-        facility.setCode(facilityCodeService.generateFacilityCode(facility.getId()));
-        facility = facilityRepo.save(facility);
-
-
-        // Create Default Branch
-        BranchEntity branch = BranchEntity.builder()
-                .facilityId(facility.getId())
-                .name("Main Branch")
-                .type("head_office")
-                .addressLine1("123 MG Road")
-                .addressLandmark("Near Metro")
-                .city("Bengaluru")
-                .state("Karnataka")
-                .pincode("560001")
-                .country("India")
-                .contactNumber("+91-9876543210")
-                .website("https://example.com/branch")
-                .email("branch@example.com")
-                .isActive(true)
-                .activatedAt(now)
-                .createdAt(now)
-                .updatedAt(now)
-                .build();
-        branch = branchRepo.save(branch);
-
-        // Update Branch Code
-        branch.setCode(facilityCodeService.generateBranchCode(branch.getId()));
-        branch = branchRepo.save(branch);
-
-        // Create Default Roles
-        List<RoleEntity> roles = roleRepo.saveAll(List.of(
-                RoleEntity.builder()
-                        .facilityId(facility.getId())
-                        .branchId(branch.getId())
-                        .type(RoleType.ADMIN)
-                        .name("Admin")
-                        .description("Administrator role")
-                        .isDefault(true)
-                        .isActive(true)
-                        .activatedAt(now)
-                        .createdAt(now)
-                        .updatedAt(now)
-                        .build(),
-                RoleEntity.builder()
-                        .facilityId(facility.getId())
-                        .branchId(branch.getId())
-                        .type(RoleType.DOCTOR)
-                        .name("Doctor")
-                        .description("Doctor role")
-                        .isDefault(false)
-                        .isActive(true)
-                        .activatedAt(now)
-                        .createdAt(now)
-                        .updatedAt(now)
-                        .build(),
-                RoleEntity.builder()
-                        .facilityId(facility.getId())
-                        .branchId(branch.getId())
-                        .type(RoleType.FRONT_DESK)
-                        .name("Front Desk")
-                        .description("Front desk role")
-                        .isDefault(false)
-                        .isActive(true)
-                        .activatedAt(now)
-                        .createdAt(now)
-                        .updatedAt(now)
-                        .build()
-        ));
-
-        // Find First Admin Role
-        RoleEntity adminRole = roles.stream()
-                .filter(r -> r.getType().isAdmin())
-                .findFirst()
-                .orElseThrow();
-
-        // Create Admin User
-        String username = deriveUsername(req.getAdminEmail());
-        StaffEntity admin = StaffEntity.builder()
-                .facilityId(facility.getId())
-                .branchId(branch.getId())
-                .roleId(adminRole.getId())
-                .uid(uidService.generateUID())
-                .username(username)
-                .firstName("System")
-                .lastName("Administrator")
-                .email(req.getAdminEmail())
-                .phone("+91-9000000000")
-                .gender(Gender.OTHER)
-                .passwordHash(passwordService.encode(req.getAdminPassword()))
-                .showProfilePicture(false)
-                .userTacAccept(true)
-                .isActive(true)
-                .activatedAt(now)
-                .createdAt(now)
-                .updatedAt(now)
-                .build();
-        admin = staffRepo.save(admin);
-
-        // Update Staff Code
-        admin.setCode(staffCodeService.generateStaffCode(admin.getId()));
-        admin = staffRepo.save(admin);
+        FacilityEntity facility = createFacilityEntity(req, now);
+        BranchEntity branch = createMainBranch(facility, now);
+        List<RoleEntity> roles = createDefaultRoles(facility, branch, now);
+        RoleEntity adminRole = findAdminRoleOrThrow(roles);
+        StaffEntity admin = createAdminUser(req, facility, branch, adminRole, now);
 
         log.info("Created facility [{} / {}], branch [{} / {}], admin user [{} / {}|{}]",
-                facility.getId(), facility.getCode(),
-                branch.getId(), branch.getCode(),
+                facility.getFacilityId(), facility.getFacilityCode(),
+                branch.getBranchId(), branch.getBranchCode(),
                 admin.getId(), admin.getCode(), admin.getUsername());
 
         CreateFacilityRes res = new CreateFacilityRes();
-        res.setId(facility.getId());
+        res.setId(facility.getFacilityId());
         return res;
     }
 
     private String validateAndSanitize(CreateFacilityReq req) {
+        if (req == null) {
+            return "Request body is required";
+        }
+
         req.setName(StringUtils.trimToNull(req.getName()));
         req.setAdminEmail(StringUtils.trimToNull(req.getAdminEmail()));
         req.setAdminPassword(StringUtils.trimToNull(req.getAdminPassword()));
 
-        if(req.getName() == null) {
+        if (req.getName() == null) {
             return "Facility name is required";
         }
-        if(req.getAdminEmail() == null) {
+        if (req.getAdminEmail() == null) {
             return "Admin email is required";
         }
-        if(req.getAdminPassword() == null) {
+        if (req.getAdminPassword() == null) {
             return "Admin password is required";
         }
 
         return null;
+    }
+
+    private FacilityEntity createFacilityEntity(CreateFacilityReq req, LocalDateTime now) {
+        FacilityEntity facility = new FacilityEntity();
+        facility.setName(req.getName());
+        facility.setType("Hospital");
+        facility.setAddressLine1("ADDRESS LINE 1");
+        facility.setAddressLandmark("LANDMARK");
+        facility.setCity("CITY NAME");
+        facility.setState("STATE NAME");
+        facility.setPincode("000000");
+        facility.setCountry("COUNTRY NAME");
+        facility.setContactNumber("PHONE NUMBER");
+        facility.setWebsite("WEBSITE URL");
+        facility.setEmail("EMAIL ADDRESS");
+        facility.setIsActive(true);
+        facility.setActivatedAt(now);
+        facility.setCreatedAt(now);
+        facility.setUpdatedAt(now);
+
+        facility = facilityRepo.save(facility);
+
+        facility.setFacilityCode(facilityCodeService.generateFacilityCode(facility.getFacilityId()));
+        return facilityRepo.save(facility);
+    }
+
+    private BranchEntity createMainBranch(FacilityEntity facility, LocalDateTime now) {
+        BranchEntity branch = new BranchEntity();
+        branch.setFacilityId(facility.getFacilityId());
+        branch.setName("Main Branch");
+        branch.setType("MAIN");
+        branch.setAddressLine1("ADDRESS LINE 1");
+        branch.setAddressLandmark("LANDMARK");
+        branch.setCity("CITY NAME");
+        branch.setState("STATE NAME");
+        branch.setPincode("000000");
+        branch.setCountry("COUNTRY NAME");
+        branch.setPhone("PHONE NUMBER");
+        branch.setWebsite("WEBSITE URL");
+        branch.setEmail("EMAIL ADDRESS");
+        branch.setIsActive(true);
+        branch.setActivatedAt(now);
+        branch.setCreatedAt(now);
+        branch.setUpdatedAt(now);
+
+        branch = branchRepo.save(branch);
+
+        branch.setBranchCode(facilityCodeService.generateBranchCode(branch.getBranchId()));
+        return branchRepo.save(branch);
+    }
+
+    private List<RoleEntity> createDefaultRoles(FacilityEntity facility, BranchEntity branch, LocalDateTime now) {
+        List<RoleEntity> roles = new ArrayList<>();
+
+        RoleEntity admin = new RoleEntity();
+        admin.setFacilityId(facility.getFacilityId());
+        admin.setBranchId(branch.getBranchId());
+        admin.setType(RoleType.ADMIN);
+        admin.setName("Admin");
+        admin.setDescription("Administrator role");
+        admin.setIsDefault(true);
+        admin.setIsActive(true);
+        admin.setActivatedAt(now);
+        admin.setCreatedAt(now);
+        admin.setUpdatedAt(now);
+        roles.add(admin);
+
+        RoleEntity doctor = new RoleEntity();
+        doctor.setFacilityId(facility.getFacilityId());
+        doctor.setBranchId(branch.getBranchId());
+        doctor.setType(RoleType.DOCTOR);
+        doctor.setName("Doctor");
+        doctor.setDescription("Doctor role");
+        doctor.setIsDefault(false);
+        doctor.setIsActive(true);
+        doctor.setActivatedAt(now);
+        doctor.setCreatedAt(now);
+        doctor.setUpdatedAt(now);
+        roles.add(doctor);
+
+        RoleEntity frontDesk = new RoleEntity();
+        frontDesk.setFacilityId(facility.getFacilityId());
+        frontDesk.setBranchId(branch.getBranchId());
+        frontDesk.setType(RoleType.FRONT_DESK);
+        frontDesk.setName("Front Desk");
+        frontDesk.setDescription("Front desk role");
+        frontDesk.setIsDefault(false);
+        frontDesk.setIsActive(true);
+        frontDesk.setActivatedAt(now);
+        frontDesk.setCreatedAt(now);
+        frontDesk.setUpdatedAt(now);
+        roles.add(frontDesk);
+
+        return roleRepo.saveAll(roles);
+    }
+
+    private RoleEntity findAdminRoleOrThrow(List<RoleEntity> roles) {
+        return roles.stream()
+                .filter(r -> r.getType() != null && r.getType().isAdmin())
+                .findFirst()
+                .orElseThrow(() -> HttpException.serverError("Failed to create admin role"));
+    }
+
+    private StaffEntity createAdminUser(CreateFacilityReq req,
+                                        FacilityEntity facility,
+                                        BranchEntity branch,
+                                        RoleEntity adminRole,
+                                        LocalDateTime now) {
+        String username = deriveUsername(req.getAdminEmail());
+
+        StaffEntity admin = new StaffEntity();
+        admin.setFacilityId(facility.getFacilityId());
+        admin.setBranchId(branch.getBranchId());
+        admin.setRoleId(adminRole.getId());
+        admin.setUid(uidService.generateUID());
+        admin.setUsername(username);
+        admin.setFirstName("System");
+        admin.setLastName("Administrator");
+        admin.setEmail(req.getAdminEmail());
+        admin.setPhone("PHONE NUMBER");
+        admin.setGender(Gender.OTHER);
+        admin.setPasswordHash(passwordService.encode(req.getAdminPassword()));
+        admin.setShowProfilePicture(false);
+        admin.setUserTacAccept(true);
+        admin.setIsActive(true);
+        admin.setActivatedAt(now);
+        admin.setCreatedAt(now);
+        admin.setUpdatedAt(now);
+
+        admin = staffRepo.save(admin);
+
+        admin.setCode(staffCodeService.generateStaffCode(admin.getId()));
+        return staffRepo.save(admin);
     }
 
     private String deriveUsername(String adminEmail) {

@@ -13,27 +13,21 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 public class PatientListItem {
-    private Long id;
+
+    private Long patientId;
     private Long facilityId;
     private Long branchId;
-    private String name;
-    private String photoUrl;
+
     private String hospitalNo;
+    private String name;
+    private String profilePictureUrl;
+
     private LocalDate dob;
     private Integer age;
-    private String occupation;
-    private String addressLine1;
-    private String addressLine2;
-    private String pincode;
-    private String city;
-    private String state;
-    private String country;
-    private String phonePrimary;
-    private String phoneSecondary;
-    private String whatsappNo;
+
+    private String phone;
     private String email;
-    private Boolean tacAccept;
-    private LocalDateTime tacAcceptedAt;
+
     private Boolean isActive;
     private LocalDateTime createdAt;
 }

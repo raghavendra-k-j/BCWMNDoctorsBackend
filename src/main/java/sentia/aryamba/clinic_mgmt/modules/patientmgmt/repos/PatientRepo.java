@@ -8,7 +8,5 @@ import java.util.Optional;
 
 @Repository
 public interface PatientRepo extends JpaRepository<PatientEntity, Long>, QueryPatientsRepo {
-
-    Optional<PatientEntity> findByFacilityIdAndBranchIdAndId(Long facilityId, Long branchId, Long id);
-
+    Optional<PatientEntity> findByFacilityIdAndBranchIdAndPatientId(Long facilityId, Long branchId, Long patientId);
 }
