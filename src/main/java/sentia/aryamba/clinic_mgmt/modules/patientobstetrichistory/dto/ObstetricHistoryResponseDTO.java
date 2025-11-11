@@ -4,8 +4,7 @@ import lombok.Getter;
 import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.modules.patientobstetrichistory.entity.ObstetricHistory;
 
-@Getter
-@Setter
+
 public class ObstetricHistoryResponseDTO {
 
     // Entity → DTO
