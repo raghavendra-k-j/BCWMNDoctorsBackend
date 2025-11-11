@@ -9,6 +9,7 @@ import sentia.aryamba.clinic_mgmt.i18n.MError;
 import sentia.aryamba.clinic_mgmt.i18n.MRoleMgmt;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedDbRes;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
+import sentia.aryamba.clinic_mgmt.modules.patientanc.models.ANCDetails;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RoleEntity;
@@ -86,4 +87,6 @@ public class RoleQueryService {
         res.setPageSize(req.getPageSize());
         return res;
     }
+
+
 }

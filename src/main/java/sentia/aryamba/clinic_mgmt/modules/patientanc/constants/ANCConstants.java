@@ -10,8 +10,10 @@ public class ANCConstants {
 
 
         public static final String AUTO_ID = "auto_id";
-        public static final String ANC_VISITID = "anc_visitid";
-        public static final String ANC_WOMANID = "anc_womanid";
+        public static final String ANC_VISITID = "facility_id";
+        public static final String ANC_WOMANID = "branch_id";
+        public static final String ANC_FACILITYID = "anc_visitid";
+        public static final String ANC_BRANCHID = "anc_womanid";
         public static final String ANC_DATE = "anc_date";
         public static final String ANC_TYPE = "anc_type";
         public static final String ANC_SEENBY = "anc_seenby";
