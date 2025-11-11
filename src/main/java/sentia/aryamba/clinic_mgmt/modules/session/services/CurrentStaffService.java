@@ -24,29 +24,7 @@ public class CurrentStaffService {
     private final StaffRepo staffRepo;
 
     // Must be authenticated (Authorization header required)
-   /* public CurrentStaff requireFromRequest(HttpServletRequest request) {
-        CurrentStaff cs = fromRequest(request);
-        if (cs == null) {
-            throw HttpException.unauthorized("Authentication required");
-        }
-        return cs;
-    }*/
-
     public CurrentStaff requireFromRequest(HttpServletRequest request) {
-        if(true) {
-            CurrentStaff cs = new CurrentStaff();
-            cs.setFacilityId(1L);
-            cs.setBranchId(1L);
-            cs.setId(1L);
-            cs.setCode("STAFF001");
-            cs.setUsername("admin");
-            cs.setRoleId(1L);
-            cs.setFirstName("Admin");
-            cs.setLastName("User");
-            cs.setEmail("dummystaff@gmail.com");
-            cs.setPhone("1234567890");
-            return cs;
-        }
         CurrentStaff cs = fromRequest(request);
         if (cs == null) {
             throw HttpException.unauthorized("Authentication required");
