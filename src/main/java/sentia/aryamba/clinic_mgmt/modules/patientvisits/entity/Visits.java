@@ -14,22 +14,31 @@ public class Visits {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = VisitsConstants.Columns.AUTO_ID)
     private Integer Id;
+
     @Column(name = VisitsConstants.Columns.VIS_VISITID)
     private Integer visVisitId;
+
     @Column(name = VisitsConstants.Columns.VIS_WOMANID)
     private String visWomanId;
+
     @Column(name = VisitsConstants.Columns.VIS_DOCID)
     private String visDocId;
+
     @Column(name = VisitsConstants.Columns.VIS_DATE)
     private String visDate;
+
     @Column(name = VisitsConstants.Columns.VIS_TIME)
     private String visTime;
+
     @Column(name = VisitsConstants.Columns.VIS_STATUS)
     private String visStatus;
+
     @Column(name = VisitsConstants.Columns.VIS_PAYMENT)
     private String visPayment;
+
     @Column(name = VisitsConstants.Columns.CREATED_BY)
     private String createdBy;
+
     @Column(name = VisitsConstants.Columns.CREATED_DATE)
     private String createdDate;
     @Column(name = VisitsConstants.Columns.UPDATED_BY)
@@ -39,3 +48,7 @@ public class Visits {
 
 
 }
+
+
+
+

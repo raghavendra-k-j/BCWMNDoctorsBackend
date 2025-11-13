@@ -23,7 +23,6 @@ public class CurrentStaffService {
     private final StaffLoginSessionRepo sessionRepo;
     private final StaffRepo staffRepo;
 
-    // Must be authenticated (Authorization header required)
     public CurrentStaff requireFromRequest(HttpServletRequest request) {
         if(true) {
             CurrentStaff cs = new CurrentStaff();
@@ -46,30 +45,26 @@ public class CurrentStaffService {
         return cs;
     }
 
-
-
-    /*public CurrentStaff requireFromRequest(HttpServletRequest request) {
-        CurrentStaff cs = fromRequest(request);
-        if (cs == null) {
-            throw HttpException.unauthorized("Authentication required");
-        }
-        return cs;
-    }*/
-
-    // Auth optional; returns null if Authorization header missing/invalid
     public CurrentStaff fromRequest(HttpServletRequest request) {
         if (request == null) {
             return null;
         }
+
         String authHeader = request.getHeader("Authorization");
         if (StringUtils.isBlank(authHeader)) {
             return null;
         }
-        StaffAccessTokenDetails d = authTokenService.decodeFromAuthHeader(authHeader);
-        return validateAndBuild(d);
+
+        StaffAccessTokenDetails details;
+        try {
+            details = authTokenService.decodeFromAuthHeader(authHeader);
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
+
+        return validateAndBuild(details);
     }
 
-    // Must be authenticated using a raw token string
     public CurrentStaff requireFromToken(String token) {
         CurrentStaff cs = fromToken(token);
         if (cs == null) {
@@ -78,55 +73,64 @@ public class CurrentStaffService {
         return cs;
     }
 
-    // Auth optional using a raw token; returns null on blank
     public CurrentStaff fromToken(String token) {
         if (StringUtils.isBlank(token)) {
             return null;
         }
-        StaffAccessTokenDetails d = authTokenService.decode(token);
-        return validateAndBuild(d);
+
+        StaffAccessTokenDetails details;
+        try {
+            details = authTokenService.decode(token);
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
+
+        return validateAndBuild(details);
     }
 
-    // Validates DB session + staff and builds CurrentStaff
     private CurrentStaff validateAndBuild(StaffAccessTokenDetails tokenDetails) {
         if (tokenDetails == null) {
             return null;
         }
 
-        if (tokenDetails.getLoginId() == null) {
+        if (tokenDetails.getSessionId() == null) {
             throw HttpException.unauthorized("Invalid session");
         }
 
-        // Fetch session from DB
-        StaffLoginSessionEntity session = sessionRepo.findById(tokenDetails.getLoginId()).orElseThrow(() -> HttpException.unauthorized("Session not found"));
+        StaffLoginSessionEntity session = sessionRepo.findById(tokenDetails.getSessionId())
+                .orElseThrow(() -> HttpException.unauthorized("Session not found"));
 
-        // Check Session is Active
-        if (Boolean.FALSE.equals(session.getIsActive())) {
+        if (Boolean.FALSE.equals(session.getIsActive()) || session.getLogoutAt() != null) {
             throw HttpException.unauthorized("Session is inactive");
         }
 
-        // Check Expiry
         LocalDateTime now = LocalDateTime.now();
         if (session.getExpiresAt() != null && !session.getExpiresAt().isAfter(now)) {
             throw HttpException.unauthorized("Session expired");
         }
 
-        // Verify Session Id
-        if (StringUtils.isNotBlank(tokenDetails.getLoginSessionId()) &&
-                !StringUtils.equals(tokenDetails.getLoginSessionId(), session.getSessionId())) {
+        if (StringUtils.isNotBlank(tokenDetails.getSessionSecretKey())
+                && !StringUtils.equals(tokenDetails.getSessionSecretKey(), session.getSecretKey())) {
             throw HttpException.unauthorized("Session mismatch");
         }
 
-        // Fetch Staff from DB
         StaffEntity staff = staffRepo.findById(tokenDetails.getStaffId())
                 .orElseThrow(() -> HttpException.unauthorized("User not found"));
 
-        // Check Staff is Active
         if (Boolean.FALSE.equals(staff.getIsActive())) {
             throw HttpException.unauthorized("User inactive");
         }
 
-        // Build CurrentStaff
+        if (tokenDetails.getFacilityId() != null
+                && !tokenDetails.getFacilityId().equals(staff.getFacilityId())) {
+            throw HttpException.unauthorized("Facility mismatch");
+        }
+
+        if (tokenDetails.getBranchId() != null
+                && !tokenDetails.getBranchId().equals(staff.getBranchId())) {
+            throw HttpException.unauthorized("Branch mismatch");
+        }
+
         CurrentStaff cs = new CurrentStaff();
         cs.setFacilityId(staff.getFacilityId());
         cs.setBranchId(staff.getBranchId());

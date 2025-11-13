@@ -309,3 +309,142 @@ CREATE TABLE `staff_role_permission` (
   CONSTRAINT `fk_staff_role_permission_permission` FOREIGN KEY (`permission_id`) REFERENCES `permission` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_staff_role_permission_role` FOREIGN KEY (`role_id`) REFERENCES `staff_role` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+
+
+ALTER TABLE `facility`
+DROP COLUMN `updated_by_username`,
+DROP COLUMN `created_by_username`,
+CHANGE COLUMN `id` `facility_id` BIGINT NOT NULL AUTO_INCREMENT ,
+CHANGE COLUMN `code` `facility_code` VARCHAR(32) NULL DEFAULT NULL ,
+CHANGE COLUMN `created_by_id` `created_by` BIGINT NULL DEFAULT NULL ,
+CHANGE COLUMN `updated_by_id` `updated_by` BIGINT NULL DEFAULT NULL ;
+
+
+ALTER TABLE `facility_branch`
+DROP COLUMN `updated_by_username`,
+DROP COLUMN `created_by_username`,
+CHANGE COLUMN `id` `branch_id` BIGINT NOT NULL AUTO_INCREMENT ,
+CHANGE COLUMN `code` `branch_code` VARCHAR(32) NULL DEFAULT NULL ,
+CHANGE COLUMN `contact_number` `phone` VARCHAR(15) NULL DEFAULT NULL ,
+CHANGE COLUMN `created_by_id` `created_by` BIGINT NULL DEFAULT NULL ,
+CHANGE COLUMN `updated_by_id` `updated_by` BIGINT NULL DEFAULT NULL ;
+
+
+DROP TABLE IF EXISTS `staff_login_session`;
+CREATE TABLE `staff_login_session` (
+  `session_id`      BIGINT       NOT NULL AUTO_INCREMENT,
+  `staff_id`        BIGINT       NOT NULL,
+
+  `identifier_used` VARCHAR(150),
+  `email`           VARCHAR(60),
+  `username`        VARCHAR(150),
+  `phone`           VARCHAR(15),
+
+  `secret_key`      VARCHAR(32)  NOT NULL,
+  `login_at`        DATETIME(6)  NOT NULL,
+  `expires_at`      DATETIME(6),
+  `logout_at`       DATETIME(6),
+
+  `ip_address`      VARCHAR(45),
+  `user_agent`      VARCHAR(255),
+
+  `is_active`       TINYINT(1),
+
+  PRIMARY KEY (`session_id`),
+  UNIQUE KEY `uk_staff_login_session_secret_key` (`secret_key`),
+  KEY `idx_staff_login_session_staff_id` (`staff_id`),
+  KEY `idx_staff_login_session_active` (`is_active`),
+
+  CONSTRAINT `fk_staff_login_session_staff`
+    FOREIGN KEY (`staff_id`) REFERENCES `facility_staff` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+
+
+
+
+CREATE TABLE patient (
+    -- Primary Key
+    patient_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+
+    -- Foreign Keys
+    facility_id BIGINT NOT NULL,
+    branch_id BIGINT NOT NULL,
+
+    -- Patient Number
+    hospital_no VARCHAR(20),
+
+    -- Basic Info
+    name VARCHAR(100) NOT NULL,
+    dob DATE NOT NULL,
+    age SMALLINT,
+    profile_picture_url VARCHAR(255),
+    occupation VARCHAR(100),
+
+    -- Contact
+    phone VARCHAR(15),
+    phone_secondary VARCHAR(15),
+    whatsapp_number VARCHAR(15),
+    email VARCHAR(60),
+
+    -- Address
+    address_line_1 VARCHAR(100),
+    address_line_2 VARCHAR(100),
+    city VARCHAR(50),
+    state VARCHAR(50),
+    country VARCHAR(50),
+    pincode VARCHAR(10),
+
+    -- Blood Information & Vitals
+    blood_group ENUM('A','B','AB','O'),
+    blood_rh_factor ENUM('Positive','Negative'),
+    height DECIMAL(5,2),
+    weight DECIMAL(5,2),
+
+    -- Husband Info
+    husband_name VARCHAR(100),
+    husband_occupation VARCHAR(100),
+    husband_blood_group ENUM('A','B','AB','O'),
+    husband_blood_rh_factor ENUM('Positive','Negative'),
+
+    -- Emergency Contact
+    emergency_contact_name VARCHAR(100),
+    emergency_contact_relationship VARCHAR(50),
+    emergency_contact_phone VARCHAR(15),
+
+    -- Health & Clinical Info
+    allergies TEXT,
+    risk_factors TEXT,
+    plan_of_management TEXT,
+    comments TEXT,
+
+    -- Authentication
+    password_hash VARCHAR(255),
+    is_init_password_changed BOOLEAN,
+
+    -- Terms Acceptance
+    tac_accepted BOOLEAN,
+    tac_accepted_at DATETIME,
+
+    -- Status
+    is_active BOOLEAN,
+    inactivated_at DATETIME,
+    inactivated_reason VARCHAR(255),
+
+    -- Audit
+    created_at DATETIME NOT NULL,
+    created_by BIGINT,
+    updated_at DATETIME NOT NULL,
+    updated_by BIGINT,
+
+    -- Constraints
+    UNIQUE KEY uk_patient_facility_branch_hospital_no (facility_id, branch_id, hospital_no),
+    UNIQUE KEY uk_patient_facility_branch_email (facility_id, branch_id, email),
+    KEY idx_patient_facility_id (facility_id),
+    KEY idx_patient_branch_id (branch_id),
+    CONSTRAINT fk_patient_facility
+        FOREIGN KEY (facility_id) REFERENCES facility (facility_id),
+    CONSTRAINT fk_patient_branch
+        FOREIGN KEY (branch_id) REFERENCES facility_branch (branch_id)
+);

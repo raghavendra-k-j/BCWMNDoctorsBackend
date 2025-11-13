@@ -13,6 +13,6 @@ public class StaffAccessTokenDetails {
     private Long facilityId;
     private Long branchId;
     private Long staffId;
-    private Long loginId;
-    private String loginSessionId;
+    private Long sessionId;
+    private String sessionSecretKey;
 }

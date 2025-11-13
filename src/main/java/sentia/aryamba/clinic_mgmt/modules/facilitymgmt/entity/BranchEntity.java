@@ -1,7 +1,6 @@
 package sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity;
 
 import jakarta.persistence.*;
-import java.time.LocalDateTime;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -9,16 +8,10 @@ import lombok.NoArgsConstructor;
 import sentia.aryamba.clinic_mgmt.constants.EntityConst;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.constants.BranchConst;
 
+import java.time.LocalDateTime;
+
 @Entity
-@Table(
-        name = BranchConst.TBL_BRANCH,
-        uniqueConstraints = {
-                @UniqueConstraint(
-                        name = BranchConst.UK_FACILITY_BRANCH_FACILITY_CODE,
-                        columnNames = { BranchConst.COL_FACILITY_ID, BranchConst.COL_CODE }
-                )
-        }
-)
+@Table(name = BranchConst.TBL_BRANCH)
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -27,11 +20,11 @@ public class BranchEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = BranchConst.COL_ID, nullable = false)
-    private Long id;
+    @Column(name = BranchConst.COL_BRANCH_ID, nullable = false)
+    private Long branchId;
 
-    @Column(name = BranchConst.COL_CODE, unique = true, length = BranchConst.CODE_MAX_LEN)
-    private String code;
+    @Column(name = BranchConst.COL_BRANCH_CODE, length = BranchConst.BRANCH_CODE_MAX_LEN)
+    private String branchCode;
 
     @Column(name = BranchConst.COL_FACILITY_ID, nullable = false)
     private Long facilityId;
@@ -63,8 +56,8 @@ public class BranchEntity {
     @Column(name = BranchConst.COL_COUNTRY, nullable = false, length = EntityConst.COUNTRY_NAME_MAX_LEN)
     private String country;
 
-    @Column(name = BranchConst.COL_CONTACT_NUMBER, length = EntityConst.PHONE_MAX_LEN)
-    private String contactNumber;
+    @Column(name = BranchConst.COL_PHONE, length = EntityConst.PHONE_MAX_LEN)
+    private String phone;
 
     @Column(name = BranchConst.COL_WEBSITE, length = EntityConst.WEBSITE_MAX_LEN)
     private String website;
@@ -84,20 +77,14 @@ public class BranchEntity {
     @Column(name = EntityConst.COL_INACTIVATED_REASON, length = EntityConst.INACTIVE_REASON_MAX_LEN)
     private String inactivatedReason;
 
-    @Column(name = EntityConst.COL_CREATED_BY_ID)
-    private Long createdById;
-
-    @Column(name = EntityConst.COL_CREATED_BY_USERNAME, length = EntityConst.AUDIT_USERNAME_MAX_LEN)
-    private String createdByUsername;
+    @Column(name = EntityConst.COL_CREATED_BY)
+    private Long createdBy;
 
     @Column(name = EntityConst.COL_CREATED_AT, updatable = false)
     private LocalDateTime createdAt;
 
     @Column(name = EntityConst.COL_UPDATED_BY_ID)
-    private Long updatedById;
-
-    @Column(name = EntityConst.COL_UPDATED_BY_USERNAME, length = EntityConst.AUDIT_USERNAME_MAX_LEN)
-    private String updatedByUsername;
+    private Long updatedBy;
 
     @Column(name = EntityConst.COL_UPDATED_AT)
     private LocalDateTime updatedAt;
@@ -107,7 +94,8 @@ public class BranchEntity {
         LocalDateTime now = LocalDateTime.now();
         if (createdAt == null) createdAt = now;
         if (updatedAt == null) updatedAt = now;
-        if (isActive == null) isActive = true;
+        if (isActive == null) isActive = Boolean.TRUE;
+        if (activatedAt == null && isActive) activatedAt = now;
     }
 
     @PreUpdate

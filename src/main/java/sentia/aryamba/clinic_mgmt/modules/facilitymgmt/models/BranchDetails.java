@@ -10,7 +10,7 @@ import lombok.Setter;
 @AllArgsConstructor
 @NoArgsConstructor
 public class BranchDetails {
-    private Long id;
+    private Long branchId;
     private Long facilityId;
     private String name;
 }

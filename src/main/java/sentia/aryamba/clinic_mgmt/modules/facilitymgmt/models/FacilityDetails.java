@@ -10,6 +10,6 @@ import lombok.Setter;
 @AllArgsConstructor
 @NoArgsConstructor
 public class FacilityDetails {
-    private Long id;
+    private Long facilityId;
     private String name;
 }

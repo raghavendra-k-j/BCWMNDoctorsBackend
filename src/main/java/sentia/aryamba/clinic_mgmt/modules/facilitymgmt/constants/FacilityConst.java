@@ -4,12 +4,10 @@ public final class FacilityConst {
 
     private FacilityConst() {}
 
-    // Table Name
     public static final String TBL_FACILITY = "facility";
 
-    // Column Names
-    public static final String COL_ID = "id";
-    public static final String COL_CODE = "code";
+    public static final String COL_FACILITY_ID = "facility_id";
+    public static final String COL_FACILITY_CODE = "facility_code";
     public static final String COL_NAME = "name";
     public static final String COL_TYPE = "type";
     public static final String COL_LOGO_URL = "logo_url";
@@ -23,14 +21,8 @@ public final class FacilityConst {
     public static final String COL_WEBSITE = "website";
     public static final String COL_EMAIL = "email";
 
-    // Column Keys
-    public static final String UK_FACILITY_CODE = "uk_facility_code";
 
-
-    // Length Constants
     public static final int NAME_MAX_LEN = 150;
     public static final int TYPE_MAX_LEN = 50;
-    public static final int CODE_MAX_LEN = 32;
-
+    public static final int FACILITY_CODE_MAX_LEN = 32;
 }
-

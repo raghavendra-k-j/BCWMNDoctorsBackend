@@ -8,6 +8,5 @@ import java.util.Optional;
 
 @Repository
 public interface BranchRepo extends JpaRepository<BranchEntity, Long> {
-
-    Optional<BranchEntity> findByFacilityIdAndId(Long facilityId, Long branchId);
+    Optional<BranchEntity> findByFacilityIdAndBranchId(Long facilityId, Long branchId);
 }
