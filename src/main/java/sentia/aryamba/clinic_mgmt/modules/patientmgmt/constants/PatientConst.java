@@ -24,7 +24,7 @@ public final class PatientConst {
     public static final String COL_OCCUPATION = "occupation";
 
     // Contact
-    public static final String COL_PHONE = "phone";
+    public static final String COL_PHONE = "phone_primary";//13Nov2025 Arpitha - change phone to phone_primary
     public static final String COL_PHONE_SECONDARY = "phone_secondary";
     public static final String COL_WHATSAPP_NUMBER = "whatsapp_number";
     // Do not redeclare EMAIL_MAX_LEN, use EntityConst.EMAIL_MAX_LEN
@@ -60,6 +60,10 @@ public final class PatientConst {
     public static final String COL_RISK_FACTORS = "risk_factors";
     public static final String COL_PLAN_OF_MANAGEMENT = "plan_of_management";
     public static final String COL_COMMENTS = "comments";
+//    13Nov2025 Arpitha
+    public static final String COL_PREGNANCY_STATUS = "pregnancy_status";
+    public static final String COL_MENSTURAL_CYCLE = "menstural_cycle";
+    public static final String COL_CONSULTANT_INCHARGE = "consultant_incharge";
 
     // Authentication
     public static final String COL_PASSWORD_HASH = "password_hash";

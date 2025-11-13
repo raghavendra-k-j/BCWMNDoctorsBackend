@@ -4,6 +4,8 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import sentia.aryamba.clinic_mgmt.modules.commons.entities.BloodGroup;
+import sentia.aryamba.clinic_mgmt.modules.commons.entities.RhFactor;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -14,8 +16,57 @@ import java.time.LocalDateTime;
 @Setter
 public class UpsertPatientRegReq {
 
-    private Integer  auto_id;
-    private String  woman_id;
+//    private Integer autoId;
+    private Long patientId;
+    private Integer facilityId;
+    private Integer branchId;
+//    private String userId;
+    private String name;
+    private String profilePictureUrl;
+    private String hospitalNo;
+    private LocalDate dob;
+    private Integer age;
+    private String occupation;
+    private String addressLine1;
+    private String addressLine2;
+    private String pincode;
+    private String city;
+    private String state;
+    private String country;
+    private String phonePrimary;
+    private String phoneSecondary;
+    private String whatsappNumber;
+    private String email;
+    private BloodGroup bloodGroup;
+    private RhFactor bloodRhFactor;
+    private String husbandName;
+    private String husbandOccupation;
+    private BloodGroup husbandBloodGroup;
+    private RhFactor husbandBloodRhFactor;
+    private String emergencyContactName;
+    private String emergencyContactPhone;
+    private String emergencyContactRelationship;
+    private String allergies;
+    private String riskFactors;
+//    private String womanAllrisks;
+    private String planOfManagement;
+    private Integer pregnancyStatus;
+    private String mensturalCycle;
+    private Double height;
+    private Double weight;
+    private String comments;
+    private String consultantIncharge;
+    private String passwordHash;
+    private Boolean isInitPasswordChanged;
+    private Boolean tacAccept;
+    private LocalDateTime tacAcceptedAt;
+    private Integer isActive;
+    private LocalDateTime inactivatedAt;
+    private String inactivatedReason;
+
+
+  /*  private Integer  auto_id;
+    private Long  patientId;
     private Integer  facility_id;
     private Integer  branch_id;
     private String  user_id;
@@ -57,5 +108,5 @@ public class UpsertPatientRegReq {
     private LocalDateTime TAC_acceptedat;
     private Integer  woman_isactive;
     private LocalDateTime  inactivated_at;
-    private String  inactivated_reason;
+    private String  inactivated_reason;*/
 }

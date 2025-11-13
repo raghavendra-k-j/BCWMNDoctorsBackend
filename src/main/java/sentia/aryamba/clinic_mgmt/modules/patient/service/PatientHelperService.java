@@ -5,6 +5,8 @@ import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.modules.patient.entity.Patient;
 import sentia.aryamba.clinic_mgmt.modules.patient.models.PatientRegDetails;
 import sentia.aryamba.clinic_mgmt.modules.patient.repository.PatientRepository;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientDetails;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffActor;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffActorService;
 
@@ -18,7 +20,7 @@ public class PatientHelperService {
     private final StaffActorService staffActorService;
 
 
-    public PatientRegDetails buildPateientDetail(Patient patient) {
+    public PatientDetails buildPateientDetail(PatientEntity patient) {
         if (patient == null) {
             return null;
         }
@@ -42,15 +44,15 @@ public class PatientHelperService {
                 ? (Objects.equals(updatedId, createdId) ? creator : actorsMap.get(updatedId))
                 : null;
 
-        PatientRegDetails detail = new PatientRegDetails();
-        detail.setId(patient.getId());
+        PatientDetails detail = new PatientDetails();
+        detail.setPatientId(patient.getPatientId());
 
-        detail.setWomanId(patient.getWomanId());
+//        detail.setWomanId(patient.getPatientId());
         detail.setFacilityId(patient.getFacilityId());
         detail.setBranchId(patient.getBranchId());
-        detail.setUserId(patient.getUserId());
-        detail.setWomanName(patient.getWomanName());
-        detail.setPhotoUrl(patient.getPhotoUrl());
+//        detail.setUserId(patient.getUserId());
+        detail.setName(patient.getName());
+        detail.setProfilePictureUrl(patient.getProfilePictureUrl());
         detail.setHospitalNo(patient.getHospitalNo());
 
         detail.setDob(patient.getDob());
@@ -63,9 +65,9 @@ public class PatientHelperService {
 
         detail.setState(patient.getState());
         detail.setCountry(patient.getCountry());
-        detail.setPhonePrimary(patient.getPhonePrimary());
+        detail.setPhone(patient.getPhone());
         detail.setPhoneSecondary(patient.getPhoneSecondary());
-        detail.setWhatsappNo(patient.getWhatsappNo());
+        detail.setWhatsappNumber(patient.getWhatsappNumber());
         detail.setEmail(patient.getEmail());
         detail.setBloodGroup(patient.getBloodGroup());
 
@@ -74,25 +76,25 @@ public class PatientHelperService {
         detail.setHusbandName(patient.getHusbandName());
         detail.setHusbandOccupation(patient.getHusbandOccupation());
         detail.setHusbandBloodGroup(patient.getHusbandBloodGroup());
-        detail.setEmergencyContactNo(patient.getEmergencyContactNo());
+        detail.setEmergencyContactPhone(patient.getEmergencyContactPhone());
         detail.setEmergencyContactName(patient.getEmergencyContactName());
-        detail.setEmergencyRelationship(patient.getEmergencyRelationship());
+        detail.setEmergencyContactRelationship(patient.getEmergencyContactRelationship());
 
         detail.setAllergies(patient.getAllergies());
-        detail.setRegRiskFactors(patient.getRegRiskFactors());
-        detail.setWomanAllrisks(patient.getWomanAllrisks());
+        detail.setRiskFactors(patient.getRiskFactors());
+//        detail.setWomanAllrisks(patient.getWomanAllrisks());
         detail.setPlanOfManagement(patient.getPlanOfManagement());
         detail.setPregnancyStatus(patient.getPregnancyStatus());
         detail.setMensturalCycle(patient.getMensturalCycle());
         detail.setWeight(patient.getWeight());
         detail.setHeight(patient.getHeight());
-        detail.setBasicComments(patient.getBasicComments());
+        detail.setComments(patient.getComments());
         detail.setConsultantIncharge(patient.getConsultantIncharge());
 
-        detail.setWomanTACAccept(patient.getWomanTACAccept());
-        detail.setTACAcceptedat(patient.getTACAcceptedat());
-        detail.setWomanIsactive(patient.getWomanIsactive());
-        detail.setInactivatedAt(patient.getInactivatedAt());
+        detail.setTacAccepted(patient.getTacAccepted());
+        detail.setTacAcceptedAt(patient.getTacAcceptedAt());
+        detail.setIsActive(patient.getIsActive());
+        detail.setTacAcceptedAt(patient.getInactivatedAt());
         detail.setInactivatedReason(patient.getInactivatedReason());
 
 

@@ -5,6 +5,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
+import sentia.aryamba.clinic_mgmt.modules.commons.models.UpdateActivatableReq;
+import sentia.aryamba.clinic_mgmt.modules.patient.models.PatientRegDetails;
+import sentia.aryamba.clinic_mgmt.modules.patient.models.UpsertPatientRegReq;
+import sentia.aryamba.clinic_mgmt.modules.patient.service.PatientUpsertService;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.CreatePatientReq;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientDetails;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientListItem;
@@ -24,6 +28,8 @@ public class PatientMgmtController {
     private final QueryPatientsService queryPatientsService;
     private final CreatePatientService createPatientService;
     private final PatientDetailsService patientDetailsService;
+    private final PatientUpsertService patientUpsertService;
+
 
     @PostMapping("/query")
     public ResponseEntity<PagedRes<PatientListItem>> query(HttpServletRequest request, @RequestBody QueryPatientsReq req) {
@@ -44,5 +50,23 @@ public class PatientMgmtController {
         CurrentStaff actor = currentStaffService.requireFromRequest(request);
         PatientDetails patientDetail = patientDetailsService.getPatientDetailsById(actor, patientId);
         return ResponseEntity.ok(patientDetail);
+    }
+
+    // Update an existing role
+    @PostMapping("/{patientId}/update")
+    public ResponseEntity<PatientDetails> update(HttpServletRequest request, @PathVariable("patientId") Long patientId, @RequestBody UpsertPatientRegReq req) {
+        CurrentStaff staff = currentStaffService.requireFromRequest(request);
+        req.setPatientId(patientId);
+        PatientDetails res = patientUpsertService.updatePatient(staff, req);
+        return ResponseEntity.ok(res);
+    }
+
+    // Update an existing role
+    @PostMapping("/{patientId}/updateStatus")
+    public ResponseEntity<PatientDetails> updateStatus(HttpServletRequest request, @PathVariable("patientId") Long patientId, @RequestBody UpdateActivatableReq req) {
+        CurrentStaff staff = currentStaffService.requireFromRequest(request);
+        req.setId(patientId);
+        PatientDetails res = patientUpsertService.updateActiveStatus(staff, req);
+        return ResponseEntity.ok(res);
     }
 }

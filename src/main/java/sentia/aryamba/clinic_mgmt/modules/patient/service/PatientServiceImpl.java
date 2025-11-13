@@ -1,3 +1,4 @@
+/*
 package sentia.aryamba.clinic_mgmt.modules.patient.service;
 
 import lombok.extern.slf4j.Slf4j;
@@ -61,7 +62,8 @@ public class PatientServiceImpl implements PatientCURDService {
 
 
 
-   /* public PatientResponseDto createPatient(PatientRequestDto request) {
+   */
+/* public PatientResponseDto createPatient(PatientRequestDto request) {
         Patient patient = new Patient();
         log.debug("Creating the Patient");
         patient.setFirstName(request.getFirstName());
@@ -71,5 +73,7 @@ public class PatientServiceImpl implements PatientCURDService {
        // log.info("Patient is created {}", saved.getId());
         return PatientResponseDto.fromEntity(saved);
 
-    }*/
+    }*//*
+
 }
+*/

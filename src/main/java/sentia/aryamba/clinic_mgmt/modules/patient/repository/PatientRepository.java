@@ -5,15 +5,16 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 import sentia.aryamba.clinic_mgmt.modules.patient.entity.Patient;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 
 import java.util.Optional;
 
 @Repository
-public interface PatientRepository extends JpaRepository<Patient, Long> {
+public interface PatientRepository extends JpaRepository<PatientEntity, Long> {
 
-    Page<Patient> findByWomanNameContainingIgnoreCaseOrEmailContainingIgnoreCaseOrPhonePrimaryContainingIgnoreCase(String name, String email,String phonePrimary, Pageable pageable);
+    Page<Patient> findByNameContainingIgnoreCaseOrEmailContainingIgnoreCaseOrPhoneContainingIgnoreCase(String name, String email,String phonePrimary, Pageable pageable);
 
-    Optional<Object> findByWomanId(String womanId);
+    Optional<Object> findByPatientId(Long womanId);
 
-    Patient findByFacilityIdAndBranchIdAndWomanId(Long facilityId, Long branchId, String womanId);
+    Optional<PatientEntity> findByFacilityIdAndBranchIdAndPatientId(Long facilityId, Long branchId, Long womanId);
 }

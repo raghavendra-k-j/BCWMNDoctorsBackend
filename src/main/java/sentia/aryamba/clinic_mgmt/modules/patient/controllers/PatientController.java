@@ -1,3 +1,4 @@
+/*
 package sentia.aryamba.clinic_mgmt.modules.patient.controllers;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -34,11 +35,13 @@ public class PatientController {
 //    private final PatientQueryServices roleQueryService;
     private final PatientUpsertService roleUpsertService;
 
-   /* @Autowired
+   */
+/* @Autowired
     public PatientController(PatientCURDService patientCRUDService, FacilityService facilityService) {
         this.patientCRUDService = patientCRUDService;
 //        this.facilityService = facilityService;
-    }*/
+    }*//*
+
 
     // Create a new patient
     @Operation(summary = "Create a new patient")
@@ -109,13 +112,16 @@ public class PatientController {
         return ResponseEntity.ok(PatientResponseDto.toDTO(facility));
     }
 
-    // Update an existing role
+   */
+/* // Update an existing role
     @PostMapping("/{woman_id}/update")
     public ResponseEntity<PatientRegDetails> update(HttpServletRequest request, @PathVariable("woman_id") String woman_id, @RequestBody UpsertPatientRegReq req) {
         CurrentStaff staff = currentStaffService.requireFromRequest(request);
         req.setWoman_id(woman_id);
         PatientRegDetails res = roleUpsertService.updatePatient(staff, req);
         return ResponseEntity.ok(res);
-    }
+    }*//*
+
 
 }
+*/
