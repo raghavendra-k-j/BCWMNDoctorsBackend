@@ -3,10 +3,6 @@ package sentia.aryamba.clinic_mgmt.modules.patient.dto;
 import lombok.Getter;
 import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.modules.patient.entity.Patient;
-import sentia.aryamba.clinic_mgmt.modules.user_role.dto.UserRoleDTO;
-import sentia.aryamba.clinic_mgmt.modules.user_role.entity.UserRole;
-
-import java.time.LocalDateTime;
 
 
 @Getter
@@ -21,7 +17,7 @@ public class PatientResponseDto {
         if (patient == null) return null;
 
         PatientDTO dto = new PatientDTO();
-        dto.setAuto_id(patient.getAutoId());
+        dto.setAuto_id(patient.getId());
         dto.setWoman_id(patient.getWomanId());
         dto.setFacility_id(patient.getBranchId());
         dto.setBranch_id(patient.getBranchId());
@@ -73,10 +69,10 @@ public class PatientResponseDto {
         dto.setInactivated_reason(patient.getInactivatedReason());
 
 
-        dto.setCreated_by(patient.getCreatedBy());
+      /*  dto.setCreated_by(patient.getCreatedById());
         dto.setCreated_at(patient.getCreatedAt());
         dto.setUpdated_by(patient.getUpdatedBy());
-        dto.setUpdated_at(patient.getUpdatedAt());
+        dto.setUpdated_at(patient.getUpdatedAt());*/
 
 
 
@@ -92,9 +88,9 @@ public class PatientResponseDto {
        // Only set ID if it's NOT a create operation
 
         if (!isCreate) {
-            patient.setAutoId(dto.getAuto_id());
+            patient.setId(dto.getAuto_id());
         }else
-            patient.setAutoId(0);
+            patient.setId(0L);
 
         patient.setWomanId(dto.getWoman_id());
         patient.setFacilityId(dto.getFacility_id());
@@ -147,10 +143,10 @@ public class PatientResponseDto {
         patient.setInactivatedReason(dto.getInactivated_reason());
 
 
-        patient.setCreatedBy(dto.getCreated_by());
+        /*patient.setCreatedBy(dto.getCreated_by());
         patient.setCreatedAt(dto.getCreated_at());
         patient.setUpdatedBy(dto.getUpdated_by());
-        patient.setUpdatedAt(dto.getUpdated_at());
+        patient.setUpdatedAt(dto.getUpdated_at());*/
 
         return patient;
     }
