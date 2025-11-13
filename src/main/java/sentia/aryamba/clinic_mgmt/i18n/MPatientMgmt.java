@@ -12,7 +12,8 @@ public enum MPatientMgmt implements Msg {
     update_patient_failed_title("Update Patient Failed"),
 
     patient_not_found_title("Patient Not Found"),
-    patient_not_found_details("The requested patient could not be found.");
+    patient_not_found_details("The requested patient could not be found."),
+    upsert_patient_hospital_no_conflict_details("The hospital number provided is already associated with another patient."),;
 
     public static final String PREFIX = "patient-mgmt.";
 

@@ -9,4 +9,6 @@ import java.util.Optional;
 @Repository
 public interface PatientRepo extends JpaRepository<PatientEntity, Long>, QueryPatientsRepo {
     Optional<PatientEntity> findByFacilityIdAndBranchIdAndPatientId(Long facilityId, Long branchId, Long patientId);
+
+    boolean existsByFacilityIdAndBranchIdAndHospitalNo(Long facilityId, Long branchId, String hospitalNo);
 }
