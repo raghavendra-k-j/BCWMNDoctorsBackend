@@ -10,10 +10,6 @@ import sentia.aryamba.clinic_mgmt.modules.patientobstetrichistory.dto.ObstetricH
 import sentia.aryamba.clinic_mgmt.modules.patientobstetrichistory.dto.ObstetricHistoryResponseDTO;
 import sentia.aryamba.clinic_mgmt.modules.patientobstetrichistory.entity.ObstetricHistory;
 import sentia.aryamba.clinic_mgmt.modules.patientobstetrichistory.service.interfaces.ObstetricHistoryCURDService;
-import sentia.aryamba.clinic_mgmt.modules.patientobstetrichistory.service.interfaces.ObstetricHistoryService;
-import sentia.aryamba.clinic_mgmt.modules.user_role.dto.UserRoleDTO;
-import sentia.aryamba.clinic_mgmt.modules.user_role.dto.UserRoleResponseDTO;
-import sentia.aryamba.clinic_mgmt.modules.user_role.entity.UserRole;
 
 import java.util.List;
 
@@ -43,7 +39,7 @@ public class ObstericHistoryController {
 
     @Operation(summary = "Get all Obstetric History for a patient")
     @GetMapping("/allobstetrichistoryforwomanId/{obsWomanid}")
-    public ResponseEntity<List<ObstetricHistoryDTO>> getAllObstetricHistoryForaPatient( @PathVariable String obsWomanid) {
+    public ResponseEntity<List<ObstetricHistoryDTO>> getAllObstetricHistoryForaPatient(@PathVariable String obsWomanid) {
         List<ObstetricHistory> userRoles = obstetricHistoryCURDServiceService.findObstetricHistoryByWomanId(obsWomanid);
         List<ObstetricHistoryDTO> dtos = userRoles.stream()
                 .map(ObstetricHistoryResponseDTO::toDTO)

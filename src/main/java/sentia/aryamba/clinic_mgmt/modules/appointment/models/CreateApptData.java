@@ -14,5 +14,5 @@ import lombok.Setter;
 @Getter
 @Setter
 public class CreateApptData {
-
+    private Long apptId;
 }

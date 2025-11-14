@@ -26,6 +26,8 @@ public enum MError implements Msg {
     upload_file_file_save_failed("Couldn't save file due to a server error."),
     //endregion
 
+    resource_not_found_title("Resource Not Found"),
+    resource_not_found_details("The requested resource({0}) with id({1}) was not found."),
     ;
 
     public static final String PREFIX = "error.";

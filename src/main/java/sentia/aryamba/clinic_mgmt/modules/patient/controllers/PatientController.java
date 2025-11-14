@@ -1,7 +1,6 @@
 package sentia.aryamba.clinic_mgmt.modules.patient.controllers;
 
 import io.swagger.v3.oas.annotations.Operation;
-import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -10,17 +9,11 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import sentia.aryamba.clinic_mgmt.core.pagination.PageResponse;
-import sentia.aryamba.clinic_mgmt.modules.facility.dto.FacilityDTO;
-import sentia.aryamba.clinic_mgmt.modules.facility.dto.FacilityResponseDto;
-import sentia.aryamba.clinic_mgmt.modules.facility.entity.Facility;
 import sentia.aryamba.clinic_mgmt.modules.facility.service.interfaces.FacilityService;
 import sentia.aryamba.clinic_mgmt.modules.patient.dto.PatientDTO;
 import sentia.aryamba.clinic_mgmt.modules.patient.dto.PatientResponseDto;
 import sentia.aryamba.clinic_mgmt.modules.patient.entity.Patient;
 import sentia.aryamba.clinic_mgmt.modules.patient.service.interfaces.PatientCURDService;
-import sentia.aryamba.clinic_mgmt.modules.user_role.dto.UserRoleDTO;
-import sentia.aryamba.clinic_mgmt.modules.user_role.dto.UserRoleResponseDTO;
-import sentia.aryamba.clinic_mgmt.modules.user_role.entity.UserRole;
 
 import java.util.List;
 
@@ -72,7 +65,7 @@ public class PatientController {
 
         Pageable pageable = PageRequest.of(page, size, sortObj);
 
-        Page<Patient> facilitiesPage = patientCRUDService.getAllPatients(pageable,search);
+        Page<Patient> facilitiesPage = patientCRUDService.getAllPatients(pageable, search);
 
         var response = new PageResponse<>(
                 facilitiesPage.getContent().stream()
@@ -93,8 +86,8 @@ public class PatientController {
     @PutMapping("deactivate/{womanId}/{inactivatedReason}")
     public ResponseEntity<PatientDTO> updateIfDeleted(
             @PathVariable String womanId,
-    @PathVariable String inactivatedReason) {
-        Patient updated = patientCRUDService.updateIfDeleted(womanId,inactivatedReason);
+            @PathVariable String inactivatedReason) {
+        Patient updated = patientCRUDService.updateIfDeleted(womanId, inactivatedReason);
         return ResponseEntity.ok(PatientResponseDto.toDTO(updated));
     }
 

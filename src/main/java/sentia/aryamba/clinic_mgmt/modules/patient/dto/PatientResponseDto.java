@@ -3,10 +3,6 @@ package sentia.aryamba.clinic_mgmt.modules.patient.dto;
 import lombok.Getter;
 import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.modules.patient.entity.Patient;
-import sentia.aryamba.clinic_mgmt.modules.user_role.dto.UserRoleDTO;
-import sentia.aryamba.clinic_mgmt.modules.user_role.entity.UserRole;
-
-import java.time.LocalDateTime;
 
 
 @Getter
@@ -14,7 +10,8 @@ import java.time.LocalDateTime;
 public class PatientResponseDto {
 
 
-    private PatientResponseDto() {}
+    private PatientResponseDto() {
+    }
 
     // Entity → DTO
     public static PatientDTO toDTO(Patient patient) {
@@ -79,7 +76,6 @@ public class PatientResponseDto {
         dto.setUpdated_at(patient.getUpdatedAt());
 
 
-
         return dto;
     }
 
@@ -89,11 +85,11 @@ public class PatientResponseDto {
 
         Patient patient = new Patient();
 
-       // Only set ID if it's NOT a create operation
+        // Only set ID if it's NOT a create operation
 
         if (!isCreate) {
             patient.setAutoId(dto.getAuto_id());
-        }else
+        } else
             patient.setAutoId(0);
 
         patient.setWomanId(dto.getWoman_id());
