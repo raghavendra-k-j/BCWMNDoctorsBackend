@@ -175,3 +175,6 @@ CREATE TABLE staff (
     CONSTRAINT fk_staff_role
         FOREIGN KEY (role_id) REFERENCES staff_role (role_id)
 );
+
+
+

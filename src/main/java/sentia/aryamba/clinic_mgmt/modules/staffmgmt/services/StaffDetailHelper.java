@@ -27,36 +27,42 @@ public class StaffDetailHelper {
     private final StaffActorService staffActorService;
     private final RoleHelperService roleHelperService;
 
-    // Builds the Raw Staff Details from StaffEntity without any associations
     public StaffDetails buildStaffDetailsRawFromEntity(StaffEntity staffEntity) {
         if (staffEntity == null) {
             return null;
         }
+
         StaffDetails details = new StaffDetails();
-        details.setId(staffEntity.getId());
-        details.setCode(staffEntity.getCode());
+
+        details.setStaffId(staffEntity.getStaffId());
+        details.setStaffCode(staffEntity.getStaffCode());
         details.setFacilityId(staffEntity.getFacilityId());
         details.setBranchId(staffEntity.getBranchId());
-        details.setUid(staffEntity.getUid());
+
         details.setUsername(staffEntity.getUsername());
+
         details.setFirstName(staffEntity.getFirstName());
         details.setLastName(staffEntity.getLastName());
         details.setEmail(staffEntity.getEmail());
         details.setPhone(staffEntity.getPhone());
         details.setGender(staffEntity.getGender());
+
         details.setProfilePictureUrl(staffEntity.getProfilePictureUrl());
         details.setShowProfilePicture(staffEntity.getShowProfilePicture());
-        details.setUserTacAccept(staffEntity.getUserTacAccept());
+
+        details.setTacAccept(staffEntity.getTacAccept());
+        details.setTacAcceptedAt(staffEntity.getTacAcceptedAt());
+
         details.setIsActive(staffEntity.getIsActive());
-        details.setActivatedAt(staffEntity.getActivatedAt());
         details.setInactivatedAt(staffEntity.getInactivatedAt());
         details.setInactivatedReason(staffEntity.getInactivatedReason());
+
         details.setCreatedAt(staffEntity.getCreatedAt());
         details.setUpdatedAt(staffEntity.getUpdatedAt());
+
         return details;
     }
 
-    // Builds the Raw Doctor Details from DoctorEntity without any associations
     public DoctorDetails buildDoctorDetailsRawFromEntity(DoctorEntity doctor) {
         if (doctor == null) {
             return null;
@@ -72,7 +78,6 @@ public class StaffDetailHelper {
         return details;
     }
 
-    // Builds the complete Staff Details from Staff ID with all associations
     public StaffDetails buildStaffDetailsFromId(Long staffId) {
         if (staffId == null) {
             return null;
@@ -85,60 +90,45 @@ public class StaffDetailHelper {
         if (facilityId == null || branchId == null || staffId == null) {
             return null;
         }
-        StaffEntity staffEntity = staffRepo.findByFacilityIdAndBranchIdAndId(facilityId, branchId, staffId).orElse(null);
+        StaffEntity staffEntity = staffRepo.findByFacilityIdAndBranchIdAndStaffId(facilityId, branchId, staffId).orElse(null);
         return assembleFullDetails(staffEntity);
     }
 
-    /**
-     * Centralized assembly logic to keep things DRY.
-     * - Builds raw staff details
-     * - Resolves role
-     * - Optionally loads doctor details if role is a doctor
-     * - Hydrates creator/updater actors for staff and doctor
-     */
     private StaffDetails assembleFullDetails(StaffEntity staffEntity) {
         if (staffEntity == null) {
             return null;
         }
 
-        // Build base staff details
         StaffDetails details = buildStaffDetailsRawFromEntity(staffEntity);
 
-        // Role
         RoleBase role = roleHelperService.requireRoleById(staffEntity.getRoleId());
         details.setRole(role);
 
-        // Collect actor ids
         Set<Long> actorIds = new HashSet<>();
-        actorIds.add(staffEntity.getCreatedById());
-        actorIds.add(staffEntity.getUpdatedById());
+        if (staffEntity.getCreatedBy() != null) actorIds.add(staffEntity.getCreatedBy());
+        if (staffEntity.getUpdatedBy() != null) actorIds.add(staffEntity.getUpdatedBy());
 
-        // Doctor association if applicable
         DoctorEntity doctor = null;
-        if (role.getType().isDoctor()) {
-            doctor = doctorRepo.findById(staffEntity.getId()).orElse(null);
+        if (role != null && role.getType() != null && role.getType().isDoctor()) {
+            doctor = doctorRepo.findByStaffId(staffEntity.getStaffId()).orElse(null);
             if (doctor == null) {
-                throw new DataInConsistentException("Doctor role assigned but DoctorEntity not found for Staff ID: " + staffEntity.getId());
+                throw new DataInConsistentException("Doctor role assigned but DoctorEntity not found for Staff ID: " + staffEntity.getStaffId());
             }
-            actorIds.add(doctor.getCreatedById());
-            actorIds.add(doctor.getUpdatedById());
+            if (doctor.getCreatedBy() != null) actorIds.add(doctor.getCreatedBy());
+            if (doctor.getUpdatedBy() != null) actorIds.add(doctor.getUpdatedBy());
         }
 
-        // Filter nulls
         actorIds = actorIds.stream().filter(Objects::nonNull).collect(Collectors.toSet());
 
-        // Fetch actors in one shot
         Map<Long, StaffActor> actorMap = staffActorService.findAllByIds(actorIds);
 
-        // Set staff creator/updater
-        if (staffEntity.getCreatedById() != null) {
-            details.setCreator(actorMap.get(staffEntity.getCreatedById()));
+        if (staffEntity.getCreatedBy() != null) {
+            details.setCreator(actorMap.get(staffEntity.getCreatedBy()));
         }
-        if (staffEntity.getUpdatedById() != null) {
-            details.setUpdater(actorMap.get(staffEntity.getUpdatedById()));
+        if (staffEntity.getUpdatedBy() != null) {
+            details.setUpdater(actorMap.get(staffEntity.getUpdatedBy()));
         }
 
-        // Set doctor details (with creator/updater) if present
         if (doctor != null) {
             DoctorDetails doctorDetails = buildDoctorDetailsRawFromEntity(doctor);
             details.setDoctorDetails(doctorDetails);

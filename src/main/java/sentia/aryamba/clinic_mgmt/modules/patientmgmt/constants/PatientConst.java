@@ -8,7 +8,7 @@ public final class PatientConst {
     // Table Name
     public static final String TBL_PATIENT = "patient";
 
-    // Column Names (Ordered as per schema)
+    // Column Names
     public static final String COL_PATIENT_ID = "patient_id";
     public static final String COL_FACILITY_ID = "facility_id";
     public static final String COL_BRANCH_ID = "branch_id";
@@ -27,7 +27,6 @@ public final class PatientConst {
     public static final String COL_PHONE = "phone";
     public static final String COL_PHONE_SECONDARY = "phone_secondary";
     public static final String COL_WHATSAPP_NUMBER = "whatsapp_number";
-    // Do not redeclare EMAIL_MAX_LEN, use EntityConst.EMAIL_MAX_LEN
     public static final String COL_EMAIL = "email";
 
     // Address

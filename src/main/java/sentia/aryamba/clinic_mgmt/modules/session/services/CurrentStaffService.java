@@ -134,8 +134,8 @@ public class CurrentStaffService {
         CurrentStaff cs = new CurrentStaff();
         cs.setFacilityId(staff.getFacilityId());
         cs.setBranchId(staff.getBranchId());
-        cs.setId(staff.getId());
-        cs.setCode(staff.getCode());
+        cs.setId(staff.getStaffId());
+        cs.setCode(staff.getStaffCode());
         cs.setUsername(staff.getUsername());
         cs.setRoleId(staff.getRoleId());
         cs.setFirstName(staff.getFirstName());

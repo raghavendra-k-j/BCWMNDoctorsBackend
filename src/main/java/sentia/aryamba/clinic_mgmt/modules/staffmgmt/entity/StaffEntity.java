@@ -4,64 +4,31 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
-import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 import sentia.aryamba.clinic_mgmt.constants.EntityConst;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
-import sentia.aryamba.clinic_mgmt.modules.commons.entities.AuditableActivatableEntity;
 import sentia.aryamba.clinic_mgmt.modules.commons.entities.Gender;
 import sentia.aryamba.clinic_mgmt.modules.commons.entities.GenderConverter;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.StaffConst;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
-@EqualsAndHashCode(callSuper = true)
 @Entity
-@Table(
-        name = StaffConst.TBL_STAFF,
-        uniqueConstraints = {
-                @UniqueConstraint(
-                        name = StaffConst.UK_FACILITY_STAFF_FAC_CODE,
-                        columnNames = {StaffConst.COL_FACILITY_ID, StaffConst.COL_CODE}
-                ),
-                @UniqueConstraint(
-                        name = StaffConst.UK_FACILITY_STAFF_UID,
-                        columnNames = StaffConst.COL_UID
-                ),
-                @UniqueConstraint(
-                        name = StaffConst.UK_FACILITY_STAFF_FAC_BRANCH_USERNAME,
-                        columnNames = {
-                                StaffConst.COL_FACILITY_ID,
-                                StaffConst.COL_BRANCH_ID,
-                                StaffConst.COL_USERNAME
-                        }
-                ),
-                @UniqueConstraint(
-                        name = StaffConst.UK_FACILITY_STAFF_FAC_BRANCH_EMAIL,
-                        columnNames = {
-                                StaffConst.COL_FACILITY_ID,
-                                StaffConst.COL_BRANCH_ID,
-                                StaffConst.COL_EMAIL
-                        }
-                )
-        }
-)
+@Table(name = StaffConst.TBL_STAFF)
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
-public class StaffEntity extends AuditableActivatableEntity implements AuditTrackable<StaffEntity>, Cloneable {
+public class StaffEntity implements AuditTrackable<StaffEntity>, Cloneable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = StaffConst.COL_ID, nullable = false)
-    private Long id;
-
-    @Column(name = StaffConst.COL_CODE, length = StaffConst.CODE_MAX_LEN)
-    private String code;
+    @Column(name = StaffConst.COL_STAFF_ID, nullable = false)
+    private Long staffId;
 
     @Column(name = StaffConst.COL_FACILITY_ID, nullable = false)
     private Long facilityId;
@@ -69,11 +36,8 @@ public class StaffEntity extends AuditableActivatableEntity implements AuditTrac
     @Column(name = StaffConst.COL_BRANCH_ID, nullable = false)
     private Long branchId;
 
-    @Column(name = StaffConst.COL_ROLE_ID, nullable = false)
-    private Long roleId;
-
-    @Column(name = StaffConst.COL_UID, nullable = false, length = EntityConst.UID_LEN)
-    private String uid;
+    @Column(name = StaffConst.COL_STAFF_CODE, length = StaffConst.STAFF_CODE_MAX_LEN)
+    private String staffCode;
 
     @Column(name = StaffConst.COL_USERNAME, nullable = false, length = EntityConst.USERNAME_MAX_LEN)
     private String username;
@@ -90,7 +54,7 @@ public class StaffEntity extends AuditableActivatableEntity implements AuditTrac
     @Column(name = StaffConst.COL_PHONE, length = EntityConst.PHONE_MAX_LEN)
     private String phone;
 
-    @Column(name = StaffConst.COL_GENDER, nullable = false, length = 10)
+    @Column(name = StaffConst.COL_GENDER, nullable = false)
     @Convert(converter = GenderConverter.class)
     private Gender gender;
 
@@ -104,14 +68,48 @@ public class StaffEntity extends AuditableActivatableEntity implements AuditTrac
     @Column(name = StaffConst.COL_SHOW_PROFILE_PICTURE)
     private Boolean showProfilePicture;
 
+    @Column(name = StaffConst.COL_ROLE_ID, nullable = false)
+    private Long roleId;
+
     @JsonIgnore
-    @Column(name = StaffConst.COL_USER_TAC_ACCEPT)
-    private Boolean userTacAccept;
+    @Column(name = EntityConst.COL_TAC_ACCEPTED)
+    private Boolean tacAccept;
+
+    @Column(name = EntityConst.COL_TAC_ACCEPTED_AT)
+    private LocalDateTime tacAcceptedAt;
+
+    @Column(name = EntityConst.COL_IS_ACTIVE)
+    private Boolean isActive;
+
+    @Column(name = EntityConst.COL_INACTIVATED_AT)
+    private LocalDateTime inactivatedAt;
+
+    @Column(name = EntityConst.COL_INACTIVATED_REASON, length = EntityConst.INACTIVE_REASON_MAX_LEN)
+    private String inactivatedReason;
+
+    @Column(name = EntityConst.COL_CREATED_BY)
+    private Long createdBy;
+
+    @Column(name = EntityConst.COL_CREATED_AT)
+    private LocalDateTime createdAt;
+
+    @Column(name = EntityConst.COL_UPDATED_BY)
+    private Long updatedBy;
+
+    @Column(name = EntityConst.COL_UPDATED_AT)
+    private LocalDateTime updatedAt;
 
     @PrePersist
     protected void onCreate() {
-        super.onCreate();
-        if (userTacAccept == null) userTacAccept = Boolean.TRUE;
+        if (isActive == null) isActive = Boolean.TRUE;
+        if (tacAccept == null) tacAccept = Boolean.FALSE;
+        if (createdAt == null) createdAt = LocalDateTime.now();
+        if (updatedAt == null) updatedAt = LocalDateTime.now();
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = LocalDateTime.now();
     }
 
     @Override
@@ -129,7 +127,7 @@ public class StaffEntity extends AuditableActivatableEntity implements AuditTrac
     @Override
     @JsonIgnore
     public String getAuditRecordId() {
-        return this.id.toString();
+        return staffId != null ? staffId.toString() : null;
     }
 
     @Override
@@ -142,7 +140,7 @@ public class StaffEntity extends AuditableActivatableEntity implements AuditTrac
         try {
             return (StaffEntity) super.clone();
         } catch (CloneNotSupportedException e) {
-            throw new AssertionError();
+            throw new AssertionError("Clone not supported", e);
         }
     }
 }

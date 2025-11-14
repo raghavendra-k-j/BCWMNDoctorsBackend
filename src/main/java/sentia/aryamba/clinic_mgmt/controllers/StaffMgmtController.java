@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.UpdateActivatableReq;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.StaffActiveStatusService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentStaffService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.QueryStaffsReq;
@@ -18,6 +19,8 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffMediaService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffUpsertService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffsQueryService;
 
+import java.util.Map;
+
 @RestController
 @RequestMapping("/staff")
 @RequiredArgsConstructor
@@ -28,6 +31,7 @@ public class StaffMgmtController {
     private final StaffDetailsService staffDetailsService;
     private final StaffUpsertService staffUpsertService;
     private final StaffMediaService staffMediaService;
+    private final StaffActiveStatusService staffActiveStatusService;
 
     @PostMapping("/query")
     public ResponseEntity<PagedRes<StaffListItem>> query(HttpServletRequest request, @RequestBody QueryStaffsReq req) {
@@ -65,11 +69,16 @@ public class StaffMgmtController {
         return ResponseEntity.ok(updatedStaff);
     }
 
-    @PostMapping("/{staffId}/update-status")
-    public ResponseEntity<StaffDetails> updateStatus(HttpServletRequest request, @PathVariable Long staffId, @RequestBody UpdateActivatableReq req) {
+    @PostMapping("/{staffId}/deactivate")
+    public ResponseEntity<StaffDetails> deactivateStaff(
+            HttpServletRequest request,
+            @PathVariable("staffId") Long staffId,
+            @RequestBody Map<String, String> body
+    ) {
         CurrentStaff actor = currentStaffService.requireFromRequest(request);
-        req.setId(staffId);
-        StaffDetails updatedStaff = staffUpsertService.updateActiveStatus(actor, req);
+        String reason = body.get("reason");
+        StaffDetails updatedStaff = staffActiveStatusService.deactivateStaff(actor, staffId, reason);
         return ResponseEntity.ok(updatedStaff);
     }
+
 }

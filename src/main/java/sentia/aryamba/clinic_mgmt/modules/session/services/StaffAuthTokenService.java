@@ -25,7 +25,7 @@ public class StaffAuthTokenService {
         StaffAccessTokenDetails payload = new StaffAccessTokenDetails(
                 staffEntity.getFacilityId(),
                 staffEntity.getBranchId(),
-                staffEntity.getId(),
+                staffEntity.getStaffId(),
                 sessionEntity.getSessionId(),
                 sessionEntity.getSecretKey()
         );
