@@ -46,19 +46,19 @@ public class PatientUpsertService {
             throw HttpException.fromError(ms.get(MPatientMgmt.update_patient_failed_title), updateEither.getError());
         }
 
-        // Build and Return Role Detail
+        // Build and Return patient Detail
         PatientEntity updatedPatient = updateEither.getValue();
         return patientHelperService.buildPateientDetail(updatedPatient);
     }
 
     private ResEither<HttpError, PatientEntity> doUpdatePatient(CurrentStaff actor, UpsertPatientRegReq req) {
-        // Fetch Existing Role
+        // Fetch Existing patient
         PatientEntity entity = patientRepository
                 .findByFacilityIdAndBranchIdAndPatientId(actor.getFacilityId(), actor.getBranchId(), req.getPatientId())
                 .orElse(null);
 
         if (entity == null) {
-            return ResEither.error(HttpError.notFound(ms.get(MRoleMgmt.role_not_found_title, MRoleMgmt.role_not_found_details)));
+            return ResEither.error(HttpError.notFound(ms.get(MPatientMgmt.patient_not_found_title, MPatientMgmt.patient_not_found_details)));
         }
 
         // Clone for Audit
@@ -156,8 +156,8 @@ public class PatientUpsertService {
         if (req.getId() == null) throw HttpException.badRequest(ms.get(MError.field_required, "id"));
         if (req.getIsActive() == null) throw HttpException.badRequest(ms.get(MError.field_required, "isActive"));
 
-        // Fetch Role
-        PatientEntity role = patientRepository
+        // Fetch patient
+        PatientEntity entity = patientRepository
                 .findByFacilityIdAndBranchIdAndPatientId(actor.getFacilityId(), actor.getBranchId(), req.getId())
                 .orElseThrow(() -> HttpException.notFound(
                         ms.get(MPatientMgmt.patient_not_found_title),
@@ -165,34 +165,34 @@ public class PatientUpsertService {
                 ));
 
         // Clone for Audit
-        PatientEntity oldEntity = role.clone();
+        PatientEntity oldEntity = entity.clone();
 
         // Check if status change is needed
-        if (role.getIsActive() != null && role.getIsActive().equals(req.getIsActive())) {
+        if (entity.getIsActive() != null && entity.getIsActive().equals(req.getIsActive())) {
             // No change needed, return current state
-            return patientHelperService.buildPateientDetail(role);
+            return patientHelperService.buildPateientDetail(entity);
         }
 
         // Update status
         LocalDateTime now = LocalDateTime.now();
-        role.setIsActive(req.getIsActive());
+        entity.setIsActive(req.getIsActive());
 
         if (Boolean.TRUE.equals(req.getIsActive())) {
-            // Activating the role
-            role.setActivatedAt(now);
-            role.setInactivatedAt(null);
-            role.setInactivatedReason(null);
+            // Activating the patient
+            entity.setActivatedAt(now);
+            entity.setInactivatedAt(null);
+            entity.setInactivatedReason(null);
         } else {
-            // Deactivating the role
-            role.setInactivatedAt(now);
-            role.setInactivatedReason(StringUtils.trimToNull(req.getInactivatedReason()));
+            // Deactivating the patient
+            entity.setInactivatedAt(now);
+            entity.setInactivatedReason(StringUtils.trimToNull(req.getInactivatedReason()));
             // Keep activatedAt as is
         }
 
-        role.setUpdater(actor.getId(), actor.getUsername());
+        entity.setUpdater(actor.getId());
 
         // Save
-        PatientEntity updated = patientRepository.save(role);
+        PatientEntity updated = patientRepository.save(entity);
 
         // Audit Changes
         auditHelperService.auditUpdates(updated, oldEntity, actor);

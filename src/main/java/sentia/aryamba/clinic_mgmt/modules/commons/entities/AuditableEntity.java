@@ -18,37 +18,37 @@ import sentia.aryamba.clinic_mgmt.constants.EntityConst;
 public abstract class AuditableEntity extends TimestampEntity {
 
     @Column(name = EntityConst.COL_CREATED_BY_ID)
-    private Long createdById;
+    private Long createdBy;
 
-    @Column(name = EntityConst.COL_CREATED_BY_USERNAME, length = EntityConst.AUDIT_USERNAME_MAX_LEN)
-    private String createdByUsername;
+    /*@Column(name = EntityConst.COL_CREATED_BY_USERNAME, length = EntityConst.AUDIT_USERNAME_MAX_LEN)
+    private String createdByUsername;*/
 
     @Column(name = EntityConst.COL_UPDATED_BY_ID)
-    private Long updatedById;
+    private Long updatedBy;
 
-    @Column(name = EntityConst.COL_UPDATED_BY_USERNAME, length = EntityConst.AUDIT_USERNAME_MAX_LEN)
-    private String updatedByUsername;
+   /* @Column(name = EntityConst.COL_UPDATED_BY_USERNAME, length = EntityConst.AUDIT_USERNAME_MAX_LEN)
+    private String updatedByUsername;*/
 
-    public void setCreator(Long userId, String username) {
-        this.createdById = userId;
-        this.createdByUsername = username;
+    public void setCreator(Long userId) {
+        this.createdBy = userId;
+//        this.createdByUsername = username;
     }
 
-    public void setCreatorAndUpdater(Long userId, String username) {
-        setCreator(userId, username);
-        setUpdater(userId, username);
+    public void setCreatorAndUpdater(Long userId) {
+        setCreator(userId);
+        setUpdater(userId);
     }
 
     public void setActor(Long userId, String username) {
-        if (this.getCreatedById() == null && this.getCreatedByUsername() == null) {
-            setCreator(userId, username);
+        if (this.getCreatedBy() == null) {
+            setCreator(userId);
         }
-        setUpdater(userId, username);
+        setUpdater(userId);
     }
 
-    public void setUpdater(Long userId, String username) {
-        this.updatedById = userId;
-        this.updatedByUsername = username;
+    public void setUpdater(Long userId) {
+        this.updatedBy = userId;
+//        this.updatedByUsername = username;
     }
 
 }

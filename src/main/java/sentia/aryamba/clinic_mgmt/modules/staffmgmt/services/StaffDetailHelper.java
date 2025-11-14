@@ -110,8 +110,8 @@ public class StaffDetailHelper {
 
         // Collect actor ids
         Set<Long> actorIds = new HashSet<>();
-        actorIds.add(staffEntity.getCreatedById());
-        actorIds.add(staffEntity.getUpdatedById());
+        actorIds.add(staffEntity.getCreatedBy());
+        actorIds.add(staffEntity.getUpdatedBy());
 
         // Doctor association if applicable
         DoctorEntity doctor = null;
@@ -120,8 +120,8 @@ public class StaffDetailHelper {
             if (doctor == null) {
                 throw new DataInConsistentException("Doctor role assigned but DoctorEntity not found for Staff ID: " + staffEntity.getId());
             }
-            actorIds.add(doctor.getCreatedById());
-            actorIds.add(doctor.getUpdatedById());
+            actorIds.add(doctor.getCreatedBy());
+            actorIds.add(doctor.getUpdatedBy());
         }
 
         // Filter nulls
@@ -131,11 +131,11 @@ public class StaffDetailHelper {
         Map<Long, StaffActor> actorMap = staffActorService.findAllByIds(actorIds);
 
         // Set staff creator/updater
-        if (staffEntity.getCreatedById() != null) {
-            details.setCreator(actorMap.get(staffEntity.getCreatedById()));
+        if (staffEntity.getCreatedBy() != null) {
+            details.setCreator(actorMap.get(staffEntity.getCreatedBy()));
         }
-        if (staffEntity.getUpdatedById() != null) {
-            details.setUpdater(actorMap.get(staffEntity.getUpdatedById()));
+        if (staffEntity.getUpdatedBy() != null) {
+            details.setUpdater(actorMap.get(staffEntity.getUpdatedBy()));
         }
 
         // Set doctor details (with creator/updater) if present

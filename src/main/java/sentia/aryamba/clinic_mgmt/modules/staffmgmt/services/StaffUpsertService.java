@@ -116,7 +116,10 @@ public class StaffUpsertService {
             // Keep activatedAt as is
         }
 
-        staffEntity.setUpdater(actor.getId(), actor.getUsername());
+//        staffEntity.setUpdater(actor.getId(), actor.getUsername());
+
+        staffEntity.setUpdater(actor.getId());
+
 
         // Save
         staffEntity = staffRepo.save(staffEntity);

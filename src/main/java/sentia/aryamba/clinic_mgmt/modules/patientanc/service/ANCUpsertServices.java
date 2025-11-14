@@ -106,7 +106,9 @@ public class ANCUpsertServices {
         roleEntity.setAncNextvisitdate(req.getAncNextvisitdate());
         roleEntity.setAncAmounttocollect(req.getAncAmounttocollect());
 
-        roleEntity.setCreatorAndUpdater(staff.getId(), staff.getUsername());
+//        roleEntity.setCreatorAndUpdater(staff.getId(), staff.getUsername());
+        roleEntity.setCreatorAndUpdater(staff.getId());
+
 
         // Save And Return
         ANC saved = roleRepo.save(roleEntity);

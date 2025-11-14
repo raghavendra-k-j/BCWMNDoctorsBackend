@@ -24,8 +24,8 @@ public class ANCHelperService {
             return null;
         }
 
-        final Long createdId = role.getCreatedById();
-        final Long updatedId = role.getUpdatedById();
+        final Long createdId = role.getCreatedBy();
+        final Long updatedId = role.getUpdatedBy();
 
         // Collect unique, non-null actor IDs
         Set<Long> actorIds = new HashSet<>(2);
