@@ -5,5 +5,6 @@ import org.springframework.stereotype.Repository;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.entity.DoctorSlotEntity;
 
 @Repository
-public interface DoctorSlotRepo extends JpaRepository<DoctorSlotEntity, Long> {
+public interface DoctorSlotRepo extends JpaRepository<DoctorSlotEntity, Long>, QueryDoctorSlotRepo {
+
 }
