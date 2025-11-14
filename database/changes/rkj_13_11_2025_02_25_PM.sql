@@ -79,4 +79,7 @@ CREATE TABLE `doctor_slot` (
     ON UPDATE CASCADE
 );
 
+ALTER TABLE `doctor_slot`
+ADD COLUMN `version` INT NOT NULL DEFAULT 0 AFTER `updated_by`;
+
 
