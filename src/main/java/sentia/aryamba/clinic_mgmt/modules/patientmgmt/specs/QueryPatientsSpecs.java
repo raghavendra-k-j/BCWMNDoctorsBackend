@@ -1,11 +1,15 @@
 package sentia.aryamba.clinic_mgmt.modules.patientmgmt.specs;
 
+import lombok.AllArgsConstructor;
 import lombok.Getter;
-import lombok.Setter;
+import sentia.aryamba.clinic_mgmt.modules.commons.models.SortCriteria;
+
+import java.util.List;
 
 @Getter
-@Setter
+@AllArgsConstructor
 public class QueryPatientsSpecs {
+    private List<SortCriteria> sort;
     private Integer pageNumber;
     private Integer pageSize;
     private String searchQuery;

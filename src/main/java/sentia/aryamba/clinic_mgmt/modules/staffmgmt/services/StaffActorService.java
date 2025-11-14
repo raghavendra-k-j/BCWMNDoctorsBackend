@@ -39,6 +39,6 @@ public class StaffActorService {
             return Map.of();
         }
         List<StaffActor> actors = staffRepo.findAllStaffActorByIdIn(ids);
-        return actors.stream().collect(Collectors.toMap(StaffActor::getId, Function.identity()));
+        return actors.stream().collect(Collectors.toMap(StaffActor::getStaffId, Function.identity()));
     }
 }

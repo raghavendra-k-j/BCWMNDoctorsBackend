@@ -10,10 +10,13 @@ import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientDetails;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientListItem;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.QueryPatientsReq;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.CreatePatientService;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.PatientActiveStatusService;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.PatientDetailsService;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.QueryPatientsService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentStaffService;
+
+import java.util.Map;
 
 @RestController
 @RequestMapping("/v2/patients")
@@ -24,6 +27,7 @@ public class PatientMgmtController {
     private final QueryPatientsService queryPatientsService;
     private final CreatePatientService createPatientService;
     private final PatientDetailsService patientDetailsService;
+    private final PatientActiveStatusService patientActiveStatusService;
 
     @PostMapping("/query")
     public ResponseEntity<PagedRes<PatientListItem>> query(HttpServletRequest request, @RequestBody QueryPatientsReq req) {
@@ -45,4 +49,17 @@ public class PatientMgmtController {
         PatientDetails patientDetail = patientDetailsService.getPatientDetailsById(actor, patientId);
         return ResponseEntity.ok(patientDetail);
     }
+
+    @PostMapping("/{patientId}/deactivate")
+    public PatientDetails deactivatePatient(
+            HttpServletRequest request,
+            @PathVariable("patientId") Long patientId,
+            @RequestBody Map<String, String> body
+    ) {
+        CurrentStaff actor = currentStaffService.requireFromRequest(request);
+        String reason = body.get("reason");
+        return patientActiveStatusService.deactivatePatient(actor, patientId, reason);
+    }
+
+
 }

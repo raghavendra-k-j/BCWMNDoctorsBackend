@@ -27,22 +27,23 @@ public class QueryPatientsService {
 
         req.normalizePageParams();
 
-        QueryPatientsSpecs specs = new QueryPatientsSpecs();
-        specs.setPageNumber(req.getPageNumber());
-        specs.setPageSize(req.getPageSize());
-        specs.setSearchQuery(StringUtils.trimToNull(req.getSearchQuery()));
-        specs.setIsActive(req.getIsActive());
-        specs.setFacilityId(staff.getFacilityId());
-        specs.setBranchId(staff.getBranchId());
+        QueryPatientsSpecs specs = new QueryPatientsSpecs(
+                req.getSort(),
+                req.getPageNumber(),
+                req.getPageSize(),
+                StringUtils.trimToNull(req.getSearchQuery()),
+                req.getIsActive(),
+                staff.getFacilityId(),
+                staff.getBranchId()
+        );
 
         PagedDbRes<PatientListItem> dbRes = patientRepo.queryPatients(specs);
 
-        PagedRes<PatientListItem> res = new PagedRes<>();
-        res.setContent(dbRes.getContent());
-        res.setTotalElements(dbRes.getTotalElements());
-        res.setPageNumber(req.getPageNumber());
-        res.setPageSize(req.getPageSize());
-
-        return res;
+        return new PagedRes<>(
+                dbRes.getContent(),
+                dbRes.getTotalElements(),
+                req.getPageNumber(),
+                req.getPageSize()
+        );
     }
 }
