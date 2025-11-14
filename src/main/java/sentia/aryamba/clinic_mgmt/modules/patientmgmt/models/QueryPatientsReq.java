@@ -5,6 +5,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedReq;
+import sentia.aryamba.clinic_mgmt.modules.commons.models.SortCriteria;
+
+import java.util.List;
 
 @AllArgsConstructor
 @NoArgsConstructor
@@ -13,4 +16,5 @@ import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedReq;
 public class QueryPatientsReq extends PagedReq {
     private String searchQuery;
     private Boolean isActive;
+    private List<SortCriteria> sort;
 }

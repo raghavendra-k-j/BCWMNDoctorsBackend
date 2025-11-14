@@ -8,7 +8,6 @@ import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MError;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.PasswordService;
-import sentia.aryamba.clinic_mgmt.modules.commons.services.UIDService;
 import sentia.aryamba.clinic_mgmt.modules.commons.utils.DateFns;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.DoctorEntity;
@@ -28,7 +27,6 @@ public class StaffUpsertHelper {
     private final DoctorRepo doctorRepo;
     private final RoleRepo roleRepo;
     private final AuditHelperService auditHelperService;
-    private final UIDService uidService;
     private final StaffCodeService staffCodeService;
     private final PasswordService passwordService;
     private final AppMessageSource ms;
@@ -90,7 +88,7 @@ public class StaffUpsertHelper {
 
         if (isEdit) {
             // Get existing staff from database
-            staffEntity = staffRepo.findByFacilityIdAndBranchIdAndId(
+            staffEntity = staffRepo.findByFacilityIdAndBranchIdAndStaffId(
                     upsertData.getFacilityId(),
                     upsertData.getBranchId(),
                     req.getId()
@@ -127,7 +125,7 @@ public class StaffUpsertHelper {
         // Get or create doctor record if role is doctor
         if (roleEntity.getType().isDoctor()) {
             DoctorEntity doctorEntity = isEdit
-                    ? doctorRepo.findById(staffEntity.getId()).orElse(null)
+                    ? doctorRepo.findById(staffEntity.getStaffId()).orElse(null)
                     : new DoctorEntity();
             upsertData.setDoctorEntity(doctorEntity);
         }
@@ -162,9 +160,10 @@ public class StaffUpsertHelper {
             staff.setFacilityId(upsertData.getFacilityId());
             staff.setBranchId(upsertData.getBranchId());
             staff.setRoleId(upsertData.getRoleEntity().getId());
-            staff.setUid(uidService.generateUID());
             staff.setUsername(req.getUsername());
+            staff.setCreatedBy(actor.getId());
         }
+        staff.setUpdatedBy(actor.getId());
 
         // Set or update staff details (read directly from request)
         staff.setFirstName(req.getFirstName());
@@ -179,15 +178,12 @@ public class StaffUpsertHelper {
             staff.setPasswordHash(upsertData.getPasswordHash());
         }
 
-        // Record who made this change
-        staff.setActor(actor.getId(), actor.getUsername());
-
         // Save to database
         staffRepo.save(staff);
 
         // Generate and save staff code (only for new staff)
         if (isCreate) {
-            staff.setCode(staffCodeService.generateStaffCode(staff.getId()));
+            staff.setStaffCode(staffCodeService.generateStaffCode(staff.getStaffId()));
             staffRepo.save(staff);
         }
     }
@@ -200,9 +196,7 @@ public class StaffUpsertHelper {
 
         // Set values that can't be changed later (only for new doctor)
         if (!upsertData.isEdit()) {
-            doctor.setStaffId(staff.getId());
-            doctor.setFacilityId(staff.getFacilityId());
-            doctor.setBranchId(staff.getBranchId());
+            doctor.setStaffId(staff.getStaffId());
         }
 
         // Set or update doctor details (read directly from request)
@@ -217,7 +211,8 @@ public class StaffUpsertHelper {
         }
 
         // Record who made this change
-        doctor.setActor(actor.getId(), actor.getUsername());
+        doctor.setCreatedBy(actor.getId());
+        doctor.setUpdatedBy(actor.getId());
 
         // Save to database
         doctorRepo.save(doctor);

@@ -60,7 +60,7 @@ public class CreateFacilityService {
         log.info("Created facility [{} / {}], branch [{} / {}], admin user [{} / {}|{}]",
                 facility.getFacilityId(), facility.getFacilityCode(),
                 branch.getBranchId(), branch.getBranchCode(),
-                admin.getId(), admin.getCode(), admin.getUsername());
+                admin.getStaffId(), admin.getStaffCode(), admin.getUsername());
 
         CreateFacilityRes res = new CreateFacilityRes();
         res.setId(facility.getFacilityId());
@@ -201,7 +201,6 @@ public class CreateFacilityService {
         admin.setFacilityId(facility.getFacilityId());
         admin.setBranchId(branch.getBranchId());
         admin.setRoleId(adminRole.getId());
-        admin.setUid(uidService.generateUID());
         admin.setUsername(username);
         admin.setFirstName("System");
         admin.setLastName("Administrator");
@@ -210,15 +209,10 @@ public class CreateFacilityService {
         admin.setGender(Gender.OTHER);
         admin.setPasswordHash(passwordService.encode(req.getAdminPassword()));
         admin.setShowProfilePicture(false);
-        admin.setUserTacAccept(true);
-        admin.setIsActive(true);
-        admin.setActivatedAt(now);
-        admin.setCreatedAt(now);
-        admin.setUpdatedAt(now);
 
         admin = staffRepo.save(admin);
 
-        admin.setCode(staffCodeService.generateStaffCode(admin.getId()));
+        admin.setStaffCode(staffCodeService.generateStaffCode(admin.getStaffId()));
         return staffRepo.save(admin);
     }
 

@@ -1,43 +1,32 @@
 package sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
-import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 import sentia.aryamba.clinic_mgmt.constants.EntityConst;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
-import sentia.aryamba.clinic_mgmt.modules.commons.entities.AuditableEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.DoctorConst;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
-@EqualsAndHashCode(callSuper = true)
 @Entity
 @Table(name = DoctorConst.TBL_DOCTOR)
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
-public class DoctorEntity extends AuditableEntity implements AuditTrackable<DoctorEntity>, Cloneable {
+public class DoctorEntity implements AuditTrackable<DoctorEntity>, Cloneable {
 
     @Id
     @Column(name = DoctorConst.COL_STAFF_ID, nullable = false)
     private Long staffId;
-
-    @Column(name = DoctorConst.COL_FACILITY_ID, nullable = false)
-    private Long facilityId;
-
-    @Column(name = DoctorConst.COL_BRANCH_ID, nullable = false)
-    private Long branchId;
 
     @Column(name = DoctorConst.COL_SPECIALITY, length = DoctorConst.SPECIALITY_MAX_LEN)
     private String speciality;
@@ -59,6 +48,29 @@ public class DoctorEntity extends AuditableEntity implements AuditTrackable<Doct
 
     @Column(name = DoctorConst.COL_DIGITAL_SIGNATURE_URL, length = EntityConst.FILE_URL_MAX_LEN)
     private String digitalSignatureUrl;
+
+    @Column(name = EntityConst.COL_CREATED_BY_ID)
+    private Long createdBy;
+
+    @Column(name = EntityConst.COL_CREATED_AT, nullable = false, updatable = false)
+    private LocalDateTime createdAt;
+
+    @Column(name = EntityConst.COL_UPDATED_BY_ID)
+    private Long updatedBy;
+
+    @Column(name = EntityConst.COL_UPDATED_AT, nullable = false)
+    private LocalDateTime updatedAt;
+
+    @PrePersist
+    protected void onCreate() {
+        if (createdAt == null) createdAt = LocalDateTime.now();
+        if (updatedAt == null) updatedAt = LocalDateTime.now();
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = LocalDateTime.now();
+    }
 
 
     @Override

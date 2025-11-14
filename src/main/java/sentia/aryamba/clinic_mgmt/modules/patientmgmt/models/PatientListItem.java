@@ -1,5 +1,7 @@
 package sentia.aryamba.clinic_mgmt.modules.patientmgmt.models;
 
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -14,8 +16,13 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class PatientListItem {
 
+    @JsonSerialize(using = ToStringSerializer.class)
     private Long patientId;
+
+    @JsonSerialize(using = ToStringSerializer.class)
     private Long facilityId;
+
+    @JsonSerialize(using = ToStringSerializer.class)
     private Long branchId;
 
     private String hospitalNo;

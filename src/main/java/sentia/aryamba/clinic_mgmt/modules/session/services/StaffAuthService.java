@@ -58,7 +58,7 @@ public class StaffAuthService {
 
         // optionally log out all previous active sessions
         if (settings.isLogoutAllSessionsOnNewLogin()) {
-            logoutAllActiveSessionsForStaff(staff.getId());
+            logoutAllActiveSessionsForStaff(staff.getStaffId());
         }
 
         // create and persist a new login session
@@ -214,7 +214,7 @@ public class StaffAuthService {
         LocalDateTime now = LocalDateTime.now();
 
         StaffLoginSessionEntity s = new StaffLoginSessionEntity();
-        s.setStaffId(staff.getId());
+        s.setStaffId(staff.getStaffId());
         s.setIdentifierUsed(req.getIdentifier());
         s.setEmail(staff.getEmail());
         s.setUsername(staff.getUsername());

@@ -42,7 +42,7 @@ public class StaffSessionService {
         SessionRole sessionRole = new SessionRole(roleBase, permIds);
 
         StaffSessionUser user = new StaffSessionUser();
-        user.setId(staff.getId());
+        user.setId(staff.getStaffId());
         user.setFirstName(staff.getFirstName());
         user.setLastName(staff.getLastName());
         user.setEmail(staff.getEmail());

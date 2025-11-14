@@ -83,7 +83,7 @@ public class StaffMediaService {
         staff = staffRepo.saveAndFlush(staff);
 
         // Prepare Response
-        StaffDetails staffDetails = staffDetailHelper.buildStaffDetailsFromId(staff.getId());
+        StaffDetails staffDetails = staffDetailHelper.buildStaffDetailsFromId(staff.getStaffId());
         return ResEither.value(staffDetails);
     }
 
