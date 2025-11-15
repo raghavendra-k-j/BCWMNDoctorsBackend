@@ -2,12 +2,15 @@ package sentia.aryamba.clinic_mgmt.controllers;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.CreateApptReq;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.CreateApptService;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentStaffService;
@@ -23,6 +26,8 @@ public class AppointmentsController {
 
     private final QueryDoctorSlotsService queryDoctorSlotsService;
     private final CurrentStaffService currentStaffService;
+    private final CreateApptService createApptService;
+
 
     @PostMapping("/doctor-slots/query")
     public ResponseEntity<PagedRes<DoctorSlotListItem>> queryDoctorSlots(
@@ -33,4 +38,16 @@ public class AppointmentsController {
         PagedRes<DoctorSlotListItem> result = queryDoctorSlotsService.queryDoctorSlots(actor, req);
         return ResponseEntity.ok(result);
     }
+
+
+    @PostMapping("/create")
+    public ResponseEntity<?> createAppointment(
+            HttpServletRequest request,
+            @Valid @RequestBody CreateApptReq req
+    ) {
+        CurrentStaff actor = currentStaffService.requireFromRequest(request);
+        var res = createApptService.createAppt(actor, req);
+        return ResponseEntity.ok(res);
+    }
+
 }

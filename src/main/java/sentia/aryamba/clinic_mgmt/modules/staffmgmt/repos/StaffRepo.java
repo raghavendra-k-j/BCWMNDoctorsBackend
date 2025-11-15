@@ -20,7 +20,7 @@ public interface StaffRepo extends JpaRepository<StaffEntity, Long>, QueryStaffs
 
     Optional<StaffEntity> findFirstByFacilityIdAndBranchIdAndUsernameIgnoreCase(Long facilityId, Long branchId, String username);
 
-    @Query("SELECT s.id, s.firstName, s.lastName, s.email FROM StaffEntity s WHERE s.staffId = :staffId")
+    @Query("SELECT s.staffId, s.firstName, s.lastName, s.email FROM StaffEntity s WHERE s.staffId = :staffId")
     Optional<StaffActor> findStaffActorById(Long staffId);
 
     @Query("""

@@ -49,13 +49,13 @@ public class DoctorEntity implements AuditTrackable<DoctorEntity>, Cloneable {
     @Column(name = DoctorConst.COL_DIGITAL_SIGNATURE_URL, length = EntityConst.FILE_URL_MAX_LEN)
     private String digitalSignatureUrl;
 
-    @Column(name = EntityConst.COL_CREATED_BY_ID)
+    @Column(name = EntityConst.COL_CREATED_BY)
     private Long createdBy;
 
     @Column(name = EntityConst.COL_CREATED_AT, nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    @Column(name = EntityConst.COL_UPDATED_BY_ID)
+    @Column(name = EntityConst.COL_UPDATED_BY)
     private Long updatedBy;
 
     @Column(name = EntityConst.COL_UPDATED_AT, nullable = false)
