@@ -1,4 +1,4 @@
-package sentia.aryamba.clinic_mgmt.modules.appointment.models;
+package sentia.aryamba.clinic_mgmt.modules.appointments.models;
 
 /*
  * A Data holder required to process the appointment further once it was created.
