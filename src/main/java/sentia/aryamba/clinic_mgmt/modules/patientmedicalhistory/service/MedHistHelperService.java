@@ -23,8 +23,8 @@ public class MedHistHelperService {
             return null;
         }
 
-        final Long createdId = medHist.getCreatedById();
-        final Long updatedId = medHist.getUpdatedById();
+        final Long createdId = medHist.getCreatedBy();
+        final Long updatedId = medHist.getUpdatedBy();
 
         // Collect unique, non-null actor IDs
         Set<Long> actorIds = new HashSet<>(2);
