@@ -3,14 +3,18 @@ package sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 import sentia.aryamba.clinic_mgmt.constants.EntityConst;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
-import sentia.aryamba.clinic_mgmt.modules.commons.entities.*;
+import sentia.aryamba.clinic_mgmt.modules.commons.entities.BloodGroup;
+import sentia.aryamba.clinic_mgmt.modules.commons.entities.BloodGroupConverter;
+import sentia.aryamba.clinic_mgmt.modules.commons.entities.RhFactor;
+import sentia.aryamba.clinic_mgmt.modules.commons.entities.RhFactorConverter;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.constants.PatientConst;
 
 import java.time.LocalDate;
@@ -19,11 +23,12 @@ import java.util.List;
 
 @Entity
 @Table(name = PatientConst.TBL_PATIENT)
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
-public class PatientEntity  extends AuditableActivatableEntity implements AuditTrackable<PatientEntity>, Cloneable {
+public class PatientEntity implements AuditTrackable<PatientEntity>, Cloneable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -186,7 +191,7 @@ public class PatientEntity  extends AuditableActivatableEntity implements AuditT
         if (isInitPasswordChanged == null) isInitPasswordChanged = Boolean.FALSE;
         if (tacAccepted == null) tacAccepted = Boolean.FALSE;
         if (createdAt == null) createdAt = LocalDateTime.now();
-        if(updatedAt == null) updatedAt = LocalDateTime.now();
+        if (updatedAt == null) updatedAt = LocalDateTime.now();
     }
 
     @PreUpdate

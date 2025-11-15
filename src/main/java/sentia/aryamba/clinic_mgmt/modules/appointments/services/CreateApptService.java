@@ -6,6 +6,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
@@ -17,6 +19,9 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.models.CreateApptReq;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.UIDService;
+import sentia.aryamba.clinic_mgmt.modules.pg.models.CreatePGOrderReq;
+import sentia.aryamba.clinic_mgmt.modules.pg.models.CreatePGOrderRes;
+import sentia.aryamba.clinic_mgmt.modules.pg.services.CreatePGOrderService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.repos.DoctorSlotRepo;
@@ -39,6 +44,8 @@ public class CreateApptService {
     private final ApptDetailsHelper apptDetailsHelper;
     private final DoctorSlotRepo slotRepo;
     private final DoctorRepo doctorRepo;
+    private final CreatePGOrderService pgOrderService;
+    private final ApptNotificationService apptNotificationService;
     private final AppMessageSource ms;
 
     @Transactional
@@ -58,10 +65,29 @@ public class CreateApptService {
         ApptPaymentEntity apptPaymentEntity = createApptPaymentEntity(actor, apptEntity);
         apptPaymentRepo.save(apptPaymentEntity);
 
-        // TODO: Create Order in Payment Gateway
+        CreatePGOrderRes pgOrderRes = createPgOrder(apptEntity, apptPaymentEntity);
+
+        // Update Payment Entity with PG Order Details
+        apptPaymentEntity.setPgRefId(pgOrderRes.getOrderId());
+        apptPaymentRepo.save(apptPaymentEntity);
+
+        Long apptId = apptEntity.getApptId();
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                apptNotificationService.sendApptCreationNotification(apptId);
+            }
+        });
 
         // TODO: Return Appointment Details
         return apptDetailsHelper.buildApptDetails(apptEntity);
+    }
+
+    private CreatePGOrderRes createPgOrder(ApptEntity apptEntity, ApptPaymentEntity paymentEntity) {
+        CreatePGOrderReq req = new CreatePGOrderReq();
+        req.setAmount(apptEntity.getTotalAmount());
+        req.setReceiptId(paymentEntity.getApptPaymentUid());
+        return pgOrderService.createPGOrder(req);
     }
 
     // Creates the appointment entity

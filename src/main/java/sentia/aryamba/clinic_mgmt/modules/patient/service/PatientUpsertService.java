@@ -179,7 +179,7 @@ public class PatientUpsertService {
 
         if (Boolean.TRUE.equals(req.getIsActive())) {
             // Activating the patient
-            entity.setActivatedAt(now);
+//            entity.setActivatedAt(now);
             entity.setInactivatedAt(null);
             entity.setInactivatedReason(null);
         } else {
@@ -189,7 +189,7 @@ public class PatientUpsertService {
             // Keep activatedAt as is
         }
 
-        entity.setUpdater(actor.getId());
+//        entity.setUpdater(actor.getId());
 
         // Save
         PatientEntity updated = patientRepository.save(entity);
