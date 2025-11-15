@@ -35,10 +35,10 @@ public class ANCDTOResponse {
         dto.setAncNextvisitdate(anc.getAncNextvisitdate());
         dto.setAncAmounttocollect(anc.getAncAmounttocollect());
 
-        dto.setCreatedBy(anc.getCreatedBy());
+      /*  dto.setCreatedBy(a.getCreatedBy());
         dto.setCreatedDate(anc.getCreatedDate());
         dto.setUpdatedBy(anc.getUpdatedBy());
-        dto.setUpdatedDate(anc.getUpdatedDate());
+        dto.setUpdatedDate(anc.getUpdatedDate());*/
         return dto;
     }
 
@@ -78,10 +78,10 @@ public class ANCDTOResponse {
         anc.setAncNextvisitdate(dto.getAncNextvisitdate());
         anc.setAncAmounttocollect(dto.getAncAmounttocollect());
 
-        anc.setCreatedBy(dto.getCreatedBy());
+       /* anc.setCreatedBy(dto.getCreatedBy());
         anc.setCreatedDate(dto.getCreatedDate());
         anc.setUpdatedBy(dto.getUpdatedBy());
-        anc.setUpdatedDate(dto.getUpdatedDate());
+        anc.setUpdatedDate(dto.getUpdatedDate());*/
 
         return anc;
     }

@@ -1,7 +1,9 @@
+/*
 package sentia.aryamba.clinic_mgmt.modules.patient.controllers;
 
 import io.swagger.v3.oas.annotations.Operation;
-import org.springframework.beans.factory.annotation.Autowired;
+import jakarta.servlet.http.HttpServletRequest;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -9,26 +11,37 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import sentia.aryamba.clinic_mgmt.core.pagination.PageResponse;
-import sentia.aryamba.clinic_mgmt.modules.facility.service.interfaces.FacilityService;
 import sentia.aryamba.clinic_mgmt.modules.patient.dto.PatientDTO;
 import sentia.aryamba.clinic_mgmt.modules.patient.dto.PatientResponseDto;
 import sentia.aryamba.clinic_mgmt.modules.patient.entity.Patient;
+import sentia.aryamba.clinic_mgmt.modules.patient.models.PatientRegDetails;
+import sentia.aryamba.clinic_mgmt.modules.patient.models.UpsertPatientRegReq;
+import sentia.aryamba.clinic_mgmt.modules.patient.service.PatientUpsertService;
 import sentia.aryamba.clinic_mgmt.modules.patient.service.interfaces.PatientCURDService;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
+import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentStaffService;
 
 import java.util.List;
 
+
 @RestController
 @RequestMapping("/patients")
+@RequiredArgsConstructor
 public class PatientController {
 
 
     private final PatientCURDService patientCRUDService;
+    private final CurrentStaffService currentStaffService;
+//    private final PatientQueryServices roleQueryService;
+    private final PatientUpsertService roleUpsertService;
 
-    @Autowired
+   */
+/* @Autowired
     public PatientController(PatientCURDService patientCRUDService, FacilityService facilityService) {
         this.patientCRUDService = patientCRUDService;
 //        this.facilityService = facilityService;
-    }
+    }*//*
+
 
     // Create a new patient
     @Operation(summary = "Create a new patient")
@@ -36,7 +49,7 @@ public class PatientController {
     public ResponseEntity<PatientDTO> createPatient(@RequestBody PatientDTO request) {
 
         Patient patient = PatientResponseDto.toEntity(request, true);
-        patient.setAutoId(0); // Ensure it's  null
+        patient.setId(0L); // Ensure it's  null
         Patient saved = patientCRUDService.createPatient(patient);
         return ResponseEntity.ok(PatientResponseDto.toDTO(saved));
     }
@@ -65,7 +78,7 @@ public class PatientController {
 
         Pageable pageable = PageRequest.of(page, size, sortObj);
 
-        Page<Patient> facilitiesPage = patientCRUDService.getAllPatients(pageable, search);
+        Page<Patient> facilitiesPage = patientCRUDService.getAllPatients(pageable,search);
 
         var response = new PageResponse<>(
                 facilitiesPage.getContent().stream()
@@ -86,8 +99,8 @@ public class PatientController {
     @PutMapping("deactivate/{womanId}/{inactivatedReason}")
     public ResponseEntity<PatientDTO> updateIfDeleted(
             @PathVariable String womanId,
-            @PathVariable String inactivatedReason) {
-        Patient updated = patientCRUDService.updateIfDeleted(womanId, inactivatedReason);
+    @PathVariable String inactivatedReason) {
+        Patient updated = patientCRUDService.updateIfDeleted(womanId,inactivatedReason);
         return ResponseEntity.ok(PatientResponseDto.toDTO(updated));
     }
 
@@ -99,24 +112,16 @@ public class PatientController {
         return ResponseEntity.ok(PatientResponseDto.toDTO(facility));
     }
 
+   */
+/* // Update an existing role
+    @PostMapping("/{woman_id}/update")
+    public ResponseEntity<PatientRegDetails> update(HttpServletRequest request, @PathVariable("woman_id") String woman_id, @RequestBody UpsertPatientRegReq req) {
+        CurrentStaff staff = currentStaffService.requireFromRequest(request);
+        req.setWoman_id(woman_id);
+        PatientRegDetails res = roleUpsertService.updatePatient(staff, req);
+        return ResponseEntity.ok(res);
+    }*//*
 
-    /*// Get all patients
-    @GetMapping
-    public List<PatientResponseDto> getAllPatients() {
-        return patientService.getAllPatients();
-    }
 
-
-
-    // Update a patient
-    @PutMapping("/{id}")
-    public PatientResponseDto updatePatient(@PathVariable Long id, @RequestBody PatientRequestDto request) {
-        return patientService.updatePatient(id, request);
-    }
-
-    // Delete a patient
-    @DeleteMapping("/{id}")
-    public void deletePatient(@PathVariable Long id) {
-        patientService.deletePatient(id);
-    }*/
 }
+*/

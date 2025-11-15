@@ -1,25 +1,29 @@
 package sentia.aryamba.clinic_mgmt.modules.patient.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.constants.DBConstants;
-import sentia.aryamba.clinic_mgmt.core.TableObj;
 import sentia.aryamba.clinic_mgmt.encryption.EncryptionConverter;
+import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
+import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
+import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Entity
 @Table(name = DBConstants.WomanReg.TABLE_NAME)
 @Setter
 @Getter
-public class Patient extends TableObj {
+public class Patient   implements AuditTrackable<Patient>, Cloneable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = DBConstants.WomanReg.Columns.AUTO_ID)
-    private int autoId;
+    private Long Id;
     @Column(name = DBConstants.WomanReg.Columns.WOMAN_ID)
     private String womanId;
     @Column(name = DBConstants.WomanReg.Columns.FACILITY_ID)
@@ -52,7 +56,7 @@ public class Patient extends TableObj {
     private String state;
     @Column(name = DBConstants.WomanReg.Columns.COUNTRY)
     private String country;
-    @Convert(converter = EncryptionConverter.class)
+//    @Convert(converter = EncryptionConverter.class)
     @Column(name = DBConstants.WomanReg.Columns.PHONE_PRIMARY)
     private String phonePrimary;
     @Column(name = DBConstants.WomanReg.Columns.PHONE_SECONDARY)
@@ -79,7 +83,7 @@ public class Patient extends TableObj {
     private String emergencyRelationship;
     @Column(name = DBConstants.WomanReg.Columns.ALLERGIES)
     private String allergies;
-    @Convert(converter = EncryptionConverter.class)
+//    @Convert(converter = EncryptionConverter.class)
     @Column(name = DBConstants.WomanReg.Columns.REG_RISK_FACTORS)
     private String regRiskFactors;
     @Column(name = DBConstants.WomanReg.Columns.WOMAN_ALLRISKS)
@@ -109,13 +113,49 @@ public class Patient extends TableObj {
     @Column(name = DBConstants.WomanReg.Columns.INACTIVATED_REASON)
     private String inactivatedReason;
     @Column(name = DBConstants.WomanReg.Columns.CREATED_BY)
-    private String createdBy;
+    private Long createdBy;
     @Column(name = DBConstants.WomanReg.Columns.CREATED_AT)
     private LocalDateTime createdAt;
     @Column(name = DBConstants.WomanReg.Columns.UPDATED_BY)
-    private String updatedBy;
+    private Long updatedBy;
     @Column(name = DBConstants.WomanReg.Columns.UPDATED_AT)
     private LocalDateTime updatedAt;
 
+
+
+    @Override
+    public Patient clone() {
+        try {
+            return (Patient) super.clone();
+        } catch (CloneNotSupportedException e) {
+            throw new AssertionError();
+        }
+    }
+
+
+
+    @Override
+    public List<AuditValue> getAuditData(Patient oldEntity) {
+        return AuditUtils.compareEntities(oldEntity, this);
+
+    }
+
+    @Override
+    @JsonIgnore
+    public List<AuditValue> getDeleteAuditData() {
+        return AuditUtils.getDeleteAuditData(this);
+    }
+
+    @Override
+    @JsonIgnore
+    public String getAuditRecordId() {
+        return this.Id.toString();
+    }
+
+    @Override
+    @JsonIgnore
+    public String getTableName() {
+        return DBConstants.WomanReg.TABLE_NAME;
+    }
 
 }

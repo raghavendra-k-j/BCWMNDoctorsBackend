@@ -10,10 +10,7 @@ import sentia.aryamba.clinic_mgmt.constants.EntityConst;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
-import sentia.aryamba.clinic_mgmt.modules.commons.entities.BloodGroup;
-import sentia.aryamba.clinic_mgmt.modules.commons.entities.BloodGroupConverter;
-import sentia.aryamba.clinic_mgmt.modules.commons.entities.RhFactor;
-import sentia.aryamba.clinic_mgmt.modules.commons.entities.RhFactorConverter;
+import sentia.aryamba.clinic_mgmt.modules.commons.entities.*;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.constants.PatientConst;
 
 import java.time.LocalDate;
@@ -26,7 +23,7 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
-public class PatientEntity implements AuditTrackable<PatientEntity>, Cloneable {
+public class PatientEntity  extends AuditableActivatableEntity implements AuditTrackable<PatientEntity>, Cloneable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -135,6 +132,15 @@ public class PatientEntity implements AuditTrackable<PatientEntity>, Cloneable {
     @Lob
     @Column(name = PatientConst.COL_PLAN_OF_MANAGEMENT)
     private String planOfManagement;
+
+    @Column(name = PatientConst.COL_PREGNANCY_STATUS)
+    private Integer pregnancyStatus;
+
+    @Column(name = PatientConst.COL_MENSTURAL_CYCLE)
+    private String mensturalCycle;
+
+    @Column(name = PatientConst.COL_CONSULTANT_INCHARGE)
+    private String consultantIncharge;
 
     @Lob
     @Column(name = PatientConst.COL_COMMENTS)

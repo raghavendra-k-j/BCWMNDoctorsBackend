@@ -6,17 +6,22 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
+import sentia.aryamba.clinic_mgmt.modules.commons.entities.AuditableEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientanc.constants.ANCConstants;
 
 @Entity
 @Setter
 @Getter
 @Table(name = "anc")
-public class ANC {
+public class ANC extends AuditableEntity {
 
     @Id
     @Column(name = ANCConstants.Columns.AUTO_ID)
     private Integer Id;
+    @Column(name = ANCConstants.Columns.ANC_FACILITYID)
+    private Integer facilityId;
+    @Column(name = ANCConstants.Columns.ANC_BRANCHID)
+    private Integer branchId;
     @Column(name = ANCConstants.Columns.ANC_VISITID)
     private Integer ancVisitid;
     @Column(name = ANCConstants.Columns.ANC_WOMANID)
@@ -63,7 +68,7 @@ public class ANC {
     private String ancNextvisitdate;
     @Column(name = ANCConstants.Columns.ANC_AMOUNTTOCOLLECT)
     private Integer ancAmounttocollect;
-    @Column(name = ANCConstants.Columns.CREATED_BY)
+    /*@Column(name = ANCConstants.Columns.CREATED_BY)
     private String createdBy;
     @Column(name = ANCConstants.Columns.CREATED_DATE)
     private String createdDate;
@@ -71,5 +76,5 @@ public class ANC {
     private String updatedBy;
     @Column(name = ANCConstants.Columns.UPDATED_DATE)
     private String updatedDate;
-
+*/
 }

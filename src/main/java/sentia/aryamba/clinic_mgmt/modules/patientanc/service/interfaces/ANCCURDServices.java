@@ -1,4 +1,4 @@
-package sentia.aryamba.clinic_mgmt.modules.patientanc.service.interfaces;
+/*package sentia.aryamba.clinic_mgmt.modules.patientanc.service.interfaces;
 
 public interface ANCCURDServices {
-}
+}*/

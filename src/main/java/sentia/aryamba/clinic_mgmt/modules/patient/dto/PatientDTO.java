@@ -14,7 +14,7 @@ public class PatientDTO {
 
     @Schema(description = "auto_id (auto-generated)", accessMode = Schema.AccessMode.READ_ONLY)
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-    private Integer  auto_id;
+    private Long  auto_id;
     private String  woman_id;
     private Integer  facility_id;
     private Integer  branch_id;

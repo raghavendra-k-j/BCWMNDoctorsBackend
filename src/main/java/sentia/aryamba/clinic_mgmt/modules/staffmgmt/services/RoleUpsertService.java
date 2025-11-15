@@ -114,7 +114,9 @@ public class RoleUpsertService {
             // Keep activatedAt as is
         }
 
-        role.setUpdater(actor.getId(), actor.getUsername());
+//        role.setUpdater(actor.getId(), actor.getUsername());
+
+        role.setUpdater(actor.getId());
 
         // Save
         RoleEntity updated = roleRepo.save(role);
@@ -159,7 +161,9 @@ public class RoleUpsertService {
         roleEntity.setIsDefault(Boolean.FALSE);
         roleEntity.setName(req.getName());
         roleEntity.setDescription(req.getDescription());
-        roleEntity.setCreatorAndUpdater(staff.getId(), staff.getUsername());
+//        roleEntity.setCreatorAndUpdater(staff.getId(), staff.getUsername());
+        roleEntity.setCreatorAndUpdater(staff.getId());
+
 
         // Save And Return
         RoleEntity saved = roleRepo.save(roleEntity);
@@ -213,7 +217,8 @@ public class RoleUpsertService {
         // Update Role Entity
         role.setName(req.getName());
         role.setDescription(req.getDescription());
-        role.setUpdater(actor.getId(), actor.getUsername());
+//        role.setUpdater(actor.getId(), actor.getUsername());
+        role.setUpdater(actor.getId());
 
         // Save
         RoleEntity roleEntity = roleRepo.save(role);
