@@ -6,11 +6,18 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptListItem;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.CreateApptReq;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.QueryApptsReq;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.CreateApptService;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.QueryApptService;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptDetailsService;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDetails;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentStaffService;
@@ -27,6 +34,8 @@ public class AppointmentsController {
     private final QueryDoctorSlotsService queryDoctorSlotsService;
     private final CurrentStaffService currentStaffService;
     private final CreateApptService createApptService;
+    private final QueryApptService queryApptService;
+    private final ApptDetailsService apptDetailsService;
 
 
     @PostMapping("/doctor-slots/query")
@@ -49,5 +58,22 @@ public class AppointmentsController {
         var res = createApptService.createAppt(actor, req);
         return ResponseEntity.ok(res);
     }
+    @PostMapping("/query")
+    public ResponseEntity<PagedRes<ApptListItem>> queryAppts(
+            HttpServletRequest request,
+            @RequestBody QueryApptsReq req
+    ) {
+        CurrentStaff actor = currentStaffService.requireFromRequest(request);
+        PagedRes<ApptListItem> result = queryApptService.queryAppts(actor, req);
+        return ResponseEntity.ok(result);
+    }
+
+    @GetMapping("/{apptId}")
+    public ResponseEntity<ApptDetails> getApptDetails(HttpServletRequest request, @PathVariable Long apptId) {
+        CurrentStaff actor = currentStaffService.requireFromRequest(request);
+        ApptDetails details = apptDetailsService.getApptDetailsById(actor, apptId);
+        return ResponseEntity.ok(details);
+    }
+
 
 }

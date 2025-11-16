@@ -12,6 +12,7 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 import sentia.aryamba.clinic_mgmt.core.exception.AppException;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpErrorRes;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
@@ -168,6 +169,23 @@ public class GlobalExceptionHandler {
                 request.getRequestURI()
         );
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(res);
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<HttpErrorRes> handleNoResourceFound(
+            NoResourceFoundException ex,
+            HttpServletRequest request
+    ) {
+        log.warn("Resource not found: {}", ex.getMessage());
+
+        HttpErrorRes res = HttpErrorRes.from(
+                HttpStatus.NOT_FOUND,
+                "Resource Not Found",
+                "The requested resource does not exist.",
+                "RESOURCE_NOT_FOUND",
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(res);
     }
 
     @ExceptionHandler(Exception.class)

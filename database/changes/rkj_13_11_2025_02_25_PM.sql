@@ -248,3 +248,38 @@ ADD CONSTRAINT `fk_appointment_payment` FOREIGN KEY (`appt_payment_id`)
   REFERENCES `appt_payment` (`appt_payment_id`)
   ON DELETE RESTRICT
   ON UPDATE RESTRICT;
+
+
+-- Create the `doctor_fee` table to store fees per doctor
+CREATE TABLE `doctor_fee` (
+  `fee_id` BIGINT NOT NULL AUTO_INCREMENT,
+  `doctor_id` BIGINT NOT NULL,
+  `fee_type` VARCHAR(50) NOT NULL,
+  `amount` DECIMAL(10,2) NOT NULL,
+  `is_custom` TINYINT(1) NOT NULL,
+  `min_amount` DECIMAL(10,2) NULL,
+  `max_amount` DECIMAL(10,2) NULL,
+  `display_order` INT NOT NULL,
+  `is_default` TINYINT(1) NOT NULL,
+  `is_active` TINYINT(1) NOT NULL,
+  `inactivated_at` DATETIME NULL,
+  `inactivated_reason` VARCHAR(150) NULL,
+  `created_at` DATETIME NOT NULL,
+  `created_by` BIGINT NULL,
+  `updated_at` DATETIME NOT NULL,
+  `updated_by` BIGINT NULL,
+  PRIMARY KEY (`fee_id`),
+  KEY `idx_doctor_fee_doctor_id` (`doctor_id`),
+  CONSTRAINT `fk_doctor_fee_doctor` FOREIGN KEY (`doctor_id`)
+    REFERENCES `facility_doctor` (`staff_id`)
+    ON DELETE RESTRICT
+    ON UPDATE RESTRICT,
+  CONSTRAINT `fk_doctor_fee_created_by` FOREIGN KEY (`created_by`)
+    REFERENCES `facility_staff` (`staff_id`)
+    ON DELETE RESTRICT
+    ON UPDATE RESTRICT,
+  CONSTRAINT `fk_doctor_fee_updated_by` FOREIGN KEY (`updated_by`)
+    REFERENCES `facility_staff` (`staff_id`)
+    ON DELETE RESTRICT
+    ON UPDATE RESTRICT
+    );

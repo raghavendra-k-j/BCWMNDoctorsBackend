@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.unit.DataSize;
 
 import java.io.File;
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.LinkedHashSet;
 
@@ -63,6 +64,15 @@ public class StaffConfig {
 
     @Value("${staff.digital-signature.storage-dir:}")
     private String digitalSignatureStorageDir;
+    //endregion
+
+
+    //region Fee Config
+    @Value("${staff.fee.min-amount:1}")
+    private BigDecimal minFeeAmount;
+
+    @Value("${staff.fee.max-amount:10000}")
+    private BigDecimal maxFeeAmount;
     //endregion
 
 

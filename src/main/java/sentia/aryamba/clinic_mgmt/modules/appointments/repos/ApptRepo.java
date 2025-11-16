@@ -5,5 +5,5 @@ import org.springframework.stereotype.Repository;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
 
 @Repository
-public interface ApptRepo extends JpaRepository<ApptEntity, Long> {
+public interface ApptRepo extends JpaRepository<ApptEntity, Long>, QueryApptsRepo {
 }
