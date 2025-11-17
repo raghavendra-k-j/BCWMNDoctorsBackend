@@ -22,14 +22,15 @@ import sentia.aryamba.clinic_mgmt.modules.patientobstetrichistory.entity.Obstetr
 @Tag(name = "anc" , description = "curd of anc")
 public class ANCController {
 
-    @Autowired
-    private ANCCURDServices anccurdServices;
+    //RKJ: 17-11-2025 Commented to resolve SWagger Endpoints not loading issue
+//    @Autowired
+//    private ANCCURDServices anccurdServices;
 
-    @Autowired
-    public ANCController (ANCCURDServices anccurdServices)
-    {
-        this.anccurdServices = anccurdServices;
-    }
+//    @Autowired
+//    public ANCController (ANCCURDServices anccurdServices)
+//    {
+//        this.anccurdServices = anccurdServices;
+//    }
 
    /* @Operation(summary = "Create a new anc ")
     @PostMapping

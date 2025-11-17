@@ -18,9 +18,12 @@ public class ApptPaymentInfo {
 
     @JsonSerialize(using = ToStringSerializer.class)
     private Long apptPaymentId;
+
     private String apptPaymentUid;
+
     @JsonSerialize(using = ToStringSerializer.class)
     private Long apptId;
+
     private ApptPaymentStatus status;
     private BigDecimal totalAmount;
     private String pgRefId;

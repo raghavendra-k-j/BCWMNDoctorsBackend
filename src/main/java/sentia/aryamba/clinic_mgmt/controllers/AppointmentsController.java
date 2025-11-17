@@ -5,19 +5,14 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDetails;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptListItem;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.CreateApptReq;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.QueryApptsReq;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptDetailsService;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.CreateApptService;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.QueryApptService;
-import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptDetailsService;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDetails;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentStaffService;
@@ -58,6 +53,7 @@ public class AppointmentsController {
         var res = createApptService.createAppt(actor, req);
         return ResponseEntity.ok(res);
     }
+
     @PostMapping("/query")
     public ResponseEntity<PagedRes<ApptListItem>> queryAppts(
             HttpServletRequest request,
@@ -75,5 +71,11 @@ public class AppointmentsController {
         return ResponseEntity.ok(details);
     }
 
+    @GetMapping("/{apptId}/payment-info")
+    public ResponseEntity<?> getPaymentInfo(HttpServletRequest request, @PathVariable Long apptId) {
+        CurrentStaff actor = currentStaffService.requireFromRequest(request);
+        var paymentInfo = apptDetailsService.getApptPaymentInfo(apptId);
+        return ResponseEntity.ok(paymentInfo);
+    }
 
 }

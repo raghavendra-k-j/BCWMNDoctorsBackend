@@ -40,7 +40,7 @@ public class DoctorFeeEntity implements AuditTrackable<DoctorFeeEntity>, Cloneab
 
     @Column(name = DoctorFeeConst.COL_DISPLAY_ORDER)
     private Integer displayOrder;
-    
+
     @Column(name = DoctorFeeConst.COL_IS_CUSTOM)
     private Boolean isCustom;
 
@@ -53,25 +53,25 @@ public class DoctorFeeEntity implements AuditTrackable<DoctorFeeEntity>, Cloneab
     @Column(name = DoctorFeeConst.COL_IS_DEFAULT)
     private Boolean isDefault;
 
-    @Column(name = DoctorFeeConst.COL_IS_ACTIVE)
+    @Column(name = EntityConst.COL_IS_ACTIVE)
     private Boolean isActive;
 
-    @Column(name = DoctorFeeConst.COL_INACTIVATED_AT)
+    @Column(name = EntityConst.COL_INACTIVATED_AT)
     private LocalDateTime inactivatedAt;
 
-    @Column(name = DoctorFeeConst.COL_INACTIVATED_REASON, length = EntityConst.INACTIVE_REASON_MAX_LEN)
+    @Column(name = EntityConst.COL_INACTIVATED_REASON, length = EntityConst.INACTIVE_REASON_MAX_LEN)
     private String inactivatedReason;
 
-    @Column(name = DoctorFeeConst.COL_CREATED_AT)
+    @Column(name = EntityConst.COL_CREATED_AT)
     private LocalDateTime createdAt;
 
-    @Column(name = DoctorFeeConst.COL_CREATED_BY)
+    @Column(name = EntityConst.COL_CREATED_BY)
     private Long createdBy;
 
-    @Column(name = DoctorFeeConst.COL_UPDATED_AT)
+    @Column(name = EntityConst.COL_UPDATED_AT)
     private LocalDateTime updatedAt;
 
-    @Column(name = DoctorFeeConst.COL_UPDATED_BY)
+    @Column(name = EntityConst.COL_UPDATED_BY)
     private Long updatedBy;
 
     @PrePersist
@@ -103,7 +103,7 @@ public class DoctorFeeEntity implements AuditTrackable<DoctorFeeEntity>, Cloneab
     @Override
     @JsonIgnore
     public String getAuditRecordId() {
-        return feeId != null ? feeId.toString() : null;
+        return feeId.toString();
     }
 
     @Override
