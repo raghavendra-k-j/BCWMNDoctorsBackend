@@ -13,5 +13,5 @@ public interface PatientRepository extends JpaRepository<Patient, Long> {
 
     Page<Patient> findByWomanNameContainingIgnoreCaseOrEmailContainingIgnoreCaseOrPhonePrimaryContainingIgnoreCase(String name, String email,String phonePrimary, Pageable pageable);
 
-    Optional<Object> findByWomanId(String womanId);
+    Optional<Patient> findByWomanId(String womanId);
 }

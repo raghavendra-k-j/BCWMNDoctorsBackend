@@ -75,7 +75,14 @@ public class PatientDetails {
     private String planOfManagement;
     private String comments;
 
+    //    13Nov2025 Arpitha
+    private Integer pregnancyStatus;
+    private String mensturalCycle;
+    private String consultantIncharge;//13Nov2025 Arpitha
+
+
     // Terms and Conditions / Status
+
     private Boolean tacAccepted;
     private LocalDateTime tacAcceptedAt;
 
