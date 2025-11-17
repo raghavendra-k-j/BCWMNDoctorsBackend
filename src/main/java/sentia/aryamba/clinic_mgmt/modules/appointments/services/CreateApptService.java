@@ -116,7 +116,7 @@ public class CreateApptService {
         CreatePGOrderReq req = new CreatePGOrderReq();
         req.setAmount(apptEntity.getTotalAmount());
         req.setReceiptId(paymentEntity.getApptPaymentUid());
-        return pgOrderService.createPGOrder(req);
+        return pgOrderService.createOrder(req);
     }
 
     // Creates the appointment entity
