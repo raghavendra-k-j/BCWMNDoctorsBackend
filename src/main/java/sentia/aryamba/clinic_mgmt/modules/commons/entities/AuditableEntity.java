@@ -17,13 +17,13 @@ import sentia.aryamba.clinic_mgmt.constants.EntityConst;
 @AllArgsConstructor
 public abstract class AuditableEntity extends TimestampEntity {
 
-    @Column(name = EntityConst.COL_CREATED_BY_ID)
+    @Column(name = EntityConst.COL_CREATED_BY)
     private Long createdBy;
 
     /*@Column(name = EntityConst.COL_CREATED_BY_USERNAME, length = EntityConst.AUDIT_USERNAME_MAX_LEN)
     private String createdByUsername;*/
 
-    @Column(name = EntityConst.COL_UPDATED_BY_ID)
+    @Column(name = EntityConst.COL_UPDATED_BY)
     private Long updatedBy;
 
    /* @Column(name = EntityConst.COL_UPDATED_BY_USERNAME, length = EntityConst.AUDIT_USERNAME_MAX_LEN)
