@@ -5,8 +5,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientProfile;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
+import sentia.aryamba.clinic_mgmt.modules.patient.models.PatientProfile;
+import sentia.aryamba.clinic_mgmt.modules.patient.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffActor;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffActorService;
 

@@ -1,5 +1,7 @@
 package sentia.aryamba.clinic_mgmt.modules.appointments.models;
 
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -10,6 +12,8 @@ import lombok.Setter;
 @Getter
 @Setter
 public class ApptDoctorInfo {
+
+    @JsonSerialize(using = ToStringSerializer.class)
     private Long doctorId;
     private String firstName;
     private String lastName;
@@ -18,4 +22,6 @@ public class ApptDoctorInfo {
     private String email;
     private String phone;
     private String speciality;
+
+    
 }

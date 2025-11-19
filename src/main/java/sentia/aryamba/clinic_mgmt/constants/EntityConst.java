@@ -70,6 +70,7 @@ public class EntityConst {
     public static final int PASSWORD_MIN_LEN = 8;
     public static final int PASSWORD_MAX_LEN = 20;
 
+    public static final int OCCUPATION_MAX_LEN = 100;
 
     // Amount
     public static final int AMOUNT_MAX_PRECISION = 10;

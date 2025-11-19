@@ -35,7 +35,6 @@ public class StaffDetailHelper {
         StaffDetails details = new StaffDetails();
 
         details.setStaffId(staffEntity.getStaffId());
-        details.setStaffCode(staffEntity.getStaffCode());
         details.setFacilityId(staffEntity.getFacilityId());
         details.setBranchId(staffEntity.getBranchId());
 

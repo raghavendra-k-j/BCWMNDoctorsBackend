@@ -1,29 +1,27 @@
 package sentia.aryamba.clinic_mgmt.controllers;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
-import sentia.aryamba.clinic_mgmt.modules.commons.models.UpdateActivatableReq;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.StaffActiveStatusService;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffActiveStatusService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentStaffService;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.QueryStaffsReq;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffDetails;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffListItem;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffUpsertReq;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffDetailsService;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffMediaService;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffUpsertService;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffsQueryService;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.*;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.*;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
 @RequestMapping("/staff")
 @RequiredArgsConstructor
+@Tag(name = "Staff Management", description = "Operations related to staff management")
 public class StaffMgmtController {
 
     private final CurrentStaffService currentStaffService;
@@ -31,9 +29,11 @@ public class StaffMgmtController {
     private final StaffDetailsService staffDetailsService;
     private final StaffUpsertService staffUpsertService;
     private final StaffMediaService staffMediaService;
+    private final DoctorFeeService doctorFeeService;
     private final StaffActiveStatusService staffActiveStatusService;
 
     @PostMapping("/query")
+    @Operation(summary = "Query Staffs", description = "Query staff records with filtering and pagination")
     public ResponseEntity<PagedRes<StaffListItem>> query(HttpServletRequest request, @RequestBody QueryStaffsReq req) {
         CurrentStaff actor = currentStaffService.requireFromRequest(request);
         PagedRes<StaffListItem> res = staffsQueryService.queryStaffs(actor, req);
@@ -41,6 +41,7 @@ public class StaffMgmtController {
     }
 
     @GetMapping("/{staffId}")
+    @Operation(summary = "Get Staff Details", description = "Retrieve detailed information of a staff by ID")
     public ResponseEntity<StaffDetails> getStaffDetail(HttpServletRequest request, @PathVariable Long staffId) {
         CurrentStaff actor = currentStaffService.requireFromRequest(request);
         StaffDetails staffDetail = staffDetailsService.getStaffDetailsById(actor, staffId);
@@ -48,6 +49,7 @@ public class StaffMgmtController {
     }
 
     @PostMapping
+    @Operation(summary = "Create Staff", description = "Create a new staff record")
     public ResponseEntity<StaffDetails> createStaff(HttpServletRequest request, @RequestBody StaffUpsertReq req) {
         CurrentStaff actor = currentStaffService.requireFromRequest(request);
         StaffDetails createdStaff = staffUpsertService.createStaff(actor, req);
@@ -55,6 +57,7 @@ public class StaffMgmtController {
     }
 
     @PostMapping("/{staffId}/update")
+    @Operation(summary = "Update Staff", description = "Update an existing staff record by staff ID")
     public ResponseEntity<StaffDetails> updateStaff(HttpServletRequest request, @PathVariable Long staffId, @RequestBody StaffUpsertReq req) {
         CurrentStaff actor = currentStaffService.requireFromRequest(request);
         req.setId(staffId);
@@ -63,6 +66,7 @@ public class StaffMgmtController {
     }
 
     @PostMapping("/{staffId}/update-profile-picture")
+    @Operation(summary = "Update Profile Picture", description = "Update a staff member's profile picture")
     public ResponseEntity<StaffDetails> updateProfilePicture(HttpServletRequest request, @PathVariable Long staffId, @RequestParam(value = "file", required = false) MultipartFile file) {
         CurrentStaff actor = currentStaffService.requireFromRequest(request);
         StaffDetails updatedStaff = staffMediaService.updateProfilePicture(actor, staffId, file);
@@ -70,15 +74,52 @@ public class StaffMgmtController {
     }
 
     @PostMapping("/{staffId}/deactivate")
-    public ResponseEntity<StaffDetails> deactivateStaff(
-            HttpServletRequest request,
-            @PathVariable("staffId") Long staffId,
-            @RequestBody Map<String, String> body
-    ) {
+    @Operation(summary = "Deactivate Staff", description = "Deactivate a staff member with an optional reason")
+    public ResponseEntity<StaffDetails> deactivateStaff(HttpServletRequest request, @PathVariable("staffId") Long staffId, @RequestBody Map<String, String> body) {
         CurrentStaff actor = currentStaffService.requireFromRequest(request);
         String reason = body.get("reason");
         StaffDetails updatedStaff = staffActiveStatusService.deactivateStaff(actor, staffId, reason);
         return ResponseEntity.ok(updatedStaff);
     }
 
+    @PostMapping("/{staffId}/fees")
+    @Operation(summary = "Add Doctor Fee", description = "Add a doctor fee for a specific doctor by staff ID")
+    public ResponseEntity<DoctorFeeDetails> addDoctorFeeForDoctor(HttpServletRequest request, @PathVariable Long staffId, @RequestBody @Valid CreateDoctorFeeReq req) {
+        CurrentStaff actor = currentStaffService.requireFromRequest(request);
+        DoctorFeeDetails createdFee = doctorFeeService.createDoctorFee(actor, staffId, req);
+        return ResponseEntity.ok(createdFee);
+    }
+
+    @GetMapping("/{staffId}/fees")
+    @Operation(summary = "List Doctor Fees", description = "List active fees for a specific doctor by staff ID")
+    public ResponseEntity<List<DoctorFeeListItem>> listDoctorFees(HttpServletRequest request, @PathVariable Long staffId) {
+        CurrentStaff actor = currentStaffService.requireFromRequest(request);
+        List<DoctorFeeListItem> list = doctorFeeService.listActiveFees(actor, staffId);
+        return ResponseEntity.ok(list);
+    }
+
+    @PostMapping("/fees")
+    @Operation(summary = "Add Doctor Fee (Admin)", description = "Add a doctor fee with doctor ID supplied in the request body (Admin only)")
+    public ResponseEntity<DoctorFeeDetails> addDoctorFee(HttpServletRequest request, @RequestBody @Valid CreateDoctorFeeReq req) {
+        CurrentStaff actor = currentStaffService.requireFromRequest(request);
+        DoctorFeeDetails createdFee = doctorFeeService.createDoctorFee(actor, null, req);
+        return ResponseEntity.ok(createdFee);
+    }
+
+    @PostMapping("/fees/{feeId}/deactivate")
+    @Operation(summary = "Deactivate Doctor Fee", description = "Deactivate a doctor fee with a reason")
+    public ResponseEntity<DoctorFeeDetails> deactivateDoctorFee(HttpServletRequest request, @PathVariable Long feeId, @RequestBody Map<String, String> body) {
+        CurrentStaff actor = currentStaffService.requireFromRequest(request);
+        String reason = body.get("reason");
+        DoctorFeeDetails res = doctorFeeService.deactivateDoctorFee(actor, feeId, reason);
+        return ResponseEntity.ok(res);
+    }
+
+    @PostMapping("/fees/create-default-for-all")
+    @Operation(summary = "Create Default Fees For All Doctors", description = "Create default doctor fees for all doctors (for testing purposes)")
+    public ResponseEntity<List<DoctorFeeDetails>> createDefaultFeesForAll(HttpServletRequest request) {
+        CurrentStaff actor = currentStaffService.requireFromRequest(request);
+        List<DoctorFeeDetails> res = doctorFeeService.createDefaultFeesForAllDoctors(actor);
+        return ResponseEntity.ok(res);
+    }
 }

@@ -1,20 +1,23 @@
 package sentia.aryamba.clinic_mgmt.modules.staffmgmt.models;
 
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.time.LocalDateTime;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 public class StaffListItem {
-    private Long id;
-    private String code;
+
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long staffId;
     private String firstName;
     private String lastName;
     private String email;

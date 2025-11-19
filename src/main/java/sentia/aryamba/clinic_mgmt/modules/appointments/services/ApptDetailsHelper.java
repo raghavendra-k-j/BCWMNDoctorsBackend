@@ -6,9 +6,8 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptPaymentEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.*;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
-import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
+import sentia.aryamba.clinic_mgmt.modules.patient.entity.PatientEntity;
+import sentia.aryamba.clinic_mgmt.modules.patient.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.entity.DoctorSlotEntity;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.repos.DoctorSlotRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.DoctorEntity;
@@ -16,53 +15,20 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.DoctorRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 
+import java.util.Optional;
+
 @Service
 @RequiredArgsConstructor
 public class ApptDetailsHelper {
 
-    private final ApptRepo apptRepo;
-    private final ApptPaymentRepo apptPaymentRepo;
     private final PatientRepo patientRepo;
-    private final StaffRepo staffRepo;
     private final DoctorRepo doctorRepo;
+    private final StaffRepo staffRepo;
     private final DoctorSlotRepo slotRepo;
+    private final ApptPaymentRepo apptPaymentRepo;
 
-
-    public ApptDetails buildApptDetails(ApptEntity apptEntity) {
-        ApptDetails apptDetails = new ApptDetails();
-
-        // Basic Info
-        apptDetails.setApptId(apptEntity.getApptId());
-        apptDetails.setApptCode(apptEntity.getApptCode());
-        apptDetails.setApptUid(apptEntity.getApptUid());
-        apptDetails.setStatus(apptEntity.getStatus());
-
-        // Patient
-        PatientEntity patientEntity = patientRepo.findById(apptEntity.getPatientId()).orElseThrow();
-        apptDetails.setPatientInfo(buildApptPatientInfo(patientEntity));
-
-        // Doctor
-        StaffEntity staffEntity = staffRepo.findById(apptEntity.getDoctorId()).orElseThrow();
-        DoctorEntity doctorEntity = doctorRepo.findById(apptEntity.getDoctorId()).orElseThrow();
-        apptDetails.setDoctorInfo(buildApptDoctorInfo(staffEntity, doctorEntity));
-
-        // Slot Info
-        DoctorSlotEntity slotEntity = slotRepo.findById(apptEntity.getSlotId()).orElseThrow();
-        apptDetails.setSlotInfo(buildSlotInfo(slotEntity));
-
-        // Additional Info
-        apptDetails.setConsultationType(apptEntity.getConsultationType());
-        apptDetails.setReason(apptEntity.getReason());
-        apptDetails.setSymptoms(apptEntity.getSymptoms());
-
-        // Payment Info
-        ApptPaymentEntity paymentEntity = apptPaymentRepo.findById(apptEntity.getApptId()).orElseThrow();
-        apptDetails.setPaymentInfo(buildApptPaymentInfo(paymentEntity));
-
-        return apptDetails;
-    }
-
-    public ApptPatientInfo buildApptPatientInfo(PatientEntity patientEntity) {
+    public ApptPatientInfo toPatientInfo(PatientEntity patientEntity) {
+        if (patientEntity == null) return null;
         ApptPatientInfo patientInfo = new ApptPatientInfo();
         patientInfo.setPatientId(patientEntity.getPatientId());
         patientInfo.setHospitalNo(patientEntity.getHospitalNo());
@@ -73,38 +39,68 @@ public class ApptDetailsHelper {
         return patientInfo;
     }
 
-    public ApptDoctorInfo buildApptDoctorInfo(StaffEntity staffEntity, DoctorEntity doctorEntity) {
+    public ApptDoctorInfo toDoctorInfo(DoctorEntity doctorEntity, StaffEntity staffEntity) {
+        if (doctorEntity == null && staffEntity == null) return null;
         ApptDoctorInfo doctorInfo = new ApptDoctorInfo();
-        doctorInfo.setDoctorId(staffEntity.getStaffId());
-        doctorInfo.setFirstName(staffEntity.getFirstName());
-        doctorInfo.setLastName(staffEntity.getLastName());
-        doctorInfo.setProfilePictureUrl(staffEntity.getProfilePictureUrl());
-        doctorInfo.setShowProfilePicture(staffEntity.getShowProfilePicture());
-        doctorInfo.setEmail(staffEntity.getEmail());
-        doctorInfo.setPhone(staffEntity.getPhone());
-        doctorInfo.setSpeciality(doctorEntity.getSpeciality());
+        if (doctorEntity != null) doctorInfo.setDoctorId(doctorEntity.getStaffId());
+        if (staffEntity != null) {
+            doctorInfo.setFirstName(staffEntity.getFirstName());
+            doctorInfo.setLastName(staffEntity.getLastName());
+            doctorInfo.setProfilePictureUrl(staffEntity.getProfilePictureUrl());
+            doctorInfo.setShowProfilePicture(staffEntity.getShowProfilePicture());
+            doctorInfo.setEmail(staffEntity.getEmail());
+            doctorInfo.setPhone(staffEntity.getPhone());
+        }
+        if (doctorEntity != null) doctorInfo.setSpeciality(doctorEntity.getSpeciality());
         return doctorInfo;
     }
 
-    public ApptSlotInfo buildSlotInfo(DoctorSlotEntity slotEntity) {
+    public ApptSlotInfo toSlotInfo(DoctorSlotEntity doctorSlotEntity) {
+        if (doctorSlotEntity == null) return null;
         ApptSlotInfo slotInfo = new ApptSlotInfo();
-        slotInfo.setSlotId(slotEntity.getSlotId());
-        slotInfo.setStartsAt(slotEntity.getStartsAt());
-        slotInfo.setEndsAt(slotEntity.getEndsAt());
+        slotInfo.setSlotId(doctorSlotEntity.getSlotId());
+        slotInfo.setStartsAt(doctorSlotEntity.getStartsAt());
+        slotInfo.setEndsAt(doctorSlotEntity.getEndsAt());
         return slotInfo;
     }
 
-    public ApptPaymentInfo buildApptPaymentInfo(ApptPaymentEntity paymentEntity) {
+    public ApptPaymentInfo buildPaymentInfo(ApptPaymentEntity apptPaymentEntity) {
+        if (apptPaymentEntity == null) return null;
         ApptPaymentInfo paymentInfo = new ApptPaymentInfo();
-        paymentInfo.setApptPaymentId(paymentEntity.getApptPaymentId());
-        paymentInfo.setApptPaymentUid(paymentEntity.getApptPaymentUid());
-        paymentInfo.setApptId(paymentEntity.getApptId());
-        paymentInfo.setStatus(paymentEntity.getStatus());
-        paymentInfo.setTotalAmount(paymentEntity.getTotalAmount());
-        paymentInfo.setPgRefId(paymentEntity.getPgRefId());
+        paymentInfo.setApptPaymentId(apptPaymentEntity.getApptPaymentId());
+        paymentInfo.setApptPaymentUid(apptPaymentEntity.getApptPaymentUid());
+        paymentInfo.setApptId(apptPaymentEntity.getApptId());
+        paymentInfo.setStatus(apptPaymentEntity.getStatus());
+        paymentInfo.setTotalAmount(apptPaymentEntity.getTotalAmount());
+        paymentInfo.setPgRefId(apptPaymentEntity.getPgRefId());
         return paymentInfo;
     }
 
+    public ApptDetails buildApptDetails(ApptEntity appointmentEntity) {
+        if (appointmentEntity == null) return null;
+        ApptDetails apptDetails = new ApptDetails();
+        apptDetails.setApptId(appointmentEntity.getApptId());
+        apptDetails.setApptCode(appointmentEntity.getApptCode());
+        apptDetails.setApptUid(appointmentEntity.getApptUid());
+        apptDetails.setStatus(appointmentEntity.getStatus());
 
+        Optional<PatientEntity> patientOpt = patientRepo.findById(appointmentEntity.getPatientId());
+        apptDetails.setPatientInfo(toPatientInfo(patientOpt.orElse(null)));
+
+        Optional<DoctorEntity> doctorOpt = doctorRepo.findByStaffId(appointmentEntity.getDoctorId());
+        Optional<StaffEntity> staffOpt = staffRepo.findById(appointmentEntity.getDoctorId());
+        apptDetails.setDoctorInfo(toDoctorInfo(doctorOpt.orElse(null), staffOpt.orElse(null)));
+
+        Optional<DoctorSlotEntity> slotOpt = slotRepo.findById(appointmentEntity.getSlotId());
+        apptDetails.setSlotInfo(toSlotInfo(slotOpt.orElse(null)));
+
+        Optional<ApptPaymentEntity> paymentOpt = apptPaymentRepo.findFirstByApptId(appointmentEntity.getApptId());
+        apptDetails.setPaymentInfo(buildPaymentInfo(paymentOpt.orElse(null)));
+
+        apptDetails.setConsultationType(appointmentEntity.getConsultationType());
+        apptDetails.setReason(appointmentEntity.getReason());
+        apptDetails.setSymptoms(appointmentEntity.getSymptoms());
+
+        return apptDetails;
+    }
 }
-
