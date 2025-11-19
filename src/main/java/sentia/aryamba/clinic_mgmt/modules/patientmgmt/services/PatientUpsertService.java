@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
+import lombok.SneakyThrows;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -12,6 +13,7 @@ import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
+import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MPatientMgmt;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
@@ -44,7 +46,11 @@ public class PatientUpsertService {
     private final PatientRepo patientRepo;
 
     //#region Upsert Patient
+    @SneakyThrows
     public PatientDetails upsertPatient(@NotNull CurrentStaff actor, @Valid PatientUpsertReq req) {
+        // Trim All String Fields
+        StringTrimmer.trimAllStrings(req);
+
         // Prepare Context
         PatientUpsertContext ctx = new PatientUpsertContext();
         ctx.setActor(actor);
@@ -88,13 +94,7 @@ public class PatientUpsertService {
         PatientEntity patientEntity = buildPatientEntity(req, ctx);
 
         // Persist Patient Entity
-        try {
-            patientEntity = patientRepo.save(patientEntity);
-        } catch (DataIntegrityViolationException ex) {
-            // Most likely a unique constraint at DB level (facility+hospital_no). Map to conflict error.
-            String title = ctx.isUpdate() ? ms.get(MPatientMgmt.update_patient_failed_title) : ms.get(MPatientMgmt.create_patient_failed_title);
-            return ResEither.error(HttpError.conflict(title, ms.get(MPatientMgmt.upsert_patient_hospital_no_conflict_details)));
-        }
+        patientEntity = patientRepo.save(patientEntity);
 
         // Audit Changes
         if (ctx.isUpdate()) {
@@ -110,7 +110,11 @@ public class PatientUpsertService {
         Long facilityId;
         if (ctx.isUpdate()) {
             facilityId = ctx.getExistingPatient().getFacilityId();
-            existsByHospitalNo = patientRepo.existsByFacilityIdAndHospitalNo(ctx.getExistingPatient().getFacilityId(), req.getHospitalNo());
+            existsByHospitalNo = patientRepo.existsByFacilityIdAndHospitalNoAndPatientIdNot(
+                    facilityId,
+                    req.getHospitalNo(),
+                    ctx.getExistingPatient().getPatientId()
+            );
         } else {
             facilityId = ctx.getActor().getFacilityId();
             existsByHospitalNo = patientRepo.existsByFacilityIdAndHospitalNo(facilityId, req.getHospitalNo());
@@ -129,7 +133,9 @@ public class PatientUpsertService {
         CurrentStaff actor = ctx.getActor();
         if (!ctx.isUpdate()) {
             entity.setPatientId(req.getPatientId());
+            entity.setFacilityId(actor.getFacilityId());
             // TODO: Branch Id logic is not clear, so not setting it now
+            entity.setBranchId(actor.getBranchId()); // TODO: Remove it once branch logic is clear
             entity.setCreatedBy(actor.getId());
         }
         entity.setUpdatedBy(actor.getId());
@@ -187,6 +193,7 @@ public class PatientUpsertService {
 
 
     //#region Deactivate Patient
+
     /**
      * Deactivate the patient by patient ID.
      */
