@@ -10,7 +10,6 @@ import sentia.aryamba.clinic_mgmt.modules.emailtemplate.service.interfaces.Email
 import sentia.aryamba.clinic_mgmt.modules.emailtemplate.service.interfaces.EmailTemplateService;
 import sentia.aryamba.clinic_mgmt.modules.facility.exception.FacilityException;
 import sentia.aryamba.clinic_mgmt.modules.facility.exception.FacilityNotFoundException;
-import sentia.aryamba.clinic_mgmt.modules.patient.entity.Patient;
 
 @Service
 public class EmailTemplateServiceImpl implements EmailTemplateCURDService, EmailTemplateService {

@@ -1,0 +1,111 @@
+package sentia.aryamba.clinic_mgmt.modules.patientmgmt.services;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientDetails;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffActorService;
+
+import java.util.HashSet;
+import java.util.Optional;
+import java.util.Set;
+
+
+/**
+ * Responsible for
+ * - building PatientDetails objects from PatientEntity or patientId.
+ */
+@Service
+@RequiredArgsConstructor
+public class PatientDetailHelper {
+
+    private final PatientRepo patientRepo;
+    private final StaffActorService staffActorService;
+
+    public PatientDetails buildPatientDetailsFromId(Long patientId) {
+        if (patientId == null) {
+            return null;
+        }
+        Optional<PatientEntity> patientOpt = patientRepo.findById(patientId);
+        return buildPatientDetailsFromEntity(patientOpt.orElse(null));
+    }
+
+    public PatientDetails buildPatientDetailsFromEntity(PatientEntity entity) {
+        if (entity == null) {
+            return null;
+        }
+        PatientDetails details = new PatientDetails();
+
+        // IDs
+        details.setPatientId(entity.getPatientId());
+        details.setFacilityId(entity.getFacilityId());
+        details.setBranchId(entity.getBranchId());
+
+        // Basic Info
+        details.setHospitalNo(entity.getHospitalNo());
+        details.setName(entity.getName());
+        details.setDob(entity.getDob());
+        details.setAge(entity.getAge());
+        details.setProfilePictureUrl(entity.getProfilePictureUrl());
+        details.setOccupation(entity.getOccupation());
+
+        // Contact Details
+        details.setPhone(entity.getPhone());
+        details.setPhoneSecondary(entity.getPhoneSecondary());
+        details.setWhatsappNo(entity.getWhatsappNo());
+        details.setEmail(entity.getEmail());
+
+        // Address Details
+        details.setAddressLine1(entity.getAddressLine1());
+        details.setAddressLine2(entity.getAddressLine2());
+        details.setCity(entity.getCity());
+        details.setState(entity.getState());
+        details.setCountry(entity.getCountry());
+        details.setPincode(entity.getPincode());
+
+        // Husband Details
+        details.setHusbandName(entity.getHusbandName());
+        details.setHusbandOccupation(entity.getHusbandOccupation());
+        details.setHusbandBloodGroup(entity.getHusbandBloodGroup());
+        details.setHusbandBloodRhFactor(entity.getHusbandBloodRhFactor());
+
+        // Medical Details
+        details.setBloodGroup(entity.getBloodGroup());
+        details.setBloodRhFactor(entity.getBloodRhFactor());
+        details.setMenstrualCycle(entity.getMenstrualCycle());
+        details.setHasRisks(entity.getHasRisks());
+        details.setRiskFactors(entity.getRiskFactors());
+        details.setPlanOfManagement(entity.getPlanOfManagement());
+        details.setBasicComments(entity.getBasicComments());
+        details.setPregnancyStatus(entity.getPregnancyStatus());
+        details.setConsultantIncharge(entity.getConsultantIncharge());
+
+        // Emergency Contact
+        details.setEmergencyContactName(entity.getEmergencyContactName());
+        details.setEmergencyContactRelationship(entity.getEmergencyContactRelationship());
+        details.setEmergencyContactPhone(entity.getEmergencyContactPhone());
+
+        // Status
+        details.setIsActive(entity.getIsActive());
+        details.setInactivatedAt(entity.getInactivatedAt());
+        details.setInactivatedReason(entity.getInactivatedReason());
+
+        // Audit Info
+        details.setCreatedAt(entity.getCreatedAt());
+        details.setUpdatedAt(entity.getUpdatedAt());
+
+        Long createdById = entity.getCreatedBy();
+        Long updatedById = entity.getUpdatedBy();
+
+        Set<Long> actorIds = new HashSet<>(2);
+        if (createdById != null) actorIds.add(createdById);
+        if (updatedById != null) actorIds.add(updatedById);
+        var actors = staffActorService.findAllByIds(actorIds);
+
+        details.setCreator(createdById != null ? actors.get(createdById) : null);
+        details.setUpdater(updatedById != null ? actors.get(updatedById) : null);
+
+        return details;
+    }
+}

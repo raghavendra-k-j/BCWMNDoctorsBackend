@@ -6,7 +6,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.ObsSummaryEntity;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.MedicalHistoryReq;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.ObstetricSumaryReq;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.ObstetricSummaryDetails;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.ObstetricSummaryService;

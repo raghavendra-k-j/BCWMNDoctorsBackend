@@ -9,12 +9,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.DeactivateEntityReq;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
-import sentia.aryamba.clinic_mgmt.modules.patient.models.PatientDetails;
-import sentia.aryamba.clinic_mgmt.modules.patient.models.PatientListItem;
-import sentia.aryamba.clinic_mgmt.modules.patient.models.PatientUpsertReq;
-import sentia.aryamba.clinic_mgmt.modules.patient.models.QueryPatientsReq;
-import sentia.aryamba.clinic_mgmt.modules.patient.service.PatientUpsertService;
-import sentia.aryamba.clinic_mgmt.modules.patient.service.QueryPatientsService;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientDetails;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientListItem;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientUpsertReq;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.QueryPatientsReq;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.PatientUpsertService;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.QueryPatientsService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentStaffService;
 
