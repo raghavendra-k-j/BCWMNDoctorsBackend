@@ -9,7 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.StaffActiveStatusService;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffActiveStatusService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentStaffService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.*;

@@ -1,39 +1,35 @@
 package sentia.aryamba.clinic_mgmt.controllers;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import sentia.aryamba.clinic_mgmt.modules.commons.models.DeactivateEntityReq;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
-import sentia.aryamba.clinic_mgmt.modules.commons.models.UpdateActivatableReq;
-import sentia.aryamba.clinic_mgmt.modules.patient.models.UpsertPatientRegReq;
+import sentia.aryamba.clinic_mgmt.modules.patient.models.PatientDetails;
+import sentia.aryamba.clinic_mgmt.modules.patient.models.PatientListItem;
+import sentia.aryamba.clinic_mgmt.modules.patient.models.PatientUpsertReq;
+import sentia.aryamba.clinic_mgmt.modules.patient.models.QueryPatientsReq;
 import sentia.aryamba.clinic_mgmt.modules.patient.service.PatientUpsertService;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.CreatePatientReq;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientDetails;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientListItem;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.QueryPatientsReq;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.CreatePatientService;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.PatientActiveStatusService;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.PatientDetailsService;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.QueryPatientsService;
+import sentia.aryamba.clinic_mgmt.modules.patient.service.QueryPatientsService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentStaffService;
-
-import java.util.Map;
 
 @RestController
 @RequestMapping("/v2/patients")
 @RequiredArgsConstructor
+@Tag(name = "Patient Management", description = "Operations related to patient management")
 public class PatientMgmtController {
 
     private final CurrentStaffService currentStaffService;
     private final QueryPatientsService queryPatientsService;
-    private final CreatePatientService createPatientService;
-    private final PatientDetailsService patientDetailsService;
-    private final PatientActiveStatusService patientActiveStatusService;
     private final PatientUpsertService patientUpsertService;
 
     @PostMapping("/query")
+    @Operation(summary = "Query Patients", description = "Query patient records with filtering and pagination")
     public ResponseEntity<PagedRes<PatientListItem>> query(HttpServletRequest request, @RequestBody QueryPatientsReq req) {
         CurrentStaff actor = currentStaffService.requireFromRequest(request);
         PagedRes<PatientListItem> res = queryPatientsService.queryPatients(actor, req);
@@ -41,48 +37,35 @@ public class PatientMgmtController {
     }
 
     @PostMapping
-    public ResponseEntity<PatientDetails> createPatient(HttpServletRequest request, @RequestBody CreatePatientReq req) {
+    @Operation(summary = "Create Patient", description = "Create a new patient record")
+    public ResponseEntity<PatientDetails> createPatient(HttpServletRequest request, @Valid @RequestBody PatientUpsertReq req) {
         CurrentStaff actor = currentStaffService.requireFromRequest(request);
-        PatientDetails created = createPatientService.createPatient(actor, req);
-        return ResponseEntity.ok(created);
+        PatientDetails patientDetails = patientUpsertService.upsertPatient(actor, req);
+        return ResponseEntity.ok(patientDetails);
     }
 
     @GetMapping("/{patientId}")
-    public ResponseEntity<PatientDetails> getPatientDetail(HttpServletRequest request, @PathVariable Long patientId) {
+    @Operation(summary = "Get Patient Details", description = "Retrieve detailed information of a patient by ID")
+    public ResponseEntity<?> getPatientDetailsById(HttpServletRequest request, @PathVariable Long patientId) {
         CurrentStaff actor = currentStaffService.requireFromRequest(request);
-        PatientDetails patientDetail = patientDetailsService.getPatientDetailsById(actor, patientId);
+        PatientDetails patientDetail = queryPatientsService.getPatientDetailsById(actor, patientId);
         return ResponseEntity.ok(patientDetail);
     }
 
-    // Update an existing role
     @PostMapping("/{patientId}/update")
-    public ResponseEntity<PatientDetails> update(HttpServletRequest request, @PathVariable("patientId") Long patientId, @RequestBody UpsertPatientRegReq req) {
+    @Operation(summary = "Update Patient", description = "Update an existing patient record by patient ID")
+    public ResponseEntity<PatientDetails> updatePatient(HttpServletRequest request, @PathVariable("patientId") Long patientId, @Valid @RequestBody PatientUpsertReq req) {
         CurrentStaff staff = currentStaffService.requireFromRequest(request);
         req.setPatientId(patientId);
-        PatientDetails res = patientUpsertService.updatePatient(staff, req);
-        return ResponseEntity.ok(res);
+        PatientDetails patientDetails = patientUpsertService.upsertPatient(staff, req);
+        return ResponseEntity.ok(patientDetails);
     }
-
-    // Update an existing role
-    @PostMapping("/{patientId}/updateStatus")
-    public ResponseEntity<PatientDetails> updateStatus(HttpServletRequest request, @PathVariable("patientId") Long patientId, @RequestBody UpdateActivatableReq req) {
-        CurrentStaff staff = currentStaffService.requireFromRequest(request);
-        req.setId(patientId);
-        PatientDetails res = patientUpsertService.updateActiveStatus(staff, req);
-        return ResponseEntity.ok(res);
-    }
-
 
     @PostMapping("/{patientId}/deactivate")
-    public PatientDetails deactivatePatient(
-            HttpServletRequest request,
-            @PathVariable("patientId") Long patientId,
-            @RequestBody Map<String, String> body
-    ) {
+    @Operation(summary = "Deactivate Patient", description = "Deactivate a patient with a reason")
+    public ResponseEntity<PatientDetails> deactivatePatient(HttpServletRequest request, @PathVariable("patientId") Long patientId, @Valid @RequestBody DeactivateEntityReq req) {
         CurrentStaff actor = currentStaffService.requireFromRequest(request);
-        String reason = body.get("reason");
-        return patientActiveStatusService.deactivatePatient(actor, patientId, reason);
+        var patientDetails = patientUpsertService.deactivatePatient(actor, patientId, req.getReason());
+        return ResponseEntity.ok(patientDetails);
     }
-
-
 }

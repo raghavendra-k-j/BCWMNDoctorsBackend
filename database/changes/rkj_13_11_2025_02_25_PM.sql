@@ -283,3 +283,47 @@ CREATE TABLE `doctor_fee` (
     ON DELETE RESTRICT
     ON UPDATE RESTRICT
     );
+
+
+
+
+
+-- 19-11-2025: Modified Patient Table as in the excel sheet
+ALTER TABLE `patient`
+DROP COLUMN `activated_at`,
+DROP COLUMN `allergies`,
+DROP COLUMN `weight`,
+DROP COLUMN `height`,
+CHANGE COLUMN `profile_picture_url` `profile_picture_url` VARCHAR(255) NULL DEFAULT NULL AFTER `email`,
+CHANGE COLUMN `occupation` `occupation` VARCHAR(100) NULL DEFAULT NULL AFTER `profile_picture_url`,
+CHANGE COLUMN `comments` `basic_comments` TEXT NULL DEFAULT NULL ,
+CHANGE COLUMN `consultant_incharge` `consultant_incharge` VARCHAR(100) NULL DEFAULT NULL ;
+
+
+ALTER TABLE `patient`
+ADD COLUMN `has_risks` TINYINT NULL AFTER `basic_comments`,
+CHANGE COLUMN `blood_group` `blood_group` ENUM('A', 'B', 'AB', 'O') NULL DEFAULT NULL AFTER `husband_blood_rh_factor`,
+CHANGE COLUMN `blood_rh_factor` `blood_rh_factor` ENUM('Positive', 'Negative') NULL DEFAULT NULL AFTER `blood_group`,
+CHANGE COLUMN `basic_comments` `basic_comments` TEXT NULL DEFAULT NULL AFTER `plan_of_management`,
+CHANGE COLUMN `menstrual_cycle` `menstrual_cycle` TINYINT NULL DEFAULT NULL AFTER `has_risks`,
+CHANGE COLUMN `emergency_contact_name` `emergency_contact_name` VARCHAR(100) NULL DEFAULT NULL AFTER `consultant_incharge`,
+CHANGE COLUMN `emergency_contact_relationship` `emergency_contact_relationship` VARCHAR(50) NULL DEFAULT NULL AFTER `emergency_contact_name`,
+CHANGE COLUMN `emergency_contact_phone` `emergency_contact_phone` VARCHAR(15) NULL DEFAULT NULL AFTER `emergency_contact_relationship`;
+
+
+ALTER TABLE `patient`
+CHANGE COLUMN `husband_blood_rh_factor` `husband_blood_rh_factor` ENUM('POSITIVE', 'NEGATIVE') NULL DEFAULT NULL ,
+CHANGE COLUMN `blood_rh_factor` `blood_rh_factor` ENUM('POSITIVE', 'NEGATIVE') NULL DEFAULT NULL ,
+CHANGE COLUMN `pregnancy_status` `pregnancy_status` VARCHAR(50) NULL DEFAULT NULL ,
+CHANGE COLUMN `menstrual_cycle` `menstrual_cycle` VARCHAR(50) NULL DEFAULT NULL ;
+
+ALTER TABLE `patient`
+CHANGE COLUMN `menstrual_cycle` `menstrual_cycle` VARCHAR(50) NULL DEFAULT NULL AFTER `blood_rh_factor`,
+CHANGE COLUMN `has_risks` `has_risks` TINYINT NULL DEFAULT NULL AFTER `basic_comments`;
+
+ALTER TABLE `patient`
+CHANGE COLUMN `whatsapp_number` `whatsapp_no` VARCHAR(15) NULL DEFAULT NULL ;
+
+ALTER TABLE `facility_staff`
+CHANGE COLUMN `gender` `gender` ENUM('MALE', 'FEMALE', 'OTHER') NOT NULL ;
+
