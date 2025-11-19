@@ -5,41 +5,33 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.MedicalHistoryEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.MedicalHistoryDetails;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientMedicalHistoryRepo;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.MedicalHistoryRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffActor;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffActorService;
 
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
 public class MedicalHistoryHelper {
 
-    private final PatientMedicalHistoryRepo patientMedicalHistoryRepo;
+    private final MedicalHistoryRepo patientMedicalHistoryRepo;
     private final StaffActorService staffActorService;
 
 
-    public MedicalHistoryDetails buildPatientDetailsFromId(Long patientId) {
+    public MedicalHistoryDetails buildMedicalHistoryFromId(Long patientId) {
         if (patientId == null) {
             return null;
         }
-        Optional<MedicalHistoryEntity> patientOpt = patientMedicalHistoryRepo.findByPatientId(patientId);
-        return patientOpt.map(this::mapToPatientDetails).orElse(null);
+        Optional<MedicalHistoryEntity> medHistoryOpt = patientMedicalHistoryRepo.findByPatientId(patientId);
+        return medHistoryOpt.map(this::mapToMedHisDetails).orElse(null);
     }
 
-    private MedicalHistoryDetails mapToPatientDetails(MedicalHistoryEntity req) {
+    private MedicalHistoryDetails mapToMedHisDetails(MedicalHistoryEntity req) {
         MedicalHistoryDetails entity = new MedicalHistoryDetails();
 
-//        entity.setPatientId(req.getPatientId());
+        entity.setMedHistoryId(req.getMedHistoryId());
         entity.setBranchId(req.getBranchId());
-
-        /*entity.setBranchId(actor.getBranchId());
-        entity.setCre(actor.getId());
-        entity.setUpdatedBy(actor.getId());*/
-
         entity.setPatientId(req.getPatientId());
         entity.setPastHistory(req.getPastHistory());
         entity.setPastHistoryHasRisk(req.getPastHistoryHasRisk());
@@ -51,6 +43,8 @@ public class MedicalHistoryHelper {
         entity.setAllergies(req.getAllergies());
         entity.setSurgicalHistory(req.getSurgicalHistory());
 
+        entity.setCreatedAt(req.getCreatedAt());
+        entity.setUpdatedAt(req.getUpdatedAt());
 
         Long createdById = req.getCreatedBy();
         Long updatedById = req.getUpdatedBy();
@@ -59,14 +53,75 @@ public class MedicalHistoryHelper {
         if (createdById != null) actorIds.add(createdById);
         if (updatedById != null) actorIds.add(updatedById);
 
-       /* Map<Long, StaffActor> actors = actorIds.isEmpty()
+        Map<Long, StaffActor> actors = actorIds.isEmpty()
                 ? Map.of()
                 : staffActorService.findAllByIds(actorIds);
 
         entity.setCreator(createdById != null ? actors.get(createdById) : null);
         entity.setUpdater(updatedById != null ? actors.get(updatedById) : null);
-*/
         return entity;
+    }
+
+    public MedicalHistoryDetails buildScopedMedicalHistoryDetails( Long branchId, Long patientId) {
+        if ( branchId == null || patientId == null) {
+            return null;
+        }
+        Optional<MedicalHistoryEntity> medicalHistOpt =
+                patientMedicalHistoryRepo.findByBranchIdAndPatientId( branchId, patientId);
+        return medicalHistOpt.map(this::mapToMedHisDetails).orElse(null);
+    }
+
+    public MedicalHistoryDetails buildMedicalHistoryDetail(MedicalHistoryEntity updatedPatient) {
+        if (updatedPatient == null) {
+            return null;
+        }
+
+        final Long createdId = updatedPatient.getCreatedBy();
+        final Long updatedId = updatedPatient.getUpdatedBy();
+
+        // Collect unique, non-null actor IDs
+        Set<Long> actorIds = new HashSet<>(2);
+        if (createdId != null) actorIds.add(createdId);
+        if (updatedId != null) actorIds.add(updatedId);
+
+        // Fetch actors only if needed
+        Map<Long, StaffActor> actorsMap = actorIds.isEmpty()
+                ? Collections.emptyMap()
+                : staffActorService.findAllByIds(actorIds);
+
+        // Resolve creator/updater with null guards; reuse lookup if IDs are equal
+        StaffActor creator = (createdId != null) ? actorsMap.get(createdId) : null;
+        StaffActor updater = (updatedId != null)
+                ? (Objects.equals(updatedId, createdId) ? creator : actorsMap.get(updatedId))
+                : null;
+
+        MedicalHistoryDetails detail = new MedicalHistoryDetails();
+        detail.setPatientId(updatedPatient.getPatientId());
+
+//        detail.setWomanId(patient.getPatientId());
+//        detail.setFacilityId(updatedPatient.getFacilityId());
+        detail.setBranchId(updatedPatient.getBranchId());
+//        detail.setUserId(patient.getUserId());
+        detail.setMedHistoryId(updatedPatient.getMedHistoryId());
+        detail.setPastHistory(updatedPatient.getPastHistory());
+        detail.setPastHistoryHasRisk(updatedPatient.getPastHistoryHasRisk());
+
+        detail.setPersonalHistory(updatedPatient.getPersonalHistory());
+        detail.setPersonalHistoryHasRisk(updatedPatient.getPersonalHistoryHasRisk());
+        detail.setFamilyHistoryHasRisk(updatedPatient.getFamilyHistoryHasRisk());
+        detail.setFamilyHistory(updatedPatient.getFamilyHistory());
+        detail.setAllergies(updatedPatient.getAllergies());
+        detail.setSurgicalHistory(updatedPatient.getSurgicalHistory());
+
+
+
+        /*patient.setCreatedBy(dto.getCreated_by());
+        patient.setCreatedAt(dto.getCreated_at());
+        patient.setUpdatedBy(dto.getUpdated_by());
+        patient.setUpdatedAt(dto.getUpdated_at());*/
+
+
+        return detail;
     }
 }
 

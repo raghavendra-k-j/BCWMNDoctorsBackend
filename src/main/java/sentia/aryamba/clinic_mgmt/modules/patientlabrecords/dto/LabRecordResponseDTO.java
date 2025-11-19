@@ -3,8 +3,6 @@ package sentia.aryamba.clinic_mgmt.modules.patientlabrecords.dto;
 import lombok.Getter;
 import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.modules.patientlabrecords.entity.LabRecords;
-import sentia.aryamba.clinic_mgmt.modules.patientobstetrichistory.dto.ObstetricHistoryDTO;
-import sentia.aryamba.clinic_mgmt.modules.patientobstetrichistory.entity.ObstetricHistory;
 
 @Getter
 @Setter

@@ -22,7 +22,7 @@ import java.util.Optional;
 public class ObstetricSummaryService {
 
     private final StaffAccessService staffAccessService;
-    private final ObstetricHistoryHelper patientDetailHelper;
+    private final ObstetricSummaryHelper patientDetailHelper;
     private final ObstetricSummaryRepo patientRepo;
     private final AppMessageSource ms;
 

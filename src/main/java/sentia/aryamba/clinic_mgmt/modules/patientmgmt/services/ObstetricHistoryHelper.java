@@ -2,48 +2,48 @@ package sentia.aryamba.clinic_mgmt.modules.patientmgmt.services;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.ObsSummaryEntity;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.ObstetricSummaryDetails;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.ObstetricSummaryRepo;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.ObstetricHistoryEntity;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.ObstetricHistoryDetails;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.ObstetricHistoryRepo;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffActor;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffActorService;
 
-import java.util.HashSet;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class ObstetricHistoryHelper {
 
-    private final ObstetricSummaryRepo patientMedicalHistoryRepo;
+    private final ObstetricHistoryRepo obstetricHistoryRepo;
     private final StaffActorService staffActorService;
 
-    public ObstetricSummaryDetails buildObstetricSummaryFromId(Long patientId) {
+    public ObstetricHistoryDetails buildObstetricHistoryFromId(Long patientId, Integer pregnancyNo) {
         if (patientId == null) {
             return null;
         }
-        Optional<ObsSummaryEntity> patientOpt = patientMedicalHistoryRepo.findByPatientId(patientId);
-        return patientOpt.map(this::mapToPatientDetails).orElse(null);
+        Optional<ObstetricHistoryEntity> obsHistoryOpt = obstetricHistoryRepo.findByPatientIdAndPregnancyNo(patientId,pregnancyNo);
+        return obsHistoryOpt.map(this::mapToObsHisDetails).orElse(null);
     }
 
-    private ObstetricSummaryDetails mapToPatientDetails(ObsSummaryEntity req) {
-        ObstetricSummaryDetails entity = new ObstetricSummaryDetails();
+    private ObstetricHistoryDetails mapToObsHisDetails(ObstetricHistoryEntity req) {
+        ObstetricHistoryDetails entity = new ObstetricHistoryDetails();
 
-//        entity.setPatientId(req.getPatientId());
-        entity.setBranachId(req.getBranchId());
-
-        /*entity.setBranchId(actor.getBranchId());
-        entity.setCre(actor.getId());
-        entity.setUpdatedBy(actor.getId());*/
-
+        entity.setObstetricHistoryId(req.getObstetricHistoryId());
+        entity.setBranchId(req.getBranchId());
         entity.setPatientId(req.getPatientId());
-        entity.setGravida(req.getGravida());
-        entity.setPara(req.getPara());
-        entity.setTotalAbortions(req.getTotalAbortions());
-        entity.setTotalTermBirths(req.getTotalTermBirths());
-        entity.setTotalLivingChildren(req.getTotalLivingChildren());
-        entity.setTotalMiscarriages(req.getTotalMiscarriages());
-        entity.setTotalPretermBirths(req.getTotalPretermBirths());
+        entity.setPregnancyNo(req.getPregnancyNo());
+        entity.setPregnancyYear(req.getPregnancyYear());
+        entity.setPregnancyOutcome(req.getPregnancyOutcome());
+        entity.setModeOfDelivery(req.getModeOfDelivery());
+        entity.setGestationalAge(req.getGestationalAge());
+        entity.setBabyGender(req.getBabyGender());
+        entity.setBabyWeight(req.getBabyWeight());
+        entity.setRisks(req.getRisks());
+        entity.setRemarks(req.getRemarks());
+
+        entity.setCreatedAt(req.getCreatedAt());
+        entity.setUpdatedAt(req.getUpdatedAt());
 
         Long createdById = req.getCreatedBy();
         Long updatedById = req.getUpdatedBy();
@@ -52,13 +52,29 @@ public class ObstetricHistoryHelper {
         if (createdById != null) actorIds.add(createdById);
         if (updatedById != null) actorIds.add(updatedById);
 
-       /* Map<Long, StaffActor> actors = actorIds.isEmpty()
+        Map<Long, StaffActor> actors = actorIds.isEmpty()
                 ? Map.of()
                 : staffActorService.findAllByIds(actorIds);
 
         entity.setCreator(createdById != null ? actors.get(createdById) : null);
         entity.setUpdater(updatedById != null ? actors.get(updatedById) : null);
-*/
         return entity;
+    }
+
+
+    public List<ObstetricHistoryDetails> buildScopedObstetricHistoryList(Long branchId, Long patientId) {
+        if ( branchId == null || patientId == null) {
+            return null;
+        }
+        List<ObstetricHistoryEntity> obsHistList =
+                obstetricHistoryRepo.findByBranchIdAndPatientId( branchId, patientId);
+
+        if (obsHistList.isEmpty()) {
+            return null;
+        }
+
+        return obsHistList.stream()
+                .map(this::mapToObsHisDetails)
+                .collect(Collectors.toList());
     }
 }

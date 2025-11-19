@@ -6,34 +6,37 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffActor;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-@Getter
-@Setter
 @NoArgsConstructor
 @AllArgsConstructor
-public class MedicalHistoryListItem {
+@Getter
+@Setter
+public class ObstetricHistoryDetails {
 
     @JsonSerialize(using = ToStringSerializer.class)
-    private Integer medHistoryId;
-
+    private Integer obstetricHistoryId;
     @JsonSerialize(using = ToStringSerializer.class)
     private Long branchId;
-
     @JsonSerialize(using = ToStringSerializer.class)
     private Long patientId;
-
-    private String pastHistory;
-    private Boolean pastHistoryHasRisk;
-    private String personalHistory;
-    private Boolean personalHistoryHasRisk;
-    private String familyHistory;
-    private Boolean familyHistoryHasRisk;
-    private String presentMedication;
-    private String allergies;
-    private String surgicalHistory;
+    private Integer pregnancyNo;
+    private LocalDate pregnancyYear;
+    private String pregnancyOutcome;
+    private String gestationalAge;
+    private String modeOfDelivery;
+    private String babyGender;
+    private String babyWeight;
+    private String risks;
+    private String remarks;
 
     // Audit
     private LocalDateTime createdAt;
+    private StaffActor creator;
+
+    private LocalDateTime updatedAt;
+    private StaffActor updater;
 }

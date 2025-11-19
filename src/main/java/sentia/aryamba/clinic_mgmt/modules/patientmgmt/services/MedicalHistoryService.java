@@ -1,7 +1,6 @@
 package sentia.aryamba.clinic_mgmt.modules.patientmgmt.services;
 
 import lombok.RequiredArgsConstructor;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.Assert;
@@ -10,17 +9,11 @@ import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MMedicalHistory;
-import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedDbRes;
-import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.MedicalHistoryEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.*;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientMedicalHistoryRepo;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.specs.QueryMedicalHistorySpecs;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.specs.QueryPatientsSpecs;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.MedicalHistoryRepo;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
-
-import java.util.Optional;
 
 
 @Service
@@ -28,8 +21,8 @@ import java.util.Optional;
 public class MedicalHistoryService {
 
     private final StaffAccessService staffAccessService;
-    private final MedicalHistoryHelper patientDetailHelper;
-    private final PatientMedicalHistoryRepo patientMedicalHistoryRepo;
+    private final MedicalHistoryHelper medicalHistoryHelper;
+    private final MedicalHistoryRepo patientMedicalHistoryRepo;
     private final AppMessageSource ms;
 
 
@@ -38,16 +31,16 @@ public class MedicalHistoryService {
         staffAccessService.ensureAuthorized(actor);
         Assert.notNull(req, "CreatePatientMedicalHistoryReq cannot be null");
 
-        ResEither<HttpError, MedicalHistoryEntity> resEither = doCreatePatient(actor, req);
+        ResEither<HttpError, MedicalHistoryEntity> resEither = doCreateMedicalHistory(actor, req);
         if (resEither.isError()) {
             throw HttpException.fromError(ms.get(MMedicalHistory.create_patientmedicalhistory_failed_title), resEither.getError());
         }
 
         var patient = resEither.getValue();
-        return patientDetailHelper.buildPatientDetailsFromId(patient.getPatientId());
+        return medicalHistoryHelper.buildMedicalHistoryFromId(patient.getPatientId());
     }
 
-    private ResEither<HttpError, MedicalHistoryEntity> doCreatePatient(CurrentStaff actor, MedicalHistoryReq req) {
+    private ResEither<HttpError, MedicalHistoryEntity> doCreateMedicalHistory(CurrentStaff actor, MedicalHistoryReq req) {
         // TODO: Validate req fields, once confirmed by the team
 
         // Check for hospital no conflict
@@ -57,13 +50,13 @@ public class MedicalHistoryService {
             return ResEither.error(error);
         }
 
-        // Create patient
-        MedicalHistoryEntity patientEntity = buildPatientEntity(actor, req);
-        MedicalHistoryEntity savedEntity = patientMedicalHistoryRepo.save(patientEntity);
+        // Create medical history
+        MedicalHistoryEntity medicalHistoryEntity = buildMedHisEntity(actor, req);
+        MedicalHistoryEntity savedEntity = patientMedicalHistoryRepo.save(medicalHistoryEntity);
         return ResEither.value(savedEntity);
     }
 
-    private MedicalHistoryEntity buildPatientEntity(CurrentStaff actor, MedicalHistoryReq req) {
+    private MedicalHistoryEntity buildMedHisEntity(CurrentStaff actor, MedicalHistoryReq req) {
         MedicalHistoryEntity entity = new MedicalHistoryEntity();
 
         entity.setBranchId(actor.getBranchId());
@@ -86,22 +79,24 @@ public class MedicalHistoryService {
     }
 
 
-    public Optional<MedicalHistoryEntity> queryMedicalHistory(CurrentStaff staff, Long patientId) {
+    public MedicalHistoryDetails getMedicalHistoryById(CurrentStaff staff, Long patientId) {
         staffAccessService.ensureAuthorized(staff);
-       /* if (req == null) {
-            req = new QueryMedicalHistoryReq();
+        if (patientId == null) {
+            throw HttpException.badRequest(ms.get(MMedicalHistory.patient_id_required));
         }
 
-        req.normalizePageParams();*/
-
-       /* QueryMedicalHistorySpecs specs = new QueryMedicalHistorySpecs(
-                req.getSort(),
-                req.getPageNumber(),
-                req.getPageSize()
+        MedicalHistoryDetails medicalHistoryDetails = medicalHistoryHelper.buildScopedMedicalHistoryDetails(
+                staff.getBranchId(),
+                patientId
         );
-*/
-        Optional<MedicalHistoryEntity> dbRes = patientMedicalHistoryRepo.findByPatientId(patientId);
 
-        return dbRes;
+        if (medicalHistoryDetails == null) {
+            throw HttpException.notFound(
+                    ms.get(MMedicalHistory.get_patientmedicalhistory_details_failed_title),
+                    ms.get(MMedicalHistory.get_patientmedicalhistory_details_failed_details)
+            );
+        }
+
+        return medicalHistoryDetails;
     }
 }

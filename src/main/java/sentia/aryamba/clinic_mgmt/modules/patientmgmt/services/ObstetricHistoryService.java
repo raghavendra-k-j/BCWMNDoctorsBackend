@@ -1,0 +1,109 @@
+package sentia.aryamba.clinic_mgmt.modules.patientmgmt.services;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.util.Assert;
+import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
+import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
+import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
+import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
+import sentia.aryamba.clinic_mgmt.i18n.MObstetricHistory;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.ObstetricHistoryEntity;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.ObstetricHistoryDetails;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.ObstetricHistoryReq;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.ObstetricHistoryRepo;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
+import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
+
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class ObstetricHistoryService {
+
+    private final StaffAccessService staffAccessService;
+    private final ObstetricHistoryHelper obstetricHistoryHelper;
+    private final ObstetricHistoryRepo obstetricHistoryRepo;
+    private final AppMessageSource ms;
+
+    public ObstetricHistoryDetails createObstetricHistory(CurrentStaff actor, ObstetricHistoryReq req) {
+        staffAccessService.ensureAuthorized(actor);
+        Assert.notNull(req, "CreatePatientObstetricHistoryReq cannot be null");
+
+        ResEither<HttpError, ObstetricHistoryEntity> resEither = doCreateObstetricHistory(actor, req);
+        if (resEither.isError()) {
+            throw HttpException.fromError(ms.get(MObstetricHistory.create_patientObstetrichistory_failed_title), resEither.getError());
+        }
+
+        var patient = resEither.getValue();
+        return obstetricHistoryHelper.buildObstetricHistoryFromId(patient.getPatientId(),patient.getPregnancyNo());
+    }
+
+    private ResEither<HttpError, ObstetricHistoryEntity> doCreateObstetricHistory(CurrentStaff actor, ObstetricHistoryReq req) {
+        // TODO: Validate req fields, once confirmed by the team
+
+
+        // Step 1: Fetch max pregnancy no for this patient
+        Integer maxPregNo = obstetricHistoryRepo.findMaxPregnancyNo(actor.getBranchId(), req.getPatientId());
+
+        // Step 2: Assign next pregnancy number
+        Integer nextPregnancyNo = maxPregNo + 1;
+        req.setPregnancyNo(nextPregnancyNo);
+
+        // Check for hospital no conflict
+        boolean existsByHospitalNo = obstetricHistoryRepo.existsByBranchIdAndPatientIdAndPregnancyNo(actor.getBranchId(), req.getPatientId(),req.getPregnancyNo());
+        if (existsByHospitalNo) {
+            var error = HttpError.conflict(ms.get(MObstetricHistory.upsert_patientObstetrichistory_hospital_no_conflict_details));
+            return ResEither.error(error);
+        }
+
+        // Create obstetric history
+        ObstetricHistoryEntity obstetricHistoryEntity = buildObsHisEntity(actor, req);
+        ObstetricHistoryEntity savedEntity = obstetricHistoryRepo.save(obstetricHistoryEntity);
+        return ResEither.value(savedEntity);
+    }
+
+    public List<ObstetricHistoryDetails> getObstetricHistoryById(CurrentStaff staff, Long patientId) {
+        staffAccessService.ensureAuthorized(staff);
+        if (patientId == null) {
+            throw HttpException.badRequest(ms.get(MObstetricHistory.patient_id_required));
+        }
+
+        List<ObstetricHistoryDetails> obstetricHistoryDetails = obstetricHistoryHelper.buildScopedObstetricHistoryList(
+                staff.getBranchId(),
+                patientId
+        );
+
+        if (obstetricHistoryDetails == null) {
+            throw HttpException.notFound(
+                    ms.get(MObstetricHistory.get_patientObstetrichistory_details_failed_title),
+                    ms.get(MObstetricHistory.get_patientObstetrichistory_details_failed_details)
+            );
+        }
+
+        return obstetricHistoryDetails;
+    }
+
+    private ObstetricHistoryEntity buildObsHisEntity(CurrentStaff actor, ObstetricHistoryReq req) {
+        ObstetricHistoryEntity entity = new ObstetricHistoryEntity();
+
+        entity.setBranchId(actor.getBranchId());
+        entity.setCreatedBy(actor.getId());
+        entity.setUpdatedBy(actor.getId());
+
+        entity.setPatientId(req.getPatientId());
+        entity.setPregnancyNo(req.getPregnancyNo());
+        entity.setPregnancyYear(req.getPregnancyYear());
+        entity.setPregnancyOutcome(req.getPregnancyOutcome());
+        entity.setModeOfDelivery(req.getModeOfDelivery());
+        entity.setBabyWeight(req.getBabyWeight());
+        entity.setBabyGender(req.getBabyGender());
+        entity.setGestationalAge(req.getGestationalAge());
+        entity.setRisks(req.getRisks());
+        entity.setRemarks(req.getRemarks());
+
+
+        return entity;
+    }
+
+}
