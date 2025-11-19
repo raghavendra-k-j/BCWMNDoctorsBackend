@@ -2,19 +2,19 @@ package sentia.aryamba.clinic_mgmt.modules.patientmgmt.constants;
 
 public class ObstetricHistoryConstants {
 
-    public static final String TABLE_NAME = "obstetric_summary";
+    public static final String TABLE_NAME = "obstetric_history";
 
 
-    public static final String COL_OBS_ID = "obs_id";
-    public static final String COL_OBS_BRANCH_ID = "obs_branch_id";
-
-    public static final String COL_OBS_PATIENT_ID = "obs_patient_id";
-    public static final String COL_OBS_GRAVIDA = "obs_gravida";
-    public static final String COL_OBS_PARA = "obs_para";
-    public static final String COL_OBS_TOTAL_TERM_BIRTHS = "obs_total_term_births";
-    public static final String COL_OBS_TOTAL_PRETERM_BIRTHS = "obs_total_preterm_births";
-    public static final String COL_OBS_TOTAL_ABORTIONS = "obs_total_abortions";
-    public static final String COL_OBS_TOTAL_LIVING_CHILDREN = "obs_total_living_children";
-    public static final String COL_OBS_TOTAL_MISCARRIAGES = "obs_total_miscarriages";
-
+    public static final String COL_OBSTETRIC_HISTORY_ID = "obstetric_history_id";
+    public static final String COL_BRANCH_ID = "branch_id";
+    public static final String COL_PATIENT_ID = "patient_id";
+    public static final String COL_OHIS_PREGNANCY_NO = "ohis_pregnancy_no";
+    public static final String COL_OHIS_PREGNANCY_YEAR = "ohis_pregnancy_year";
+    public static final String COL_OHIS_PREGNANCY_OUTCOME = "ohis_pregnancy_outcome";
+    public static final String COL_OHIS_GESTATIONAL_AGE = "ohis_gestational_age";
+    public static final String COL_OHIS_MODE_OF_DELIVERY = "ohis_mode_of_delivery";
+    public static final String COL_OHIS_BABY_GENDER = "ohis_baby_gender";
+    public static final String COL_OHIS_BABY_WEIGHT = "ohis_baby_weight";
+    public static final String COL_OHIS_RISKS = "ohis_risks";
+    public static final String COL_OHIS_REMARKS = "ohis_remarks";
 }

@@ -1,3 +1,4 @@
+/*
 package sentia.aryamba.clinic_mgmt.modules.patientobstetrichistory.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -47,3 +48,4 @@ public class ObstericHistoryController {
         return ResponseEntity.ok(dtos);
     }
 }
+*/

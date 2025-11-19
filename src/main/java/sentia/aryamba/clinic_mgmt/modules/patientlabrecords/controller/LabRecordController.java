@@ -10,10 +10,6 @@ import sentia.aryamba.clinic_mgmt.modules.patientlabrecords.dto.LabRecordDTO;
 import sentia.aryamba.clinic_mgmt.modules.patientlabrecords.dto.LabRecordResponseDTO;
 import sentia.aryamba.clinic_mgmt.modules.patientlabrecords.entity.LabRecords;
 import sentia.aryamba.clinic_mgmt.modules.patientlabrecords.service.interfaces.LabRecordCURDServices;
-import sentia.aryamba.clinic_mgmt.modules.patientobstetrichistory.dto.ObstetricHistoryDTO;
-import sentia.aryamba.clinic_mgmt.modules.patientobstetrichistory.dto.ObstetricHistoryResponseDTO;
-import sentia.aryamba.clinic_mgmt.modules.patientobstetrichistory.entity.ObstetricHistory;
-import sentia.aryamba.clinic_mgmt.modules.patientobstetrichistory.service.interfaces.ObstetricHistoryCURDService;
 
 import java.util.List;
 

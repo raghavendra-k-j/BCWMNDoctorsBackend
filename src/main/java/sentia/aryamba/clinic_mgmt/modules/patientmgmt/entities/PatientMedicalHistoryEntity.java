@@ -1,3 +1,4 @@
+/*
 package sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -75,4 +76,4 @@ public class PatientMedicalHistoryEntity extends AuditableEntity implements Audi
             throw new AssertionError();
         }
     }
-}
+}*/

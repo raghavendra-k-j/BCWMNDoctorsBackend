@@ -10,7 +10,8 @@ import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedReq;
 @AllArgsConstructor
 @Getter
 @Setter
-public class MedicalHistoryReq extends PagedReq {
+public class MedicalHistoryReq {
+
 
     private Long patientId;
     private String pastHistory;

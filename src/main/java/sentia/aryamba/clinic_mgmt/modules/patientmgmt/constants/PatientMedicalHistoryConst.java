@@ -1,3 +1,4 @@
+/*
 package sentia.aryamba.clinic_mgmt.modules.patientmgmt.constants;
 
 public final class PatientMedicalHistoryConst {
@@ -17,4 +18,4 @@ public final class PatientMedicalHistoryConst {
     // Column Keys
     public static final String FK_PATIENT_MEDICAL_HISTORY_PATIENT = "fk_patient_medical_history_patient";
 
-}
+}*/

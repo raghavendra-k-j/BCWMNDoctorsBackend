@@ -13,7 +13,7 @@ public enum MMedicalHistory  implements Msg{
 
     patientmedicalhistory_not_found_title("Patient  Medical History Not Found"),
     patientmedicalhistory_not_found_details("The requested patient  Medical History could not be found."),
-    upsert_patientmedicalhistory_hospital_no_conflict_details("The hospital number provided is already associated with another patient  Medical History."),;
+    upsert_patientmedicalhistory_hospital_no_conflict_details("Patient Medical History already exits!"),;
 
     public static final String PREFIX = "medicalhistory-mgmt.";
 
