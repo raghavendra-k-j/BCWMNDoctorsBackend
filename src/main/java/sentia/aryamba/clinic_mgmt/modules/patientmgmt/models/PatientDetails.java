@@ -7,6 +7,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.modules.commons.entities.BloodGroup;
+import sentia.aryamba.clinic_mgmt.modules.commons.entities.MenstrualCycle;
+import sentia.aryamba.clinic_mgmt.modules.commons.entities.PregnancyStatus;
 import sentia.aryamba.clinic_mgmt.modules.commons.entities.RhFactor;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffActor;
 
@@ -19,7 +21,7 @@ import java.time.LocalDateTime;
 @Setter
 public class PatientDetails {
 
-    // Long IDs
+    // Ids
     @JsonSerialize(using = ToStringSerializer.class)
     private Long patientId;
 
@@ -29,19 +31,21 @@ public class PatientDetails {
     @JsonSerialize(using = ToStringSerializer.class)
     private Long branchId;
 
-    // Basic
+    // Basic Info
     private String hospitalNo;
     private String name;
     private LocalDate dob;
     private Integer age;
-    private String profilePictureUrl;
-    private String occupation;
 
     // Contact Details
     private String phone;
     private String phoneSecondary;
-    private String whatsappNumber;
+    private String whatsappNo;
     private String email;
+
+    // Additional Fields
+    private String profilePictureUrl;
+    private String occupation;
 
     // Address Details
     private String addressLine1;
@@ -51,49 +55,36 @@ public class PatientDetails {
     private String country;
     private String pincode;
 
-    // Medical Details
-    private BloodGroup bloodGroup;
-    private RhFactor bloodRhFactor;
-
-    private Double height;
-    private Double weight;
-
-    // Family Details
+    // Husband Details
     private String husbandName;
     private String husbandOccupation;
     private BloodGroup husbandBloodGroup;
     private RhFactor husbandBloodRhFactor;
 
-    // Emergency Contact Details
+    // Medical Details
+    private BloodGroup bloodGroup;
+    private RhFactor bloodRhFactor;
+    private MenstrualCycle menstrualCycle;
+    private Boolean hasRisks;
+    private String riskFactors;
+    private String planOfManagement;
+    private String basicComments;
+    private PregnancyStatus pregnancyStatus;
+    private String consultantIncharge;
+
+    // Emergency Contact
     private String emergencyContactName;
     private String emergencyContactRelationship;
     private String emergencyContactPhone;
 
-    // Other Details
-    private String allergies;
-    private String riskFactors;
-    private String planOfManagement;
-    private String comments;
-
-//    13Nov2025 Arpitha
-    private Integer pregnancyStatus;
-    private String mensturalCycle;
-    private String consultantIncharge;//13Nov2025 Arpitha
-
-
-    // Terms and Conditions / Status
-
-    private Boolean tacAccepted;
-    private LocalDateTime tacAcceptedAt;
-
+    // Status
     private Boolean isActive;
     private LocalDateTime inactivatedAt;
     private String inactivatedReason;
 
-    // Audit
+    // Audit Info
     private LocalDateTime createdAt;
     private StaffActor creator;
-
     private LocalDateTime updatedAt;
     private StaffActor updater;
 }

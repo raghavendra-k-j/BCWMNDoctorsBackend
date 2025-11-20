@@ -23,7 +23,15 @@ public enum MStaffMgmt implements Msg {
     update_digital_signature_failed_title("Couldn't Update Signature"),
     remove_digital_signature_failed_title("Couldn't Remove Signature"),
 
-    doctor_not_found_details("The staff member could not be found or is not registered as a doctor.");
+    doctor_not_found_details("The staff member could not be found or is not registered as a doctor."),
+    doctor_fee_default_exists_title("Active Default Fee Exists"),
+    doctor_fee_default_exists_details("An active default fee already exists for the doctor with id {0}."),
+    doctor_fee_custom_exists_title("Active Custom Fee Exists"),
+    doctor_fee_custom_exists_details("An active custom fee already exists for the doctor with id {0}."),
+    doctor_fee_min_max_required_for_custom_details("minAmount and maxAmount are required for custom fees."),
+    doctor_fee_min_greater_than_max_details("minAmount cannot be greater than maxAmount."),
+    doctor_fee_amount_out_of_range_custom_details("amount must be between minAmount and maxAmount for custom fees."),
+    doctor_fee_min_max_not_allowed_details("minAmount and maxAmount can only be specified for custom fees.");
 
 
     public static final String PREFIX = "staff-mgmt.";

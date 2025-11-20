@@ -25,7 +25,6 @@ public class QueryPatientsRepoImpl implements QueryPatientsRepo {
     @PersistenceContext
     private EntityManager em;
 
-    // Define allowed sort fields (API field name -> JPQL field)
     private static final Map<String, String> PATIENT_SORT_FIELDS = Map.of(
             "patientId", "p.patientId",
             "name", "p.name",
@@ -38,7 +37,6 @@ public class QueryPatientsRepoImpl implements QueryPatientsRepo {
             "status", "p.isActive"
     );
 
-    // Default sort
     private static final List<SortCriteria> DEFAULT_SORT = Arrays.asList(
             new SortCriteria("createdAt", SortDirection.DESC),
             new SortCriteria("patientId", SortDirection.DESC)
@@ -50,7 +48,6 @@ public class QueryPatientsRepoImpl implements QueryPatientsRepo {
                 .where("p.facilityId = :facilityId", specs.getFacilityId())
                 .where("p.branchId = :branchId", specs.getBranchId());
 
-        // Apply search filter
         String searchQuery = StringUtils.trimToNull(specs.getSearchQuery());
         if (StringUtils.isNotBlank(searchQuery)) {
             List<String> searchConditions = new ArrayList<>();
@@ -66,12 +63,10 @@ public class QueryPatientsRepoImpl implements QueryPatientsRepo {
             builder.whereOr(searchConditions.toArray(String[]::new)).param("searchQuery", searchQuery);
         }
 
-        // Apply active status filter
         if (specs.getIsActive() != null) {
             builder.where("p.isActive = :isActive", specs.getIsActive());
         }
 
-        // Apply sorting
         SortBuilder sortBuilder = new SortBuilder(PATIENT_SORT_FIELDS, DEFAULT_SORT);
         String orderBy = sortBuilder.buildOrderBy(specs.getSort());
         if (orderBy != null) {
@@ -84,6 +79,7 @@ public class QueryPatientsRepoImpl implements QueryPatientsRepo {
                         "p.patientId", "p.facilityId", "p.branchId",
                         "p.hospitalNo", "p.name", "p.profilePictureUrl",
                         "p.dob", "p.age", "p.phone", "p.email",
+                        "p.hasRisks",
                         "p.isActive", "p.createdAt"
                 )
                 .getPagedResult(em, specs.getPageNumber(), specs.getPageSize());

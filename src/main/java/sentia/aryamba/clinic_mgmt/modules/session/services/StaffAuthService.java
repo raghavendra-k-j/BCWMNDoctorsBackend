@@ -1,13 +1,17 @@
 package sentia.aryamba.clinic_mgmt.modules.session.services;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.config.StaffConfig;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
+import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.PasswordService;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.UIDService;
 import sentia.aryamba.clinic_mgmt.modules.session.entities.StaffLoginSessionEntity;
@@ -21,6 +25,7 @@ import java.util.Optional;
 
 @Service
 @Slf4j
+@Validated
 @RequiredArgsConstructor
 public class StaffAuthService {
 
@@ -31,16 +36,16 @@ public class StaffAuthService {
     private final UIDService uidService;
     private final StaffSessionService staffSessionService;
     private final StaffConfig settings;
+    private final AppMessageSource ms;
 
     // Handles sign-in, optionally logs out all prior sessions, creates a new session, returns token + user snapshot
     @Transactional
-    public StaffLoginRes login(StaffLoginReq req) {
+    public StaffLoginRes login(@NotNull @Valid StaffLoginReq req) {
         // validate request payload and normalize strings
         validateAndSanitizeLoginReq(req);
 
         // find staff by identifier scoped to facility/branch
-        StaffEntity staff = findStaff(req.getFacilityId(), req.getBranchId(), req.getIdentifier())
-                .orElseThrow(() -> HttpException.unauthorized("Invalid credentials"));
+        StaffEntity staff = findStaff(req.getFacilityId(), req.getBranchId(), req.getIdentifier()).orElseThrow(() -> HttpException.unauthorized("Invalid credentials"));
 
         // ensure staff account is active
         if (Boolean.FALSE.equals(staff.getIsActive())) {
@@ -106,8 +111,7 @@ public class StaffAuthService {
         StaffLoginSessionEntity session = getActiveSessionOrThrow(details);
 
         // fetch staff and ensure active
-        StaffEntity staff = staffRepo.findById(session.getStaffId())
-                .orElseThrow(() -> HttpException.unauthorized("User not found"));
+        StaffEntity staff = staffRepo.findById(session.getStaffId()).orElseThrow(() -> HttpException.unauthorized("User not found"));
         if (Boolean.FALSE.equals(staff.getIsActive())) {
             throw HttpException.unauthorized("User inactive");
         }
@@ -142,8 +146,7 @@ public class StaffAuthService {
         }
 
         // fetch session row
-        StaffLoginSessionEntity session = sessionRepo.findById(details.getSessionId())
-                .orElseThrow(() -> HttpException.unauthorized("Session not found"));
+        StaffLoginSessionEntity session = sessionRepo.findById(details.getSessionId()).orElseThrow(() -> HttpException.unauthorized("Session not found"));
 
         // must be active and not already logged out
         if (Boolean.FALSE.equals(session.getIsActive()) || session.getLogoutAt() != null) {
@@ -157,8 +160,7 @@ public class StaffAuthService {
         }
 
         // confirm token session secret matches DB secret_key if present
-        if (StringUtils.isNotBlank(details.getSessionSecretKey())
-                && !StringUtils.equals(details.getSessionSecretKey(), session.getSecretKey())) {
+        if (StringUtils.isNotBlank(details.getSessionSecretKey()) && !StringUtils.equals(details.getSessionSecretKey(), session.getSecretKey())) {
             throw HttpException.unauthorized("Session mismatch");
         }
 
@@ -167,38 +169,15 @@ public class StaffAuthService {
 
     // Validates body fields and normalizes strings
     private void validateAndSanitizeLoginReq(StaffLoginReq req) {
-        if (req == null) {
-            throw HttpException.requestBodyRequired();
-        }
-        if (req.getFacilityId() == null) {
-            throw HttpException.badRequest("facilityId is required");
-        }
-        if (req.getBranchId() == null) {
-            throw HttpException.badRequest("branchId is required");
-        }
-
         req.setIdentifier(StringUtils.trimToNull(req.getIdentifier()));
         req.setPassword(StringUtils.trimToNull(req.getPassword()));
-
-        if (req.getIdentifier() == null) {
-            throw HttpException.badRequest("identifier is required");
-        }
-        if (req.getPassword() == null) {
-            throw HttpException.badRequest("password is required");
-        }
-
-        // TODO: normalize phone numbers to E.164; add captcha/rate limits if public
     }
 
     // Looks up staff by email/phone/username within facility/branch
     private Optional<StaffEntity> findStaff(Long facilityId, Long branchId, String identifier) {
         String id = StringUtils.trimToEmpty(identifier);
         boolean looksEmail = id.contains("@");
-        boolean looksPhone = StringUtils.isNumeric(StringUtils.replaceEach(
-                id,
-                new String[]{"+", " ", "-", "(", ")"},
-                new String[]{"", "", "", "", ""}
-        ));
+        boolean looksPhone = StringUtils.isNumeric(StringUtils.replaceEach(id, new String[]{"+", " ", "-", "(", ")"}, new String[]{"", "", "", "", ""}));
 
         if (looksEmail) {
             return staffRepo.findFirstByFacilityIdAndBranchIdAndEmailIgnoreCase(facilityId, branchId, id);

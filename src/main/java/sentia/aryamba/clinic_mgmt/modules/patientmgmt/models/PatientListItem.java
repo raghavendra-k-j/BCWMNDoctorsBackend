@@ -26,15 +26,22 @@ public class PatientListItem {
     private Long branchId;
 
     private String hospitalNo;
+
     private String name;
+
     private String profilePictureUrl;
 
     private LocalDate dob;
+
     private Integer age;
 
     private String phone;
+
     private String email;
 
+    private Boolean hasRisks;
+
     private Boolean isActive;
+
     private LocalDateTime createdAt;
 }

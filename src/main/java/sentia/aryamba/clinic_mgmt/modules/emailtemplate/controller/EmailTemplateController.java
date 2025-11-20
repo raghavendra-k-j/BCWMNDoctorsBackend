@@ -8,22 +8,14 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import sentia.aryamba.clinic_mgmt.core.pagination.PageResponse;
 import sentia.aryamba.clinic_mgmt.modules.emailtemplate.dto.EmailTemplateDTO;
 import sentia.aryamba.clinic_mgmt.modules.emailtemplate.dto.EmailTemplateResponseDTO;
-import sentia.aryamba.clinic_mgmt.modules.emailtemplate.dto.EmailTemplateSpecification;
 import sentia.aryamba.clinic_mgmt.modules.emailtemplate.entity.EmailTemplate;
 import sentia.aryamba.clinic_mgmt.modules.emailtemplate.service.interfaces.EmailTemplateCURDService;
 import sentia.aryamba.clinic_mgmt.modules.emailtemplate.service.interfaces.EmailTemplateService;
-import sentia.aryamba.clinic_mgmt.modules.facility.dto.FacilityDTO;
-import sentia.aryamba.clinic_mgmt.modules.facility.dto.FacilityResponseDto;
-import sentia.aryamba.clinic_mgmt.modules.facility.entity.Facility;
-import sentia.aryamba.clinic_mgmt.modules.patient.dto.PatientDTO;
-import sentia.aryamba.clinic_mgmt.modules.patient.dto.PatientResponseDto;
-import sentia.aryamba.clinic_mgmt.modules.patient.entity.Patient;
 
 import java.util.List;
 
@@ -98,7 +90,7 @@ public class EmailTemplateController {
 
         Pageable pageable = PageRequest.of(page, size, sortObj);
 
-        Page<EmailTemplate> facilitiesPage = emailTemplateCURDService.getAllEmailTemplates(pageable,search,useCase,status);
+        Page<EmailTemplate> facilitiesPage = emailTemplateCURDService.getAllEmailTemplates(pageable, search, useCase, status);
 
         var response = new PageResponse<>(
                 facilitiesPage.getContent().stream()

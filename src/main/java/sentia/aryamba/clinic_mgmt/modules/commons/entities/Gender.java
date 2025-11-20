@@ -8,9 +8,9 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 public enum Gender {
-    MALE("male", "Male"),
-    FEMALE("female", "Female"),
-    OTHER("other", "Other");
+    MALE("MALE", "Male"),
+    FEMALE("FEMALE", "Female"),
+    OTHER("OTHER", "Other");
 
     private final String value;
     private final String label;

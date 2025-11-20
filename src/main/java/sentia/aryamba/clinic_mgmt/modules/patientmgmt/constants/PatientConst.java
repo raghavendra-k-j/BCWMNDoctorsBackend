@@ -26,7 +26,7 @@ public final class PatientConst {
     // Contact
     public static final String COL_PHONE = "phone_primary";//13Nov2025 Arpitha - change phone to phone_primary
     public static final String COL_PHONE_SECONDARY = "phone_secondary";
-    public static final String COL_WHATSAPP_NUMBER = "whatsapp_number";
+    public static final String COL_WHATSAPP_NO = "whatsapp_no";
     public static final String COL_EMAIL = "email";
 
     // Address
@@ -45,6 +45,7 @@ public final class PatientConst {
 
     // Husband Info
     public static final String COL_HUSBAND_NAME = "husband_name";
+    public static final String COL_HUSBAND_AGE = "husband_age";
     public static final String COL_HUSBAND_OCCUPATION = "husband_occupation";
     public static final String COL_HUSBAND_BLOOD_GROUP = "husband_blood_group";
     public static final String COL_HUSBAND_BLOOD_RH_FACTOR = "husband_blood_rh_factor";
@@ -58,10 +59,12 @@ public final class PatientConst {
     public static final String COL_ALLERGIES = "allergies";
     public static final String COL_RISK_FACTORS = "risk_factors";
     public static final String COL_PLAN_OF_MANAGEMENT = "plan_of_management";
-    public static final String COL_COMMENTS = "comments";
-//    13Nov2025 Arpitha
+    public static final String COL_BASIC_COMMENTS = "basic_comments";
+    public static final String COL_HAS_RISKS = "has_risks";
+
+    //    13Nov2025 Arpitha
     public static final String COL_PREGNANCY_STATUS = "pregnancy_status";
-    public static final String COL_MENSTURAL_CYCLE = "menstural_cycle";
+    public static final String COL_MENSTRUAL_CYCLE = "menstrual_cycle";
     public static final String COL_CONSULTANT_INCHARGE = "consultant_incharge";
 
     // Authentication
@@ -71,5 +74,6 @@ public final class PatientConst {
 
     // Length Constants - ONLY declare those NOT already present in EntityConst
     public static final int HOSPITAL_NO_MAX_LEN = 20;
-    public static final int OCCUPATION_MAX_LEN = 100;
+    public static final int CONSULTANT_INCHARGE_MAX_LEN = 100;
+    public static final int EMERGENCY_CONTACT_RELATIONSHIP_MAX_LEN = 50;
 }

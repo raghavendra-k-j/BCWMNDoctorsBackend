@@ -1,0 +1,232 @@
+package sentia.aryamba.clinic_mgmt.modules.patientmgmt.services;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
+import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
+import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
+import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
+import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
+import sentia.aryamba.clinic_mgmt.i18n.MPatientMgmt;
+import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
+import sentia.aryamba.clinic_mgmt.modules.commons.utils.DateFns;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientDetails;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientUpsertContext;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientUpsertReq;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
+import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
+
+import java.time.LocalDateTime;
+
+/**
+ * Handles Patient Create, Update and Deactivate operations.
+ * All are written in a single service for simplicity, can be split later if needed.
+ */
+@Service
+@RequiredArgsConstructor
+@Validated
+public class PatientUpsertService {
+
+    private final StaffAccessService staffAccessService;
+    private final AuditHelperService auditHelperService;
+    private final AppMessageSource ms;
+    private final PatientHelperService patientHelperService;
+    private final PatientDetailHelper patientDetailHelper;
+    private final PatientRepo patientRepo;
+
+    //#region Upsert Patient
+    public PatientDetails upsertPatient(@NotNull CurrentStaff actor, @Valid PatientUpsertReq req) {
+        // Prepare Context
+        PatientUpsertContext ctx = new PatientUpsertContext();
+        ctx.setActor(actor);
+        ctx.setUpdate(req.getPatientId() != null);
+
+        // Permission Check
+        if (ctx.isUpdate()) {
+            staffAccessService.checkPermission(actor, Permissions.PATIENT_EDIT);
+        } else {
+            staffAccessService.checkPermission(actor, Permissions.PATIENT_CREATE);
+        }
+
+        // Fetch Active Patient for Update
+        if (ctx.isUpdate()) {
+            PatientEntity existingPatient = patientHelperService.findActiveByIdInScopeOrThrow(actor, req.getPatientId());
+            ctx.setExistingPatient(existingPatient);
+        }
+
+        // Do Update
+        ResEither<HttpError, PatientEntity> upsertEither = doUpdatePatient(actor, req, ctx);
+        if (upsertEither.isError()) {
+            String title = ctx.isUpdate() ? ms.get(MPatientMgmt.update_patient_failed_title) : ms.get(MPatientMgmt.create_patient_failed_title);
+            throw HttpException.fromError(title, upsertEither.getError());
+        }
+
+        // Build and Return patient Detail
+        PatientEntity savedEntity = upsertEither.getValue();
+        return patientDetailHelper.buildPatientDetailsFromEntity(savedEntity);
+    }
+
+    @Transactional
+    private ResEither<HttpError, PatientEntity> doUpdatePatient(CurrentStaff actor, PatientUpsertReq req, PatientUpsertContext ctx) {
+        // Perform Db Uniqueness Validation
+        var validationError = performUniquenessValidation(req, ctx);
+        if (validationError != null) {
+            return ResEither.error(validationError);
+        }
+
+        // Build the Patient Entity
+        PatientEntity oldPatientEntity = ctx.isUpdate() ? ctx.getExistingPatient().clone() : null;
+        PatientEntity patientEntity = buildPatientEntity(req, ctx);
+
+        // Persist Patient Entity
+        try {
+            patientEntity = patientRepo.save(patientEntity);
+        } catch (DataIntegrityViolationException ex) {
+            // Most likely a unique constraint at DB level (facility+hospital_no). Map to conflict error.
+            String title = ctx.isUpdate() ? ms.get(MPatientMgmt.update_patient_failed_title) : ms.get(MPatientMgmt.create_patient_failed_title);
+            return ResEither.error(HttpError.conflict(title, ms.get(MPatientMgmt.upsert_patient_hospital_no_conflict_details)));
+        }
+
+        // Audit Changes
+        if (ctx.isUpdate()) {
+            auditHelperService.auditUpdates(patientEntity, oldPatientEntity, actor);
+        }
+
+        return ResEither.value(patientEntity);
+    }
+
+    private HttpError performUniquenessValidation(PatientUpsertReq req, PatientUpsertContext ctx) {
+        // Check Hospital No Uniqueness
+        boolean existsByHospitalNo = true;
+        Long facilityId;
+        if (ctx.isUpdate()) {
+            facilityId = ctx.getExistingPatient().getFacilityId();
+            existsByHospitalNo = patientRepo.existsByFacilityIdAndHospitalNo(ctx.getExistingPatient().getFacilityId(), req.getHospitalNo());
+        } else {
+            facilityId = ctx.getActor().getFacilityId();
+            existsByHospitalNo = patientRepo.existsByFacilityIdAndHospitalNo(facilityId, req.getHospitalNo());
+        }
+        if (existsByHospitalNo) {
+            return HttpError.conflict(ms.get(MPatientMgmt.upsert_patient_hospital_no_conflict_details));
+        }
+        return null;
+    }
+
+
+    // Build Patient Entity from Request and Context
+    private PatientEntity buildPatientEntity(PatientUpsertReq req, PatientUpsertContext ctx) {
+        PatientEntity entity = ctx.isUpdate() ? ctx.getExistingPatient() : new PatientEntity();
+
+        CurrentStaff actor = ctx.getActor();
+        if (!ctx.isUpdate()) {
+            entity.setPatientId(req.getPatientId());
+            // TODO: Branch Id logic is not clear, so not setting it now
+            entity.setCreatedBy(actor.getId());
+        }
+        entity.setUpdatedBy(actor.getId());
+
+        // Basic Fields
+        entity.setHospitalNo(req.getHospitalNo());
+        entity.setName(req.getName());
+        entity.setDob(req.getDob());
+        entity.setAge(DateFns.years(req.getDob()));
+
+        // Contact Details
+        entity.setPhone(req.getPhone());
+        entity.setWhatsappNo(req.getWhatsappNo());
+        entity.setPhoneSecondary(req.getPhoneSecondary());
+        entity.setEmail(req.getEmail());
+        entity.setOccupation(req.getOccupation());
+
+        // Address Details
+        entity.setAddressLine1(req.getAddressLine1());
+        entity.setAddressLine2(req.getAddressLine2());
+        entity.setCity(req.getCity());
+        entity.setState(req.getState());
+        entity.setCountry(req.getCountry());
+        entity.setPincode(req.getPincode());
+
+        // Husband Details
+        entity.setHusbandName(req.getHusbandName());
+        entity.setHusbandOccupation(req.getHusbandOccupation());
+        entity.setHusbandBloodGroup(req.getHusbandBloodGroup());
+        entity.setHusbandBloodRhFactor(req.getHusbandBloodRhFactor());
+
+        // Medical Details
+        entity.setBloodGroup(req.getBloodGroup());
+        entity.setBloodRhFactor(req.getBloodRhFactor());
+        entity.setMenstrualCycle(req.getMenstrualCycle());
+        entity.setRiskFactors(req.getRiskFactors());
+        entity.setPlanOfManagement(req.getPlanOfManagement());
+        entity.setBasicComments(req.getBasicComments());
+        entity.setConsultantIncharge(req.getConsultantIncharge());
+
+        // Emergency Contact
+        entity.setEmergencyContactName(req.getEmergencyContactName());
+        entity.setEmergencyContactRelationship(req.getEmergencyContactRelationship());
+        entity.setEmergencyContactPhone(req.getEmergencyContactPhone());
+
+
+        // Credentials
+        if (!ctx.isUpdate()) {
+            entity.setIsInitPasswordChanged(false);
+        }
+
+        return entity;
+    }
+    //#endregion
+
+
+    //#region Deactivate Patient
+    /**
+     * Deactivate the patient by patient ID.
+     */
+    @Transactional
+    public PatientDetails deactivatePatient(@NotNull CurrentStaff actor, @NotNull Long patientId, @NotBlank String reason) {
+        // Permission Check
+        staffAccessService.checkPermission(actor, Permissions.PATIENT_DEACTIVATE);
+
+        // Sanitize reason
+        reason = StringUtils.trimToNull(reason);
+
+        // Fetch Patient
+        var patientEntity = patientHelperService.findByIdInScopeOrThrow(actor, patientId);
+
+        // If already inactive, silently return patient details
+        if (Boolean.FALSE.equals(patientEntity.getIsActive())) {
+            return patientDetailHelper.buildPatientDetailsFromId(patientEntity.getPatientId());
+        }
+
+        // Clone old entity for audit
+        PatientEntity oldEntity = patientEntity.clone();
+
+        // Deactivate
+        LocalDateTime now = LocalDateTime.now();
+        patientEntity.setIsActive(false);
+        patientEntity.setInactivatedAt(now);
+        patientEntity.setInactivatedReason(reason);
+        patientEntity.setUpdatedBy(actor.getId());
+
+        // Persist Patient
+        patientEntity = patientRepo.save(patientEntity);
+
+        // TODO: Cascade deactivation to related entities if needed
+
+        // Audit Changes
+        auditHelperService.auditUpdates(patientEntity, oldEntity, actor);
+
+        // Build and Return Patient Details
+        return patientDetailHelper.buildPatientDetailsFromId(patientEntity.getPatientId());
+    }
+    //#endregion
+
+}

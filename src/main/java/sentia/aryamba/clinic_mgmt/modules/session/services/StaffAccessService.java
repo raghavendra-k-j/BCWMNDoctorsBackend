@@ -16,4 +16,13 @@ public class StaffAccessService {
         // TODO: Implement actual authorization logic
         // TODO: Permission Handling with method overloading
     }
+
+
+    public void checkPermission(CurrentStaff staff, String permission) {
+        if(staff == null) {
+            throw HttpException.unauthorized();
+        }
+        // TODO: Implement actual permission checking logic
+    }
+
 }

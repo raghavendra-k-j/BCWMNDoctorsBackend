@@ -10,10 +10,9 @@ import sentia.aryamba.clinic_mgmt.constants.EntityConst;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
-import sentia.aryamba.clinic_mgmt.modules.commons.entities.AuditableActivatableEntity;
 import sentia.aryamba.clinic_mgmt.modules.commons.entities.AuditableEntity;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.constants.ObstetricHistoryConstants;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.constants.PatientConst;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.constants.ObstetricHistoryConstants;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -25,7 +24,7 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
-public class ObstetricHistoryEntity extends AuditableEntity implements AuditTrackable<ObstetricHistoryEntity>, Cloneable{
+public class ObstetricHistoryEntity extends AuditableEntity implements AuditTrackable<ObstetricHistoryEntity>, Cloneable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -80,7 +79,7 @@ public class ObstetricHistoryEntity extends AuditableEntity implements AuditTrac
     @PrePersist
     protected void onCreate() {
         if (createdAt == null) createdAt = LocalDateTime.now();
-        if(updatedAt == null) updatedAt = LocalDateTime.now();
+        if (updatedAt == null) updatedAt = LocalDateTime.now();
     }
 
     @PreUpdate

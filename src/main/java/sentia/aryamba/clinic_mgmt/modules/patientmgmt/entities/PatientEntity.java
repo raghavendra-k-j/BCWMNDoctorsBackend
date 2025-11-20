@@ -3,10 +3,12 @@ package sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 import sentia.aryamba.clinic_mgmt.constants.EntityConst;
+import sentia.aryamba.clinic_mgmt.constants.MedicalConst;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
@@ -19,12 +21,14 @@ import java.util.List;
 
 @Entity
 @Table(name = PatientConst.TBL_PATIENT)
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
-public class PatientEntity  extends AuditableActivatableEntity implements AuditTrackable<PatientEntity>, Cloneable {
+public class PatientEntity implements AuditTrackable<PatientEntity>, Cloneable {
 
+    // IDS
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = PatientConst.COL_PATIENT_ID, nullable = false)
@@ -36,6 +40,7 @@ public class PatientEntity  extends AuditableActivatableEntity implements AuditT
     @Column(name = PatientConst.COL_BRANCH_ID, nullable = false)
     private Long branchId;
 
+    // Basic Info
     @Column(name = PatientConst.COL_HOSPITAL_NO, length = PatientConst.HOSPITAL_NO_MAX_LEN)
     private String hospitalNo;
 
@@ -48,24 +53,27 @@ public class PatientEntity  extends AuditableActivatableEntity implements AuditT
     @Column(name = PatientConst.COL_AGE)
     private Integer age;
 
-    @Column(name = PatientConst.COL_PROFILE_PICTURE_URL, length = EntityConst.FILE_URL_MAX_LEN)
-    private String profilePictureUrl;
-
-    @Column(name = PatientConst.COL_OCCUPATION, length = PatientConst.OCCUPATION_MAX_LEN)
-    private String occupation;
-
+    // Contact
     @Column(name = PatientConst.COL_PHONE, length = EntityConst.PHONE_MAX_LEN)
     private String phone;
 
     @Column(name = PatientConst.COL_PHONE_SECONDARY, length = EntityConst.PHONE_MAX_LEN)
     private String phoneSecondary;
 
-    @Column(name = PatientConst.COL_WHATSAPP_NUMBER, length = EntityConst.PHONE_MAX_LEN)
-    private String whatsappNumber;
+    @Column(name = PatientConst.COL_WHATSAPP_NO, length = EntityConst.PHONE_MAX_LEN)
+    private String whatsappNo;
 
     @Column(name = PatientConst.COL_EMAIL, length = EntityConst.EMAIL_MAX_LEN)
     private String email;
 
+    // Additional Fields
+    @Column(name = PatientConst.COL_PROFILE_PICTURE_URL, length = EntityConst.FILE_URL_MAX_LEN)
+    private String profilePictureUrl;
+
+    @Column(name = PatientConst.COL_OCCUPATION, length = EntityConst.OCCUPATION_MAX_LEN)
+    private String occupation;
+
+    // Address
     @Column(name = PatientConst.COL_ADDRESS_LINE_1, length = EntityConst.ADDRESS_LINE_MAX_LEN)
     private String addressLine1;
 
@@ -84,46 +92,36 @@ public class PatientEntity  extends AuditableActivatableEntity implements AuditT
     @Column(name = PatientConst.COL_PINCODE, length = EntityConst.PINCODE_LEN)
     private String pincode;
 
-    @Convert(converter = BloodGroupConverter.class)
-    @Column(name = PatientConst.COL_BLOOD_GROUP, length = 3)
-    private BloodGroup bloodGroup;
-
-    @Convert(converter = RhFactorConverter.class)
-    @Column(name = PatientConst.COL_BLOOD_RH_FACTOR, length = 8)
-    private RhFactor bloodRhFactor;
-
-    @Column(name = PatientConst.COL_HEIGHT)
-    private Double height;
-
-    @Column(name = PatientConst.COL_WEIGHT)
-    private Double weight;
-
+    // Husband Details
     @Column(name = PatientConst.COL_HUSBAND_NAME, length = EntityConst.PERSON_FULL_NAME_MAX_LEN)
     private String husbandName;
 
-    @Column(name = PatientConst.COL_HUSBAND_OCCUPATION, length = PatientConst.OCCUPATION_MAX_LEN)
+    @Column(name = PatientConst.COL_HUSBAND_OCCUPATION, length = EntityConst.OCCUPATION_MAX_LEN)
     private String husbandOccupation;
 
+    @Column(name = PatientConst.COL_HUSBAND_BLOOD_GROUP, length = MedicalConst.BLOOD_GROUP_MAX_LEN)
     @Convert(converter = BloodGroupConverter.class)
-    @Column(name = PatientConst.COL_HUSBAND_BLOOD_GROUP, length = 3)
     private BloodGroup husbandBloodGroup;
 
+    @Column(name = PatientConst.COL_HUSBAND_BLOOD_RH_FACTOR, length = MedicalConst.BLOOD_RH_FACTOR_MAX_LEN)
     @Convert(converter = RhFactorConverter.class)
-    @Column(name = PatientConst.COL_HUSBAND_BLOOD_RH_FACTOR, length = 8)
     private RhFactor husbandBloodRhFactor;
 
-    @Column(name = PatientConst.COL_EMERGENCY_CONTACT_NAME, length = EntityConst.PERSON_FULL_NAME_MAX_LEN)
-    private String emergencyContactName;
+    // Medical Details
+    @Column(name = PatientConst.COL_BLOOD_GROUP)
+    @Convert(converter = BloodGroupConverter.class)
+    private BloodGroup bloodGroup;
 
-    @Column(name = PatientConst.COL_EMERGENCY_CONTACT_RELATIONSHIP, length = 50)
-    private String emergencyContactRelationship;
+    @Column(name = PatientConst.COL_BLOOD_RH_FACTOR)
+    @Convert(converter = RhFactorConverter.class)
+    private RhFactor bloodRhFactor;
 
-    @Column(name = PatientConst.COL_EMERGENCY_CONTACT_PHONE, length = EntityConst.PHONE_MAX_LEN)
-    private String emergencyContactPhone;
+    @Column(name = PatientConst.COL_MENSTRUAL_CYCLE, length = MedicalConst.MENSTRUAL_CYCLE_MAX_LEN)
+    @Convert(converter = MenstrualCycleConverter.class)
+    private MenstrualCycle menstrualCycle;
 
-    @Lob
-    @Column(name = PatientConst.COL_ALLERGIES)
-    private String allergies;
+    @Column(name = PatientConst.COL_HAS_RISKS)
+    private Boolean hasRisks;
 
     @Lob
     @Column(name = PatientConst.COL_RISK_FACTORS)
@@ -133,21 +131,30 @@ public class PatientEntity  extends AuditableActivatableEntity implements AuditT
     @Column(name = PatientConst.COL_PLAN_OF_MANAGEMENT)
     private String planOfManagement;
 
-    @Column(name = PatientConst.COL_PREGNANCY_STATUS)
-    private Integer pregnancyStatus;
+    @Lob
+    @Column(name = PatientConst.COL_BASIC_COMMENTS)
+    private String basicComments;
 
-    @Column(name = PatientConst.COL_MENSTURAL_CYCLE)
-    private String mensturalCycle;
+    @Column(name = PatientConst.COL_PREGNANCY_STATUS, length = MedicalConst.PREGNANCY_STATUS_MAX_LEN)
+    @Convert(converter = PregnancyStatusConverter.class)
+    private PregnancyStatus pregnancyStatus;
 
     @Column(name = PatientConst.COL_CONSULTANT_INCHARGE)
     private String consultantIncharge;
 
-    @Lob
-    @Column(name = PatientConst.COL_COMMENTS)
-    private String comments;
+    // Emergency Contact
+    @Column(name = PatientConst.COL_EMERGENCY_CONTACT_NAME, length = EntityConst.PERSON_FULL_NAME_MAX_LEN)
+    private String emergencyContactName;
 
+    @Column(name = PatientConst.COL_EMERGENCY_CONTACT_RELATIONSHIP, length = PatientConst.EMERGENCY_CONTACT_RELATIONSHIP_MAX_LEN)
+    private String emergencyContactRelationship;
+
+    @Column(name = PatientConst.COL_EMERGENCY_CONTACT_PHONE, length = EntityConst.PHONE_MAX_LEN)
+    private String emergencyContactPhone;
+
+    // Password and TAC
     @JsonIgnore
-    @Column(name = PatientConst.COL_PASSWORD_HASH, nullable = false, length = EntityConst.PASSWORD_HASH_MAX_LEN)
+    @Column(name = PatientConst.COL_PASSWORD_HASH, length = EntityConst.PASSWORD_HASH_MAX_LEN)
     private String passwordHash;
 
     @Column(name = PatientConst.COL_IS_INIT_PASSWORD_CHANGED)
@@ -159,6 +166,7 @@ public class PatientEntity  extends AuditableActivatableEntity implements AuditT
     @Column(name = EntityConst.COL_TAC_ACCEPTED_AT)
     private LocalDateTime tacAcceptedAt;
 
+    // Status and Audit
     @Column(name = EntityConst.COL_IS_ACTIVE, nullable = false)
     private Boolean isActive;
 
@@ -180,13 +188,14 @@ public class PatientEntity  extends AuditableActivatableEntity implements AuditT
     @Column(name = EntityConst.COL_UPDATED_AT)
     private LocalDateTime updatedAt;
 
+    // Audit and Defaults
     @PrePersist
     protected void onCreate() {
         if (isActive == null) isActive = Boolean.TRUE;
         if (isInitPasswordChanged == null) isInitPasswordChanged = Boolean.FALSE;
         if (tacAccepted == null) tacAccepted = Boolean.FALSE;
         if (createdAt == null) createdAt = LocalDateTime.now();
-        if(updatedAt == null) updatedAt = LocalDateTime.now();
+        if (updatedAt == null) updatedAt = LocalDateTime.now();
     }
 
     @PreUpdate

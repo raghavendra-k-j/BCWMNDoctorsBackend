@@ -2,14 +2,15 @@ package sentia.aryamba.clinic_mgmt.modules.commons.entities;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
+
 import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 public enum RhFactor {
 
-    POSITIVE("Positive", "+"),
-    NEGATIVE("Negative", "-");
+    POSITIVE("RH+", "+"),
+    NEGATIVE("RH-", "-");
 
     private final String value;
     private final String label;
