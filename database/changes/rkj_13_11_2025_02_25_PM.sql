@@ -1,3 +1,4 @@
+-- Remove unique index to fix other column
 ALTER TABLE `patient`
 DROP INDEX `uk_patient_facility_branch_email`;
 
@@ -78,5 +79,17 @@ CREATE TABLE `doctor_slot` (
     ON DELETE SET NULL
     ON UPDATE CASCADE
 );
+
+ALTER TABLE `doctor_slot`
+ADD COLUMN `version` INT NOT NULL DEFAULT 0 AFTER `updated_by`;
+
+ALTER TABLE facility_staff
+  CHANGE COLUMN tac_accept tac_accepted TINYINT(1),
+  MODIFY COLUMN tac_accepted_at DATETIME NULL;
+
+
+ALTER TABLE facility_staff
+  MODIFY COLUMN tac_accepted TINYINT(1);
+
 
 

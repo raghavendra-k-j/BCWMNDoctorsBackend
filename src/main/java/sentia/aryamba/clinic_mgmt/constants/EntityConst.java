@@ -62,6 +62,7 @@ public class EntityConst {
     public static final String COL_ACTIVATED_AT = "activated_at";
     public static final String COL_INACTIVATED_AT = "inactivated_at";
     public static final String COL_INACTIVATED_REASON = "inactivated_reason";
+    public static final String COL_VERSION = "version";
 
     // Common Length Constraints
     public static final int INACTIVE_REASON_MAX_LEN = 150;

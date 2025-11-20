@@ -1,29 +1,39 @@
 package sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models;
 
-import java.util.Map;
-
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+/**
+ * Configuration details required to load the initial details of the facility.
+ */
 @Getter
 @Setter
 @AllArgsConstructor
 @NoArgsConstructor
 public class FacilityConfig {
 
+    // Date and Time Formats
     private String dateFormat;
     private String dateTimeFormat;
     private String timeFormat;
     private DateRangeFormat dateRangeFormat;
+
+    // Branding and Contact Information
     private String brandLogoName;
     private String brandName;
+
+    // Developer Information
     private String developerBrandingName;
     private String developerBrandingURL;
+
+    // Default Contact Email
     private String defaultContactEmail;
-    private Map<String, String> address;
-    private Map<String, String> legalLinks;
+
+    // Facility Address and Legal Links
+    private Address address;
+    private LegalLinks legalLinks;
 
     @AllArgsConstructor
     @Setter
@@ -37,4 +47,27 @@ public class FacilityConfig {
         private String differentYearEnd;
     }
 
+    @AllArgsConstructor
+    @Setter
+    @Getter
+    @NoArgsConstructor
+    public static class Address {
+        private String line1;
+        private String line2;
+        private String city;
+        private String state;
+        private String pincode;
+    }
+
+    @AllArgsConstructor
+    @Setter
+    @Getter
+    @NoArgsConstructor
+    public static class LegalLinks {
+        private String privacyPolicy;
+        private String termsOfService;
+        private String refundPolicy;
+        private String aboutUs;
+        private String contactUs;
+    }
 }

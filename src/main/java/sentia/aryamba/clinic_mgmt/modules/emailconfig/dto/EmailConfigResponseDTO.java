@@ -1,8 +1,6 @@
 package sentia.aryamba.clinic_mgmt.modules.emailconfig.dto;
 
 import sentia.aryamba.clinic_mgmt.modules.emailconfig.entity.EmailConfig;
-import sentia.aryamba.clinic_mgmt.modules.user_role.dto.UserRoleDTO;
-import sentia.aryamba.clinic_mgmt.modules.user_role.entity.UserRole;
 
 public class EmailConfigResponseDTO {
 
@@ -38,7 +36,7 @@ public class EmailConfigResponseDTO {
         // Only set ID if it's NOT a create operation
         if (!isCreate) {
             emailConfig.setId(dto.getId());
-        }else
+        } else
             emailConfig.setId(null);
         emailConfig.setFacility_Id(dto.getFacility_id());
         emailConfig.setHost(dto.getHost());

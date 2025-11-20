@@ -53,11 +53,16 @@ public class DoctorSlotEntity implements AuditTrackable<DoctorSlotEntity>, Clone
     @Column(name = EntityConst.COL_UPDATED_AT)
     private LocalDateTime updatedAt;
 
+    @Version
+    @Column(name = EntityConst.COL_VERSION, nullable = false)
+    private Integer version;
+
     @PrePersist
     protected void onCreate() {
         if (createdAt == null) createdAt = LocalDateTime.now();
         if (updatedAt == null) updatedAt = LocalDateTime.now();
         if (status == null) status = SlotStatus.AVAILABLE;
+        if (version == null) version = 0;
     }
 
     @PreUpdate

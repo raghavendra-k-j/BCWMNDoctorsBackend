@@ -12,9 +12,6 @@ import sentia.aryamba.clinic_mgmt.modules.emailconfig.dto.EmailConfigDTO;
 import sentia.aryamba.clinic_mgmt.modules.emailconfig.dto.EmailConfigResponseDTO;
 import sentia.aryamba.clinic_mgmt.modules.emailconfig.entity.EmailConfig;
 import sentia.aryamba.clinic_mgmt.modules.emailconfig.service.interfaces.EmailConfigCURDService;
-import sentia.aryamba.clinic_mgmt.modules.user_role.dto.UserRoleDTO;
-import sentia.aryamba.clinic_mgmt.modules.user_role.dto.UserRoleResponseDTO;
-import sentia.aryamba.clinic_mgmt.modules.user_role.entity.UserRole;
 
 @RestController
 @RequestMapping("/emailconfig")
@@ -23,9 +20,8 @@ public class EmailConfigController {
 
     EmailConfigCURDService emailConfigCURDService;
 
-    EmailConfigController(EmailConfigCURDService emailConfigCURDService)
-    {
-      this.emailConfigCURDService = emailConfigCURDService;
+    EmailConfigController(EmailConfigCURDService emailConfigCURDService) {
+        this.emailConfigCURDService = emailConfigCURDService;
     }
 
     //  Create User Role
