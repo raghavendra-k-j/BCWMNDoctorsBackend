@@ -1,15 +1,17 @@
 package sentia.aryamba.clinic_mgmt.modules.patientmgmt.services;
 
+import java.time.LocalDateTime;
+
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
-import org.apache.commons.lang3.StringUtils;
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
@@ -26,8 +28,6 @@ import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
-
-import java.time.LocalDateTime;
 
 /**
  * Handles Patient Create, Update and Deactivate operations.
@@ -122,6 +122,41 @@ public class PatientUpsertService {
         if (existsByHospitalNo) {
             return HttpError.conflict(ms.get(MPatientMgmt.upsert_patient_hospital_no_conflict_details));
         }
+
+        // Check Email Uniqueness
+        if (StringUtils.isNotBlank(req.getEmail())) {
+            boolean existsByEmail;
+            if (ctx.isUpdate()) {
+                existsByEmail = patientRepo.existsByFacilityIdAndEmailAndPatientIdNot(
+                        facilityId,
+                        req.getEmail(),
+                        ctx.getExistingPatient().getPatientId()
+                );
+            } else {
+                existsByEmail = patientRepo.existsByFacilityIdAndEmail(facilityId, req.getEmail());
+            }
+            if (existsByEmail) {
+                return HttpError.conflict(ms.get(MPatientMgmt.upsert_patient_email_conflict_details));
+            }
+        }
+
+        // Check Phone Uniqueness
+        if (StringUtils.isNotBlank(req.getPhone())) {
+            boolean existsByPhone;
+            if (ctx.isUpdate()) {
+                existsByPhone = patientRepo.existsByFacilityIdAndPhoneAndPatientIdNot(
+                        facilityId,
+                        req.getPhone(),
+                        ctx.getExistingPatient().getPatientId()
+                );
+            } else {
+                existsByPhone = patientRepo.existsByFacilityIdAndPhone(facilityId, req.getPhone());
+            }
+            if (existsByPhone) {
+                return HttpError.conflict(ms.get(MPatientMgmt.upsert_patient_phone_conflict_details));
+            }
+        }
+
         return null;
     }
 

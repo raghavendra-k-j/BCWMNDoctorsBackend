@@ -17,6 +17,8 @@ public enum MPatientMgmt implements Msg {
     patient_inactive_details("The requested patient is marked as inactive."),
 
     upsert_patient_hospital_no_conflict_details("The hospital number provided is already associated with another patient."),
+    upsert_patient_email_conflict_details("The email provided is already associated with another patient."),
+    upsert_patient_phone_conflict_details("The phone number provided is already associated with another patient."),
     update_profile_picture_failed_title("Couldn't Update Profile Picture"),
     remove_profile_picture_failed_title("Couldn't Remove Profile Picture");
 

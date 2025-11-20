@@ -13,4 +13,12 @@ public interface PatientRepo extends JpaRepository<PatientEntity, Long>, QueryPa
     boolean existsByFacilityIdAndHospitalNo(Long facilityId, String hospitalNo);
 
     boolean existsByFacilityIdAndHospitalNoAndPatientIdNot(Long facilityId, String hospitalNo, Long patientId);
+
+    boolean existsByFacilityIdAndEmail(Long facilityId, String email);
+
+    boolean existsByFacilityIdAndEmailAndPatientIdNot(Long facilityId, String email, Long patientId);
+
+    boolean existsByFacilityIdAndPhone(Long facilityId, String phone);
+
+    boolean existsByFacilityIdAndPhoneAndPatientIdNot(Long facilityId, String phone, Long patientId);
 }

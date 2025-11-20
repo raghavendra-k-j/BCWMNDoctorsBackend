@@ -67,6 +67,10 @@ public class QueryPatientsRepoImpl implements QueryPatientsRepo {
             builder.where("p.isActive = :isActive", specs.getIsActive());
         }
 
+        if (specs.getHasRisks() != null) {
+            builder.where("p.hasRisks = :hasRisks", specs.getHasRisks());
+        }
+
         SortBuilder sortBuilder = new SortBuilder(PATIENT_SORT_FIELDS, DEFAULT_SORT);
         String orderBy = sortBuilder.buildOrderBy(specs.getSort());
         if (orderBy != null) {

@@ -16,5 +16,6 @@ import java.util.List;
 public class QueryPatientsReq extends PagedReq {
     private String searchQuery;
     private Boolean isActive;
+    private Boolean hasRisks;
     private List<SortCriteria> sort;
 }
