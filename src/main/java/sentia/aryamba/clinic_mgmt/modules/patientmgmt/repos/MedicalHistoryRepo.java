@@ -14,5 +14,4 @@ public interface MedicalHistoryRepo extends JpaRepository<MedicalHistoryEntity, 
 
     Optional<MedicalHistoryEntity> findByBranchIdAndPatientId(Long branchId, Long patientId);
 
-
 }

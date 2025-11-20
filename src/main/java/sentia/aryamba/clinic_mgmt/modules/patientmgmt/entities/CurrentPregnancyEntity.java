@@ -39,15 +39,13 @@ public class CurrentPregnancyEntity extends AuditableEntity implements AuditTrac
     @Column(name = CurrentPregnancyConstants.COL_CPRG_PATIENT_PREG_ID)
     private Integer patientPregId;
 
-    @Lob
-    @Column(name = CurrentPregnancyConstants.COL_CPRG_LMP_DATE, columnDefinition = "TEXT")
+    @Column(name = CurrentPregnancyConstants.COL_CPRG_LMP_DATE)
     private LocalDate lmpDate;
 
     @Column(name = CurrentPregnancyConstants.COL_CPRG_EDD_DATE)
     private LocalDate eddDate;
 
-    @Lob
-    @Column(name = CurrentPregnancyConstants.COL_CPRG_SCAN_EDD_DATE, columnDefinition = "TEXT")
+    @Column(name = CurrentPregnancyConstants.COL_CPRG_SCAN_EDD_DATE)
     private LocalDate scanEDD;
 
 
@@ -58,7 +56,7 @@ public class CurrentPregnancyEntity extends AuditableEntity implements AuditTrac
     @Column(name = CurrentPregnancyConstants.COL_CPRG_PREGNANCY_OUTCOME, columnDefinition = "TEXT")
     private String outCome;
 
-    @Column(name = EntityConst.COL_CREATED_BY)
+   /* @Column(name = EntityConst.COL_CREATED_BY)
     private Long createdBy;
 
     @Column(name = EntityConst.COL_CREATED_AT)
@@ -68,7 +66,7 @@ public class CurrentPregnancyEntity extends AuditableEntity implements AuditTrac
     private Long updatedBy;
 
     @Column(name = EntityConst.COL_UPDATED_AT)
-    private LocalDateTime updatedAt;
+    private LocalDateTime updatedAt;*/
 
 
     @Override

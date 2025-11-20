@@ -15,6 +15,7 @@ import java.time.LocalDate;
 @Setter
 public class CurrentPregnancyReq {
 
+    private Integer patientPregId;
     private Long patientId;
     private LocalDate lmpDate;
     private LocalDate eddDate;

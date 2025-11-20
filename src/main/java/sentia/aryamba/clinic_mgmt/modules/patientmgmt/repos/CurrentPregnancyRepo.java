@@ -1,4 +1,24 @@
 package sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos;
 
-public interface CurrentPregnancyRepo {
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.stereotype.Repository;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.CurrentPregnancyEntity;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.MedicalHistoryEntity;
+
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public interface CurrentPregnancyRepo  extends JpaRepository<CurrentPregnancyEntity, Long> {
+    boolean existsByPatientIdAndPatientPregId(Long patientId,Integer PatientPregId);
+
+    Optional<CurrentPregnancyEntity> findByPatientIdAndPatientPregId(Long patientId,Integer PatientPregId);
+
+    @Query("SELECT COALESCE(MAX(c.patientPregId), 0) FROM CurrentPregnancyEntity c WHERE c.branchId = :branchId AND c.patientId = :patientId")
+    Integer findMaxPatientPregId(Long branchId, Long patientId);
+
+    List<CurrentPregnancyEntity> findByPatientId(Long patientId);
+
+//    Optional<CurrentPregnancyEntity> findByPatientIdAndPatientPregId(Long patientId,Integer PatientPregId);
 }

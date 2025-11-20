@@ -9,8 +9,10 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.constants.CurrentPregnancyConstants;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffActor;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @NoArgsConstructor
 @AllArgsConstructor
@@ -32,4 +34,11 @@ public class CurrentPregnancyDetails {
     private LocalDate scanEDD;
     private LocalDate endDate;
    private String outCome;
+
+    // Audit
+    private LocalDateTime createdAt;
+    private StaffActor creator;
+
+    private LocalDateTime updatedAt;
+    private StaffActor updater;
 }
