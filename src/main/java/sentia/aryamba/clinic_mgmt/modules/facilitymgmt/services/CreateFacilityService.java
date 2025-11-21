@@ -99,7 +99,7 @@ public class CreateFacilityService {
         facility.setState("STATE NAME");
         facility.setPincode("000000");
         facility.setCountry("COUNTRY NAME");
-        facility.setContactNumber("PHONE NUMBER");
+        facility.setPhone("PHONE NUMBER");
         facility.setWebsite("WEBSITE URL");
         facility.setEmail("EMAIL ADDRESS");
         facility.setIsActive(true);

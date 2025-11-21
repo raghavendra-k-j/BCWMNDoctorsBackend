@@ -6,9 +6,13 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import sentia.aryamba.clinic_mgmt.constants.EntityConst;
+import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
+import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
+import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.constants.FacilityConst;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Entity
 @Table(name = FacilityConst.TBL_FACILITY)
@@ -16,7 +20,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class FacilityEntity {
+public class FacilityEntity implements AuditTrackable<FacilityEntity>, Cloneable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -54,7 +58,7 @@ public class FacilityEntity {
     private String country;
 
     @Column(name = FacilityConst.COL_CONTACT_NUMBER, length = EntityConst.PHONE_MAX_LEN)
-    private String contactNumber;
+    private String phone;
 
     @Column(name = FacilityConst.COL_WEBSITE, length = EntityConst.WEBSITE_MAX_LEN)
     private String website;
@@ -98,5 +102,34 @@ public class FacilityEntity {
     @PreUpdate
     protected void onUpdate() {
         updatedAt = LocalDateTime.now();
+    }
+
+    @Override
+    public List<AuditValue> getAuditData(FacilityEntity oldEntity) {
+        return AuditUtils.compareEntities(oldEntity, this);
+    }
+
+    @Override
+    public List<AuditValue> getDeleteAuditData() {
+        return AuditUtils.getDeleteAuditData(this);
+    }
+
+    @Override
+    public String getAuditRecordId() {
+        return facilityId != null ? facilityId.toString() : null;
+    }
+
+    @Override
+    public String getTableName() {
+        return FacilityConst.TBL_FACILITY;
+    }
+
+    @Override
+    public FacilityEntity clone() {
+        try {
+            return (FacilityEntity) super.clone();
+        } catch (CloneNotSupportedException e) {
+            throw new AssertionError("Clone not supported", e);
+        }
     }
 }
