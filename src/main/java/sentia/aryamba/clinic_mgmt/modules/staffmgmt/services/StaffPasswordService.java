@@ -15,8 +15,6 @@ import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MError;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.PasswordService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
-import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.ChangeStaffPasswordReq;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffDetails;
@@ -30,7 +28,6 @@ public class StaffPasswordService {
 
     private final StaffRepo staffRepo;
     private final PasswordService passwordService;
-    private final StaffAccessService staffAccessService;
     private final StaffDetailHelper staffDetailHelper;
     private final StaffHelperService staffHelperService;
     private final AppMessageSource ms;
@@ -38,9 +35,9 @@ public class StaffPasswordService {
     @Transactional
     public StaffDetails changeStaffPassword(@NotNull CurrentStaff actor, @NotNull Long staffId, @NotNull @Valid ChangeStaffPasswordReq req) {
 
-        // If updating someone else's password, ensure permission
+        // Disallow updating someone else's password (password can only be changed by the same staff)
         if (!Objects.equals(actor.getId(), staffId)) {
-            staffAccessService.checkPermission(actor, Permissions.STAFF_EDIT);
+            throw HttpException.forbidden(ms.get(MError.field_not_allowed_to_update, "password"));
         }
 
         // Fetch staff in-scope

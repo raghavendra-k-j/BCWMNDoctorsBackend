@@ -27,7 +27,7 @@ public class StaffHelperService {
      * Find staff by staffId within the scope of the current actor or return null if not found.
      */
     public StaffEntity findByIdInScope(CurrentStaff actor, Long staffId) {
-        var entity = staffRepo.findByIdAndFacilityId(staffId, actor.getFacilityId());
+        var entity = staffRepo.findByStaffIdAndFacilityId(staffId, actor.getFacilityId());
         return entity.orElse(null);
     }
 

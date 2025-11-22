@@ -8,18 +8,14 @@ import org.springframework.transaction.annotation.Transactional;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.modules.commons.entities.Gender;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.PasswordService;
-import sentia.aryamba.clinic_mgmt.modules.commons.services.UIDService;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.BranchEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.FacilityEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.CreateFacilityReq;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.CreateFacilityRes;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.BranchRepo;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.FacilityRepo;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RoleEntity;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RoleType;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.RoleRepo;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.*;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.*;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffCodeService;
 
 import java.time.LocalDateTime;
@@ -34,10 +30,11 @@ public class CreateFacilityService {
     private final FacilityRepo facilityRepo;
     private final BranchRepo branchRepo;
     private final RoleRepo roleRepo;
+    private final RolePermissionRepo rolePermissionRepo;
     private final StaffRepo staffRepo;
+    private final RoleTypePermissionRepo roleTypePermissionRepo;
 
     private final PasswordService passwordService;
-    private final UIDService uidService;
 
     private final FacilityCodeService facilityCodeService;
     private final StaffCodeService staffCodeService;
@@ -57,10 +54,7 @@ public class CreateFacilityService {
         RoleEntity adminRole = findAdminRoleOrThrow(roles);
         StaffEntity admin = createAdminUser(req, facility, branch, adminRole, now);
 
-        log.info("Created facility [{} / {}], branch [{} / {}], admin user [{} / {}|{}]",
-                facility.getFacilityId(), facility.getFacilityCode(),
-                branch.getBranchId(), branch.getBranchCode(),
-                admin.getStaffId(), admin.getStaffCode(), admin.getUsername());
+        log.info("Created facility [{} / {}], branch [{} / {}], admin user [{} / {}|{}]", facility.getFacilityId(), facility.getFacilityCode(), branch.getBranchId(), branch.getBranchCode(), admin.getStaffId(), admin.getStaffCode(), admin.getUsername());
 
         CreateFacilityRes res = new CreateFacilityRes();
         res.setId(facility.getFacilityId());
@@ -180,22 +174,21 @@ public class CreateFacilityService {
         frontDesk.setUpdatedAt(now);
         roles.add(frontDesk);
 
-        return roleRepo.saveAll(roles);
+        var createdRoles = roleRepo.saveAllAndFlush(roles);
+        for (RoleEntity r : createdRoles) {
+            assignAllPermissionsToRole(r);
+        }
+
+
+        return createdRoles;
     }
 
     private RoleEntity findAdminRoleOrThrow(List<RoleEntity> roles) {
-        return roles.stream()
-                .filter(r -> r.getType() != null && r.getType().isAdmin())
-                .findFirst()
-                .orElseThrow(() -> HttpException.serverError("Failed to create admin role"));
+        return roles.stream().filter(r -> r.getType() != null && r.getType().isAdmin()).findFirst().orElseThrow(() -> HttpException.serverError("Failed to create admin role"));
     }
 
-    private StaffEntity createAdminUser(CreateFacilityReq req,
-                                        FacilityEntity facility,
-                                        BranchEntity branch,
-                                        RoleEntity adminRole,
-                                        LocalDateTime now) {
-        String username = deriveUsername(req.getAdminEmail());
+    private StaffEntity createAdminUser(CreateFacilityReq req, FacilityEntity facility, BranchEntity branch, RoleEntity adminRole, LocalDateTime now) {
+        String username = "admin";
 
         StaffEntity admin = new StaffEntity();
         admin.setFacilityId(facility.getFacilityId());
@@ -216,13 +209,17 @@ public class CreateFacilityService {
         return staffRepo.save(admin);
     }
 
-    private String deriveUsername(String adminEmail) {
-        if (adminEmail == null || adminEmail.isBlank()) {
-            return "admin";
+    private void assignAllPermissionsToRole(RoleEntity role) {
+        List<RoleTypePermissionEntity> permissionsByRoleType = roleTypePermissionRepo.findAllByRoleType(role.getType());
+        List<RolePermissionEntity> toSave = new ArrayList<>();
+        for (RoleTypePermissionEntity rtp : permissionsByRoleType) {
+            RolePermissionEntity rp = new RolePermissionEntity();
+            rp.setRoleId(role.getId());
+            rp.setPermissionId(rtp.getPermissionId());
+            toSave.add(rp);
         }
-        int at = adminEmail.indexOf('@');
-        String local = (at > 0) ? adminEmail.substring(0, at) : adminEmail;
-        local = local.trim();
-        return local.isEmpty() ? "admin" : local.toLowerCase();
+        if (!toSave.isEmpty()) {
+            rolePermissionRepo.saveAll(toSave);
+        }
     }
 }

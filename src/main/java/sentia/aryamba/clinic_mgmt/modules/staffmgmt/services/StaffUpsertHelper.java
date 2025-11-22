@@ -6,6 +6,7 @@ import org.springframework.transaction.annotation.Transactional;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MError;
+import sentia.aryamba.clinic_mgmt.i18n.MStaffMgmt;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.PasswordService;
 import sentia.aryamba.clinic_mgmt.modules.commons.utils.DateFns;
@@ -43,8 +44,45 @@ public class StaffUpsertHelper {
         HttpError entityError = fetchOrCreateEntities(upsertData);
         if (entityError != null) return entityError;
 
+        // Perform uniqueness validation
+        HttpError uniquenessError = performUniquenessValidation(upsertData);
+        if (uniquenessError != null) return uniquenessError;
+
         // Prepare derived only
         prepareDerivedFields(upsertData);
+
+        return null;
+    }
+
+    private HttpError performUniquenessValidation(StaffUpsertData upsertData) {
+        StaffUpsertReq req = upsertData.getReq();
+        Long facilityId = upsertData.getFacilityId();
+        Long branchId = upsertData.getBranchId();
+        Long currentStaffId = upsertData.isEdit() ? upsertData.getStaffEntity().getStaffId() : null;
+
+        // Username uniqueness
+        if (req.getUsername() != null) {
+            var byUsername = staffRepo.findFirstByFacilityIdAndBranchIdAndUsernameIgnoreCase(facilityId, branchId, req.getUsername());
+            if (byUsername.isPresent() && !byUsername.get().getStaffId().equals(currentStaffId)) {
+                return HttpError.conflict(ms.get(MStaffMgmt.upsert_staff_username_conflict_details));
+            }
+        }
+
+        // Email uniqueness
+        if (req.getEmail() != null) {
+            var byEmail = staffRepo.findFirstByFacilityIdAndBranchIdAndEmailIgnoreCase(facilityId, branchId, req.getEmail());
+            if (byEmail.isPresent() && !byEmail.get().getStaffId().equals(currentStaffId)) {
+                return HttpError.conflict(ms.get(MStaffMgmt.upsert_staff_email_conflict_details));
+            }
+        }
+
+        // Phone uniqueness
+        if (req.getPhone() != null) {
+            var byPhone = staffRepo.findFirstByFacilityIdAndBranchIdAndPhone(facilityId, branchId, req.getPhone());
+            if (byPhone.isPresent() && !byPhone.get().getStaffId().equals(currentStaffId)) {
+                return HttpError.conflict(ms.get(MStaffMgmt.upsert_staff_phone_conflict_details));
+            }
+        }
 
         return null;
     }

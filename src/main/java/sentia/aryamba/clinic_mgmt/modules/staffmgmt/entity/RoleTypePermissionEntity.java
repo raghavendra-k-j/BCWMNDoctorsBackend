@@ -9,27 +9,18 @@ import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.PermissionConst;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.RoleTypePermissionConst;
 
+import java.util.List;
+
 @AllArgsConstructor
 @NoArgsConstructor
 @Getter
 @Setter
 @Entity
-@Table(
-        name = RoleTypePermissionConst.TBL_ROLE_TYPE_PERMISSION,
-        uniqueConstraints = {
-                @UniqueConstraint(
-                        name = RoleTypePermissionConst.UK_ROLE_TYPE_PERMISSION,
-                        columnNames = {
-                                RoleTypePermissionConst.COL_ROLE_TYPE,
-                                RoleTypePermissionConst.COL_PERMISSION_ID
-                        }
-                )
-        }
-)
+@Table(name = RoleTypePermissionConst.TBL_ROLE_TYPE_PERMISSION)
 public class RoleTypePermissionEntity {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.AUTO)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = RoleTypePermissionConst.COL_ID, nullable = false)
     private Long id;
 
@@ -39,4 +30,6 @@ public class RoleTypePermissionEntity {
 
     @Column(name = RoleTypePermissionConst.COL_PERMISSION_ID, length = PermissionConst.ID_MAX_LEN, nullable = false)
     private String permissionId;
+
+
 }

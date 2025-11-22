@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
+import sentia.aryamba.clinic_mgmt.modules.slotmgmt.models.SlotInfo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffActiveStatusService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentStaffService;
@@ -16,6 +17,9 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.*;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.*;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.ChangeStaffPasswordReq;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffPasswordService;
+import sentia.aryamba.clinic_mgmt.modules.slotmgmt.services.GenerateSlotsService;
+import sentia.aryamba.clinic_mgmt.modules.slotmgmt.models.GenerateSlotsReq;
+import sentia.aryamba.clinic_mgmt.modules.slotmgmt.models.DoctorSlotListItem;
 
 import java.util.List;
 import java.util.Map;
@@ -31,6 +35,7 @@ public class StaffMgmtController {
     private final StaffDetailsService staffDetailsService;
     private final StaffUpsertService staffUpsertService;
     private final StaffMediaService staffMediaService;
+    private final GenerateSlotsService generateSlotsService;
     private final StaffPasswordService staffPasswordService;
     private final DoctorFeeService doctorFeeService;
     private final StaffActiveStatusService staffActiveStatusService;
@@ -91,6 +96,31 @@ public class StaffMgmtController {
         CurrentStaff actor = currentStaffService.requireFromRequest(request);
         StaffDetails updated = staffPasswordService.changeStaffPassword(actor, staffId, req);
         return ResponseEntity.ok(updated);
+    }
+
+    @PostMapping("/{staffId}/generate-slots")
+    @Operation(summary = "Generate Doctor Slots", description = "Generate default slots for a doctor on a specific date (hardcoded timings).")
+    public ResponseEntity<DoctorSlotListItem> generateSlots(HttpServletRequest request, @PathVariable Long staffId, @RequestBody @Valid GenerateSlotsReq req) {
+        CurrentStaff actor = currentStaffService.requireFromRequest(request);
+        // Ensure doctorId matches path param
+        req.setDoctorId(staffId);
+        DoctorSlotListItem res = generateSlotsService.generateSlots(actor, req);
+        return ResponseEntity.ok(res);
+    }
+
+    @GetMapping("/{staffId}/slots")
+    @Operation(summary = "List Doctor Slots", description = "List slots for a doctor. Optional query params: startDate and endDate in YYYY-MM-DD format. Defaults to today if not supplied.")
+    public ResponseEntity<List<SlotInfo>> listDoctorSlots(HttpServletRequest request,
+                                                                                                           @PathVariable Long staffId,
+                                                                                                           @RequestParam(value = "startDate", required = false) String startDateStr,
+                                                                                                           @RequestParam(value = "endDate", required = false) String endDateStr) {
+        CurrentStaff actor = currentStaffService.requireFromRequest(request);
+
+        java.time.LocalDate startDate = (startDateStr != null && !startDateStr.isBlank()) ? java.time.LocalDate.parse(startDateStr) : null;
+        java.time.LocalDate endDate = (endDateStr != null && !endDateStr.isBlank()) ? java.time.LocalDate.parse(endDateStr) : null;
+
+        List<SlotInfo> slots = generateSlotsService.listDoctorSlots(actor, staffId, startDate, endDate);
+        return ResponseEntity.ok(slots);
     }
 
     @PostMapping("/{staffId}/fees")

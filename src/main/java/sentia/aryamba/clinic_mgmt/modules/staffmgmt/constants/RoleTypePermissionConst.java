@@ -16,6 +16,5 @@ public class RoleTypePermissionConst {
     // Length Constants
     public static final int ROLE_TYPE_MAX_LEN = 50;
 
-    public static final String UK_ROLE_TYPE_PERMISSION = "uk_role_type_permission";
 
 }
