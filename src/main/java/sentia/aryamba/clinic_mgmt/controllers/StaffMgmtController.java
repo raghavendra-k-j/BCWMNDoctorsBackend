@@ -14,6 +14,8 @@ import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentStaffService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.*;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.*;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.ChangeStaffPasswordReq;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffPasswordService;
 
 import java.util.List;
 import java.util.Map;
@@ -29,6 +31,7 @@ public class StaffMgmtController {
     private final StaffDetailsService staffDetailsService;
     private final StaffUpsertService staffUpsertService;
     private final StaffMediaService staffMediaService;
+    private final StaffPasswordService staffPasswordService;
     private final DoctorFeeService doctorFeeService;
     private final StaffActiveStatusService staffActiveStatusService;
 
@@ -80,6 +83,14 @@ public class StaffMgmtController {
         String reason = body.get("reason");
         StaffDetails updatedStaff = staffActiveStatusService.deactivateStaff(actor, staffId, reason);
         return ResponseEntity.ok(updatedStaff);
+    }
+
+    @PostMapping("/{staffId}/change-password")
+    @Operation(summary = "Change Staff Password", description = "Change password for a staff member. For self, provide currentPassword and newPassword; admins can reset without currentPassword.")
+    public ResponseEntity<StaffDetails> changeStaffPassword(HttpServletRequest request, @PathVariable Long staffId, @RequestBody @Valid ChangeStaffPasswordReq req) {
+        CurrentStaff actor = currentStaffService.requireFromRequest(request);
+        StaffDetails updated = staffPasswordService.changeStaffPassword(actor, staffId, req);
+        return ResponseEntity.ok(updated);
     }
 
     @PostMapping("/{staffId}/fees")

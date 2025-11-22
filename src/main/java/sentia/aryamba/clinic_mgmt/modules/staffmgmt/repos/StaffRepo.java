@@ -31,4 +31,6 @@ public interface StaffRepo extends JpaRepository<StaffEntity, Long>, QueryStaffs
 
 
     Optional<StaffEntity> findByFacilityIdAndBranchIdAndStaffId(Long facilityId, Long branchId, Long staffId);
+
+    Optional<StaffEntity> findByIdAndFacilityId(Long staffId, Long facilityId);
 }
