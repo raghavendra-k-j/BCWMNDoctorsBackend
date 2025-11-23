@@ -11,7 +11,7 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RoleType;
 @Getter
 @Setter
 public class RoleBase {
-    private Long id;
+    private Long roleId;
     private RoleType type;
     private Boolean isDefault;
     private String name;

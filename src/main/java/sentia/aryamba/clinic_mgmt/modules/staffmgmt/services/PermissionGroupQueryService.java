@@ -6,8 +6,8 @@ import org.springframework.transaction.annotation.Transactional;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RoleType;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.Permission;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.PermissionGroup;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.projs.PermissionQueryRow;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.PermissionQueryRepo;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.projs.PermissionWithGroupProj;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.PermissionRepo;
 
 import java.util.*;
 
@@ -15,35 +15,28 @@ import java.util.*;
 @RequiredArgsConstructor
 public class PermissionGroupQueryService {
 
-    private final PermissionQueryRepo permissionQueryRepo;
+    private final PermissionRepo permissionRepo;
 
     @Transactional(readOnly = true)
     public List<PermissionGroup> getPermissionGroups(RoleType roleType) {
-        List<PermissionQueryRow> rows = fetchPermissionRows(roleType);
-        return organizePermissionGroups(rows);
-    }
+        Map<String, PermissionGroup> groupsMap = new LinkedHashMap<>();
+        List<PermissionWithGroupProj> rows = permissionRepo.findPermissionsWithGroup(roleType);
 
-    @Transactional(readOnly = true)
-    public List<PermissionQueryRow> fetchPermissionRows(RoleType roleType) {
-        return permissionQueryRepo.findPermissionRowsByRoleType(roleType);
-    }
+        for (PermissionWithGroupProj row : rows) {
+            // Get existing group or create a new one
+            PermissionGroup group = groupsMap.computeIfAbsent(row.groupId(), id -> new PermissionGroup(id, row.groupName(), new ArrayList<>()));
 
-
-    public List<PermissionGroup> organizePermissionGroups(List<PermissionQueryRow> rows) {
-        if (rows == null || rows.isEmpty()) return List.of();
-        Map<String, PermissionGroup> byGroup = new LinkedHashMap<>();
-        for (PermissionQueryRow r : rows) {
-            PermissionGroup group = byGroup.computeIfAbsent(
-                    r.groupId(),
-                    id -> new PermissionGroup(r.groupId(), r.groupName(), new ArrayList<>())
+            // Map the row data to the Permission model
+            Permission permission = new Permission(
+                    row.permissionId(),
+                    row.permissionName(),
+                    row.permissionDescription(),
+                    row.implicitIds() != null ? row.implicitIds() : new LinkedHashSet<>()
             );
-            group.getPermissions().add(new Permission(
-                    r.permId(),
-                    r.permName(),
-                    r.permDesc(),
-                    r.implicitIds() == null ? new LinkedHashSet<>() : r.implicitIds()
-            ));
+
+            // 3. Add the permission to the group
+            group.getPermissions().add(permission);
         }
-        return new ArrayList<>(byGroup.values());
+        return new ArrayList<>(groupsMap.values());
     }
 }

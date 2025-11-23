@@ -84,4 +84,18 @@ public class AuditHelperService {
         }
     }
 
+    /**
+     * Wrapper to directly call audit service
+     */
+    public void doAudit(AuditReq req) {
+        auditService.doAudit(req);
+    }
+
+    /**
+     * Wrapper to directly call audit service for batch processing
+     * */
+    public void doAuditBatch(List<AuditReq> reqList) {
+        auditService.doAuditBatch(reqList);
+    }
+
 }

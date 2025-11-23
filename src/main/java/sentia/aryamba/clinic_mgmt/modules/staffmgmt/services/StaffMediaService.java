@@ -34,6 +34,10 @@ import java.util.Objects;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 
+/**
+ * Service for managing staff media files including profile pictures,
+ * registration certificates, and digital signatures.
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -44,18 +48,29 @@ public class StaffMediaService {
     private final DoctorRepo doctorRepo;
     private final StaffConfig staffConfig;
     private final StaffAccessService staffAccessService;
-    private final StaffDetailHelper staffDetailHelper;
+    private final StaffDetailsHelper staffDetailsHelper;
     private final AppMessageSource ms;
     private final LocalFileStorageService localFileStorageService;
     private final StaffHelperService staffHelperService;
-    private MediaConfig mediaConfig;
 
+    //#region Profile Picture Management
+
+    /**
+     * Updates or removes a staff member's profile picture.
+     *
+     * @param actor   The current user performing the action
+     * @param staffId The ID of the staff member whose profile picture is being updated
+     * @param file    The new profile picture file, or null to remove the existing picture
+     * @return Updated staff details
+     * @throws HttpException if the operation fails
+     */
     @Transactional
     public StaffDetails updateProfilePicture(@NotNull CurrentStaff actor, @NotNull Long staffId, MultipartFile file) {
-
+        // Check permissions if updating another staff member's profile
         checkPermissionIfNotSelf(staffId, actor);
 
-        var mediaConfig = new MediaConfig(
+        // Prepare media configuration for profile picture
+        MediaConfig mediaConfig = new MediaConfig(
                 staffConfig.getProfilePictureMaxFileSize().toBytes(),
                 staffConfig.getProfilePictureAllowedExtensions(),
                 staffConfig.getProfilePictureStorageDir(),
@@ -63,64 +78,101 @@ public class StaffMediaService {
                 ms.get(MStaffMgmt.remove_profile_picture_failed_title)
         );
 
+        // Update staff media using the common update flow
         return updateStaffMedia(
                 actor, staffId, file,
-                StaffEntity::getProfilePictureUrl, StaffEntity::setProfilePictureUrl,
+                StaffEntity::getProfilePictureUrl,
+                StaffEntity::setProfilePictureUrl,
                 mediaConfig
         );
     }
 
-    // Check permission if the staffId is not the same as actor's id
-    private void checkPermissionIfNotSelf(Long staffId, CurrentStaff actor) {
-        if (!Objects.equals(staffId, actor.getId())) {
-            staffAccessService.checkPermission(actor, Permissions.STAFF_EDIT);
-        }
-    }
+    //#endregion
 
+
+    //#region Doctor-Specific Media Management
+
+    /**
+     * Updates or removes a doctor's registration certificate.
+     *
+     * @param actor   The current user performing the action
+     * @param staffId The ID of the doctor whose certificate is being updated
+     * @param file    The new certificate file, or null to remove the existing certificate
+     * @return Updated staff details
+     * @throws HttpException if the operation fails or staff is not a doctor
+     */
     @Transactional
     public StaffDetails updateRegistrationCertificate(
             @NotNull CurrentStaff actor,
             @NotNull Long staffId,
             MultipartFile file) {
 
+        // Check permissions if updating another staff member's certificate
         checkPermissionIfNotSelf(staffId, actor);
 
+        // Prepare media configuration for registration certificate
+        MediaConfig mediaConfig = new MediaConfig(
+                staffConfig.getRegistrationCertificateMaxFileSize().toBytes(),
+                staffConfig.getRegistrationCertificateAllowedExtensions(),
+                staffConfig.getRegistrationCertificateStorageDir(),
+                ms.get(MStaffMgmt.update_reg_certificate_failed_title),
+                ms.get(MStaffMgmt.remove_reg_certificate_failed_title)
+        );
+
+        // Update doctor media using the common update flow
         return updateDoctorMedia(
                 actor, staffId, file,
                 DoctorEntity::getRegistrationCertificateUrl,
                 DoctorEntity::setRegistrationCertificateUrl,
-                new MediaConfig(
-                        staffConfig.getRegistrationCertificateMaxFileSize().toBytes(),
-                        staffConfig.getRegistrationCertificateAllowedExtensions(),
-                        staffConfig.getRegistrationCertificateStorageDir(),
-                        ms.get(MStaffMgmt.update_reg_certificate_failed_title),
-                        ms.get(MStaffMgmt.remove_reg_certificate_failed_title)
-                )
+                mediaConfig
         );
     }
 
+    /**
+     * Updates or removes a doctor's digital signature.
+     *
+     * @param actor   The current user performing the action
+     * @param staffId The ID of the doctor whose signature is being updated
+     * @param file    The new signature file, or null to remove the existing signature
+     * @return Updated staff details
+     * @throws HttpException if the operation fails or staff is not a doctor
+     */
     @Transactional
     public StaffDetails updateDigitalSignature(
             @NotNull CurrentStaff actor,
             @NotNull Long staffId,
             MultipartFile file) {
 
+        // Check permissions if updating another staff member's signature
         checkPermissionIfNotSelf(staffId, actor);
 
+        // Prepare media configuration for digital signature
+        MediaConfig mediaConfig = new MediaConfig(
+                staffConfig.getDigitalSignatureMaxFileSize().toBytes(),
+                staffConfig.getDigitalSignatureAllowedExtensions(),
+                staffConfig.getDigitalSignatureStorageDir(),
+                ms.get(MStaffMgmt.update_digital_signature_failed_title),
+                ms.get(MStaffMgmt.remove_digital_signature_failed_title)
+        );
+
+        // Update doctor media using the common update flow
         return updateDoctorMedia(
                 actor, staffId, file,
                 DoctorEntity::getDigitalSignatureUrl,
                 DoctorEntity::setDigitalSignatureUrl,
-                new MediaConfig(
-                        staffConfig.getDigitalSignatureMaxFileSize().toBytes(),
-                        staffConfig.getDigitalSignatureAllowedExtensions(),
-                        staffConfig.getDigitalSignatureStorageDir(),
-                        ms.get(MStaffMgmt.update_digital_signature_failed_title),
-                        ms.get(MStaffMgmt.remove_digital_signature_failed_title)
-                )
+                mediaConfig
         );
     }
 
+    //#endregion
+
+
+    //#region Core Update Logic
+
+    /**
+     * Common method to update staff-related media files.
+     * Handles file validation, storage, and database updates.
+     */
     private StaffDetails updateStaffMedia(
             CurrentStaff actor,
             Long staffId,
@@ -129,23 +181,35 @@ public class StaffMediaService {
             BiConsumer<StaffEntity, String> urlSetter,
             MediaConfig config) {
 
+        // Fetch the staff entity
         StaffEntity staff = staffHelperService.findActiveByIdInScopeOrThrow(actor, staffId);
 
+        // Process file upload or deletion
         ResEither<HttpError, String> fileResult = processFileOperation(
                 file, urlGetter.apply(staff), config, staffId
         );
 
+        // Handle errors from file operation
         if (fileResult.isError()) {
             String errorTitle = (file == null) ? config.removeFailedTitle() : config.updateFailedTitle();
             throw HttpException.fromError(errorTitle, fileResult.getError());
         }
 
+        // Update the entity with new file URL
         urlSetter.accept(staff, fileResult.getValue());
         staffRepo.saveAndFlush(staff);
 
-        return staffDetailHelper.buildStaffDetailsFromId(staff.getStaffId());
+        log.info("Staff media updated: staffId={}, mediaType={}, actorId={}",
+                staffId, config.storageDir(), actor.getId());
+
+        // Return updated staff details
+        return staffDetailsHelper.buildStaffDetailsFromId(staff.getStaffId());
     }
 
+    /**
+     * Common method to update doctor-specific media files.
+     * Handles file validation, storage, and database updates.
+     */
     private StaffDetails updateDoctorMedia(
             CurrentStaff actor,
             Long staffId,
@@ -154,24 +218,41 @@ public class StaffMediaService {
             BiConsumer<DoctorEntity, String> urlSetter,
             MediaConfig config) {
 
+        // Fetch the doctor entity
         DoctorEntity doctor = doctorRepo.findById(staffId)
                 .orElseThrow(() -> HttpException.notFound(ms.get(MStaffMgmt.doctor_not_found_details)));
 
+        // Process file upload or deletion
         ResEither<HttpError, String> fileResult = processFileOperation(
                 file, urlGetter.apply(doctor), config, staffId
         );
 
+        // Handle errors from file operation
         if (fileResult.isError()) {
             String errorTitle = (file == null) ? config.removeFailedTitle() : config.updateFailedTitle();
             throw HttpException.fromError(errorTitle, fileResult.getError());
         }
 
+        // Update the entity with new file URL
         urlSetter.accept(doctor, fileResult.getValue());
         doctorRepo.saveAndFlush(doctor);
 
-        return staffDetailHelper.buildStaffDetailsFromId(doctor.getStaffId());
+        log.info("Doctor media updated: staffId={}, mediaType={}, actorId={}",
+                staffId, config.storageDir(), actor.getId());
+
+        // Return updated staff details
+        return staffDetailsHelper.buildStaffDetailsFromId(doctor.getStaffId());
     }
 
+    //#endregion
+
+
+    //#region File Operations
+
+    /**
+     * Processes file upload or deletion operations.
+     * Handles validation, storage, and cleanup of old files.
+     */
     private ResEither<HttpError, String> processFileOperation(
             MultipartFile file,
             String existingUrl,
@@ -179,17 +260,21 @@ public class StaffMediaService {
             Long staffId) {
 
         try {
+            // Handle file deletion if file is null
             if (file == null) {
                 return handleFileDeletion(existingUrl, staffId);
             }
 
+            // Validate the uploaded file
             ResEither<HttpError, Void> validationResult = validateFile(file, config);
             if (validationResult.isError()) {
                 return ResEither.error(validationResult.getError());
             }
 
+            // Save the new file
             SaveFileRes saveResult = localFileStorageService.saveFile(file, config.storageDir());
 
+            // Delete the old file if it exists
             if (existingUrl != null) {
                 boolean deleted = localFileStorageService.deleteFile(existingUrl);
                 if (!deleted) {
@@ -197,6 +282,7 @@ public class StaffMediaService {
                 }
             }
 
+            // Return the new file URL
             return ResEither.value(saveResult.getRelativeURL());
 
         } catch (IOException e) {
@@ -205,6 +291,9 @@ public class StaffMediaService {
         }
     }
 
+    /**
+     * Handles deletion of an existing file.
+     */
     private ResEither<HttpError, String> handleFileDeletion(String existingUrl, Long staffId) {
         if (existingUrl != null) {
             boolean deleted = localFileStorageService.deleteFile(existingUrl);
@@ -215,11 +304,21 @@ public class StaffMediaService {
         return ResEither.value(null);
     }
 
+    //#endregion
+
+
+    //#region Validation
+
+    /**
+     * Validates uploaded file for emptiness, extension, and size.
+     */
     private ResEither<HttpError, Void> validateFile(MultipartFile file, MediaConfig config) {
+        // Check if file is empty
         if (file.isEmpty()) {
             return ResEither.error(HttpError.badRequest(ms.get(MError.upload_file_file_required)));
         }
 
+        // Extract and validate file extension
         String extension = StringUtils.trimToNull(
                 FilenameUtils.getExtension(file.getOriginalFilename())
         );
@@ -230,6 +329,7 @@ public class StaffMediaService {
             return ResEither.error(HttpError.badRequest(errorMsg));
         }
 
+        // Validate file size
         if (file.getSize() > config.maxFileSizeBytes()) {
             String errorMsg = ms.get(
                     MError.upload_file_file_size_exceeded,
@@ -242,6 +342,25 @@ public class StaffMediaService {
         return ResEither.value(null);
     }
 
+    //#endregion
+
+
+    //#region Helpers
+
+    /**
+     * Checks if the actor has permission to modify the staff member's data.
+     * Permission check is skipped if actor is modifying their own data.
+     */
+    private void checkPermissionIfNotSelf(Long staffId, CurrentStaff actor) {
+        if (!Objects.equals(staffId, actor.getId())) {
+            staffAccessService.checkPermission(actor, Permissions.STAFF_EDIT);
+        }
+    }
+
+    /**
+     * Configuration holder for media file operations.
+     * Contains validation rules and storage settings.
+     */
     private record MediaConfig(
             long maxFileSizeBytes,
             LinkedHashSet<String> allowedExtensions,
@@ -250,4 +369,6 @@ public class StaffMediaService {
             String removeFailedTitle
     ) {
     }
+
+    //#endregion
 }

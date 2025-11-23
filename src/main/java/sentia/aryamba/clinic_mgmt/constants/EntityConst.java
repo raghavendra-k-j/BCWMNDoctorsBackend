@@ -14,7 +14,7 @@ public class EntityConst {
 
     // Person Names
     public static final int PERSON_FULL_NAME_MAX_LEN = 100;
-    public static final int PERSON_NAME_PART_MIN_LEN = 2;
+    public static final int PERSON_NAME_PART_MIN_LEN = 1;
     public static final int PERSON_NAME_PART_MAX_LEN = 50;
 
     // Address
@@ -31,6 +31,8 @@ public class EntityConst {
     public static final int COUNTRY_NAME_MIN_LEN = 2;
     public static final int COUNTRY_NAME_MAX_LEN = 50;
     public static final int PINCODE_LEN = 6;
+    public static final int PINCODE_MIN_LEN = 5;
+    public static final int PINCODE_MAX_LEN = 6;
 
     // Web/URLs
     public static final int WEBSITE_MIN_LEN = 5;

@@ -49,7 +49,7 @@ public class PatientUpsertService {
     @SneakyThrows
     public PatientDetails upsertPatient(@NotNull CurrentStaff actor, @Valid PatientUpsertReq req) {
         // Trim All String Fields
-        StringTrimmer.trimAllStrings(req);
+        StringTrimmer.trimAllStringsToNull(req);
 
         // Prepare Context
         PatientUpsertContext ctx = new PatientUpsertContext();

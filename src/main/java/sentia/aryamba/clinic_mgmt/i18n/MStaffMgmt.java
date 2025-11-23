@@ -37,7 +37,12 @@ public enum MStaffMgmt implements Msg {
 
     upsert_staff_username_conflict_details("The username is already taken within this facility and branch."),
     upsert_staff_email_conflict_details("The email is already taken within this facility and branch."),
-    upsert_staff_phone_conflict_details("The phone number is already taken within this facility and branch.");
+    upsert_staff_phone_conflict_details("The phone number is already taken within this facility and branch."),
+
+    change_password_failed_title("Failed to Change Password"),
+    change_password_current_password_incorrect_details("The current password provided is incorrect.")
+
+    ;
 
 
     public static final String PREFIX = "staff-mgmt.";

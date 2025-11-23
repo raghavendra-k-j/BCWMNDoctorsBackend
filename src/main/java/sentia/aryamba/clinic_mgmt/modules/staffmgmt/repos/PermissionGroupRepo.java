@@ -6,5 +6,5 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.PermissionGroupEntity
 
 @Repository
 public interface PermissionGroupRepo extends JpaRepository<PermissionGroupEntity, String> {
-    
+
 }

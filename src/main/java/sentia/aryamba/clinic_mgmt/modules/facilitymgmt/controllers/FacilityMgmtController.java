@@ -29,16 +29,23 @@ public class FacilityMgmtController {
     private final FacilityUpsertService facilityUpsertService;
     private final FacilityLogoService facilityLogoService;
 
+    //#region Facility Details
+
     @GetMapping("/{facilityId}")
-    @Operation(summary = "Get facility details", description = "Get facility details by facility ID")
+    @Operation(summary = "Get facility details")
     public ResponseEntity<FacilityDetails> getFacilityDetails(HttpServletRequest request, @PathVariable("facilityId") Long facilityId) {
         CurrentStaff actor = currentStaffService.requireFromRequest(request);
         FacilityDetails details = facilityDetailsService.buildFacilityDetailsFromId(actor, facilityId);
         return ResponseEntity.ok(details);
     }
 
+    //#endregion
+
+
+    //#region Facility Updates
+
     @PutMapping("/{facilityId}")
-    @Operation(summary = "Update facility details", description = "Update facility details by facility ID")
+    @Operation(summary = "Update facility details")
     public ResponseEntity<FacilityDetails> updateFacility(HttpServletRequest request, @PathVariable("facilityId") Long facilityId, @Valid @RequestBody FacilityUpdateReq req) {
         CurrentStaff actor = currentStaffService.requireFromRequest(request);
         staffAccessService.ensureAuthorized(actor);
@@ -47,11 +54,12 @@ public class FacilityMgmtController {
     }
 
     @PostMapping("/{facilityId}/logo")
-    @Operation(summary = "Update Facility Logo", description = "Upload or delete facility logo")
+    @Operation(summary = "Update Facility Logo")
     public ResponseEntity<FacilityDetails> updateLogo(HttpServletRequest request, @PathVariable("facilityId") Long facilityId, @RequestParam(value = "file", required = false) MultipartFile file) {
         CurrentStaff actor = currentStaffService.requireFromRequest(request);
         staffAccessService.ensureAuthorized(actor);
         var updated = facilityLogoService.updateLogo(actor, facilityId, file);
         return ResponseEntity.ok(updated);
     }
+    //#endregion
 }

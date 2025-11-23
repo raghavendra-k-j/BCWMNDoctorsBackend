@@ -35,7 +35,7 @@ public class ANCQueryService {
                 ));*/
 
         // Build Response
-//        return roleHelperService.buildRoleDetail(role);
+//        return roleHelperService.buildRoleDetails(role);
         return role;
     }
 }

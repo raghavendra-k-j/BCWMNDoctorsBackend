@@ -25,7 +25,7 @@ import java.util.List;
 public class DoctorEntity implements AuditTrackable<DoctorEntity>, Cloneable {
 
     @Id
-    @Column(name = DoctorConst.COL_STAFF_ID, nullable = false)
+    @Column(name = DoctorConst.COL_STAFF_ID)
     private Long staffId;
 
     @Column(name = DoctorConst.COL_SPECIALITY, length = DoctorConst.SPECIALITY_MAX_LEN)
@@ -52,13 +52,13 @@ public class DoctorEntity implements AuditTrackable<DoctorEntity>, Cloneable {
     @Column(name = EntityConst.COL_CREATED_BY)
     private Long createdBy;
 
-    @Column(name = EntityConst.COL_CREATED_AT, nullable = false, updatable = false)
+    @Column(name = EntityConst.COL_CREATED_AT)
     private LocalDateTime createdAt;
 
     @Column(name = EntityConst.COL_UPDATED_BY)
     private Long updatedBy;
 
-    @Column(name = EntityConst.COL_UPDATED_AT, nullable = false)
+    @Column(name = EntityConst.COL_UPDATED_AT)
     private LocalDateTime updatedAt;
 
     @PrePersist
@@ -88,7 +88,7 @@ public class DoctorEntity implements AuditTrackable<DoctorEntity>, Cloneable {
     @Override
     @JsonIgnore
     public String getAuditRecordId() {
-        return staffId != null ? staffId.toString() : null;
+        return staffId.toString();
     }
 
     @Override

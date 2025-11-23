@@ -27,4 +27,21 @@ public class AuditService {
         auditRepo.saveAll(auditEntities);
     }
 
+    public void doAuditBatch(List<AuditReq> reqList) {
+        List<AuditEntity> auditEntities = new ArrayList<>();
+        for (AuditReq req : reqList) {
+            for (AuditValue change : req.getChanges()) {
+                AuditEntity audit = new AuditEntity();
+                audit.setUserName(req.getUserName());
+                audit.setTableName(req.getTableName());
+                audit.setColumnName(change.getColumnName());
+                audit.setRecordId(req.getRecordId());
+                audit.setOldValue(change.getOldValue());
+                audit.setNewValue(change.getNewValue());
+                auditEntities.add(audit);
+            }
+        }
+        auditRepo.saveAll(auditEntities);
+    }
+
 }

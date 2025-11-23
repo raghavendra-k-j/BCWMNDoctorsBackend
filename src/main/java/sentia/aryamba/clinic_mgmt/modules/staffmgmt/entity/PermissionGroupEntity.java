@@ -16,10 +16,10 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.PermissionGroupCon
 public class PermissionGroupEntity {
 
     @Id
-    @Column(name = PermissionGroupConst.COL_ID, length = PermissionGroupConst.ID_MAX_LEN, nullable = false)
-    private String id;
+    @Column(name = PermissionGroupConst.COL_PERMISSION_GROUP_ID, length = PermissionGroupConst.PERMISSION_GROUP_ID_MAX_LEN)
+    private String permissionGroupId;
 
-    @Column(name = PermissionGroupConst.COL_NAME, length = PermissionGroupConst.NAME_MAX_LEN, nullable = false, unique = true)
+    @Column(name = PermissionGroupConst.COL_NAME, length = PermissionGroupConst.NAME_MAX_LEN)
     private String name;
 
     @Column(name = PermissionGroupConst.COL_DISPLAY_ORDER)

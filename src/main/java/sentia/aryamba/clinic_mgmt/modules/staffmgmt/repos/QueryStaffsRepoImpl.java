@@ -1,146 +1,136 @@
 package sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos;
 
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
+import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.text.StringSubstitutor;
 import org.springframework.stereotype.Repository;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedDbRes;
-import sentia.aryamba.clinic_mgmt.modules.commons.models.SortBuilder;
-import sentia.aryamba.clinic_mgmt.modules.commons.models.SortCriteria;
-import sentia.aryamba.clinic_mgmt.modules.commons.models.SortDirection;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.DoctorEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RoleEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.QueryStaffsReq;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffListItem;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.specs.QueryStaffSpecs;
 
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.StringJoiner;
+
+import static sentia.aryamba.clinic_mgmt.core.utils.JPAQueries.applyPagingIfFinite;
 
 @Repository
+@RequiredArgsConstructor
 public class QueryStaffsRepoImpl implements QueryStaffsRepo {
 
-    @PersistenceContext
-    private EntityManager em;
+    private final EntityManager em;
 
-    private static final Map<String, String> STAFF_SORT_FIELDS = Map.ofEntries(
-            Map.entry("staffId", "s.staffId"),
-            Map.entry("firstName", "s.firstName"),
-            Map.entry("lastName", "s.lastName"),
-            Map.entry("email", "s.email"),
-            Map.entry("username", "s.username"),
-            Map.entry("phone", "s.phone"),
-            Map.entry("profilePictureUrl", "s.profilePictureUrl"),
-            Map.entry("roleName", "r.name"),
-            Map.entry("isActive", "s.isActive"),
-            Map.entry("speciality", "d.speciality"),
-            Map.entry("qualification", "d.qualification"),
-            Map.entry("registrationNo", "d.registrationNo"),
-            Map.entry("careerStartDate", "d.careerStartDate"),
-            Map.entry("yearsOfExperience", "d.yearsOfExperience"),
-            Map.entry("createdAt", "s.createdAt")
-    );
-
-    private static final List<SortCriteria> DEFAULT_SORT = Arrays.asList(
-            new SortCriteria("createdAt", SortDirection.DESC),
-            new SortCriteria("staffId", SortDirection.DESC)
-    );
-
-    private static final String QUERY_STAFF_JPQL_TEMPLATE = """
-            SELECT new ${StaffListItem}(s.staffId, s.firstName, s.lastName, s.email, s.username, s.phone,
-                s.profilePictureUrl, r.name, s.isActive, d.speciality, d.qualification, d.registrationNo,
-                d.careerStartDate, d.yearsOfExperience, s.createdAt)
-            FROM ${StaffEntity} s
-                LEFT JOIN ${RoleEntity} r ON s.roleId = r.id
-                LEFT JOIN ${DoctorEntity} d ON s.staffId = d.staffId
-            ${whereClause}
+    private static final String QUERY_DATA_TPL = """
+            SELECT new ${staffListItemClass}(
+                s.staffId,
+                s.firstName,
+                s.lastName,
+                s.username,
+                s.email,
+                s.phone,
+                s.profilePictureUrl,
+                r.name,
+                s.isActive,
+                d.speciality,
+                d.qualification,
+                d.registrationNo,
+                d.careerStartDate,
+                d.yearsOfExperience,
+                s.createdAt
+            ) FROM ${staffEntity} s
+            LEFT JOIN ${roleEntity} r ON s.roleId = r.roleId
+            LEFT JOIN ${doctorEntity} d ON s.staffId = d.staffId
+            WHERE s.facilityId = :facilityId
+              ${whereClause}
+            ORDER BY s.createdAt DESC, s.staffId DESC
             """;
 
-    private static final String COUNT_JPQL_TEMPLATE = """
+    private static final String QUERY_COUNT_TPL = """
             SELECT COUNT(s.staffId)
-            FROM ${StaffEntity} s
-                LEFT JOIN ${RoleEntity} r ON s.roleId = r.id
-                LEFT JOIN ${DoctorEntity} d ON s.staffId = d.staffId
-            ${whereClause}
+            FROM ${staffEntity} s
+            LEFT JOIN ${roleEntity} r ON s.roleId = r.roleId
+            LEFT JOIN ${doctorEntity} d ON s.staffId = d.staffId
+            WHERE s.facilityId = :facilityId
+              ${whereClause}
             """;
 
-    @Override
-    public PagedDbRes<StaffListItem> queryStaffs(QueryStaffSpecs specs) {
-        String whereClause = queryStaffsBuildWhereClause(specs);
+    private static final Map<String, String> BASE_PLACEHOLDERS = Map.of(
+            "staffListItemClass", StaffListItem.class.getName(),
+            "staffEntity", StaffEntity.class.getName(),
+            "roleEntity", RoleEntity.class.getName(),
+            "doctorEntity", DoctorEntity.class.getName()
+    );
 
-        Map<String, String> placeholders = new HashMap<>();
-        placeholders.put("StaffListItem", StaffListItem.class.getName());
-        placeholders.put("StaffEntity", StaffEntity.class.getName());
-        placeholders.put("RoleEntity", RoleEntity.class.getName());
-        placeholders.put("DoctorEntity", DoctorEntity.class.getName());
-        placeholders.put("whereClause", whereClause);
+    private String buildWhereClause(Map<String, Object> filters) {
+        StringJoiner joiner = new StringJoiner(" ");
 
-        String jpql = StringSubstitutor.replace(QUERY_STAFF_JPQL_TEMPLATE, placeholders);
-
-        SortBuilder sortBuilder = new SortBuilder(STAFF_SORT_FIELDS, DEFAULT_SORT);
-        String orderBy = sortBuilder.buildOrderBy(specs.getSort());
-        if (orderBy != null) {
-            jpql += " ORDER BY " + orderBy;
+        if (filters.containsKey("searchQuery")) {
+            joiner.add("AND (")
+                    .add("LOWER(s.firstName) LIKE LOWER(CONCAT('%', :searchQuery, '%')) OR")
+                    .add("LOWER(s.lastName) LIKE LOWER(CONCAT('%', :searchQuery, '%')) OR")
+                    .add("LOWER(CONCAT(s.firstName, ' ', s.lastName)) LIKE LOWER(CONCAT('%', :searchQuery, '%')) OR")
+                    .add("LOWER(s.username) LIKE LOWER(CONCAT('%', :searchQuery, '%')) OR")
+                    .add("LOWER(s.email) LIKE LOWER(CONCAT('%', :searchQuery, '%')) OR")
+                    .add("LOWER(s.phone) LIKE LOWER(CONCAT('%', :searchQuery, '%'))")
+                    .add(")");
         }
 
-        TypedQuery<StaffListItem> dataQuery = em.createQuery(jpql, StaffListItem.class);
-        queryStaffsBindParams(dataQuery, specs);
-        dataQuery.setFirstResult(specs.getPageNumber() * specs.getPageSize());
-        dataQuery.setMaxResults(specs.getPageSize());
+        if (filters.containsKey("isActive")) {
+            joiner.add("AND s.isActive = :isActive");
+        }
+
+        if (filters.containsKey("roleIds")) {
+            joiner.add("AND s.roleId IN :roleIds");
+        }
+
+        return joiner.toString();
+    }
+
+    private String buildJpql(String template, Map<String, Object> filters) {
+        Map<String, String> ph = new HashMap<>(BASE_PLACEHOLDERS);
+        ph.put("whereClause", buildWhereClause(filters));
+        return StringSubstitutor.replace(template, ph);
+    }
+
+    private void bindParams(TypedQuery<?> query, Map<String, Object> filters) {
+        for (Map.Entry<String, Object> entry : filters.entrySet()) {
+            query.setParameter(entry.getKey(), entry.getValue());
+        }
+    }
+
+    @Override
+    public PagedDbRes<StaffListItem> queryStaffs(QueryStaffsReq req) {
+        Map<String, Object> filters = new HashMap<>();
+        filters.put("facilityId", req.getFacilityId());
+
+        if (StringUtils.isNotBlank(req.getSearchQuery())) {
+            filters.put("searchQuery", req.getSearchQuery());
+        }
+        if (req.getIsActive() != null) {
+            filters.put("isActive", req.getIsActive());
+        }
+        if (req.getRoleIds() != null && !req.getRoleIds().isEmpty()) {
+            filters.put("roleIds", req.getRoleIds());
+        }
+
+        String dataJpql = buildJpql(QUERY_DATA_TPL, filters);
+        String countJpql = buildJpql(QUERY_COUNT_TPL, filters);
+
+        TypedQuery<StaffListItem> dataQuery = em.createQuery(dataJpql, StaffListItem.class);
+        bindParams(dataQuery, filters);
+        applyPagingIfFinite(dataQuery, req.getPageNumber(), req.getPageSize());
         List<StaffListItem> content = dataQuery.getResultList();
 
-        String countJpql = StringSubstitutor.replace(COUNT_JPQL_TEMPLATE, placeholders);
         TypedQuery<Long> countQuery = em.createQuery(countJpql, Long.class);
-        queryStaffsBindParams(countQuery, specs);
+        bindParams(countQuery, filters);
         Long total = countQuery.getSingleResult();
 
         return new PagedDbRes<>(content, total);
-    }
-
-    private String queryStaffsBuildWhereClause(QueryStaffSpecs specs) {
-        StringBuilder where = new StringBuilder();
-        where.append("WHERE s.facilityId = :facilityId AND s.branchId = :branchId ");
-
-        String searchQuery = StringUtils.trimToNull(specs.getSearchQuery());
-        if (searchQuery != null) {
-            where.append(" AND (")
-                    .append("LOWER(s.firstName) LIKE LOWER(CONCAT('%', :searchQuery, '%')) OR ")
-                    .append("LOWER(s.lastName) LIKE LOWER(CONCAT('%', :searchQuery, '%')) OR ")
-                    .append("LOWER(CONCAT(s.firstName, ' ', s.lastName)) LIKE LOWER(CONCAT('%', :searchQuery, '%')) OR ")
-                    .append("LOWER(s.username) LIKE LOWER(CONCAT('%', :searchQuery, '%')) OR ")
-                    .append("LOWER(s.email) LIKE LOWER(CONCAT('%', :searchQuery, '%')) OR ")
-                    .append("LOWER(s.phone) LIKE LOWER(CONCAT('%', :searchQuery, '%')) ")
-                    .append(") ");
-        }
-
-        if (specs.getIsActive() != null) {
-            where.append(" AND s.isActive = :isActive ");
-        }
-
-        if (specs.getRoleIds() != null && !specs.getRoleIds().isEmpty()) {
-            where.append(" AND s.roleId IN :roleIds ");
-        }
-
-        return where.toString();
-    }
-
-    private void queryStaffsBindParams(TypedQuery<?> query, QueryStaffSpecs specs) {
-        query.setParameter("facilityId", specs.getFacilityId());
-        query.setParameter("branchId", specs.getBranchId());
-
-        String searchQuery = StringUtils.trimToNull(specs.getSearchQuery());
-        if (searchQuery != null) {
-            query.setParameter("searchQuery", searchQuery);
-        }
-        if (specs.getIsActive() != null) {
-            query.setParameter("isActive", specs.getIsActive());
-        }
-        if (specs.getRoleIds() != null && !specs.getRoleIds().isEmpty()) {
-            query.setParameter("roleIds", specs.getRoleIds());
-        }
     }
 }

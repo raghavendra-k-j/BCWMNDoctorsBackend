@@ -1,45 +1,46 @@
 package sentia.aryamba.clinic_mgmt.modules.staffmgmt.services;
 
+import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
-import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
+import org.springframework.validation.annotation.Validated;
+import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedDbRes;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
+import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.QueryStaffsReq;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffDetails;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffListItem;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.specs.QueryStaffSpecs;
 
 @Service
 @RequiredArgsConstructor
+@Validated
 public class StaffsQueryService {
 
     private final StaffRepo staffRepo;
+    private final StaffHelperService staffHelperService;
+    private final StaffDetailsHelper staffDetailsHelper;
+    private final StaffAccessService staffAccessService;
 
-    public PagedRes<StaffListItem> queryStaffs(CurrentStaff staff, QueryStaffsReq req) {
-        if (staff == null) throw HttpException.unauthorized();
-        if (req == null) throw HttpException.requestBodyRequired();
+    //#region Query Staffs
+    public PagedRes<StaffListItem> queryStaffs(@NotNull CurrentStaff actor, QueryStaffsReq req) {
+        // Check Permissions
+        staffAccessService.checkPermission(actor, Permissions.STAFF_VIEW);
 
+        // Normalize Request
+        if (req == null) req = new QueryStaffsReq();
         req.normalizePageParams();
+        StringTrimmer.trimAllStringsToNull(req);
 
-        // Create the spec object for the repository layer
-        QueryStaffSpecs specs = new QueryStaffSpecs();
-
-        // Map from the request (req)
-        specs.setPageNumber(req.getPageNumber());
-        specs.setPageSize(req.getPageSize());
-        specs.setSearchQuery(StringUtils.trimToNull(req.getSearchQuery()));
-        specs.setIsActive(req.getIsActive());
-        specs.setRoleIds(req.getRoleIds());
-
-        // Map context from the authenticated staff
-        specs.setFacilityId(staff.getFacilityId());
-        specs.setBranchId(staff.getBranchId());
+        // Add Scope
+        req.setFacilityId(actor.getFacilityId());
 
         // Call the repository
-        PagedDbRes<StaffListItem> dbRes = staffRepo.queryStaffs(specs);
+        PagedDbRes<StaffListItem> dbRes = staffRepo.queryStaffs(req);
 
         // Convert to PagedRes
         PagedRes<StaffListItem> res = new PagedRes<>();
@@ -49,4 +50,22 @@ public class StaffsQueryService {
         res.setPageSize(req.getPageSize());
         return res;
     }
+    //#endregion
+
+    //#region Staff Details
+    public StaffDetails getStaffDetailsById(@NotNull CurrentStaff actor, @NotNull Long staffId) {
+        // Check Permissions If Not Self
+        if (!actor.getId().equals(staffId)) {
+            staffAccessService.checkPermission(actor, Permissions.STAFF_VIEW);
+        }
+
+        // Fetch Staff Entity
+        StaffEntity staffEntity = staffHelperService.findByIdInScopeOrThrow(actor, staffId);
+
+        // Build Staff Details
+        return staffDetailsHelper.buildStaffDetailsFromEntity(staffEntity);
+    }
+    //#endregion
+
+
 }

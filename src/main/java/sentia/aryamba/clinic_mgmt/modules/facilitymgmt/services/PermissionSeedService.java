@@ -121,13 +121,13 @@ public class PermissionSeedService {
 
         // Admin: all permissions
         List<RoleTypePermissionEntity> adminPerms = allPerms.stream()
-                .map(p -> new RoleTypePermissionEntity(null, RoleType.ADMIN, p.getId()))
+                .map(p -> new RoleTypePermissionEntity(null, RoleType.ADMIN, p.getPermissionId()))
                 .collect(Collectors.toList());
         roleTypePermissionRepo.saveAll(adminPerms);
 
         // Front desk: all permissions
         List<RoleTypePermissionEntity> frontDeskPerms = allPerms.stream()
-                .map(p -> new RoleTypePermissionEntity(null, RoleType.FRONT_DESK, p.getId()))
+                .map(p -> new RoleTypePermissionEntity(null, RoleType.FRONT_DESK, p.getPermissionId()))
                 .collect(Collectors.toList());
         roleTypePermissionRepo.saveAll(frontDeskPerms);
 

@@ -4,13 +4,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.modules.patientmedicalhistory.entity.MedHistEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmedicalhistory.models.MedicalHistoryDetails;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RolePermissionEntity;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.RoleDetail;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffActor;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffActorService;
 
 import java.util.*;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -65,7 +62,7 @@ public class MedHistHelperService {
     }
 
 /*
-    public List<MedicalHistoryDetails> buildRoleDetail(List<MedHistEntity> role) {
+    public List<MedicalHistoryDetails> buildRoleDetails(List<MedHistEntity> role) {
         if (role == null) {
             return null;
         }

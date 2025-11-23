@@ -5,15 +5,10 @@ import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MError;
-import sentia.aryamba.clinic_mgmt.i18n.MRoleMgmt;
 import sentia.aryamba.clinic_mgmt.modules.patientmedicalhistory.entity.MedHistEntity;
-import sentia.aryamba.clinic_mgmt.modules.patientmedicalhistory.models.MedicalHistoryDetails;
 import sentia.aryamba.clinic_mgmt.modules.patientmedicalhistory.repository.MedHistRepo;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RoleEntity;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.RoleRepo;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.RoleHelperService;
 
 import java.util.List;
 
@@ -40,7 +35,7 @@ public class MedHistQueryService {
                 ));*/
 
         // Build Response
-//        return roleHelperService.buildRoleDetail(role);
+//        return roleHelperService.buildRoleDetails(role);
         return role;
     }
 }
