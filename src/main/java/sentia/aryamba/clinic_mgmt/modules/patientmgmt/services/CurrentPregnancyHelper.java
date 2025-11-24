@@ -66,10 +66,15 @@ public class CurrentPregnancyHelper {
     }
 
     public CurrentPregnancyDetails buildScopedCurrentPregnancyDetails(  Long patientId, Integer patientPregId) {
+        Optional<CurrentPregnancyEntity> currentPregOpt = null;
+
         if ( patientPregId == null || patientId == null) {
             return null;
         }
-        Optional<CurrentPregnancyEntity> currentPregOpt =
+        if(patientPregId == 0)
+            currentPregOpt = currentPregnancyRepo.findTopByPatientIdOrderByPatientPregIdDesc(patientId);
+        else
+       currentPregOpt =
                 currentPregnancyRepo.findByPatientIdAndPatientPregId(  patientId,patientPregId);
         return currentPregOpt.map(this::mapToPregDetails).orElse(null);
     }

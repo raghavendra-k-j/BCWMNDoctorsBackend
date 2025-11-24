@@ -15,15 +15,13 @@ import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.ObstetricSummaryRepo
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 
-import java.util.Optional;
-
 @Service
 @RequiredArgsConstructor
 public class ObstetricSummaryService {
 
     private final StaffAccessService staffAccessService;
-    private final ObstetricSummaryHelper patientDetailHelper;
-    private final ObstetricSummaryRepo patientRepo;
+    private final ObstetricSummaryHelper obstetricSummaryHelper;
+    private final ObstetricSummaryRepo obstetricSummaryRepo;
     private final AppMessageSource ms;
 
 
@@ -31,52 +29,34 @@ public class ObstetricSummaryService {
         staffAccessService.ensureAuthorized(actor);
         Assert.notNull(req, "CreatePatientReq cannot be null");
 
-        ResEither<HttpError, ObsSummaryEntity> resEither = doCreatePatient(actor, req);
+        ResEither<HttpError, ObsSummaryEntity> resEither = doCreateObsSummary(actor, req);
         if (resEither.isError()) {
             throw HttpException.fromError(ms.get(MObstetricSummary.create_patientobstetricsummary_failed_title), resEither.getError());
         }
 
         var patient = resEither.getValue();
-        return patientDetailHelper.buildObstetricSummaryFromId(patient.getPatientId());
+        return obstetricSummaryHelper.buildObstetricSummaryFromId(patient.getPatientId());
     }
 
-    private ResEither<HttpError, ObsSummaryEntity> doCreatePatient(CurrentStaff actor, ObstetricSumaryReq req) {
+    private ResEither<HttpError, ObsSummaryEntity> doCreateObsSummary(CurrentStaff actor, ObstetricSumaryReq req) {
         // TODO: Validate req fields, once confirmed by the team
 
         // Check for hospital no conflict
-        boolean existsByHospitalNo = patientRepo.existsByBranchIdAndPatientId(actor.getBranchId(), req.getPatientId());
-        if (existsByHospitalNo) {
+        boolean existsByPatient = obstetricSummaryRepo.existsByBranchIdAndPatientId(actor.getBranchId(), req.getPatientId());
+        if (existsByPatient) {
             var error = HttpError.conflict(ms.get(MObstetricSummary.upsert_patientobstetricsummary_hospital_no_conflict_details));
             return ResEither.error(error);
         }
 
         // Create patient
-        ObsSummaryEntity patientEntity = buildPatientEntity(actor, req);
-        ObsSummaryEntity savedEntity = patientRepo.save(patientEntity);
+        ObsSummaryEntity obsSummaryEntity = ObsSummaryEntity(actor, req);
+        ObsSummaryEntity savedEntity = obstetricSummaryRepo.save(obsSummaryEntity);
         return ResEither.value(savedEntity);
     }
 
-    public Optional<ObsSummaryEntity> queryObstetricSummary(CurrentStaff staff, Long patientId) {{
-        staffAccessService.ensureAuthorized(staff);
-       /* if (req == null) {
-            req = new QueryMedicalHistoryReq();
-        }
 
-        req.normalizePageParams();*/
 
-       /* QueryMedicalHistorySpecs specs = new QueryMedicalHistorySpecs(
-                req.getSort(),
-                req.getPageNumber(),
-                req.getPageSize()
-        );
-*/
-        Optional<ObsSummaryEntity> dbRes = patientRepo.findByPatientId(patientId);
-
-        return dbRes;
-    }
-    }
-
-    private ObsSummaryEntity buildPatientEntity(CurrentStaff actor, ObstetricSumaryReq req) {
+    private ObsSummaryEntity ObsSummaryEntity(CurrentStaff actor, ObstetricSumaryReq req) {
         ObsSummaryEntity entity = new ObsSummaryEntity();
 
         entity.setBranchId(actor.getBranchId());
@@ -92,5 +72,27 @@ public class ObstetricSummaryService {
         entity.setTotalMiscarriages(req.getTotalMiscarriages());
         entity.setTotalPretermBirths(req.getTotalPretermBirths());
         return entity;
+    }
+
+
+    public ObstetricSummaryDetails getObstetricSummaryById(CurrentStaff staff, Long patientId) {
+        staffAccessService.ensureAuthorized(staff);
+        if (patientId == null) {
+            throw HttpException.badRequest(ms.get(MObstetricSummary.patient_id_required));
+        }
+
+        ObstetricSummaryDetails obstetricSummaryDetails = obstetricSummaryHelper.buildScopedObsSummaryDetails(
+
+                patientId
+        );
+
+        if (obstetricSummaryDetails == null) {
+            throw HttpException.notFound(
+                    ms.get(MObstetricSummary.get_patientobstetricsummary_details_failed_title),
+                    ms.get(MObstetricSummary.get_patientobstetricsummary_details_failed_details)
+            );
+        }
+
+        return obstetricSummaryDetails;
     }
 }

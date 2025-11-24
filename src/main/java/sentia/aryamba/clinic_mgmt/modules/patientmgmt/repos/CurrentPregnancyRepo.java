@@ -20,5 +20,8 @@ public interface CurrentPregnancyRepo  extends JpaRepository<CurrentPregnancyEnt
 
     List<CurrentPregnancyEntity> findByPatientId(Long patientId);
 
+    Optional<CurrentPregnancyEntity> findTopByPatientIdOrderByPatientPregIdDesc(Long patientId);
+
+
 //    Optional<CurrentPregnancyEntity> findByPatientIdAndPatientPregId(Long patientId,Integer PatientPregId);
 }

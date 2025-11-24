@@ -3,6 +3,7 @@ package sentia.aryamba.clinic_mgmt.modules.patientmgmt.services;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.ObstetricHistoryEntity;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.CurrentPregnancyDetails;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.ObstetricHistoryDetails;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.ObstetricHistoryRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffActor;
@@ -29,7 +30,7 @@ public class ObstetricHistoryHelper {
     private ObstetricHistoryDetails mapToObsHisDetails(ObstetricHistoryEntity req) {
         ObstetricHistoryDetails entity = new ObstetricHistoryDetails();
 
-        entity.setObstetricHistoryId(req.getObstetricHistoryId());
+//        entity.setObstetricHistoryId(req.getObstetricHistoryId());
         entity.setBranchId(req.getBranchId());
         entity.setPatientId(req.getPatientId());
         entity.setPregnancyNo(req.getPregnancyNo());
@@ -76,5 +77,53 @@ public class ObstetricHistoryHelper {
         return obsHistList.stream()
                 .map(this::mapToObsHisDetails)
                 .collect(Collectors.toList());
+    }
+
+    public ObstetricHistoryDetails buildObstetricHistory(ObstetricHistoryEntity obstetricHistoryEntity) {
+        if (obstetricHistoryEntity == null) {
+            return null;
+        }
+
+        final Long createdId = obstetricHistoryEntity.getCreatedBy();
+        final Long updatedId = obstetricHistoryEntity.getUpdatedBy();
+
+        // Collect unique, non-null actor IDs
+        Set<Long> actorIds = new HashSet<>(2);
+        if (createdId != null) actorIds.add(createdId);
+        if (updatedId != null) actorIds.add(updatedId);
+
+        // Fetch actors only if needed
+        Map<Long, StaffActor> actorsMap = actorIds.isEmpty()
+                ? Collections.emptyMap()
+                : staffActorService.findAllByIds(actorIds);
+
+        // Resolve creator/updater with null guards; reuse lookup if IDs are equal
+        StaffActor creator = (createdId != null) ? actorsMap.get(createdId) : null;
+        StaffActor updater = (updatedId != null)
+                ? (Objects.equals(updatedId, createdId) ? creator : actorsMap.get(updatedId))
+                : null;
+
+        ObstetricHistoryDetails detail = new ObstetricHistoryDetails();
+        detail.setPatientId(obstetricHistoryEntity.getPatientId());
+
+        detail.setBranchId(obstetricHistoryEntity.getBranchId());
+        detail.setPregnancyNo(obstetricHistoryEntity.getPregnancyNo());
+        detail.setPregnancyOutcome(obstetricHistoryEntity.getPregnancyOutcome());
+        detail.setPregnancyYear(obstetricHistoryEntity.getPregnancyYear());
+        detail.setGestationalAge(obstetricHistoryEntity.getGestationalAge());
+        detail.setBabyGender(obstetricHistoryEntity.getBabyGender());
+        detail.setBabyWeight(obstetricHistoryEntity.getBabyWeight());
+        detail.setRisks(obstetricHistoryEntity.getRisks());
+        detail.setRemarks(obstetricHistoryEntity.getRemarks());
+        detail.setBabyWeight(obstetricHistoryEntity.getBabyWeight());
+
+
+        /*patient.setCreatedBy(dto.getCreated_by());
+        patient.setCreatedAt(dto.getCreated_at());
+        patient.setUpdatedBy(dto.getUpdated_by());
+        patient.setUpdatedAt(dto.getUpdated_at());*/
+
+
+        return detail;
     }
 }

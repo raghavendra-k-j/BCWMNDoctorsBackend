@@ -15,10 +15,14 @@ public interface ObstetricHistoryRepo  extends JpaRepository<ObstetricHistoryEnt
 
 //    Optional<ObstetricHistoryEntity> findByPatientId(Long patientId);
 
-    List<ObstetricHistoryEntity> findByBranchIdAndPatientId(Long branchId, Long patientId);
+    List<ObstetricHistoryEntity> findByPatientId(Long patientId);
 
-    Optional<ObstetricHistoryEntity> findByPatientIdAndPregnancyNo(Long patientId, Integer pregnancyNo);
+//    ObstetricHistoryEntity findByPatientIdAndPregnancyNo(Long patientId, Integer pregnancyNo);
 
     @Query("SELECT COALESCE(MAX(o.pregnancyNo), 0) FROM ObstetricHistoryEntity o WHERE o.branchId = :branchId AND o.patientId = :patientId")
     Integer findMaxPregnancyNo(Long branchId, Long patientId);
+
+    List<ObstetricHistoryEntity> findByBranchIdAndPatientId(Long branchId, Long patientId);
+
+    Optional<ObstetricHistoryEntity> findByPatientIdAndPregnancyNo(Long patientId, Integer pregnancyNo);
 }

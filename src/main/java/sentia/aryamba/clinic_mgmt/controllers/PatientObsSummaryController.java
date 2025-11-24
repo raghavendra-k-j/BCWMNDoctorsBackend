@@ -1,18 +1,17 @@
 package sentia.aryamba.clinic_mgmt.controllers;
 
-import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.ObsSummaryEntity;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.CurrentPregnancyReq;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.ObstetricSumaryReq;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.ObstetricSummaryDetails;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.ObstetricSummaryService;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.ObstetricSummaryUpsertService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentStaffService;
-
-import java.util.Optional;
 
 @RestController
 @RequestMapping("/patients/obstetricsummary")
@@ -20,21 +19,32 @@ import java.util.Optional;
 public class PatientObsSummaryController {
 
     private final CurrentStaffService currentStaffService;
-    private final ObstetricSummaryService medicalHistoryService;
+    private final ObstetricSummaryService obstetricSummaryService;
+    private final ObstetricSummaryUpsertService obstetricSummaryUpsertService;
 
     @PostMapping
-    public ResponseEntity<ObstetricSummaryDetails> createPatient(HttpServletRequest request, @RequestBody ObstetricSumaryReq req) {
+    public ResponseEntity<ObstetricSummaryDetails> createObsSummary(HttpServletRequest request, @RequestBody ObstetricSumaryReq req) {
         CurrentStaff actor = currentStaffService.requireFromRequest(request);
-        ObstetricSummaryDetails created = medicalHistoryService.createObstetricSummary(actor, req);
+        ObstetricSummaryDetails created = obstetricSummaryService.createObstetricSummary(actor, req);
         return ResponseEntity.ok(created);
     }
 
-    @PostMapping("/{patientId}/query")
-    public ResponseEntity<Optional<ObsSummaryEntity>> query(HttpServletRequest request,
-                                                            @Parameter(name = "patientId", description = "Patient ID", required = true)
-                                                                @PathVariable("patientId") Long patientId) {
+    @Operation(summary = "get obstetric summary by patientId")
+    @GetMapping("/{patientId}")
+    public ResponseEntity<ObstetricSummaryDetails> getObstetricSummaryDetail(HttpServletRequest request, @PathVariable Long patientId) {
         CurrentStaff actor = currentStaffService.requireFromRequest(request);
-        Optional<ObsSummaryEntity> res = medicalHistoryService.queryObstetricSummary(actor,patientId);
+        ObstetricSummaryDetails obsSummaryDetails = obstetricSummaryService.getObstetricSummaryById(actor,patientId);
+        return ResponseEntity.ok(obsSummaryDetails);
+    }
+
+
+    // Update an existing role
+    @PostMapping("/{patientId}/update")
+    public ResponseEntity<ObstetricSummaryDetails> update(HttpServletRequest request, @PathVariable("patientId") Long patientId, @RequestBody ObstetricSumaryReq req) {
+        CurrentStaff staff = currentStaffService.requireFromRequest(request);
+        req.setPatientId(patientId);
+        ObstetricSummaryDetails res = obstetricSummaryUpsertService.updateObstetricSummary(staff, req);
         return ResponseEntity.ok(res);
     }
+
 }

@@ -10,7 +10,7 @@ import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedReq;
 @AllArgsConstructor
 @Getter
 @Setter
-public class ObstetricSumaryReq  extends PagedReq {
+public class ObstetricSumaryReq {
 
     private Long patientId;
 

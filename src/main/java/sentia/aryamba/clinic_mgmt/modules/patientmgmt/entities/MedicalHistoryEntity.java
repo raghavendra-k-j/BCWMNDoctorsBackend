@@ -4,6 +4,8 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 import sentia.aryamba.clinic_mgmt.constants.EntityConst;
+import sentia.aryamba.clinic_mgmt.encryption.Encrypted;
+import sentia.aryamba.clinic_mgmt.encryption.EncryptionConverter;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
@@ -60,6 +62,8 @@ public class MedicalHistoryEntity extends AuditableEntity implements AuditTracka
     @Column(name = MedicalHistoryConstants.COL_MHIS_PRESENT_MEDICATION, columnDefinition = "TEXT")
     private String presentMedication;
 
+    @Encrypted
+    @Convert(converter = EncryptionConverter.class)
     @Lob
     @Column(name = MedicalHistoryConstants.COL_MHIS_ALLERGIES, columnDefinition = "TEXT")
     private String allergies;
@@ -80,6 +84,11 @@ public class MedicalHistoryEntity extends AuditableEntity implements AuditTracka
     @Column(name = EntityConst.COL_UPDATED_AT)
     private LocalDateTime updatedAt;
 
+    @PrePersist
+    protected void onCreate() {
+        if (createdAt == null) createdAt = LocalDateTime.now();
+        if (updatedAt == null) updatedAt = LocalDateTime.now();
+    }
 
     @Override
     @JsonIgnore

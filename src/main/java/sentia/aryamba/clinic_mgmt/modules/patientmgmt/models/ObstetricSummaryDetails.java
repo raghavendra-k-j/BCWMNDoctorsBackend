@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
 public class ObstetricSummaryDetails {
 
     private Integer obsSummaryId;
-    private Long branachId;
+    private Long branchId;
     private Long patientId;
 
     private Integer gravida;

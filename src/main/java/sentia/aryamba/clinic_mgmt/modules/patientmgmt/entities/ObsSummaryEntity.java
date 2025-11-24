@@ -27,7 +27,7 @@ public class ObsSummaryEntity  extends AuditableEntity implements AuditTrackable
 
     @Column(name = ObstetricSummaryConstants.COL_BRANCH_ID)
     private Long branchId;
-
+       
     @Column(name = ObstetricSummaryConstants.COL_PATIENT_ID)
     private Long patientId;
 
