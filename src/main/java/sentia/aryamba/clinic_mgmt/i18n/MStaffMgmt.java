@@ -31,7 +31,18 @@ public enum MStaffMgmt implements Msg {
     doctor_fee_min_max_required_for_custom_details("minAmount and maxAmount are required for custom fees."),
     doctor_fee_min_greater_than_max_details("minAmount cannot be greater than maxAmount."),
     doctor_fee_amount_out_of_range_custom_details("amount must be between minAmount and maxAmount for custom fees."),
-    doctor_fee_min_max_not_allowed_details("minAmount and maxAmount can only be specified for custom fees.");
+    doctor_fee_min_max_not_allowed_details("minAmount and maxAmount can only be specified for custom fees."),
+    staff_inactive_title("Staff Inactive"),
+    staff_inactive_details("The requested staff is currently inactive and cannot perform this operation."),
+
+    upsert_staff_username_conflict_details("The username is already taken within this facility and branch."),
+    upsert_staff_email_conflict_details("The email is already taken within this facility and branch."),
+    upsert_staff_phone_conflict_details("The phone number is already taken within this facility and branch."),
+
+    change_password_failed_title("Failed to Change Password"),
+    change_password_current_password_incorrect_details("The current password provided is incorrect.")
+
+    ;
 
 
     public static final String PREFIX = "staff-mgmt.";

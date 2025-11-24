@@ -4,13 +4,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.modules.patientanc.entity.ANC;
 import sentia.aryamba.clinic_mgmt.modules.patientanc.models.ANCDetails;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RolePermissionEntity;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.RoleDetail;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffActor;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffActorService;
 
 import java.util.*;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor

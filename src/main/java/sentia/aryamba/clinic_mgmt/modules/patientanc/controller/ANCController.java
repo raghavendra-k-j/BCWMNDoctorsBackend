@@ -12,8 +12,6 @@ import sentia.aryamba.clinic_mgmt.modules.patientanc.service.ANCQueryService;
 import sentia.aryamba.clinic_mgmt.modules.patientanc.service.ANCUpsertServices;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentStaffService;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.RoleDetail;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.RoleQueryService;
 
 import java.util.List;
 

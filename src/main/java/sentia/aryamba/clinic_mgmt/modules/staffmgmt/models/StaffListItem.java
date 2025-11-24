@@ -18,18 +18,30 @@ public class StaffListItem {
 
     @JsonSerialize(using = ToStringSerializer.class)
     private Long staffId;
+
+    // Personal Info
     private String firstName;
     private String lastName;
-    private String email;
     private String username;
+    private String email;
     private String phone;
+
+    // Profile Picture
     private String profilePictureUrl;
+
+    // Role
     private String roleName;
+
+    // Status
     private Boolean isActive;
+
+    // Doctor Details
     private String speciality;
     private String qualification;
     private String registrationNo;
     private LocalDate careerStartDate;
     private Integer yearsOfExperience;
+
+    // Audit
     private LocalDateTime createdAt;
 }

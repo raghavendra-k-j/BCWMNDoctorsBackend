@@ -3,55 +3,83 @@ package sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.experimental.SuperBuilder;
+import lombok.Setter;
+import sentia.aryamba.clinic_mgmt.constants.EntityConst;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
-import sentia.aryamba.clinic_mgmt.modules.commons.entities.AuditableActivatableEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.RoleConst;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
-@EqualsAndHashCode(callSuper = true)
 @Entity
 @Table(name = RoleConst.TBL_ROLE)
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@SuperBuilder
-public class RoleEntity extends AuditableActivatableEntity implements AuditTrackable<RoleEntity>, Cloneable {
+public class RoleEntity implements AuditTrackable<RoleEntity>, Cloneable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = RoleConst.COL_ID, nullable = false)
-    private Long id;
+    @Column(name = RoleConst.COL_ROLE_ID)
+    private Long roleId;
 
-    @Column(name = RoleConst.COL_FACILITY_ID, nullable = false)
+    @Column(name = RoleConst.COL_FACILITY_ID)
     private Long facilityId;
 
-    @Column(name = RoleConst.COL_BRANCH_ID, nullable = false)
+    @Column(name = RoleConst.COL_BRANCH_ID)
     private Long branchId;
 
-    @Column(name = RoleConst.COL_TYPE, nullable = false, length = RoleConst.TYPE_MAX_LEN)
+    @Column(name = RoleConst.COL_TYPE, length = RoleConst.TYPE_MAX_LEN)
     private RoleType type;
 
     @Column(name = RoleConst.COL_IS_DEFAULT)
     private Boolean isDefault;
 
-    @Column(name = RoleConst.COL_NAME, nullable = false, length = RoleConst.NAME_MAX_LEN)
+    @Column(name = RoleConst.COL_NAME, length = RoleConst.NAME_MAX_LEN)
     private String name;
 
     @Lob
     @Column(name = RoleConst.COL_DESCRIPTION, length = RoleConst.DESCRIPTION_MAX_LEN)
     private String description;
 
+    @Column(name = EntityConst.COL_IS_ACTIVE)
+    private Boolean isActive;
+
+    @Column(name = EntityConst.COL_INACTIVATED_AT)
+    private LocalDateTime inactivatedAt;
+
+    @Column(name = EntityConst.COL_INACTIVATED_REASON, length = EntityConst.INACTIVE_REASON_MAX_LEN)
+    private String inactivatedReason;
+
+    @Column(name = EntityConst.COL_CREATED_BY)
+    private Long createdBy;
+
+    @Column(name = EntityConst.COL_CREATED_AT, nullable = false, updatable = false)
+    private LocalDateTime createdAt;
+
+    @Column(name = EntityConst.COL_UPDATED_BY)
+    private Long updatedBy;
+
+    @Column(name = EntityConst.COL_UPDATED_AT, nullable = false)
+    private LocalDateTime updatedAt;
+
+
     @PrePersist
     protected void onCreate() {
-        super.onCreate();
         if (isDefault == null) isDefault = Boolean.FALSE;
+        if (isActive == null) isActive = Boolean.TRUE;
+        this.createdAt = LocalDateTime.now();
+        this.updatedAt = LocalDateTime.now();
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        this.updatedAt = LocalDateTime.now();
     }
 
     @Override
@@ -69,7 +97,7 @@ public class RoleEntity extends AuditableActivatableEntity implements AuditTrack
     @Override
     @JsonIgnore
     public String getAuditRecordId() {
-        return this.id.toString();
+        return this.roleId.toString();
     }
 
     @Override

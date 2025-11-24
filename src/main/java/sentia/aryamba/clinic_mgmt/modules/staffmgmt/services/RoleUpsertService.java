@@ -1,48 +1,63 @@
 package sentia.aryamba.clinic_mgmt.modules.staffmgmt.services;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.Assert;
+import org.springframework.util.CollectionUtils;
+import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
+import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MError;
 import sentia.aryamba.clinic_mgmt.i18n.MRoleMgmt;
-import sentia.aryamba.clinic_mgmt.modules.commons.models.UpdateActivatableReq;
+import sentia.aryamba.clinic_mgmt.modules.audit.AuditReq;
+import sentia.aryamba.clinic_mgmt.modules.commons.models.DeactivateEntityReq;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.RoleConst;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RoleEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RolePermissionEntity;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.RoleDetail;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UpsertRoleReq;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.RoleDetails;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.RoleUpsertReq;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.PermissionRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.RolePermissionRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.RoleRepo;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@Validated
 public class RoleUpsertService {
 
     private final RoleRepo roleRepo;
     private final StaffAccessService staffAccessService;
     private final AuditHelperService auditHelperService;
     private final AppMessageSource ms;
-    private final RoleHelperService roleHelperService;
     private final RolePermissionRepo rolePermissionRepo;
+    private final RoleHelperService roleHelperService;
+    private final PermissionRepo permissionRepo;
+    private final StaffRepo staffRepo;
 
+    //#region Create Role
     @Transactional
-    public RoleDetail createRole(CurrentStaff actor, UpsertRoleReq req) {
-        // Basic Validation
-        staffAccessService.ensureAuthorized(actor);
-        if (req == null) throw HttpException.requestBodyRequired();
+    public RoleDetails createRole(@NotNull CurrentStaff actor, @NotNull @Valid RoleUpsertReq req) {
+        // Check Permission
+        staffAccessService.checkPermission(actor, Permissions.ROLE_CREATE);
+
+        // Trim all string fields
+        StringTrimmer.trimAllStringsToNull(req);
 
         // Do Create
         ResEither<HttpError, RoleEntity> createEither = doCreateRole(actor, req);
@@ -52,224 +67,191 @@ public class RoleUpsertService {
 
         // Build and Return Role Detail
         RoleEntity createdRole = createEither.getValue();
-        return roleHelperService.buildRoleDetail(createdRole);
+        return roleHelperService.buildRoleDetails(createdRole);
     }
 
+    private ResEither<HttpError, RoleEntity> doCreateRole(CurrentStaff staff, RoleUpsertReq req) {
+        //TODO: Change scope after branch feature confirmation
+        // Uniqueness Check (facility + branch + name)
+        boolean nameExists = roleRepo.existsByFacilityIdAndName(staff.getFacilityId(), req.getName());
+        if (nameExists) {
+            return ResEither.error(HttpError.conflict(ms.get(MRoleMgmt.upsert_role_name_already_exists_detail)));
+        }
+
+        // Validate Permissions
+        validatePermissionsExist(req.getPermissionIds());
+
+
+        // Setup Role Entity
+        RoleEntity roleEntity = new RoleEntity();
+        roleEntity.setFacilityId(staff.getFacilityId());
+        roleEntity.setType(req.getType());
+        roleEntity.setName(req.getName());
+        roleEntity.setDescription(req.getDescription());
+        roleEntity.setCreatedBy(staff.getId());
+        roleEntity.setUpdatedBy(staff.getId());
+
+        // Save And Return
+        RoleEntity saved = roleRepo.save(roleEntity);
+
+        // Save Permissions
+        List<RolePermissionEntity> rolePermissions = new ArrayList<>();
+        for (String permissionId : req.getPermissionIds()) {
+            RolePermissionEntity rp = new RolePermissionEntity();
+            rp.setRoleId(saved.getRoleId());
+            rp.setPermissionId(permissionId);
+            rolePermissions.add(rp);
+        }
+        rolePermissionRepo.saveAll(rolePermissions);
+
+        return ResEither.value(saved);
+    }
+    //#endregion
+
+
+    //#region Update Role
     @Transactional
-    public RoleDetail updateRole(CurrentStaff actor, UpsertRoleReq req) {
-        // Basic Validation
-        staffAccessService.ensureAuthorized(actor);
-        if (req == null) throw HttpException.requestBodyRequired();
-        if (req.getId() == null) throw HttpException.badRequest(ms.get(MError.field_required, "id"));
+    public RoleDetails updateRole(@NotNull CurrentStaff actor, @NotNull @Valid RoleUpsertReq req) {
+        // Check Permission
+        staffAccessService.checkPermission(actor, Permissions.ROLE_EDIT);
+
+        // Trim all string fields
+        StringTrimmer.trimAllStringsToNull(req);
+
+        // Ensure roleId is present
+        Assert.notNull(req.getRoleId(), "roleId must not be null");
+
+        // Fetch the active role
+        RoleEntity roleEntity = roleHelperService.findActiveInScopeByIdOrThrow(actor, req.getRoleId());
 
         // Do Update
-        ResEither<HttpError, RoleEntity> updateEither = doUpdateRole(actor, req);
+        ResEither<HttpError, RoleEntity> updateEither = doUpdateRole(actor, req, roleEntity);
         if (updateEither.isError()) {
             throw HttpException.fromError(ms.get(MRoleMgmt.update_role_failed_title), updateEither.getError());
         }
 
         // Build and Return Role Detail
         RoleEntity updatedRole = updateEither.getValue();
-        return roleHelperService.buildRoleDetail(updatedRole);
+        return roleHelperService.buildRoleDetails(updatedRole);
     }
 
-    @Transactional
-    public RoleDetail updateActiveStatus(CurrentStaff actor, UpdateActivatableReq req) {
-        // Basic Validation
-        staffAccessService.ensureAuthorized(actor);
-        if (req == null) throw HttpException.requestBodyRequired();
-        if (req.getId() == null) throw HttpException.badRequest(ms.get(MError.field_required, "id"));
-        if (req.getIsActive() == null) throw HttpException.badRequest(ms.get(MError.field_required, "isActive"));
 
-        // Fetch Role
-        RoleEntity role = roleRepo
-                .findByFacilityIdAndBranchIdAndId(actor.getFacilityId(), actor.getBranchId(), req.getId())
-                .orElseThrow(() -> HttpException.notFound(
-                        ms.get(MRoleMgmt.role_not_found_title),
-                        ms.get(MRoleMgmt.role_not_found_details)
-                ));
-
+    private ResEither<HttpError, RoleEntity> doUpdateRole(CurrentStaff actor, RoleUpsertReq req, RoleEntity roleEntity) {
         // Clone for Audit
-        RoleEntity oldEntity = role.clone();
+        RoleEntity oldEntity = roleEntity.clone();
 
-        // Check if status change is needed
-        if (role.getIsActive() != null && role.getIsActive().equals(req.getIsActive())) {
-            // No change needed, return current state
-            return roleHelperService.buildRoleDetail(role);
-        }
-
-        // Update status
-        LocalDateTime now = LocalDateTime.now();
-        role.setIsActive(req.getIsActive());
-
-        if (Boolean.TRUE.equals(req.getIsActive())) {
-            // Activating the role
-            role.setActivatedAt(now);
-            role.setInactivatedAt(null);
-            role.setInactivatedReason(null);
-        } else {
-            // Deactivating the role
-            role.setInactivatedAt(now);
-            role.setInactivatedReason(StringUtils.trimToNull(req.getInactivatedReason()));
-            // Keep activatedAt as is
-        }
-
-//        role.setUpdater(actor.getId(), actor.getUsername());
-
-        role.setUpdater(actor.getId());
-
-        // Save
-        RoleEntity updated = roleRepo.save(role);
-
-        // Audit Changes
-        auditHelperService.auditUpdates(updated, oldEntity, actor);
-
-        return roleHelperService.buildRoleDetail(updated);
-    }
-
-    private ResEither<HttpError, RoleEntity> doCreateRole(CurrentStaff staff, UpsertRoleReq req) {
-        // Validate Type
-        if (req.getType() == null) {
-            return ResEither.error(HttpError.badRequest(ms.get(MError.field_required, "type")));
-        }
-
-        // Validate Name
-        String nameError = normalizeAndValidateName(req, req.getName());
-        if (nameError != null) {
-            return ResEither.error(HttpError.badRequest(nameError));
-        }
-
-        // Validate Description
-        String descriptionError = normalizeAndValidateDescription(req, req.getDescription());
-        if (descriptionError != null) {
-            return ResEither.error(HttpError.badRequest(descriptionError));
-        }
-
-        // Uniqueness Check (facility + branch + name)
-        boolean nameExists = roleRepo.existsByFacilityIdAndBranchIdAndName(
-                staff.getFacilityId(), staff.getBranchId(), req.getName()
-        );
-        if (nameExists) {
-            return ResEither.error(HttpError.conflict(ms.get(MRoleMgmt.upsert_role_name_already_exists_detail)));
-        }
-
-        // Setup Role Entity
-        RoleEntity roleEntity = new RoleEntity();
-        roleEntity.setFacilityId(staff.getFacilityId());
-        roleEntity.setBranchId(staff.getBranchId());
-        roleEntity.setType(req.getType());
-        roleEntity.setIsDefault(Boolean.FALSE);
-        roleEntity.setName(req.getName());
-        roleEntity.setDescription(req.getDescription());
-//        roleEntity.setCreatorAndUpdater(staff.getId(), staff.getUsername());
-        roleEntity.setCreatorAndUpdater(staff.getId());
-
-
-        // Save And Return
-        RoleEntity saved = roleRepo.save(roleEntity);
-
-        // Save Permissions
-        if (req.getPermissionIds() != null && !req.getPermissionIds().isEmpty()) {
-            for (String permissionId : req.getPermissionIds()) {
-                RolePermissionEntity rp = new RolePermissionEntity();
-                rp.setRoleId(saved.getId());
-                rp.setPermissionId(permissionId);
-                rolePermissionRepo.save(rp);
-            }
-        }
-
-        return ResEither.value(saved);
-    }
-
-    private ResEither<HttpError, RoleEntity> doUpdateRole(CurrentStaff actor, UpsertRoleReq req) {
-        // Fetch Existing Role
-        RoleEntity role = roleRepo
-                .findByFacilityIdAndBranchIdAndId(actor.getFacilityId(), actor.getBranchId(), req.getId())
-                .orElse(null);
-
-        if (role == null) {
-            return ResEither.error(HttpError.notFound(ms.get(MRoleMgmt.role_not_found_title, MRoleMgmt.role_not_found_details)));
-        }
-
-        // Clone for Audit
-        RoleEntity oldEntity = role.clone();
-
-        // Validate Name
-        String nameError = normalizeAndValidateName(req, req.getName());
-        if (nameError != null) {
-            return ResEither.error(HttpError.badRequest(nameError));
-        }
-
-        // Validate Description
-        String descriptionError = normalizeAndValidateDescription(req, req.getDescription());
-        if (descriptionError != null) {
-            return ResEither.error(HttpError.badRequest(descriptionError));
-        }
-
+        //TODO: Change scope after branch feature confirmation
         // Uniqueness Check excluding current id
-        boolean nameExists = roleRepo.existsByFacilityIdAndBranchIdAndNameAndIdNot(
-                actor.getFacilityId(), actor.getBranchId(), req.getName(), req.getId()
-        );
+        boolean nameExists = roleRepo.existsByFacilityIdAndNameAndRoleIdNot(actor.getFacilityId(), req.getName(), req.getRoleId());
         if (nameExists) {
             return ResEither.error(HttpError.conflict(ms.get(MRoleMgmt.upsert_role_name_already_exists_detail)));
         }
+
+        // Validate Permissions
+        validatePermissionsExist(req.getPermissionIds());
 
         // Update Role Entity
-        role.setName(req.getName());
-        role.setDescription(req.getDescription());
-//        role.setUpdater(actor.getId(), actor.getUsername());
-        role.setUpdater(actor.getId());
+        roleEntity.setName(req.getName());
+        roleEntity.setDescription(req.getDescription());
+        roleEntity.setUpdatedBy(actor.getId());
 
-        // Save
-        RoleEntity roleEntity = roleRepo.save(role);
+        // Save Role Entity
+        roleEntity = roleRepo.save(roleEntity);
 
         // Update Permissions
-        updateRolePermissions(roleEntity.getId(), req.getPermissionIds());
+        updateRolePermissions(actor, roleEntity.getRoleId(), req.getPermissionIds());
 
         // Audit Changes
         auditHelperService.auditUpdates(roleEntity, oldEntity, actor);
         return ResEither.value(roleEntity);
     }
 
-    private String normalizeAndValidateName(UpsertRoleReq req, String name) {
-        req.setName(StringUtils.trimToNull(name));
-        if (req.getName() == null) {
-            return ms.get(MError.field_required, "name");
-        }
-        if (req.getName().length() > RoleConst.NAME_MAX_LEN) {
-            return ms.get(MError.field_length_exceeded, "name", RoleConst.NAME_MAX_LEN);
-        }
-        return null;
-    }
 
-    private String normalizeAndValidateDescription(UpsertRoleReq req, String description) {
-        req.setDescription(StringUtils.trimToNull(description));
-        if (req.getDescription() != null && req.getDescription().length() > RoleConst.DESCRIPTION_MAX_LEN) {
-            return ms.get(MError.field_length_exceeded, "description", RoleConst.DESCRIPTION_MAX_LEN);
-        }
-        return null;
-    }
-
-    private void updateRolePermissions(Long roleId, Set<String> newPermissions) {
-        List<RolePermissionEntity> existing = rolePermissionRepo.findByRoleId(roleId);
-        Set<String> existingPerms = existing.stream().map(RolePermissionEntity::getPermissionId).collect(Collectors.toSet());
+    /**
+     * Updates the permissions associated with a role. adds new permissions and removes old ones as necessary.
+     */
+    private void updateRolePermissions(CurrentStaff actor, Long roleId, Set<String> newPermissions) {
+        List<RolePermissionEntity> existingPermissionEntities = rolePermissionRepo.findByRoleId(roleId);
+        Set<String> existingPermissionIds = existingPermissionEntities.stream().map(RolePermissionEntity::getPermissionId).collect(Collectors.toSet());
         Set<String> newPerms = newPermissions != null ? newPermissions : Set.of();
 
         // Add new permissions
+        List<RolePermissionEntity> permissionsToAdd = new ArrayList<>();
         for (String perm : newPerms) {
-            if (!existingPerms.contains(perm)) {
+            if (!existingPermissionIds.contains(perm)) {
                 RolePermissionEntity rp = new RolePermissionEntity();
                 rp.setRoleId(roleId);
                 rp.setPermissionId(perm);
-                rolePermissionRepo.save(rp);
+                permissionsToAdd.add(rp);
+            }
+        }
+        rolePermissionRepo.saveAll(permissionsToAdd);
+
+        // Remove old permissions
+        List<RolePermissionEntity> permissionsToRemove = new ArrayList<>();
+        List<AuditReq> deletedAudits = new ArrayList<>();
+        for (RolePermissionEntity rolePermissionEntity : existingPermissionEntities) {
+            if (!newPerms.contains(rolePermissionEntity.getPermissionId())) {
+                permissionsToRemove.add(rolePermissionEntity);
+
+                // Audit Delete
+                AuditReq auditReq = auditHelperService.prepareAuditDelete(rolePermissionEntity, actor);
+                deletedAudits.add(auditReq);
             }
         }
 
-        // Remove old permissions
-        for (RolePermissionEntity rp : existing) {
-            if (!newPerms.contains(rp.getPermissionId())) {
-                rolePermissionRepo.delete(rp);
-            }
+        // Persist removals and audits
+        rolePermissionRepo.deleteAll(permissionsToRemove);
+        auditHelperService.doAuditBatch(deletedAudits);
+    }
+
+
+    private void validatePermissionsExist(Set<String> requestedPermissionIds) {
+        if (CollectionUtils.isEmpty(requestedPermissionIds)) {
+            return;
+        }
+        long countRequested = permissionRepo.countByPermissionIdIn(requestedPermissionIds);
+        if (countRequested != requestedPermissionIds.size()) {
+            throw HttpException.badRequest(ms.get(MError.fields_invalid_reasoned, "permissionIds", "One or more permission IDs are invalid"));
         }
     }
+    //#endregion
+
+    //#endregion
+
+
+    //#region Deactivate Role
+    @Transactional
+    public RoleDetails deactivateRole(@NotNull CurrentStaff actor, @NotNull Long roleId, @NotNull @Valid DeactivateEntityReq req) {
+        // Check Permission
+        staffAccessService.checkPermission(actor, Permissions.ROLE_DEACTIVATE);
+        StringTrimmer.trimAllStringsToNull(req);
+
+        // Fetch the role
+        RoleEntity roleEntity = roleHelperService.findInScopeByIdOrThrow(actor, roleId);
+
+        // Check if status change is needed
+        if (!Boolean.TRUE.equals(roleEntity.getIsActive())) {
+            return roleHelperService.buildRoleDetails(roleEntity);
+        }
+
+        // Clone for Audit (before modification)
+        RoleEntity oldEntity = roleEntity.clone();
+
+        // Deactivate the role
+        roleEntity.setIsActive(false);
+        roleEntity.setInactivatedReason(req.getReason());
+        roleEntity.setInactivatedAt(LocalDateTime.now());
+        roleEntity.setUpdatedBy(actor.getId());
+
+        // Save
+        roleEntity = roleRepo.save(roleEntity);
+
+        // Audit Changes
+        auditHelperService.auditUpdates(roleEntity, oldEntity, actor);
+        return roleHelperService.buildRoleDetails(roleEntity);
+    }
+    //#endregion
+
+
 }

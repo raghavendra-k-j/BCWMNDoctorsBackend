@@ -3,9 +3,9 @@ package sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.experimental.SuperBuilder;
+import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.constants.EntityConst;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
@@ -19,47 +19,43 @@ import java.util.List;
 
 @Entity
 @Table(name = StaffConst.TBL_STAFF)
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@SuperBuilder
 public class StaffEntity implements AuditTrackable<StaffEntity>, Cloneable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = StaffConst.COL_STAFF_ID, nullable = false)
+    @Column(name = StaffConst.COL_STAFF_ID)
     private Long staffId;
 
-    @Column(name = StaffConst.COL_FACILITY_ID, nullable = false)
+    @Column(name = StaffConst.COL_FACILITY_ID)
     private Long facilityId;
 
-    @Column(name = StaffConst.COL_BRANCH_ID, nullable = false)
+    @Column(name = StaffConst.COL_BRANCH_ID)
     private Long branchId;
 
-    @Column(name = StaffConst.COL_STAFF_CODE, length = StaffConst.STAFF_CODE_MAX_LEN)
-    private String staffCode;
-
-    @Column(name = StaffConst.COL_USERNAME, nullable = false, length = EntityConst.USERNAME_MAX_LEN)
+    @Column(name = StaffConst.COL_USERNAME, length = EntityConst.USERNAME_MAX_LEN)
     private String username;
 
-    @Column(name = StaffConst.COL_FIRST_NAME, nullable = false, length = EntityConst.PERSON_NAME_PART_MAX_LEN)
+    @Column(name = StaffConst.COL_FIRST_NAME, length = EntityConst.PERSON_NAME_PART_MAX_LEN)
     private String firstName;
 
     @Column(name = StaffConst.COL_LAST_NAME, length = EntityConst.PERSON_NAME_PART_MAX_LEN)
     private String lastName;
 
-    @Column(name = StaffConst.COL_EMAIL, nullable = false, length = EntityConst.EMAIL_MAX_LEN)
+    @Column(name = StaffConst.COL_EMAIL, length = EntityConst.EMAIL_MAX_LEN)
     private String email;
 
     @Column(name = StaffConst.COL_PHONE, length = EntityConst.PHONE_MAX_LEN)
     private String phone;
 
-    @Column(name = StaffConst.COL_GENDER, nullable = false)
+    @Column(name = StaffConst.COL_GENDER)
     @Convert(converter = GenderConverter.class)
     private Gender gender;
 
-    @JsonIgnore
-    @Column(name = StaffConst.COL_PASSWORD_HASH, nullable = false, length = EntityConst.PASSWORD_HASH_MAX_LEN)
+    @Column(name = StaffConst.COL_PASSWORD_HASH, length = EntityConst.PASSWORD_HASH_MAX_LEN)
     private String passwordHash;
 
     @Column(name = StaffConst.COL_PROFILE_PICTURE_URL, length = EntityConst.FILE_URL_MAX_LEN)
@@ -68,10 +64,9 @@ public class StaffEntity implements AuditTrackable<StaffEntity>, Cloneable {
     @Column(name = StaffConst.COL_SHOW_PROFILE_PICTURE)
     private Boolean showProfilePicture;
 
-    @Column(name = StaffConst.COL_ROLE_ID, nullable = false)
+    @Column(name = StaffConst.COL_ROLE_ID)
     private Long roleId;
 
-    @JsonIgnore
     @Column(name = EntityConst.COL_TAC_ACCEPTED)
     private Boolean tacAccept;
 
@@ -125,9 +120,8 @@ public class StaffEntity implements AuditTrackable<StaffEntity>, Cloneable {
     }
 
     @Override
-    @JsonIgnore
     public String getAuditRecordId() {
-        return staffId != null ? staffId.toString() : null;
+        return staffId.toString();
     }
 
     @Override

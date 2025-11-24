@@ -1,5 +1,7 @@
 package sentia.aryamba.clinic_mgmt.modules.staffmgmt.models;
 
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -7,26 +9,26 @@ import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RoleType;
 
 import java.time.LocalDateTime;
-import java.util.HashSet;
 import java.util.Set;
 
 @AllArgsConstructor
 @NoArgsConstructor
 @Getter
 @Setter
-public class RoleDetail {
-    private Long id;
+public class RoleDetails {
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long roleId;
+
     private RoleType type;
     private Boolean isDefault;
     private String name;
     private String description;
     private Boolean isActive;
-    private LocalDateTime activatedAt;
     private LocalDateTime inactivatedAt;
     private String inactivatedReason;
     private LocalDateTime createdAt;
     private StaffActor creator;
     private LocalDateTime updatedAt;
     private StaffActor updater;
-    private Set<String> permissions = new HashSet<>();
+    private Set<String> permissions;
 }

@@ -16,11 +16,6 @@ import sentia.aryamba.clinic_mgmt.modules.patientanc.models.UpsertANCReq;
 import sentia.aryamba.clinic_mgmt.modules.patientanc.repository.ANCRepository;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RoleEntity;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RolePermissionEntity;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UpsertRoleReq;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.RoleRepo;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.RoleHelperService;
 
 @Service
 @RequiredArgsConstructor

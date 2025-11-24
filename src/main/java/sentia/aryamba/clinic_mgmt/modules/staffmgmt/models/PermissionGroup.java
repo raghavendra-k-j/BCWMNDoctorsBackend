@@ -12,7 +12,7 @@ import java.util.List;
 @Getter
 @Setter
 public class PermissionGroup {
-    private String id;
+    private String permissionGroupId;
     private String name;
     private List<Permission> permissions;
 }

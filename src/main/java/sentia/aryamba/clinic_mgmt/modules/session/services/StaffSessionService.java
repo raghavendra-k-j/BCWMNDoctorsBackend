@@ -29,14 +29,14 @@ public class StaffSessionService {
         RoleEntity role = roleRepo.findById(staff.getRoleId())
                 .orElseThrow(() -> HttpException.unauthorized("Role not found"));
 
-        RoleBase roleBase = new RoleBase(role.getId(),
+        RoleBase roleBase = new RoleBase(role.getRoleId(),
                 role.getType(),
                 role.getIsDefault(),
                 role.getName()
         );
 
         // Fetch permissions
-        List<RolePermissionEntity> perms = rolePermissionRepo.findByRoleId(role.getId());
+        List<RolePermissionEntity> perms = rolePermissionRepo.findByRoleId(role.getRoleId());
         List<String> permIds = perms.stream().map(RolePermissionEntity::getPermissionId).collect(Collectors.toList());
 
         SessionRole sessionRole = new SessionRole(roleBase, permIds);

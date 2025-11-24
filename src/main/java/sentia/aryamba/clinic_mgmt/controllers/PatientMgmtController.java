@@ -7,9 +7,11 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.DeactivateEntityReq;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientDetails;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.PatientProfilePictureService;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientListItem;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.QueryPatientsReq;
@@ -27,6 +29,7 @@ public class PatientMgmtController {
     private final CurrentStaffService currentStaffService;
     private final QueryPatientsService queryPatientsService;
     private final PatientUpsertService patientUpsertService;
+    private final PatientProfilePictureService patientProfilePictureService;
 
     @PostMapping("/query")
     @Operation(summary = "Query Patients", description = "Query patient records with filtering and pagination")
@@ -42,6 +45,14 @@ public class PatientMgmtController {
         CurrentStaff actor = currentStaffService.requireFromRequest(request);
         PatientDetails patientDetails = patientUpsertService.upsertPatient(actor, req);
         return ResponseEntity.ok(patientDetails);
+    }
+
+    @PostMapping("/{patientId}/update-profile-picture")
+    @Operation(summary = "Update Profile Picture", description = "Update a patient's profile picture")
+    public ResponseEntity<PatientDetails> updateProfilePicture(HttpServletRequest request, @PathVariable Long patientId, @RequestParam(value = "file", required = false) MultipartFile file) {
+        CurrentStaff actor = currentStaffService.requireFromRequest(request);
+        PatientDetails updated = patientProfilePictureService.updateProfilePicture(actor, patientId, file);
+        return ResponseEntity.ok(updated);
     }
 
     @GetMapping("/{patientId}")

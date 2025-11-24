@@ -83,7 +83,7 @@ public class BranchEntity {
     @Column(name = EntityConst.COL_CREATED_AT, updatable = false)
     private LocalDateTime createdAt;
 
-    @Column(name = EntityConst.COL_UPDATED_BY_ID)
+    @Column(name = EntityConst.COL_UPDATED_BY)
     private Long updatedBy;
 
     @Column(name = EntityConst.COL_UPDATED_AT)

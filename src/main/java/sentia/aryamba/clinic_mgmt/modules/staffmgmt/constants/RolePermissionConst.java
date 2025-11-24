@@ -9,7 +9,7 @@ public class RolePermissionConst {
     public static final String TBL_STAFF_ROLE_PERMISSION = "staff_role_permission";
 
     // Column Names
-    public static final String COL_ID = "id";
+    public static final String ROLE_PERMISSION_ID = "id";
     public static final String COL_ROLE_ID = "role_id";
     public static final String COL_PERMISSION_ID = "permission_id";
     public static final String COL_CREATED_AT = "created_at";

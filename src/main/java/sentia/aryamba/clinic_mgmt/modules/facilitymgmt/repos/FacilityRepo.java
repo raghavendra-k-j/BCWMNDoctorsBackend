@@ -7,6 +7,4 @@ import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.FacilityEntity;
 @Repository
 public interface FacilityRepo extends JpaRepository<FacilityEntity, Long> {
 
-
-
 }

@@ -14,6 +14,7 @@ public class QueryPatientsSpecs {
     private Integer pageSize;
     private String searchQuery;
     private Boolean isActive;
+    private Boolean hasRisks;
     private Long facilityId;
     private Long branchId;
 }

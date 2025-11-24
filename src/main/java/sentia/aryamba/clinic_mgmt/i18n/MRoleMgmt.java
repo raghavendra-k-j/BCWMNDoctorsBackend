@@ -9,7 +9,9 @@ public enum MRoleMgmt implements Msg {
     update_role_failed_title("Failed to Update Role"),
     role_not_found_title("Role Not Found"),
     role_not_found_details("The role you are trying to access does not exist or has been removed"),
-    upsert_role_name_already_exists_detail("A role with the same name already exists. Please choose a different name.")
+    role_not_active_title("Role Inactive"),
+    role_not_active_details("The role you are trying to access is inactive"),
+    upsert_role_name_already_exists_detail("A role with the same name already exists. Please choose a different name."),
     ;
 
     public static final String PREFIX = "role-mgmt.";

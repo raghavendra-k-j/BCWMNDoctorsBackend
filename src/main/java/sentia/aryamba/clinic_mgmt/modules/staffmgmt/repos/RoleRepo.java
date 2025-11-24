@@ -8,7 +8,9 @@ import java.util.Optional;
 
 @Repository
 public interface RoleRepo extends JpaRepository<RoleEntity, Long>, QueryRolesRepo {
-    Optional<RoleEntity> findByFacilityIdAndBranchIdAndId(Long facilityId, Long branchId, Long id);
-    boolean existsByFacilityIdAndBranchIdAndName(Long facilityId, Long branchId, String name);
-    boolean existsByFacilityIdAndBranchIdAndNameAndIdNot(Long facilityId, Long branchId, String name, Long id);
+    Optional<RoleEntity> findByFacilityIdAndRoleId(Long facilityId, Long roleId);
+
+    boolean existsByFacilityIdAndName(Long facilityId, String name);
+
+    boolean existsByFacilityIdAndNameAndRoleIdNot(Long facilityId, String name, Long roleId);
 }

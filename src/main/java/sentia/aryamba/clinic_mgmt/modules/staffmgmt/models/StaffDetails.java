@@ -16,40 +16,39 @@ import java.time.LocalDateTime;
 @Setter
 public class StaffDetails {
 
+    // IDS
     @JsonSerialize(using = ToStringSerializer.class)
     private Long staffId;
 
     @JsonSerialize(using = ToStringSerializer.class)
     private Long facilityId;
 
-    @JsonSerialize(using = ToStringSerializer.class)
-    private Long branchId;
-
-    private RoleBase role;
-
-    private String username;
-
+    // Personal Info
     private String firstName;
     private String lastName;
+    private String username;
     private String email;
     private String phone;
     private Gender gender;
 
+    // Profile Picture
     private String profilePictureUrl;
     private Boolean showProfilePicture;
 
-    private Boolean tacAccept;
-    private LocalDateTime tacAcceptedAt;
+    // Role
+    private RoleBase role;
 
+    // Status
     private Boolean isActive;
     private LocalDateTime inactivatedAt;
     private String inactivatedReason;
 
+    // Audit
     private LocalDateTime createdAt;
     private StaffActor creator;
-
     private LocalDateTime updatedAt;
     private StaffActor updater;
 
+    // Doctor Details
     private DoctorDetails doctorDetails;
 }

@@ -12,124 +12,119 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffDetails;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.DoctorRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 
-import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Service
 @RequiredArgsConstructor
-public class StaffDetailHelper {
+public class StaffDetailsHelper {
 
     private final StaffRepo staffRepo;
     private final DoctorRepo doctorRepo;
     private final StaffActorService staffActorService;
     private final RoleHelperService roleHelperService;
 
-    public StaffDetails buildStaffDetailsRawFromEntity(StaffEntity staffEntity) {
+    //#region Build Raw Details from Entity
+    private StaffDetails buildStaffDetailsRawFromEntity(StaffEntity staffEntity) {
         if (staffEntity == null) {
             return null;
         }
 
         StaffDetails details = new StaffDetails();
 
+        // Ids
         details.setStaffId(staffEntity.getStaffId());
         details.setFacilityId(staffEntity.getFacilityId());
-        details.setBranchId(staffEntity.getBranchId());
 
-        details.setUsername(staffEntity.getUsername());
-
+        // Personal Info
         details.setFirstName(staffEntity.getFirstName());
         details.setLastName(staffEntity.getLastName());
+        details.setUsername(staffEntity.getUsername());
         details.setEmail(staffEntity.getEmail());
         details.setPhone(staffEntity.getPhone());
         details.setGender(staffEntity.getGender());
 
+        // Profile Picture
         details.setProfilePictureUrl(staffEntity.getProfilePictureUrl());
         details.setShowProfilePicture(staffEntity.getShowProfilePicture());
 
-        details.setTacAccept(staffEntity.getTacAccept());
-        details.setTacAcceptedAt(staffEntity.getTacAcceptedAt());
-
+        // Status
         details.setIsActive(staffEntity.getIsActive());
         details.setInactivatedAt(staffEntity.getInactivatedAt());
         details.setInactivatedReason(staffEntity.getInactivatedReason());
 
+        // Audit
         details.setCreatedAt(staffEntity.getCreatedAt());
         details.setUpdatedAt(staffEntity.getUpdatedAt());
 
         return details;
     }
 
-    public DoctorDetails buildDoctorDetailsRawFromEntity(DoctorEntity doctor) {
-        if (doctor == null) {
+    private DoctorDetails buildDoctorDetailsRawFromEntity(DoctorEntity doctorEntity) {
+        if (doctorEntity == null) {
             return null;
         }
         DoctorDetails details = new DoctorDetails();
-        details.setSpeciality(doctor.getSpeciality());
-        details.setQualification(doctor.getQualification());
-        details.setRegistrationNo(doctor.getRegistrationNo());
-        details.setRegistrationCertificateUrl(doctor.getRegistrationCertificateUrl());
-        details.setCareerStartDate(doctor.getCareerStartDate());
-        details.setYearsOfExperience(doctor.getYearsOfExperience());
-        details.setDigitalSignatureUrl(doctor.getDigitalSignatureUrl());
+        details.setStaffId(doctorEntity.getStaffId());
+        details.setSpeciality(doctorEntity.getSpeciality());
+        details.setQualification(doctorEntity.getQualification());
+        details.setRegistrationNo(doctorEntity.getRegistrationNo());
+        details.setRegistrationCertificateUrl(doctorEntity.getRegistrationCertificateUrl());
+        details.setCareerStartDate(doctorEntity.getCareerStartDate());
+        details.setYearsOfExperience(doctorEntity.getYearsOfExperience());
+        details.setDigitalSignatureUrl(doctorEntity.getDigitalSignatureUrl());
         return details;
     }
+    //#endregion
 
+
+    // Build StaffDetails from staffId
     public StaffDetails buildStaffDetailsFromId(Long staffId) {
         if (staffId == null) {
             return null;
         }
         StaffEntity staffEntity = staffRepo.findById(staffId).orElse(null);
-        return assembleFullDetails(staffEntity);
+        return buildStaffDetailsFromEntity(staffEntity);
     }
 
-    public StaffDetails buildScopedStaffDetails(Long facilityId, Long branchId, Long staffId) {
-        if (facilityId == null || branchId == null || staffId == null) {
-            return null;
-        }
-        StaffEntity staffEntity = staffRepo.findByFacilityIdAndBranchIdAndStaffId(facilityId, branchId, staffId).orElse(null);
-        return assembleFullDetails(staffEntity);
-    }
-
-    private StaffDetails assembleFullDetails(StaffEntity staffEntity) {
+    public StaffDetails buildStaffDetailsFromEntity(StaffEntity staffEntity) {
         if (staffEntity == null) {
             return null;
         }
 
+        // Build Base StaffDetails
         StaffDetails details = buildStaffDetailsRawFromEntity(staffEntity);
 
-        RoleBase role = roleHelperService.requireRoleById(staffEntity.getRoleId());
+        // Fetch Role
+        RoleBase role = roleHelperService.requireRoleBaseById(staffEntity.getRoleId());
         details.setRole(role);
 
-        Set<Long> actorIds = new HashSet<>();
-        if (staffEntity.getCreatedBy() != null) actorIds.add(staffEntity.getCreatedBy());
-        if (staffEntity.getUpdatedBy() != null) actorIds.add(staffEntity.getUpdatedBy());
-
-        DoctorEntity doctor = null;
-        if (role != null && role.getType() != null && role.getType().isDoctor()) {
-            doctor = doctorRepo.findByStaffId(staffEntity.getStaffId()).orElse(null);
-            if (doctor == null) {
+        // Fetch DoctorEntity if role is Doctor
+        DoctorEntity doctorEntity = null;
+        if (role.getType().isDoctor()) {
+            doctorEntity = doctorRepo.findByStaffId(staffEntity.getStaffId()).orElse(null);
+            if (doctorEntity == null) {
                 throw new DataInConsistentException("Doctor role assigned but DoctorEntity not found for Staff ID: " + staffEntity.getStaffId());
             }
-            if (doctor.getCreatedBy() != null) actorIds.add(doctor.getCreatedBy());
-            if (doctor.getUpdatedBy() != null) actorIds.add(doctor.getUpdatedBy());
         }
 
-        actorIds = actorIds.stream().filter(Objects::nonNull).collect(Collectors.toSet());
+        // Audit Info
+        Map<Long, StaffActor> actorsMap = staffActorService
+                .findAllByIds(Stream.of(staffEntity.getCreatedBy(), staffEntity.getUpdatedBy())
+                        .filter(Objects::nonNull)
+                        .collect(Collectors.toSet()));
+        StaffActor creator = staffEntity.getCreatedBy() != null ? actorsMap.get(staffEntity.getCreatedBy()) : null;
+        StaffActor updater = staffEntity.getUpdatedBy() != null ? actorsMap.get(staffEntity.getUpdatedBy()) : null;
+        details.setCreatedAt(staffEntity.getCreatedAt());
+        details.setCreator(creator);
+        details.setUpdatedAt(staffEntity.getUpdatedAt());
+        details.setUpdater(updater);
 
-        Map<Long, StaffActor> actorMap = staffActorService.findAllByIds(actorIds);
-
-        if (staffEntity.getCreatedBy() != null) {
-            details.setCreator(actorMap.get(staffEntity.getCreatedBy()));
-        }
-        if (staffEntity.getUpdatedBy() != null) {
-            details.setUpdater(actorMap.get(staffEntity.getUpdatedBy()));
-        }
-
-        if (doctor != null) {
-            DoctorDetails doctorDetails = buildDoctorDetailsRawFromEntity(doctor);
+        // Build Doctor Details if applicable
+        if (doctorEntity != null) {
+            DoctorDetails doctorDetails = buildDoctorDetailsRawFromEntity(doctorEntity);
             details.setDoctorDetails(doctorDetails);
         }
 

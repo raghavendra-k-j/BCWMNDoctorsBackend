@@ -12,7 +12,7 @@ import java.util.LinkedHashSet;
 @Getter
 @Setter
 public class Permission {
-    private String id;
+    private String permissionId;
     private String name;
     private String description;
     private LinkedHashSet<String> implicitIds;

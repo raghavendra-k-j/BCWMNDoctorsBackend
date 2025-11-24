@@ -1,150 +1,142 @@
 package sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos;
 
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
+import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.text.StringSubstitutor;
 import org.springframework.stereotype.Repository;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedDbRes;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RoleEntity;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.LookupRolesReq;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.QueryRolesReq;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.RoleBase;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.RoleListItem;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.specs.LookUpRolesSpecs;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.specs.QueryRolesSpecs;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.StringJoiner;
 
 import static sentia.aryamba.clinic_mgmt.core.utils.JPAQueries.applyPagingIfFinite;
 
 @Repository
+@RequiredArgsConstructor
 public class QueryRolesRepoImpl implements QueryRolesRepo {
 
-    @PersistenceContext
-    private EntityManager em;
+    private final EntityManager em;
 
-    // region Lookup roles
-    @Override
-    public List<RoleBase> lookupRoles(LookUpRolesSpecs specs) {
-        StringBuilder dataJpql = new StringBuilder()
-                .append("SELECT new sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.RoleBase(")
-                .append("  r.id, r.type, r.isDefault, r.name")
-                .append(") FROM ")
-                .append(RoleEntity.class.getName())
-                .append(" r ");
+    private static final String LOOKUP_QUERY_JPQL_TEMPLATE = """
+            SELECT new ${roleBaseClass}(
+              r.roleId, r.type, r.isDefault, r.name
+            ) FROM ${roleEntity} r
+            WHERE r.facilityId = :facilityId
+              ${whereClause}
+            ORDER BY r.name ASC, r.roleId DESC
+            """;
 
-        lookupRolesAppendWhere(dataJpql, specs);
-        dataJpql.append(" ORDER BY r.name ASC, r.id DESC");
+    private static final String QUERY_DATA_TPL = """
+            SELECT new ${roleListItemClass}(
+              r.roleId,
+              r.type,
+              r.isDefault,
+              r.name,
+              r.description,
+              r.isActive,
+              (SELECT COUNT(s.staffId)
+                 FROM ${staffEntity} s
+                WHERE s.roleId = r.roleId),
+              r.createdAt
+            ) FROM ${roleEntity} r
+            WHERE r.facilityId = :facilityId
+              ${whereClause}
+            ORDER BY r.createdAt DESC, r.roleId DESC
+            """;
 
-        TypedQuery<RoleBase> dataQuery = em.createQuery(dataJpql.toString(), RoleBase.class);
-        lookupRolesBindParams(dataQuery, specs);
+    private static final String QUERY_COUNT_TPL = """
+            SELECT COUNT(r.roleId) FROM ${roleEntity} r
+            WHERE r.facilityId = :facilityId
+              ${whereClause}
+            """;
 
-        return dataQuery.getResultList();
+    private static final Map<String, String> BASE_PLACEHOLDERS = Map.of(
+            "roleBaseClass", RoleBase.class.getName(),
+            "roleListItemClass", RoleListItem.class.getName(),
+            "roleEntity", RoleEntity.class.getName(),
+            "staffEntity", StaffEntity.class.getName()
+    );
+
+    private String buildWhereClause(Map<String, Object> filters) {
+        StringJoiner joiner = new StringJoiner(" ");
+        if (filters.containsKey("searchQuery")) {
+            joiner.add("AND LOWER(r.name) LIKE LOWER(CONCAT('%', :searchQuery, '%'))");
+        }
+        if (filters.containsKey("isActive")) {
+            joiner.add("AND r.isActive = :isActive");
+        }
+        if (filters.containsKey("roleTypes")) {
+            joiner.add("AND r.type IN :roleTypes");
+        }
+        return joiner.toString();
     }
-    // endregion
 
-    // region Query roles
+    private String buildJpql(String template, Map<String, Object> filters) {
+        Map<String, String> ph = new HashMap<>(BASE_PLACEHOLDERS);
+        ph.put("whereClause", buildWhereClause(filters));
+        return StringSubstitutor.replace(template, ph);
+    }
+
+    private void bindParams(TypedQuery<?> query, Map<String, Object> filters) {
+        for (Map.Entry<String, Object> entry : filters.entrySet()) {
+            query.setParameter(entry.getKey(), entry.getValue());
+        }
+    }
+
     @Override
-    public PagedDbRes<RoleListItem> queryRoles(QueryRolesSpecs specs) {
-        StringBuilder dataJpql = new StringBuilder()
-                .append("SELECT new sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.RoleListItem(")
-                .append("  r.id, ")
-                .append("  r.type, ")
-                .append("  r.isDefault, ")
-                .append("  r.name, ")
-                .append("  r.description, ")
-                .append("  r.isActive, ")
-                .append("  (SELECT COUNT(s.id) ")
-                .append("     FROM sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity s ")
-                .append("    WHERE s.roleId = r.id), ")
-                .append("  r.createdAt")
-                .append(") FROM ")
-                .append(RoleEntity.class.getName())
-                .append(" r ");
+    public List<RoleBase> lookupRoles(LookupRolesReq req) {
+        Map<String, Object> filters = new HashMap<>();
+        filters.put("facilityId", req.getFacilityId());
+        if (StringUtils.isNotBlank(req.getSearchQuery())) {
+            filters.put("searchQuery", req.getSearchQuery());
+        }
+        if (req.getIsActive() != null) {
+            filters.put("isActive", req.getIsActive());
+        }
+        if (req.getRoleTypes() != null && !req.getRoleTypes().isEmpty()) {
+            filters.put("roleTypes", req.getRoleTypes());
+        }
+        String jpql = buildJpql(LOOKUP_QUERY_JPQL_TEMPLATE, filters);
+        TypedQuery<RoleBase> query = em.createQuery(jpql, RoleBase.class);
+        bindParams(query, filters);
+        return query.getResultList();
+    }
 
-        queryRolesAppendWhere(dataJpql, specs);
-        dataJpql.append(" ORDER BY r.name ASC, r.id DESC");
+    @Override
+    public PagedDbRes<RoleListItem> queryRoles(QueryRolesReq req) {
+        Map<String, Object> filters = new HashMap<>();
+        filters.put("facilityId", req.getFacilityId());
+        if (StringUtils.isNotBlank(req.getSearchQuery())) {
+            filters.put("searchQuery", req.getSearchQuery());
+        }
+        if (req.getIsActive() != null) {
+            filters.put("isActive", req.getIsActive());
+        }
+        if (req.getRoleTypes() != null && !req.getRoleTypes().isEmpty()) {
+            filters.put("roleTypes", req.getRoleTypes());
+        }
+        String dataJpql = buildJpql(QUERY_DATA_TPL, filters);
+        String countJpql = buildJpql(QUERY_COUNT_TPL, filters);
 
-        TypedQuery<RoleListItem> dataQuery = em.createQuery(dataJpql.toString(), RoleListItem.class);
-        queryRolesBindParams(dataQuery, specs);
-        applyPagingIfFinite(dataQuery, specs.getPageNumber(), specs.getPageSize());
-
+        TypedQuery<RoleListItem> dataQuery = em.createQuery(dataJpql, RoleListItem.class);
+        bindParams(dataQuery, filters);
+        applyPagingIfFinite(dataQuery, req.getPageNumber(), req.getPageSize());
         List<RoleListItem> content = dataQuery.getResultList();
 
-        StringBuilder countJpql = new StringBuilder()
-                .append("SELECT COUNT(r.id) FROM ")
-                .append(RoleEntity.class.getName())
-                .append(" r ");
-        queryRolesAppendWhere(countJpql, specs);
-
-        TypedQuery<Long> countQuery = em.createQuery(countJpql.toString(), Long.class);
-        queryRolesBindParams(countQuery, specs);
+        TypedQuery<Long> countQuery = em.createQuery(countJpql, Long.class);
+        bindParams(countQuery, filters);
         Long total = countQuery.getSingleResult();
 
         return new PagedDbRes<>(content, total);
     }
-    // endregion
-
-    // region Lookup roles helpers
-    private void lookupRolesAppendWhere(StringBuilder jpql, LookUpRolesSpecs specs) {
-        String q = StringUtils.trimToNull(specs.getSearchQuery());
-        jpql.append(" WHERE r.facilityId = :fid AND r.branchId = :bid ");
-        if (StringUtils.isNotBlank(q)) {
-            jpql.append(" AND LOWER(r.name) LIKE LOWER(CONCAT('%', :q, '%')) ");
-        }
-        if (specs.getIsActive() != null) {
-            jpql.append(" AND r.isActive = :isActive ");
-        }
-        if (specs.getTypes() != null && !specs.getTypes().isEmpty()) {
-            jpql.append(" AND r.type IN :types ");
-        }
-    }
-
-    private void lookupRolesBindParams(TypedQuery<?> query, LookUpRolesSpecs specs) {
-        query.setParameter("fid", specs.getFacilityId());
-        query.setParameter("bid", specs.getBranchId());
-        String q = StringUtils.trimToNull(specs.getSearchQuery());
-        if (StringUtils.isNotBlank(q)) {
-            query.setParameter("q", q);
-        }
-        if (specs.getIsActive() != null) {
-            query.setParameter("isActive", specs.getIsActive());
-        }
-        if (specs.getTypes() != null && !specs.getTypes().isEmpty()) {
-            query.setParameter("types", specs.getTypes());
-        }
-    }
-    // endregion
-
-    // region Query roles helpers
-    private void queryRolesAppendWhere(StringBuilder jpql, QueryRolesSpecs specs) {
-        jpql.append(" WHERE r.facilityId = :fid AND r.branchId = :bid ");
-
-        String q = StringUtils.trimToNull(specs.getSearchQuery());
-        if (StringUtils.isNotBlank(q)) {
-            jpql.append(" AND LOWER(r.name) LIKE LOWER(CONCAT('%', :q, '%')) ");
-        }
-        if (specs.getRoleTypes() != null && !specs.getRoleTypes().isEmpty()) {
-            jpql.append(" AND r.type IN :types ");
-        }
-        if (specs.getIsActive() != null) {
-            jpql.append(" AND r.isActive = :isActive ");
-        }
-    }
-
-    private void queryRolesBindParams(TypedQuery<?> query, QueryRolesSpecs specs) {
-        query.setParameter("fid", specs.getFacilityId());
-        query.setParameter("bid", specs.getBranchId());
-
-        String q = StringUtils.trimToNull(specs.getSearchQuery());
-        if (StringUtils.isNotBlank(q)) {
-            query.setParameter("q", q);
-        }
-        if (specs.getRoleTypes() != null && !specs.getRoleTypes().isEmpty()) {
-            query.setParameter("types", specs.getRoleTypes());
-        }
-        if (specs.getIsActive() != null) {
-            query.setParameter("isActive", specs.getIsActive());
-        }
-    }
-    // endregion
 }

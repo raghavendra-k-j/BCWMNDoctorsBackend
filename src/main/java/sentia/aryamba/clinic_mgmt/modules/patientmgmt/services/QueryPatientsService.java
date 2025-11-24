@@ -46,6 +46,7 @@ public class QueryPatientsService {
                 req.getPageSize(),
                 StringUtils.trimToNull(req.getSearchQuery()),
                 req.getIsActive(),
+                req.getHasRisks(),
                 staff.getFacilityId(),
                 staff.getBranchId()
         );

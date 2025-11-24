@@ -24,7 +24,7 @@ public class CurrentStaffService {
     private final StaffRepo staffRepo;
 
     public CurrentStaff requireFromRequest(HttpServletRequest request) {
-        if(true) {
+        if (true) {
             CurrentStaff cs = new CurrentStaff();
             cs.setFacilityId(1L);
             cs.setBranchId(1L);
@@ -135,7 +135,6 @@ public class CurrentStaffService {
         cs.setFacilityId(staff.getFacilityId());
         cs.setBranchId(staff.getBranchId());
         cs.setId(staff.getStaffId());
-        cs.setCode(staff.getStaffCode());
         cs.setUsername(staff.getUsername());
         cs.setRoleId(staff.getRoleId());
         cs.setFirstName(staff.getFirstName());

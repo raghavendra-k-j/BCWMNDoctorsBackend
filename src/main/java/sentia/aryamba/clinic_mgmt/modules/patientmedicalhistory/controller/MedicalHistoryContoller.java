@@ -11,8 +11,6 @@ import sentia.aryamba.clinic_mgmt.modules.patientmedicalhistory.service.MedHistQ
 import sentia.aryamba.clinic_mgmt.modules.patientmedicalhistory.service.MedHistUpsertService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentStaffService;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.RoleDetail;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.PermissionGroupQueryService;
 
 import java.util.List;
 
