@@ -37,7 +37,6 @@ public class StaffDetailsHelper {
         // Ids
         details.setStaffId(staffEntity.getStaffId());
         details.setFacilityId(staffEntity.getFacilityId());
-        details.setBranchId(staffEntity.getBranchId());
 
         // Personal Info
         details.setFirstName(staffEntity.getFirstName());
@@ -68,6 +67,7 @@ public class StaffDetailsHelper {
             return null;
         }
         DoctorDetails details = new DoctorDetails();
+        details.setStaffId(doctorEntity.getStaffId());
         details.setSpeciality(doctorEntity.getSpeciality());
         details.setQualification(doctorEntity.getQualification());
         details.setRegistrationNo(doctorEntity.getRegistrationNo());

@@ -1,5 +1,7 @@
 package sentia.aryamba.clinic_mgmt.modules.staffmgmt.models;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -20,7 +22,10 @@ import java.time.LocalDate;
 @Getter
 @Setter
 public class StaffUpsertReq {
+
     // For update operations
+    @JsonIgnore
+    @Schema(hidden = true)
     private Long staffId;
 
     @NotNull

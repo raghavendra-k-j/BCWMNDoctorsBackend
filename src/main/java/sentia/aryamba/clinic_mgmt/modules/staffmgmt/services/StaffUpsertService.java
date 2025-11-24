@@ -223,9 +223,9 @@ public class StaffUpsertService {
         // Check username uniqueness
         boolean usernameExists;
         if (!ctx.isUpdate()) {
-            usernameExists = staffRepo.findByFacilityIdAndUsernameIgnoreCase(actor.getFacilityId(), req.getUsername());
+            usernameExists = staffRepo.existsByFacilityIdAndUsernameIgnoreCase(actor.getFacilityId(), req.getUsername());
         } else {
-            usernameExists = staffRepo.findByFacilityIdAndUsernameIgnoreCaseAndStaffIdNot(actor.getFacilityId(), req.getUsername(), ctx.getStaffId());
+            usernameExists = staffRepo.existsByFacilityIdAndUsernameIgnoreCaseAndStaffIdNot(actor.getFacilityId(), req.getUsername(), ctx.getStaffId());
         }
         if (usernameExists) {
             return HttpError.conflict(ms.get(MStaffMgmt.upsert_staff_username_conflict_details));
@@ -234,9 +234,9 @@ public class StaffUpsertService {
         // Check email uniqueness
         boolean emailExists;
         if (!ctx.isUpdate()) {
-            emailExists = staffRepo.findByFacilityIdAndEmail(actor.getFacilityId(), req.getEmail());
+            emailExists = staffRepo.existsByFacilityIdAndEmail(actor.getFacilityId(), req.getEmail());
         } else {
-            emailExists = staffRepo.findByFacilityIdAndEmailAndStaffIdNot(actor.getFacilityId(), req.getEmail(), ctx.getStaffId());
+            emailExists = staffRepo.existsByFacilityIdAndEmailAndStaffIdNot(actor.getFacilityId(), req.getEmail(), ctx.getStaffId());
         }
         if (emailExists) {
             return HttpError.conflict(ms.get(MStaffMgmt.upsert_staff_email_conflict_details));
@@ -246,9 +246,9 @@ public class StaffUpsertService {
         if (req.getPhone() != null) {
             boolean phoneExists;
             if (!ctx.isUpdate()) {
-                phoneExists = staffRepo.findByFacilityIdAndPhone(actor.getFacilityId(), req.getPhone());
+                phoneExists = staffRepo.existsByFacilityIdAndPhone(actor.getFacilityId(), req.getPhone());
             } else {
-                phoneExists = staffRepo.findByFacilityIdAndPhoneAndStaffIdNot(actor.getFacilityId(), req.getPhone(), ctx.getStaffId());
+                phoneExists = staffRepo.existsByFacilityIdAndPhoneAndStaffIdNot(actor.getFacilityId(), req.getPhone(), ctx.getStaffId());
             }
             if (phoneExists) {
                 return HttpError.conflict(ms.get(MStaffMgmt.upsert_staff_phone_conflict_details));

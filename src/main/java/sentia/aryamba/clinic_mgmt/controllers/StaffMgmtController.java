@@ -86,6 +86,22 @@ public class StaffMgmtController {
         return ResponseEntity.ok(updatedStaff);
     }
 
+    @PostMapping("/{staffId}/update-registration-certificate")
+    @Operation(summary = "Update Registration Certificate")
+    public ResponseEntity<StaffDetails> updateRegistrationCertificate(HttpServletRequest request, @PathVariable Long staffId, @RequestParam(value = "file", required = false) MultipartFile file) {
+        CurrentStaff actor = currentStaffService.requireFromRequest(request);
+        StaffDetails updatedStaff = staffMediaService.updateRegistrationCertificate(actor, staffId, file);
+        return ResponseEntity.ok(updatedStaff);
+    }
+
+    @PostMapping("/{staffId}/update-digital-signature")
+    @Operation(summary = "Update Digital Signature")
+    public ResponseEntity<StaffDetails> updateDigitalSignature(HttpServletRequest request, @PathVariable Long staffId, @RequestParam(value = "file", required = false) MultipartFile file) {
+        CurrentStaff actor = currentStaffService.requireFromRequest(request);
+        StaffDetails updatedStaff = staffMediaService.updateDigitalSignature(actor, staffId, file);
+        return ResponseEntity.ok(updatedStaff);
+    }
+
     //#endregion
 
 

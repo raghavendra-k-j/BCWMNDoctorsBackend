@@ -23,9 +23,6 @@ public class StaffDetails {
     @JsonSerialize(using = ToStringSerializer.class)
     private Long facilityId;
 
-    @JsonSerialize(using = ToStringSerializer.class)
-    private Long branchId;
-
     // Personal Info
     private String firstName;
     private String lastName;
