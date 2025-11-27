@@ -34,15 +34,15 @@ public class QueryDoctorSlotRepoImpl implements QueryDoctorSlotRepo {
               d.${yearsOfExperience} AS yearsOfExperience,
               JSON_ARRAYAGG(
                 JSON_OBJECT(
-                  'slotId', ds.slot_id,
-                  'startsAt', DATE_FORMAT(ds.starts_at, '%Y-%m-%dT%H:%i:%s'),
-                  'endsAt', DATE_FORMAT(ds.ends_at, '%Y-%m-%dT%H:%i:%s'),
-                  'status', ds.status
+                  'slotId', ds.doctor_timeslots_id,
+                  'startsAt', DATE_FORMAT(ds.dtsl_slot_starts_at, '%Y-%m-%dT%H:%i:%s'),
+                  'endsAt', DATE_FORMAT(ds.dtsl_slot_ends_at, '%Y-%m-%dT%H:%i:%s'),
+                  'status', ds.dtsl_status
                 )
               ) AS slotsJson
             FROM ${doctorSlotTbl} ds
-            INNER JOIN ${doctorTbl} d ON ds.${doctorId} = d.${staffId}
-            INNER JOIN ${staffTbl} s ON d.${staffId} = s.${staffId}
+            INNER JOIN ${doctorTbl} d ON ds.${doctorId} = d.${doctorId}
+            INNER JOIN ${staffTbl} s ON d.${doctorId} = s.${staffId}
             WHERE ds.${status} = :status
               AND ds.${startsAt} >= :startsAt
               AND ds.${endsAt} < :endsAt
@@ -58,8 +58,8 @@ public class QueryDoctorSlotRepoImpl implements QueryDoctorSlotRepo {
     private static final String COUNT_QUERY_TEMPLATE = """
             SELECT COUNT(DISTINCT ds.${doctorId})
             FROM ${doctorSlotTbl} ds
-            INNER JOIN ${doctorTbl} d ON ds.${doctorId} = d.${staffId}
-            INNER JOIN ${staffTbl} s ON d.${staffId} = s.${staffId}
+            INNER JOIN ${doctorTbl} d ON ds.${doctorId} = d.${doctorId}
+            INNER JOIN ${staffTbl} s ON d.${doctorId} = s.${staffId}
             WHERE ds.${status} = :status
               AND ds.${startsAt} >= :startsAt
               AND ds.${endsAt} < :endsAt

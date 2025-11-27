@@ -8,12 +8,12 @@ public class PermissionConst {
     public static final String TBL_PERMISSION = "permission";
 
     // Column Names
-    public static final String COL_PERMISSION_ID = "id";
-    public static final String COL_NAME = "name";
-    public static final String COL_DESCRIPTION = "description";
-    public static final String COL_DISPLAY_ORDER = "display_order";
-    public static final String COL_PERMISSION_GROUP_ID = "group_id";
-    public static final String COL_IMPLICIT_IDS = "implicit_ids";
+    public static final String COL_PERMISSION_ID = "permission_id";
+    public static final String COL_NAME = "perm_name";
+    public static final String COL_DESCRIPTION = "perm_description";
+    public static final String COL_DISPLAY_ORDER = "perm_display_order";
+    public static final String COL_PERMISSION_GROUP_ID = "perm_group_id";
+    public static final String COL_IMPLICIT_IDS = "perm_implicit_ids";
 
     // Length Constants
     public static final int ID_MAX_LEN = 100;

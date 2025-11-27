@@ -9,8 +9,8 @@ public class RoleTypePermissionConst {
     public static final String TBL_ROLE_TYPE_PERMISSION = "role_type_permission";
 
     // Column Names
-    public static final String COL_ROLE_TYPE_PERMISSION_ID = "id";
-    public static final String COL_ROLE_TYPE = "role_type";
+    public static final String COL_ROLE_TYPE_PERMISSION_ID = "role_type_permission_id";
+    public static final String COL_ROLE_TYPE = "srtp_role_type";
     public static final String COL_PERMISSION_ID = "permission_id";
 
     // Length Constants

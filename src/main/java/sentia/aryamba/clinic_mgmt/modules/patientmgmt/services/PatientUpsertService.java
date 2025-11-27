@@ -1,6 +1,8 @@
 package sentia.aryamba.clinic_mgmt.modules.patientmgmt.services;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
@@ -20,6 +22,9 @@ import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MPatientMgmt;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.commons.utils.DateFns;
+import sentia.aryamba.clinic_mgmt.modules.facility.entity.Facility;
+import sentia.aryamba.clinic_mgmt.modules.facility.repository.FacilityRepository;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.FacilityRepo;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientDetails;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientUpsertContext;
@@ -44,6 +49,7 @@ public class PatientUpsertService {
     private final PatientHelperService patientHelperService;
     private final PatientDetailHelper patientDetailHelper;
     private final PatientRepo patientRepo;
+    private final FacilityRepository facilityRepository;
 
     //#region Upsert Patient
     @SneakyThrows
@@ -91,6 +97,14 @@ public class PatientUpsertService {
 
         // Build the Patient Entity
         PatientEntity oldPatientEntity = ctx.isUpdate() ? ctx.getExistingPatient().clone() : null;
+
+//       26Nov2025 Arpitha
+        if(!ctx.isUpdate())
+        {
+        Long patientId = generateNewPatientId(actor.getBranchId(),actor.getFacilityId());
+        req.setPatientId(patientId);
+        }
+
         PatientEntity patientEntity = buildPatientEntity(req, ctx);
 
         // Persist Patient Entity
@@ -103,6 +117,7 @@ public class PatientUpsertService {
 
         return ResEither.value(patientEntity);
     }
+
 
     private HttpError performUniquenessValidation(PatientUpsertReq req, PatientUpsertContext ctx) {
         // Check Hospital No Uniqueness
@@ -270,5 +285,27 @@ public class PatientUpsertService {
         return patientDetailHelper.buildPatientDetailsFromId(patientEntity.getPatientId());
     }
     //#endregion
+
+    @Transactional
+    private synchronized  Long generateNewPatientId(Long branchId,Long facilityId) {
+
+        Long newPatientId ;
+        Long maxPregNo = patientRepo.findMaxPatientId(branchId);
+
+        String strMaxPregNo = maxPregNo.toString();
+        int sequence = Integer.parseInt(strMaxPregNo.substring(12));
+        sequence++;
+
+
+
+//        maxPregNo = sequence +1;
+//        String strMaxNo = ""+maxPregNo;
+
+        String strNewPatientId = ""+facilityId + LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE)+sequence;
+
+        newPatientId = Long.parseLong(strNewPatientId);
+
+        return newPatientId;
+    }
 
 }

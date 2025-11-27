@@ -1,6 +1,7 @@
 package sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 
@@ -21,4 +22,9 @@ public interface PatientRepo extends JpaRepository<PatientEntity, Long>, QueryPa
     boolean existsByFacilityIdAndPhone(Long facilityId, String phone);
 
     boolean existsByFacilityIdAndPhoneAndPatientIdNot(Long facilityId, String phone, Long patientId);
+
+    @Query("SELECT COALESCE(MAX(o.patientId), 0) FROM PatientEntity o WHERE o.branchId = :branchId ")
+    Long findMaxPatientId(Long branchId);
+
+
 }

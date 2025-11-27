@@ -7,7 +7,7 @@ public final class StaffLoginSessionConst {
     public static final String TBL_STAFF_LOGIN_SESSION = "staff_login_session";
 
     public static final String COL_SESSION_ID = "session_id";
-    public static final String COL_STAFF_ID = "staff_id";
+    public static final String COL_STAFF_ID = "facility_staff_id";
 
     public static final String COL_IDENTIFIER_USED = "identifier_used";
     public static final String COL_EMAIL = "email";

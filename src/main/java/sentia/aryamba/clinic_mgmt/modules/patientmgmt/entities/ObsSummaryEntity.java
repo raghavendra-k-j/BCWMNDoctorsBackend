@@ -31,25 +31,25 @@ public class ObsSummaryEntity  extends AuditableEntity implements AuditTrackable
     @Column(name = ObstetricSummaryConstants.COL_PATIENT_ID)
     private Long patientId;
 
-    @Column(name = ObstetricSummaryConstants.COL_OBSS_GRAVIDA)
+    @Column(name = ObstetricSummaryConstants.COL_OSUM_GRAVIDA)
     private Integer gravida;
 
-    @Column(name = ObstetricSummaryConstants.COL_OBSS_PARA)
+    @Column(name = ObstetricSummaryConstants.COL_OSUM_PARA)
     private Integer para;
 
-    @Column(name = ObstetricSummaryConstants.COL_OBSS_TOTAL_TERM_BIRTHS)
+    @Column(name = ObstetricSummaryConstants.COL_OSUM_TOTAL_TERM_BIRTHS)
     private Integer totalTermBirths;
 
-    @Column(name = ObstetricSummaryConstants.COL_OBSS_TOTAL_PRETERM_BIRTHS)
+    @Column(name = ObstetricSummaryConstants.COL_OSUM_TOTAL_PRETERM_BIRTHS)
     private Integer totalPretermBirths;
 
-    @Column(name = ObstetricSummaryConstants.COL_OBSS_TOTAL_ABORTIONS)
+    @Column(name = ObstetricSummaryConstants.COL_OSUM_TOTAL_ABORTIONS)
     private Integer totalAbortions;
 
-    @Column(name = ObstetricSummaryConstants.COL_OBSS_TOTAL_LIVING_CHILDREN)
+    @Column(name = ObstetricSummaryConstants.COL_OSUM_TOTAL_LIVING_CHILDREN)
     private Integer totalLivingChildren;
 
-    @Column(name = ObstetricSummaryConstants.COL_OBSS_TOTAL_MISCARRIAGES)
+    @Column(name = ObstetricSummaryConstants.COL_OSUM_TOTAL_MISCARRIAGES)
     private Integer totalMiscarriages;
 
 
