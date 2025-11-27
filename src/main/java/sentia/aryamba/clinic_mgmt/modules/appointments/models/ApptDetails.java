@@ -20,6 +20,7 @@ public class ApptDetails {
     private ApptDoctorInfo doctorInfo;
     private ApptSlotInfo slotInfo;
     private ApptPaymentInfo paymentInfo;
+    private ApptMeetingDetails meetingDetails;
 
     private String consultationType;
     private String reason;
