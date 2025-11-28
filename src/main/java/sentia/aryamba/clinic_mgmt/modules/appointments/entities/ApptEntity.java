@@ -51,8 +51,8 @@ public class ApptEntity implements AuditTrackable<ApptEntity>, Cloneable {
     @Column(name = ApptConst.COL_TOTAL_AMOUNT, nullable = false, precision = EntityConst.AMOUNT_MAX_PRECISION, scale = EntityConst.AMOUNT_MAX_SCALE)
     private BigDecimal totalAmount;
 
-    @Column(name = ApptConst.COL_APPT_PAYMENT_ID)
-    private Long apptPaymentId;
+    /*@Column(name = ApptConst.COL_APPT_PAYMENT_ID)
+    private Long apptPaymentId;Arpitha*/
 
     @Column(name = ApptConst.COL_CONSULTATION_TYPE, nullable = false, length = ApptConst.CONSULTATION_TYPE_MAX_LENGTH)
     private String consultationType;
@@ -76,9 +76,9 @@ public class ApptEntity implements AuditTrackable<ApptEntity>, Cloneable {
     @Column(name = EntityConst.COL_UPDATED_AT, nullable = false)
     private LocalDateTime updatedAt;
 
-    @Version
+   /* @Version
     @Column(name = EntityConst.COL_VERSION, nullable = false)
-    private Integer version;
+    private Integer version;*/
 
     @PrePersist
     protected void onCreate() {

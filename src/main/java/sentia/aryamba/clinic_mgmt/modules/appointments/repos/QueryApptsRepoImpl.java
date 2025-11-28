@@ -58,7 +58,7 @@ public class QueryApptsRepoImpl implements QueryApptsRepo {
                 .append(" LEFT JOIN ").append(DoctorEntity.class.getName()).append(" d ON a.doctorId = d.staffId ")
                 .append(" LEFT JOIN ").append(StaffEntity.class.getName()).append(" s ON d.staffId = s.staffId ")
                 .append(" LEFT JOIN ").append(PatientEntity.class.getName()).append(" p ON a.patientId = p.patientId ")
-                .append(" LEFT JOIN ").append(DoctorSlotEntity.class.getName()).append(" ds ON a.doctor_timeslots_id = ds.doctor_timeslots_id ")
+                .append(" LEFT JOIN ").append(DoctorSlotEntity.class.getName()).append(" ds ON a.slotId = ds.doctor_timeslots_id ")
                 .append(" LEFT JOIN ").append(ApptPaymentEntity.class.getName()).append(" pmt ON pmt.apptId = a.apptId ");
 
         queryApptsAppendWhere(dataJpql, specs);

@@ -43,7 +43,7 @@ public class DoctorAvailabilityServiceImpl implements DoctorAvailabilityService 
     }
 
     @Override
-    public DoctorAvailabilityDTO updateDoctorAvailability(Integer availabilityId, DoctorAvailabilityDTO dto) {
+    public DoctorAvailabilityDTO updateDoctorAvailability(Long availabilityId, DoctorAvailabilityDTO dto) {
         DoctorAvailability existing = availabilityRepository.findById(availabilityId)
                 .orElseThrow(() -> new DoctorAvailabilityNotFoundException(
                         "DoctorAvailability not found with id: " + availabilityId));
@@ -55,7 +55,7 @@ public class DoctorAvailabilityServiceImpl implements DoctorAvailabilityService 
     }
 
     @Override
-    public DoctorAvailabilityDTO getDoctorAvailabilityById(Integer availabilityId) {
+    public DoctorAvailabilityDTO getDoctorAvailabilityById(Long availabilityId) {
         DoctorAvailability entity = availabilityRepository.findById(availabilityId)
                 .orElseThrow(() -> new DoctorAvailabilityNotFoundException(
                         "DoctorAvailability not found with id: " + availabilityId));
@@ -63,7 +63,7 @@ public class DoctorAvailabilityServiceImpl implements DoctorAvailabilityService 
     }
 
     @Override
-    public void deleteDoctorAvailability(Integer availabilityId) {
+    public void deleteDoctorAvailability(Long availabilityId) {
         DoctorAvailability entity = availabilityRepository.findById(availabilityId)
                 .orElseThrow(() -> new DoctorAvailabilityNotFoundException(
                         "DoctorAvailability not found with id: " + availabilityId));

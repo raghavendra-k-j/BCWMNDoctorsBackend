@@ -20,7 +20,7 @@ public class DoctorNonWorkingDay {
     private Long leaveId;
 
     @Column(name = DBConstants.TblDoctorNonWorkingDays.DOCTOR_ID, nullable = false)
-    private String doctorId;
+    private Long doctorId;
 
     @Column(name = DBConstants.TblDoctorNonWorkingDays.FACILITY_ID)
     private Integer facilityId;

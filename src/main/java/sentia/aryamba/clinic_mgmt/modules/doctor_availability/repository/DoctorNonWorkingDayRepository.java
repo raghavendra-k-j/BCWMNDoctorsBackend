@@ -8,5 +8,5 @@ import java.util.List;
 
 @Repository
 public interface DoctorNonWorkingDayRepository extends JpaRepository<DoctorNonWorkingDay, Long> {
-    List<DoctorNonWorkingDay> findByDoctorIdAndLeaveDateBetween(String doctorId, LocalDate start, LocalDate end);
+    List<DoctorNonWorkingDay> findByDoctorIdAndLeaveDateBetween(Long doctorId, LocalDate start, LocalDate end);
 }

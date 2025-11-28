@@ -9,7 +9,7 @@ import java.util.List;
 @Repository
 public interface DoctorTimeslotRepository extends JpaRepository<DoctorTimeslot, Long> {
 
-    List<DoctorTimeslot> findByDoctorIdAndSlotDateBetween(String doctorId, LocalDate start, LocalDate end);
+    List<DoctorTimeslot> findByDoctorIdAndSlotDateBetween(Long doctorId, LocalDate start, LocalDate end);
 
-    void deleteByDoctorIdAndSlotDateBetween(String doctorId, LocalDate start, LocalDate end);
+    void deleteByDoctorIdAndSlotDateBetween(Long doctorId, LocalDate start, LocalDate end);
 }

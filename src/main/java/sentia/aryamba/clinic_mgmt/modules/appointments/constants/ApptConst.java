@@ -8,7 +8,7 @@ public class ApptConst {
     public static final String COL_APPT_ID = "appointment_id";
     public static final String COL_branch_id = "branch_id";//24Nov2025 Arpitha
     public static final String COL_APPT_CODE = "apts_code";//TODO
-    public static final String COL_APPT_UID = "appt_uid";
+    public static final String COL_APPT_UID = "apts_uid";
     public static final String COL_DOCTOR_ID = "doctor_id";
     public static final String COL_PATIENT_ID = "patient_id";
     public static final String COL_SLOT_ID = "doctor_timeslots_id";
@@ -29,7 +29,7 @@ public class ApptConst {
 
     public static final String COL_STATUS = "apts_status";
     public static final String COL_TOTAL_AMOUNT = "apts_total_amount";//TODO - to be removed
-    public static final String COL_APPT_PAYMENT_ID = "appt_payment_id";
+//    public static final String COL_APPT_PAYMENT_ID = "appt_payment_id";
     public static final String COL_CONSULTATION_TYPE = "apts_consultation_type";
     public static final String COL_REASON = "apts_reason_for_visit";
     public static final String COL_SYMPTOMS = "apts_symptoms";//TODO - to be removed

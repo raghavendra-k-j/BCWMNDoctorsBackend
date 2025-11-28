@@ -13,9 +13,9 @@ public class DoctorAvailabilityResponseDTO {
 
         DoctorAvailabilityDTO dto = new DoctorAvailabilityDTO();
         dto.setAvailabilityId(entity.getAvailabilityId());
-        dto.setFacilityId(entity.getFacilityId());
+       /* dto.setFacilityId(entity.getFacilityId());
         dto.setBranchId(entity.getBranchId());
-        dto.setDoctorId(entity.getDoctorId());
+        dto.setDoctorId(entity.getDoctorId());*/
         dto.setConsultationType(entity.getConsultationType() != null ? entity.getConsultationType().name() : null);
         dto.setDayOfWeek(entity.getDayOfWeek() != null ? entity.getDayOfWeek().name() : null);
         dto.setStartTime(entity.getStartTime());
@@ -26,10 +26,10 @@ public class DoctorAvailabilityResponseDTO {
         dto.setEffectiveFrom(entity.getEffectiveFrom());
         dto.setEffectiveTo(entity.getEffectiveTo());
         dto.setIsActive(entity.getIsActive());
-        dto.setCreatedBy(entity.getCreatedBy());
-        dto.setCreatedDate(entity.getCreatedDate());
-        dto.setUpdatedBy(entity.getUpdatedBy());
-        dto.setUpdatedDate(entity.getUpdatedDate());
+//        dto.setCreatedBy(entity.getCreatedBy());
+        dto.setCreatedDate(entity.getCreatedAt());
+//        dto.setUpdatedBy(entity.getUpdatedBy());
+        dto.setUpdatedDate(entity.getUpdatedAt());
 
         return dto;
     }
@@ -46,10 +46,10 @@ public class DoctorAvailabilityResponseDTO {
         } else {
             entity.setAvailabilityId(null);
         }
-
+/*
         entity.setFacilityId(dto.getFacilityId());
         entity.setBranchId(dto.getBranchId());
-        entity.setDoctorId(dto.getDoctorId());
+        entity.setDoctorId(dto.getDoctorId());*/
 
         if (dto.getConsultationType() != null)
             entity.setConsultationType(
@@ -69,8 +69,8 @@ public class DoctorAvailabilityResponseDTO {
         entity.setEffectiveFrom(dto.getEffectiveFrom());
         entity.setEffectiveTo(dto.getEffectiveTo());
         entity.setIsActive(dto.getIsActive());
-        entity.setCreatedBy(dto.getCreatedBy());
-        entity.setUpdatedBy(dto.getUpdatedBy());
+//        entity.setCreatedBy(dto.getCreatedBy());
+//        entity.setUpdatedBy(dto.getUpdatedBy());
 
         return entity;
     }

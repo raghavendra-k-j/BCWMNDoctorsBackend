@@ -25,13 +25,13 @@ public class DoctorTimeslot {
     private DoctorAvailability doctorAvailability;
 
     @Column(name = DBConstants.TblDoctorTimeslots.FACILITY_ID)
-    private Integer facilityId;
+    private Long facilityId;
 
     @Column(name = DBConstants.TblDoctorTimeslots.BRANCH_ID)
-    private Integer branchId;
+    private Long branchId;
 
     @Column(name = DBConstants.TblDoctorTimeslots.DOCTOR_ID)
-    private String doctorId;
+    private Long doctorId;
 
     @Column(name = DBConstants.TblDoctorTimeslots.SLOT_DATE)
     private LocalDate slotDate;
