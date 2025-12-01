@@ -89,4 +89,14 @@ public class AppointmentsController {
         return ResponseEntity.ok(meetingDetails);
     }
 
+
+    @PostMapping("/meeting/{link}/token")
+    public ResponseEntity<?> generateMeetingToken(
+            HttpServletRequest request,
+            @PathVariable String link) {
+        var token = apptMeetingService.generateMeetingToken(link);
+        return ResponseEntity.ok(token);
+    }
+
+
 }

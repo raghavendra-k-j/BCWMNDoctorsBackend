@@ -4,13 +4,26 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
+import java.time.LocalDateTime;
 
 @AllArgsConstructor
 @NoArgsConstructor
 @Getter
 @Setter
 public class MeetingDetails {
+    private Long apptId;
+    private ApptStatus apptStatus;
+
+    private MeetingLinkType linkType;
     private String sessionId;
-    private String sessionToken;
-    private String userName;
+
+    private MeetingDoctorInfo doctorInfo;
+    private MeetingPatientInfo patientInfo;
+
+    private LocalDateTime starsAt;
+    private LocalDateTime endsAt;
+    private Integer durationInMinutes;
+
+
 }

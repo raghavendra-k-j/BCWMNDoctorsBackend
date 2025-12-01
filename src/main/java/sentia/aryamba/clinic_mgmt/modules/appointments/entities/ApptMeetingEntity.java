@@ -43,10 +43,8 @@ public class ApptMeetingEntity implements AuditTrackable<ApptMeetingEntity>, Clo
 
     @PrePersist
     protected void onCreate() {
-        if (createdAt == null)
-            createdAt = LocalDateTime.now();
-        if (updatedAt == null)
-            updatedAt = LocalDateTime.now();
+        if (createdAt == null) createdAt = LocalDateTime.now();
+        if (updatedAt == null) updatedAt = LocalDateTime.now();
     }
 
     @PreUpdate

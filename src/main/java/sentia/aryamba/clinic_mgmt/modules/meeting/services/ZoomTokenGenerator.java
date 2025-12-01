@@ -25,7 +25,7 @@ public class ZoomTokenGenerator {
     private final ZoomConfig zoomConfig;
 
     public String generateMeetingToken(@NotNull @Valid ZoomTokenReq req) {
-        Assert.isTrue(req.getTpc().length() <= zoomConfig.getSessionNameMaxLength(), () -> "Session topic length exceeds max allowed: " + zoomConfig.getSessionNameMaxLength());
+        Assert.isTrue(req.getSessionId().length() <= zoomConfig.getSessionNameMaxLength(), () -> "Session topic length exceeds max allowed: " + zoomConfig.getSessionNameMaxLength());
 
         Instant now = Instant.now();
         long iat = now.getEpochSecond();
@@ -38,7 +38,7 @@ public class ZoomTokenGenerator {
         Map<String, Object> claims = new HashMap<>();
         claims.put("app_key", zoomConfig.getVideoSdkKey());
         claims.put("role_type", req.getRoleType().getValue());
-        claims.put("tpc", req.getTpc().toLowerCase());
+        claims.put("tpc", req.getSessionId().toLowerCase());
         claims.put("version", 1);
         claims.put("iat", iat);
         claims.put("exp", expEpoch);

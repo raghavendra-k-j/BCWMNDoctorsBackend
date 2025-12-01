@@ -19,7 +19,7 @@ public class ZoomTokenReq {
     private ZoomRoleType roleType;
 
     @NotBlank
-    private String tpc;
+    private String sessionId;
 
     @NotNull
     private LocalDateTime exp;

@@ -1,8 +1,8 @@
 package sentia.aryamba.clinic_mgmt.modules.appointments.services;
 
-import org.springframework.stereotype.Service;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptMeetingEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
@@ -24,15 +24,21 @@ public class ConfirmApptService {
 
     @Transactional
     public ApptDetails confirmAppt(CurrentStaff actor, Long apptId) {
+        // Fetch the Appointment Entity
         ApptEntity apptEntity = apptHelper.requiredById(apptId);
+
+        // Create ApptMeetingEntity
         ApptMeetingEntity apptMeetingEntity = createApptMeeting(apptEntity);
 
         // Update apptEntity
+
         apptEntity.setStatus(ApptStatus.CONFIRMED);
         apptRepo.save(apptEntity);
         return apptDetailsService.getApptDetailsById(actor, apptId);
     }
 
+
+    // Creates the appointment meeting entity and saves it to the repository
     private ApptMeetingEntity createApptMeeting(ApptEntity apptEntity) {
         var meetingEntity = new ApptMeetingEntity();
         meetingEntity.setApptId(apptEntity.getApptId());
