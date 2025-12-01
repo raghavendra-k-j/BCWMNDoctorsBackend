@@ -7,7 +7,7 @@ import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.DoctorAvail
 
 @Repository
 public interface DoctorAvailabilityRepository extends
-        JpaRepository<DoctorAvailability, Integer>,
+        JpaRepository<DoctorAvailability, Long>,
         JpaSpecificationExecutor<DoctorAvailability> {
     // JpaSpecificationExecutor allows dynamic filtering (used in search method)
 }

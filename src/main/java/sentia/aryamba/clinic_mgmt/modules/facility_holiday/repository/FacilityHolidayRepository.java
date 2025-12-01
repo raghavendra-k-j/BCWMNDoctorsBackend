@@ -1,4 +1,4 @@
-package sentia.aryamba.clinic_mgmt.modules.doctor_availability.repository;
+package sentia.aryamba.clinic_mgmt.modules.facility_holiday.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
@@ -8,5 +8,5 @@ import java.util.List;
 
 @Repository
 public interface FacilityHolidayRepository extends JpaRepository<FacilityHoliday, Long> {
-    List<FacilityHoliday> findByFacilityIdAndHolidayDateBetween(Integer facilityId, LocalDate start, LocalDate end);
+    List<FacilityHoliday> findByFacilityIdAndHolidayDateBetween(Long facilityId, LocalDate start, LocalDate end);
 }

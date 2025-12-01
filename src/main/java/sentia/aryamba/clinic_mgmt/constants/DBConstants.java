@@ -140,39 +140,40 @@ public class DBConstants {
 
         public static final String TABLE_NAME = "doctor_availability";
 
-        public static final String AVAILABILITY_ID = "Availability_Id";
+        public static final String AVAILABILITY_ID = "doctor_availability_id";
         public static final String FACILITY_ID = "facility_id";
         public static final String BRANCH_ID = "branch_id";
-        public static final String DOCTOR_ID = "Doctor_Id";
-        public static final String CONSULTATION_TYPE = "consultation_type";
-        public static final String DAY_OF_WEEK = "Day_Of_Week";
-        public static final String START_TIME = "Start_Time";
-        public static final String END_TIME = "End_Time";
-        public static final String SLOT_DURATION = "Slot_Duration";
-        public static final String BREAK_SLOTS = "Break_Slots";
-        public static final String IS_RECURRING = "IsRecurring";
-        public static final String EFFECTIVE_FROM = "Effective_From";
-        public static final String EFFECTIVE_TO = "Effective_To";
-        public static final String IS_ACTIVE = "Is_Active";
-        public static final String CREATED_BY = "CreatedBy";
-        public static final String CREATED_DATE = "CreatedDate";
-        public static final String UPDATED_BY = "UpdatedBy";
-        public static final String UPDATED_DATE = "UpdatedDate";
+        public static final String DOCTOR_ID = "doctor_id";
+        public static final String CONSULTATION_TYPE = "davl_consultation_type";
+        public static final String DAY_OF_WEEK = "davl_day_of_week";
+        public static final String START_TIME = "davl_start_time";
+        public static final String END_TIME = "davl_end_time";
+        public static final String SLOT_DURATION = "davl_slot_duration";
+        public static final String BREAK_SLOTS = "davl_break_slots";
+        public static final String BUFFER_TIME = "davl_buffer_time";
+        public static final String IS_RECURRING = "davl_is_recurring";
+        public static final String EFFECTIVE_FROM = "davl_effective_from";
+        public static final String EFFECTIVE_TO = "davl_effective_to";
+//        public static final String IS_ACTIVE = "davl_is_active";
+        public static final String CREATED_BY = "created_by";
+        public static final String CREATED_DATE = "created_at";
+        public static final String UPDATED_BY = "updated_by";
+        public static final String UPDATED_DATE = "updated_at";
     }
 
     public static class TblDoctorTimeslots {
         public static final String TABLE_NAME = "doctor_timeslots";
-        public static final String SLOT_ID = "slot_id";
-        public static final String AVAILABILITY_ID = "availability_id";
+        public static final String SLOT_ID = "doctor_timeslots_id";
+        public static final String AVAILABILITY_ID = "doctor_availability_id";
         public static final String FACILITY_ID = "facility_id";
         public static final String BRANCH_ID = "branch_id";
         public static final String DOCTOR_ID = "doctor_id";
-        public static final String SLOT_DATE = "slot_date";
-        public static final String SLOT_START = "slot_start";
-        public static final String SLOT_END = "slot_end";
-        public static final String IS_BOOKED = "is_booked";
-        public static final String BOOKED_BY = "booked_by";
-        public static final String BOOKING_DATE = "booking_date";
+        public static final String SLOT_DATE = "dtsl_slot_date";
+        public static final String SLOT_START = "dtsl_slot_starts_at";
+        public static final String SLOT_END = "dtsl_slot_ends_at";
+        public static final String IS_BOOKED = "dtsl_is_booked";
+        public static final String BOOKED_BY = "dtsl_booked_by";
+        public static final String BOOKING_DATE = "dtsl_booking_date";
         public static final String CREATED_BY = "created_by";
         public static final String CREATED_DATE = "created_date";
         public static final String UPDATED_BY = "updated_by";
@@ -181,30 +182,32 @@ public class DBConstants {
 
     public static class TblFacilityHoliday {
         public static final String TABLE_NAME = "facility_holiday";
-        public static final String HOLIDAY_ID = "holiday_id";
+        public static final String HOLIDAY_ID = "facility_holiday_id";
         public static final String FACILITY_ID = "facility_id";
         public static final String BRANCH_ID = "branch_id";
-        public static final String HOLIDAY_DATE = "holiday_date";
-        public static final String DESCRIPTION = "description";
-        public static final String RECURRENCE_TYPE = "recurrence_type";
+        public static final String HOLIDAY_DATE = "fhol_holiday_date";
+        public static final String DESCRIPTION = "fhol_description";
+        public static final String RECURRENCE_TYPE = "fhol_recurrence_type";
         public static final String CREATED_BY = "created_by";
-        public static final String CREATED_DATE = "created_date";
+        public static final String CREATED_DATE = "created_at";
         public static final String UPDATED_BY = "updated_by";
-        public static final String UPDATED_DATE = "updated_date";
+        public static final String UPDATED_DATE = "updated_at";
     }
 
     public static class TblDoctorNonWorkingDays {
-        public static final String TABLE_NAME = "doctor_nonworkingdays";
-        public static final String LEAVE_ID = "leave_id";
+        public static final String TABLE_NAME = "doctor_nonworking_days";
+        public static final String LEAVE_ID = "doctor_nonworking_days_id";
         public static final String DOCTOR_ID = "doctor_id";
-        public static final String FACILITY_ID = "facility_id";
+//        public static final String FACILITY_ID = "facility_id";
         public static final String BRANCH_ID = "branch_id";
-        public static final String LEAVE_DATE = "leave_date";
-        public static final String DESCRIPTION = "description";
+        public static final String LEAVE_DATE = "dnwd_leave_date";
+        public static final String FROM_DATETIME = "dnwd_from_datetime";
+        public static final String TO_DATETIME = "dnwd_to_datetime";
+        public static final String DESCRIPTION = "dnwd_description";
         public static final String CREATED_BY = "created_by";
-        public static final String CREATED_DATE = "created_date";
+        public static final String CREATED_DATE = "created_at";
         public static final String UPDATED_BY = "updated_by";
-        public static final String UPDATED_DATE = "updated_date";
+        public static final String UPDATED_DATE = "updated_at";
     }
 
     public static class NotificationChannelDBConstants {

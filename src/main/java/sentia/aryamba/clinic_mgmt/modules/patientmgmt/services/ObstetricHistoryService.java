@@ -43,12 +43,12 @@ public class ObstetricHistoryService {
         // TODO: Validate req fields, once confirmed by the team
 
 
-        // Step 1: Fetch max pregnancy no for this patient
+       /* // Step 1: Fetch max pregnancy no for this patient
         Integer maxPregNo = obstetricHistoryRepo.findMaxPregnancyNo(actor.getBranchId(), req.getPatientId());
 
         // Step 2: Assign next pregnancy number
         Integer nextPregnancyNo = maxPregNo + 1;
-        req.setPregnancyNo(nextPregnancyNo);
+        req.setPregnancyNo(nextPregnancyNo);*/
 
         // Check for hospital no conflict
         boolean existsByHospitalNo = obstetricHistoryRepo.existsByBranchIdAndPatientIdAndPregnancyNo(actor.getBranchId(), req.getPatientId(),req.getPregnancyNo());

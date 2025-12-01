@@ -30,7 +30,7 @@ public class PatientEntity implements AuditTrackable<PatientEntity>, Cloneable {
 
     // IDS
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+//    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = PatientConst.COL_PATIENT_ID, nullable = false)
     private Long patientId;
 

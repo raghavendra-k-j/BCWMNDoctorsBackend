@@ -6,19 +6,30 @@ public final class DoctorConst {
     }
 
     // Table Name
-    public static final String TBL_DOCTOR = "facility_doctor";
+    public static final String TBL_DOCTOR = "doctor_details";
 
     // Column Names
-    public static final String COL_STAFF_ID = "staff_id";
+    public static final String COL_STAFF_ID = "doctor_id";
 
-    public static final String COL_SPECIALITY = "speciality";
-    public static final String COL_QUALIFICATION = "qualification";
-    public static final String COL_REGISTRATION_NO = "registration_no";
-    public static final String COL_REGISTRATION_CERTIFICATE_URL = "registration_certificate_url";
+    public static final String COL_SPECIALITY = "ddet_speciality";
+    public static final String COL_QUALIFICATION = "ddet_qualification";
+    public static final String COL_REGISTRATION_NO = "ddet_medical_registration_no";
+    public static final String COL_REGISTRATION_CERTIFICATE_URL = "ddet_medical_certificate_url";
 
-    public static final String COL_CAREER_START_DATE = "career_start_date";
-    public static final String COL_YEARS_OF_EXPERIENCE = "years_of_experience";
-    public static final String COL_DIGITAL_SIGNATURE_URL = "digital_signature_url";
+    public static final String COL_CAREER_START_DATE = "ddet_career_start_date";
+    public static final String COL_YEARS_OF_EXPERIENCE = "ddet_facility_join_date";
+    public static final String COL_DIGITAL_SIGNATURE_URL = "ddet_digital_signature_url";
+
+//    25Nov2025 Arpitha  - new column
+    public static final String COL_FACILITY_ID = "facility_id";
+    public static final String COL_BRANCH_ID = "branch_id";
+    public static final String COL_DDET_OVERALL_EXPERIENCE = "ddet_overall_years_of_experience";
+    public static final String COL_DDET_ONLINE_CONSULTATION_FEE = "online_consultation_fee";
+    public static final String COL_DDET_OFFLINE_CONSULTATION_FEE = "offline_consultation_fee";
+    public static final String COL_DDET_FACEBOOK_LINK = "ddet_facebook_link";
+    public static final String COL_DDET_LINKEDIN_LINK = "ddet_linkedin_link";
+
+
 
     // Lengths
     public static final int SPECIALITY_MAX_LEN = 150;

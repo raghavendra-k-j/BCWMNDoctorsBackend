@@ -1,42 +1,58 @@
 package sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity;
 
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.*;
 import sentia.aryamba.clinic_mgmt.constants.DBConstants;
+import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
+import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
+import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
+import sentia.aryamba.clinic_mgmt.modules.commons.entities.AuditableActivatableEntity;
+import sentia.aryamba.clinic_mgmt.modules.doctor_availability.converter.BreakSlotConverter;
+import sentia.aryamba.clinic_mgmt.modules.doctor_availability.converter.DayOfWeekListConverter;
+import sentia.aryamba.clinic_mgmt.modules.doctor_availability.models.BreakSlotDTO;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.List;
 
-@Entity
-@Table(name = DBConstants.TblDoctorAvailability.TABLE_NAME)
+
 @Getter
 @Setter
-public class DoctorAvailability {
+
+@EqualsAndHashCode(callSuper = true)
+@Entity
+@Table(name = DBConstants.TblDoctorAvailability.TABLE_NAME)
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class DoctorAvailability extends AuditableActivatableEntity implements AuditTrackable<DoctorAvailability>, Cloneable{
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = DBConstants.TblDoctorAvailability.AVAILABILITY_ID)
-    private Integer availabilityId;
+    private Long availabilityId;
 
     @Column(name = DBConstants.TblDoctorAvailability.FACILITY_ID, nullable = false)
-    private Integer facilityId;
+    private Long facilityId;
 
     @Column(name = DBConstants.TblDoctorAvailability.BRANCH_ID, nullable = false)
-    private Integer branchId;
+    private Long branchId;
 
     @Column(name = DBConstants.TblDoctorAvailability.DOCTOR_ID, nullable = false, length = 50)
-    private String doctorId;
+    private Long doctorId;
 
     @Column(name = DBConstants.TblDoctorAvailability.CONSULTATION_TYPE, nullable = false)
     @Enumerated(EnumType.STRING)
     private ConsultationType consultationType;
 
     @Column(name = DBConstants.TblDoctorAvailability.DAY_OF_WEEK, nullable = false)
-    @Enumerated(EnumType.STRING)
-    private DayOfWeek dayOfWeek;
+//    @ElementCollection
+//    @Enumerated(EnumType.STRING)
+    @Convert(converter = DayOfWeekListConverter.class)
+    private List<DayOfWeek> dayOfWeek;
 
     @Column(name = DBConstants.TblDoctorAvailability.START_TIME, nullable = false)
     private LocalTime startTime;
@@ -47,8 +63,12 @@ public class DoctorAvailability {
     @Column(name = DBConstants.TblDoctorAvailability.SLOT_DURATION, nullable = false)
     private Integer slotDuration;
 
-    @Column(name = DBConstants.TblDoctorAvailability.BREAK_SLOTS, length = 255)
-    private String breakSlots;
+    @Convert(converter = BreakSlotConverter.class)
+    @Column(name = DBConstants.TblDoctorAvailability.BREAK_SLOTS, columnDefinition = "JSON" , length = 255)
+    private List<BreakSlotDTO> breakSlots;
+
+    @Column(name = DBConstants.TblDoctorAvailability.BUFFER_TIME, length = 255)
+    private String bufferTime;
 
     @Column(name = DBConstants.TblDoctorAvailability.IS_RECURRING)
     private Boolean isRecurring = true;
@@ -59,22 +79,55 @@ public class DoctorAvailability {
     @Column(name = DBConstants.TblDoctorAvailability.EFFECTIVE_TO)
     private LocalDate effectiveTo;
 
-    @Column(name = DBConstants.TblDoctorAvailability.IS_ACTIVE)
-    private Boolean isActive = true;
+   /* @Column(name = DBConstants.TblDoctorAvailability.IS_ACTIVE)
+    private Boolean isActive = true;*/
 
-    @Column(name = DBConstants.TblDoctorAvailability.CREATED_BY, nullable = false, length = 50)
-    private String createdBy;
+    /*@Column(name = DBConstants.TblDoctorAvailability.CREATED_BY, nullable = false, length = 50)
+    private Long createdBy;
 
     @Column(name = DBConstants.TblDoctorAvailability.CREATED_DATE, nullable = false)
     private LocalDateTime createdDate;
 
     @Column(name = DBConstants.TblDoctorAvailability.UPDATED_BY, length = 50)
-    private String updatedBy;
+    private Long updatedBy;
 
     @Column(name = DBConstants.TblDoctorAvailability.UPDATED_DATE)
-    private LocalDateTime updatedDate;
+    private LocalDateTime updatedDate;*/
 
     public enum ConsultationType { ONLINE, OFFLINE }
     public enum DayOfWeek { MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY }
+
+
+    @Override
+    @JsonIgnore
+    public List<AuditValue> getAuditData(DoctorAvailability oldEntity) {
+        return AuditUtils.compareEntities(oldEntity, this);
+    }
+
+    @Override
+    @JsonIgnore
+    public List<AuditValue> getDeleteAuditData() {
+        return AuditUtils.getDeleteAuditData(this);
+    }
+
+    @Override
+    @JsonIgnore
+    public String getAuditRecordId() {
+        return this.availabilityId.toString();
+    }
+
+    @Override
+    public String getTableName() {
+        return DBConstants.TblDoctorAvailability.TABLE_NAME;
+    }
+
+    @Override
+    public DoctorAvailability clone() {
+        try {
+            return (DoctorAvailability) super.clone();
+        } catch (CloneNotSupportedException e) {
+            throw new AssertionError();
+        }
+    }
 }
 

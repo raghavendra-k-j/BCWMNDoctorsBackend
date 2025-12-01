@@ -8,11 +8,11 @@ public interface DoctorAvailabilityService {
 
     DoctorAvailabilityDTO createDoctorAvailability(DoctorAvailabilityDTO dto);
 
-    DoctorAvailabilityDTO updateDoctorAvailability(Integer availabilityId, DoctorAvailabilityDTO dto);
+    DoctorAvailabilityDTO updateDoctorAvailability(Long availabilityId, DoctorAvailabilityDTO dto);
 
-    DoctorAvailabilityDTO getDoctorAvailabilityById(Integer availabilityId);
+    DoctorAvailabilityDTO getDoctorAvailabilityById(Long availabilityId);
 
-    void deleteDoctorAvailability(Integer availabilityId);
+    void deleteDoctorAvailability(Long availabilityId);
 
     Page<DoctorAvailabilityDTO> searchDoctorAvailability(String doctorId,
                                                          String dayOfWeek,

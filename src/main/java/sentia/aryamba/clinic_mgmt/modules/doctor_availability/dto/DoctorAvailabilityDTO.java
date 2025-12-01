@@ -1,23 +1,26 @@
 package sentia.aryamba.clinic_mgmt.modules.doctor_availability.dto;
 
 import lombok.Data;
+import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.DoctorAvailability;
+import sentia.aryamba.clinic_mgmt.modules.doctor_availability.models.BreakSlotDTO;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.List;
 
 @Data
 public class DoctorAvailabilityDTO {
-    private Integer availabilityId;
+    private Long availabilityId;
     private Integer facilityId;
     private Integer branchId;
     private String doctorId;
     private String consultationType;
-    private String dayOfWeek;
+    private List<DoctorAvailability.DayOfWeek> dayOfWeek;
     private LocalTime startTime;
     private LocalTime endTime;
     private Integer slotDuration;
-    private String breakSlots;
+    private List<BreakSlotDTO> breakSlots;
     private Boolean isRecurring;
     private LocalDate effectiveFrom;
     private LocalDate effectiveTo;

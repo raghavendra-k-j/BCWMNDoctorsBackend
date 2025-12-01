@@ -1,3 +1,4 @@
+/*
 package sentia.aryamba.clinic_mgmt.modules.doctor_availability.controllers;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -51,3 +52,4 @@ public class DoctorAvailabilityController {
         return service.searchDoctorAvailability(doctorId, dayOfWeek, isActive, PageRequest.of(page, size));
     }
 }
+*/
