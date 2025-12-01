@@ -1,3 +1,4 @@
+/*
 package sentia.aryamba.clinic_mgmt.controllers;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -33,3 +34,4 @@ public class DoctorTimeSlotController {
         return ResponseEntity.ok(res);
     }
 }
+*/
