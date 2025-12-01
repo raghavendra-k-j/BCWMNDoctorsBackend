@@ -1,4 +1,4 @@
-package sentia.aryamba.clinic_mgmt.modules.doctor_availability.repository;
+package sentia.aryamba.clinic_mgmt.modules.doctor_nonworking_days.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;

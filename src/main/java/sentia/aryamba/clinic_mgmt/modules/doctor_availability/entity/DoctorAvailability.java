@@ -8,12 +8,12 @@ import sentia.aryamba.clinic_mgmt.constants.DBConstants;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
-import sentia.aryamba.clinic_mgmt.modules.commons.entities.AuditableEntity;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.constants.CurrentPregnancyConstants;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.CurrentPregnancyEntity;
+import sentia.aryamba.clinic_mgmt.modules.commons.entities.AuditableActivatableEntity;
+import sentia.aryamba.clinic_mgmt.modules.doctor_availability.converter.BreakSlotConverter;
+import sentia.aryamba.clinic_mgmt.modules.doctor_availability.converter.DayOfWeekListConverter;
+import sentia.aryamba.clinic_mgmt.modules.doctor_availability.models.BreakSlotDTO;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 
@@ -28,12 +28,12 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class DoctorAvailability extends AuditableEntity implements AuditTrackable<DoctorAvailability>, Cloneable{
+public class DoctorAvailability extends AuditableActivatableEntity implements AuditTrackable<DoctorAvailability>, Cloneable{
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = DBConstants.TblDoctorAvailability.AVAILABILITY_ID)
-    private Integer availabilityId;
+    private Long availabilityId;
 
     @Column(name = DBConstants.TblDoctorAvailability.FACILITY_ID, nullable = false)
     private Long facilityId;
@@ -49,8 +49,10 @@ public class DoctorAvailability extends AuditableEntity implements AuditTrackabl
     private ConsultationType consultationType;
 
     @Column(name = DBConstants.TblDoctorAvailability.DAY_OF_WEEK, nullable = false)
-    @Enumerated(EnumType.STRING)
-    private DayOfWeek dayOfWeek;
+//    @ElementCollection
+//    @Enumerated(EnumType.STRING)
+    @Convert(converter = DayOfWeekListConverter.class)
+    private List<DayOfWeek> dayOfWeek;
 
     @Column(name = DBConstants.TblDoctorAvailability.START_TIME, nullable = false)
     private LocalTime startTime;
@@ -61,8 +63,9 @@ public class DoctorAvailability extends AuditableEntity implements AuditTrackabl
     @Column(name = DBConstants.TblDoctorAvailability.SLOT_DURATION, nullable = false)
     private Integer slotDuration;
 
-    @Column(name = DBConstants.TblDoctorAvailability.BREAK_SLOTS, length = 255)
-    private String breakSlots;
+    @Convert(converter = BreakSlotConverter.class)
+    @Column(name = DBConstants.TblDoctorAvailability.BREAK_SLOTS, columnDefinition = "JSON" , length = 255)
+    private List<BreakSlotDTO> breakSlots;
 
     @Column(name = DBConstants.TblDoctorAvailability.BUFFER_TIME, length = 255)
     private String bufferTime;
@@ -76,8 +79,8 @@ public class DoctorAvailability extends AuditableEntity implements AuditTrackabl
     @Column(name = DBConstants.TblDoctorAvailability.EFFECTIVE_TO)
     private LocalDate effectiveTo;
 
-    @Column(name = DBConstants.TblDoctorAvailability.IS_ACTIVE)
-    private Boolean isActive = true;
+   /* @Column(name = DBConstants.TblDoctorAvailability.IS_ACTIVE)
+    private Boolean isActive = true;*/
 
     /*@Column(name = DBConstants.TblDoctorAvailability.CREATED_BY, nullable = false, length = 50)
     private Long createdBy;

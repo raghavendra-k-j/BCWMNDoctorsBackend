@@ -8,6 +8,7 @@ import sentia.aryamba.clinic_mgmt.modules.doctor_availability.dto.DoctorAvailabi
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.dto.DoctorAvailabilityResponseDTO;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.DoctorAvailability;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.exception.DoctorAvailabilityNotFoundException;
+import sentia.aryamba.clinic_mgmt.modules.doctor_availability.models.BreakSlotDTO;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.repository.DoctorAvailabilityRepository;
 
 import java.time.LocalTime;
@@ -22,6 +23,8 @@ import java.time.*;
 import java.util.*;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
+import sentia.aryamba.clinic_mgmt.modules.doctor_nonworking_days.repository.DoctorNonWorkingDayRepository;
+import sentia.aryamba.clinic_mgmt.modules.facility_holiday.repository.FacilityHolidayRepository;
 
 @Slf4j
 @Service
@@ -116,11 +119,13 @@ public class DoctorAvailabilityServiceImpl implements DoctorAvailabilityService 
                     .collect(Collectors.toList());
 
             // 2. Generate all valid dates based on day of week
-            DayOfWeek targetDay = DayOfWeek.valueOf(availability.getDayOfWeek().name());
+            List<DoctorAvailability.DayOfWeek> targetDay = availability.getDayOfWeek();
             List<LocalDate> validDates = new ArrayList<>();
 
             for (LocalDate d = startDate; !d.isAfter(endDate); d = d.plusDays(1)) {
-                if (d.getDayOfWeek() == targetDay && !holidays.contains(d) && !leaves.contains(d)) {
+//                if (d.getDayOfWeek() == targetDay && !holidays.contains(d) && !leaves.contains(d)) {
+                if (targetDay.contains(d.getDayOfWeek()) && !holidays.contains(d) && !leaves.contains(d)) {
+
                     validDates.add(d);
                 }
             }
@@ -151,8 +156,8 @@ public class DoctorAvailabilityServiceImpl implements DoctorAvailabilityService 
                             .slotStart(slotStart)
                             .slotEnd(slotEnd)
                             .isBooked(false)
-                            .createdBy("SYS")
-                            .createdDate(LocalDate.now())
+//                            .createdBy(ac)
+                           // .createdDate(LocalDate.now())
                             .build());
 
                     slotStart = slotEnd;
@@ -176,7 +181,7 @@ public class DoctorAvailabilityServiceImpl implements DoctorAvailabilityService 
         return false;
     }
 
-    private List<LocalTime[]> parseBreakSlots(String breakSlots) {
+  /*  private List<LocalTime[]> parseBreakSlots(String breakSlots) {
         if (breakSlots == null || breakSlots.isEmpty()) return Collections.emptyList();
         List<LocalTime[]> breaks = new ArrayList<>();
         for (String b : breakSlots.split(",")) {
@@ -188,6 +193,25 @@ public class DoctorAvailabilityServiceImpl implements DoctorAvailabilityService 
                 });
             }
         }
+        return breaks;
+    }
+*/
+    private List<LocalTime[]> parseBreakSlots(List<BreakSlotDTO> breakSlots) {
+        if (breakSlots == null ) return Collections.emptyList();
+        List<LocalTime[]> breaks = new ArrayList<>();
+       /* for (String b : breakSlots.split(",")) {
+            String[] parts = b.trim().split("-");
+            if (parts.length == 2) {
+                breaks.add(new LocalTime[]{
+                        LocalTime.parse(parts[0]),
+                        LocalTime.parse(parts[1])
+                });
+            }
+        }
+*/
+        breaks.add(new LocalTime[]{
+                LocalTime.parse(breakSlots.get(0).getStart()),
+                LocalTime.parse(breakSlots.get(0).getEnd())});
         return breaks;
     }
 }

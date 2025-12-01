@@ -154,7 +154,7 @@ public class DBConstants {
         public static final String IS_RECURRING = "davl_is_recurring";
         public static final String EFFECTIVE_FROM = "davl_effective_from";
         public static final String EFFECTIVE_TO = "davl_effective_to";
-        public static final String IS_ACTIVE = "davl_is_active";
+//        public static final String IS_ACTIVE = "davl_is_active";
         public static final String CREATED_BY = "created_by";
         public static final String CREATED_DATE = "created_at";
         public static final String UPDATED_BY = "updated_by";
@@ -169,8 +169,8 @@ public class DBConstants {
         public static final String BRANCH_ID = "branch_id";
         public static final String DOCTOR_ID = "doctor_id";
         public static final String SLOT_DATE = "dtsl_slot_date";
-        public static final String SLOT_START = "dtsl_slot_start";
-        public static final String SLOT_END = "dtsl_slot_end";
+        public static final String SLOT_START = "dtsl_slot_starts_at";
+        public static final String SLOT_END = "dtsl_slot_ends_at";
         public static final String IS_BOOKED = "dtsl_is_booked";
         public static final String BOOKED_BY = "dtsl_booked_by";
         public static final String BOOKING_DATE = "dtsl_booking_date";
@@ -182,30 +182,32 @@ public class DBConstants {
 
     public static class TblFacilityHoliday {
         public static final String TABLE_NAME = "facility_holiday";
-        public static final String HOLIDAY_ID = "holiday_id";
+        public static final String HOLIDAY_ID = "facility_holiday_id";
         public static final String FACILITY_ID = "facility_id";
         public static final String BRANCH_ID = "branch_id";
-        public static final String HOLIDAY_DATE = "holiday_date";
-        public static final String DESCRIPTION = "description";
-        public static final String RECURRENCE_TYPE = "recurrence_type";
+        public static final String HOLIDAY_DATE = "fhol_holiday_date";
+        public static final String DESCRIPTION = "fhol_description";
+        public static final String RECURRENCE_TYPE = "fhol_recurrence_type";
         public static final String CREATED_BY = "created_by";
-        public static final String CREATED_DATE = "created_date";
+        public static final String CREATED_DATE = "created_at";
         public static final String UPDATED_BY = "updated_by";
-        public static final String UPDATED_DATE = "updated_date";
+        public static final String UPDATED_DATE = "updated_at";
     }
 
     public static class TblDoctorNonWorkingDays {
-        public static final String TABLE_NAME = "doctor_nonworkingdays";
-        public static final String LEAVE_ID = "leave_id";
+        public static final String TABLE_NAME = "doctor_nonworking_days";
+        public static final String LEAVE_ID = "doctor_nonworking_days_id";
         public static final String DOCTOR_ID = "doctor_id";
-        public static final String FACILITY_ID = "facility_id";
+//        public static final String FACILITY_ID = "facility_id";
         public static final String BRANCH_ID = "branch_id";
-        public static final String LEAVE_DATE = "leave_date";
-        public static final String DESCRIPTION = "description";
+        public static final String LEAVE_DATE = "dnwd_leave_date";
+        public static final String FROM_DATETIME = "dnwd_from_datetime";
+        public static final String TO_DATETIME = "dnwd_to_datetime";
+        public static final String DESCRIPTION = "dnwd_description";
         public static final String CREATED_BY = "created_by";
-        public static final String CREATED_DATE = "created_date";
+        public static final String CREATED_DATE = "created_at";
         public static final String UPDATED_BY = "updated_by";
-        public static final String UPDATED_DATE = "updated_date";
+        public static final String UPDATED_DATE = "updated_at";
     }
 
     public static class NotificationChannelDBConstants {

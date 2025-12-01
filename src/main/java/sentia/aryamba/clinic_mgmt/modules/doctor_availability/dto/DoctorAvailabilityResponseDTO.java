@@ -17,7 +17,7 @@ public class DoctorAvailabilityResponseDTO {
         dto.setBranchId(entity.getBranchId());
         dto.setDoctorId(entity.getDoctorId());*/
         dto.setConsultationType(entity.getConsultationType() != null ? entity.getConsultationType().name() : null);
-        dto.setDayOfWeek(entity.getDayOfWeek() != null ? entity.getDayOfWeek().name() : null);
+        dto.setDayOfWeek(entity.getDayOfWeek() != null ? entity.getDayOfWeek() : null);
         dto.setStartTime(entity.getStartTime());
         dto.setEndTime(entity.getEndTime());
         dto.setSlotDuration(entity.getSlotDuration());
@@ -58,7 +58,7 @@ public class DoctorAvailabilityResponseDTO {
 
 
         entity.setDayOfWeek(
-                    DoctorAvailability.DayOfWeek.valueOf(dto.getDayOfWeek().toUpperCase())
+                    dto.getDayOfWeek()
             );
 
         entity.setStartTime(dto.getStartTime());
