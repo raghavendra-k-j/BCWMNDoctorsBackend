@@ -174,6 +174,7 @@ public class DBConstants {
         public static final String IS_BOOKED = "dtsl_is_booked";
         public static final String BOOKED_BY = "dtsl_booked_by";
         public static final String BOOKING_DATE = "dtsl_booking_date";
+        public static final String STATUS = "dtsl_status";
         public static final String CREATED_BY = "created_by";
         public static final String CREATED_DATE = "created_date";
         public static final String UPDATED_BY = "updated_by";

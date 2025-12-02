@@ -41,91 +41,6 @@ public class TimeSlotGenerationService {
     private final AppMessageSource ms;
 
 
-    /**
-     * Background Slot Generation
-     */
-    @Async("asyncExecutor")
-    public void generateDoctorTimeslotsAsyncOLD(DoctorAvailability availability, CurrentStaff actor) {
-        try {
-            log.info("Generating slots for doctor: {}", availability.getDoctorId());
-
-            LocalDate startDate = availability.getEffectiveFrom();
-            LocalDate endDate = Optional.ofNullable(availability.getEffectiveTo())
-                    .orElse(startDate.plusMonths(3)); // default 3 months
-
-            // 1. Fetch holidays & leaves
-            List<LocalDate> holidays = holidayRepo
-                    .findByFacilityIdAndHolidayDateBetween(availability.getFacilityId(), startDate, endDate)
-                    .stream().map(FacilityHoliday::getHolidayDate)
-                    .collect(Collectors.toList());
-
-            List<LocalDate> leaves = leaveRepo
-                    .findByDoctorIdAndLeaveDateBetween(availability.getDoctorId(), startDate, endDate)
-                    .stream().map(DoctorNonWorkingDay::getLeaveDate)
-                    .collect(Collectors.toList());
-
-            // 2. Generate all valid dates based on day of week
-            List<DoctorAvailability.DayOfWeek> targetDay = availability.getDayOfWeek();
-            List<LocalDate> validDates = new ArrayList<>();
-
-            for (LocalDate d = startDate; !d.isAfter(endDate); d = d.plusDays(1)) {
-//                if (d.getDayOfWeek() == targetDay && !holidays.contains(d) && !leaves.contains(d)) {
-                DoctorAvailability.DayOfWeek day =
-                        DoctorAvailability.DayOfWeek.valueOf(d.getDayOfWeek().name());
-                if (targetDay.contains(day) && !holidays.contains(d) && !leaves.contains(d)) {
-                    validDates.add(d);
-                }
-            }
-
-            // 3. Parse break slots
-
-            // 4. Generate slot entries
-            List<DoctorTimeslot> allSlots = new ArrayList<>();
-
-            for (LocalDate date : validDates) {
-
-//                List<LocalTime[]> breaks = parseBreakSlotsForDay(availability.getBreakSlots(),date.getDayOfWeek());
-
-                List<LocalTime[]> breaks = parseBreakSlotsForDay(
-                        availability.getBreakSlots(),
-                        DoctorAvailability.DayOfWeek.valueOf(date.getDayOfWeek().name())
-                );
-
-                LocalTime slotStart = availability.getStartTime();
-                while (slotStart.plusMinutes(availability.getSlotDuration()).isBefore(availability.getEndTime())
-                        || slotStart.plusMinutes(availability.getSlotDuration()).equals(availability.getEndTime())) {
-
-                    LocalTime slotEnd = slotStart.plusMinutes(availability.getSlotDuration());
-                    if (isInBreak(breaks, slotStart, slotEnd)) {
-                        slotStart = slotEnd;
-                        continue;
-                    }
-
-                    allSlots.add(DoctorTimeslot.builder()
-                            .doctorAvailability(availability)
-                            .facilityId(availability.getFacilityId())
-                            .branchId(availability.getBranchId())
-                            .doctorId(availability.getDoctorId())
-                            .slotDate(date)
-                            .slotStart(slotStart)
-                            .slotEnd(slotEnd)
-                            .isBooked(false)
-                            .createdBy(actor.getId())
-                            // .createdAt(LocalDate.now())
-                            .build());
-
-                    slotStart = slotEnd;
-                }
-            }
-
-            timeslotRepo.saveAll(allSlots);
-            log.info("✅ Generated {} slots for doctor {}", allSlots.size(), availability.getDoctorId());
-
-        } catch (Exception ex) {
-            log.error("Error generating timeslots for doctor {}: {}", availability.getDoctorId(), ex.getMessage(), ex);
-        }
-    }
-
     @Async("asyncExecutor")
     public void generateDoctorTimeslotsAsync(DoctorAvailability availability, CurrentStaff actor) {
         try {
@@ -219,6 +134,7 @@ public class TimeSlotGenerationService {
                             .slotStart(time)
                             .slotEnd(slotEnd)
                             .isBooked(false)
+                            .status("Available")
 //                            .isActive(true)
                             .createdBy(actor.getId())
                             .build());
@@ -246,7 +162,7 @@ public class TimeSlotGenerationService {
     }
 
 
-    private List<LocalTime[]> parseBreakSlots(List<BreakSlotDTO> breakSlots) {
+   /* private List<LocalTime[]> parseBreakSlots(List<BreakSlotDTO> breakSlots) {
         if (breakSlots == null) return Collections.emptyList();
         List<LocalTime[]> breaks = new ArrayList<>();
         breaks.add(new LocalTime[]{
@@ -262,7 +178,7 @@ public class TimeSlotGenerationService {
             }
         }
         return false;
-    }
+    }*/
 
     private LocalTime getBlockedIntervalEnd(List<LocalTime[]> intervals, LocalTime start, LocalTime end) {
         for (LocalTime[] interval : intervals) {
@@ -365,5 +281,125 @@ public class TimeSlotGenerationService {
 
         return ResEither.value(updatedSlots);
     }
+
+
+    /*@Async("asyncExecutor")
+    public void generateDoctorAdditionalTimeslotsAsync(CurrentStaff actor,Long doctorId,Date fromdate,Date toDate,Long facilityId) {
+        try {
+            log.info("Generating slots for doctor: {}", doctorId);
+
+            LocalDate startDate = availability.getEffectiveFrom();
+            LocalDate endDate = Optional.ofNullable(availability.getEffectiveTo())
+                    .orElse(startDate.plusMonths(3)); // default 3 months
+
+            // Fetch Holidays
+            List<LocalDate> holidays = holidayRepo
+                    .findByFacilityIdAndHolidayDateBetween(availability.getFacilityId(), startDate, endDate)
+                    .stream().map(FacilityHoliday::getHolidayDate)
+                    .collect(Collectors.toList());
+
+            // Fetch all leave entries for doctor (covers full-day and partial leaves)
+            List<DoctorNonWorkingDay> doctorLeaves = leaveRepo
+                    .findByDoctorIdAndLeaveDateBetween(availability.getDoctorId(), startDate, endDate);
+
+            Map<LocalDate, List<DoctorNonWorkingDay>> leaveMap = doctorLeaves.stream()
+                    .collect(Collectors.groupingBy(DoctorNonWorkingDay::getLeaveDate));
+
+            List<DoctorAvailability.DayOfWeek> workingDays = availability.getDayOfWeek();
+            List<DoctorTimeslot> batch = new ArrayList<>();
+
+            // LOOP DAY BY DAY
+            for (LocalDate date = startDate; !date.isAfter(endDate); date = date.plusDays(1)) {
+
+                DoctorAvailability.DayOfWeek dow =
+                        DoctorAvailability.DayOfWeek.valueOf(date.getDayOfWeek().name());
+
+                // Skip non-working days
+                if (!workingDays.contains(dow)) continue;
+
+                // Skip facility holidays
+                if (holidays.contains(date)) continue;
+
+                // Parse break slots for this specific day
+                List<LocalTime[]> breakSlots = parseBreakSlotsForDay(
+                        availability.getBreakSlots(),
+                        DoctorAvailability.DayOfWeek.valueOf(date.getDayOfWeek().name())
+                );
+
+                // Check if doctor has leave on this date
+                List<DoctorNonWorkingDay> leavesToday = leaveMap.getOrDefault(date, List.of());
+
+                // Convert leaves into time intervals
+                List<LocalTime[]> leaveIntervals = new ArrayList<>();
+                for (DoctorNonWorkingDay leave : leavesToday) {
+                    leaveIntervals.add(new LocalTime[]{
+                            leave.getFromDateTime(),
+                            leave.getToDateTime()
+                    });
+                }
+
+                LocalTime time = availability.getStartTime();
+
+                while (true) {
+                    LocalTime slotEnd = time.plusMinutes(availability.getSlotDuration());
+                    if (slotEnd.isAfter(availability.getEndTime())) break;
+
+                   *//* boolean insideBreak = isInBreak(breakSlots, time, slotEnd);
+                    boolean insideLeave = isInBreak(leaveIntervals, time, slotEnd);
+*//*
+
+                    // Check break overlap
+                    LocalTime breakEnd = getBlockedIntervalEnd(breakSlots, time, slotEnd);
+                    if (breakEnd != null) {
+                        time = breakEnd;  // jump to end of break
+                        continue;
+                    }
+
+// Check leave overlap (partial leave)
+                    LocalTime leaveEnd = getBlockedIntervalEnd(leaveIntervals, time, slotEnd);
+                    if (leaveEnd != null) {
+                        time = leaveEnd;  // jump to end of leave
+                        continue;
+                    }
+
+                    *//*if (insideBreak || insideLeave) {
+                        time = slotEnd;
+                        continue;
+                    }*//*
+
+                    batch.add(DoctorTimeslot.builder()
+                            .doctorAvailability(availability)
+                            .facilityId(availability.getFacilityId())
+                            .branchId(availability.getBranchId())
+                            .doctorId(availability.getDoctorId())
+                            .slotDate(date)
+                            .slotStart(time)
+                            .slotEnd(slotEnd)
+                            .isBooked(false)
+//                            .isActive(true)
+                            .createdBy(actor.getId())
+                            .build());
+
+                    // BATCH SAVE (prevents OOM)
+                    if (batch.size() >= 500) {
+                        timeslotRepo.saveAll(batch);
+                        batch.clear();
+                    }
+
+                    time = slotEnd;
+                }
+            }
+
+            // Save remaining slots
+            if (!batch.isEmpty()) {
+                timeslotRepo.saveAll(batch);
+            }
+
+            log.info("✔ Slots generated for doctor: {}", availability.getDoctorId());
+
+        } catch (Exception ex) {
+            log.error("Failed to generate slots: {}", ex.getMessage(), ex);
+        }
+    }*/
 
 }

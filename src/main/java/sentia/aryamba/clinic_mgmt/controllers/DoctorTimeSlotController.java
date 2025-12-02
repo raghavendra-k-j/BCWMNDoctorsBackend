@@ -1,4 +1,3 @@
-/*
 package sentia.aryamba.clinic_mgmt.controllers;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -8,6 +7,7 @@ import org.springframework.web.bind.annotation.*;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.service.TimeSlotGenerationService;
 import sentia.aryamba.clinic_mgmt.modules.doctortimeslots.models.DoctorTimeSlotDetails;
 import sentia.aryamba.clinic_mgmt.modules.doctortimeslots.models.DoctorTimeSlotReq;
+import sentia.aryamba.clinic_mgmt.modules.doctortimeslots.services.DoctorTimeSlotUpsertService;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.ObstetricSumaryReq;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.ObstetricSummaryDetails;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.ObstetricSummaryService;
@@ -22,16 +22,14 @@ public class DoctorTimeSlotController {
 
     private final CurrentStaffService currentStaffService;
     private final TimeSlotGenerationService timeSlotGenerationService;
-    private final ObstetricSummaryUpsertService obstetricSummaryUpsertService;
+    private final DoctorTimeSlotUpsertService dotorTimeSlotUpsertService;
 
 
     // Update an existing role
-    @PostMapping("/{patientId}/update")
-    public ResponseEntity<DoctorTimeSlotDetails> update(HttpServletRequest request, @PathVariable("slotId") Long slotId, @RequestBody DoctorTimeSlotReq req) {
+    @PostMapping("/{slotId}/cancelappointment")
+    public ResponseEntity<DoctorTimeSlotDetails> update(HttpServletRequest request, @PathVariable("slotId") Long slotId) {
         CurrentStaff staff = currentStaffService.requireFromRequest(request);
-        req.setSlotId(slotId);
-        DoctorTimeSlotDetails res = obstetricSummaryUpsertService.updateObstetricSummary(staff, req);
+        DoctorTimeSlotDetails res = dotorTimeSlotUpsertService.cancelAppoitment(staff,slotId);
         return ResponseEntity.ok(res);
     }
 }
-*/

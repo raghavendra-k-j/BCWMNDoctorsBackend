@@ -60,6 +60,9 @@ public class DoctorTimeslot  extends AuditableActivatableEntity implements Audit
     @Column(name = DBConstants.TblDoctorTimeslots.BOOKED_BY)
     private String bookedBy;
 
+    @Column(name = DBConstants.TblDoctorTimeslots.STATUS)
+    private String status;
+
     @Column(name = DBConstants.TblDoctorTimeslots.BOOKING_DATE)
     private LocalDate bookingDate;
 

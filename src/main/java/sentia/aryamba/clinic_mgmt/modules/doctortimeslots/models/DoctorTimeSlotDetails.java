@@ -22,4 +22,5 @@ public class DoctorTimeSlotDetails {
     private Boolean isBooked = false;
     private String bookedBy;
     private LocalDate bookingDate;
+    private String status;
 }
