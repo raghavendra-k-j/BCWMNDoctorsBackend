@@ -14,7 +14,7 @@ public class ApptConst {
     public static final String COL_SLOT_ID = "doctor_timeslots_id";
 
     //24Nov2025 Arpitha
-    public static final String COL_APTS_DAYE = "apts_date";
+    public static final String COL_APTS_DATE = "apts_date";
     public static final String COL_APTS_START = "apts_start";
     public static final String COL_APTS_END = "apts_end";
     public static final String COL_APTS_FEE_COLLECTED = "apts_fee_collected";

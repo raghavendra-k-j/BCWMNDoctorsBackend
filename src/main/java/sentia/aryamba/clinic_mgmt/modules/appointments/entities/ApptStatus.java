@@ -12,7 +12,9 @@ public enum ApptStatus {
     TENTATIVE("TENTATIVE", "Tentative"),
     CONFIRMED("CONFIRMED", "Confirmed"),
     COMPLETED("COMPLETED", "Completed"),
-    CANCELLED("CANCELLED", "Cancelled");
+    CANCELLED("CANCELLED", "Cancelled"),
+    PENDINGCONFIRMATION("PENDINGCONFIRMATION", "PENDING CONFIRMATION");
+
 
     private final String value;
     private final String label;
@@ -74,6 +76,10 @@ public enum ApptStatus {
 
     public boolean isCancelled() {
         return this == CANCELLED;
+    }
+
+    public boolean isPending() {
+        return this == PENDINGCONFIRMATION;
     }
 
     @JsonValue

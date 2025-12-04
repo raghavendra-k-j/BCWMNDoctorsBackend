@@ -45,4 +45,12 @@ public class MedicalHistoryController {
         MedicalHistoryDetails res = medicalHistoryUpsertService.updateMedicalHistory(staff, req);
         return ResponseEntity.ok(res);
     }
+
+   /* @Operation(summary = "get medical history by allergies")
+    @GetMapping("/medicalhistory/{allergies}")
+    public ResponseEntity<MedicalHistoryDetails> getAllergies(HttpServletRequest request, @PathVariable String allergies) {
+        CurrentStaff actor = currentStaffService.requireFromRequest(request);
+        MedicalHistoryDetails medicalHistoryDetails = medicalHistoryService.getAllergies(actor, allergies);
+        return ResponseEntity.ok(medicalHistoryDetails);
+    }*/
 }

@@ -68,7 +68,7 @@ public class DoctorAvailability extends AuditableActivatableEntity implements Au
     private List<BreakSlotDTO> breakSlots;
 
     @Column(name = DBConstants.TblDoctorAvailability.BUFFER_TIME, length = 255)
-    private String bufferTime;
+    private Long bufferTime;
 
     @Column(name = DBConstants.TblDoctorAvailability.IS_RECURRING)
     private Boolean isRecurring = true;

@@ -52,7 +52,7 @@ public class TimeSlotGenerationService {
 
             // Fetch Holidays
             List<LocalDate> holidays = holidayRepo
-                    .findByFacilityIdAndHolidayDateBetween(availability.getFacilityId(), startDate, endDate)
+                    .findByFacilityIdAndHolidayDateBetweenAndIsActive(availability.getFacilityId(), startDate, endDate,true)
                     .stream().map(FacilityHoliday::getHolidayDate)
                     .collect(Collectors.toList());
 
@@ -145,7 +145,10 @@ public class TimeSlotGenerationService {
                         batch.clear();
                     }
 
-                    time = slotEnd;
+//                    time = slotEnd;
+
+                    // ---- Move to Next Slot = End + Buffer
+                    time = slotEnd.plusMinutes(availability.getBufferTime());
                 }
             }
 

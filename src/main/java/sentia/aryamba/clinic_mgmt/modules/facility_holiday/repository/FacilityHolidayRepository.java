@@ -8,5 +8,5 @@ import java.util.List;
 
 @Repository
 public interface FacilityHolidayRepository extends JpaRepository<FacilityHoliday, Long> {
-    List<FacilityHoliday> findByFacilityIdAndHolidayDateBetween(Long facilityId, LocalDate start, LocalDate end);
+    List<FacilityHoliday> findByFacilityIdAndHolidayDateBetweenAndIsActive(Long facilityId, LocalDate start, LocalDate end,boolean active);
 }

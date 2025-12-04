@@ -8,9 +8,12 @@ import sentia.aryamba.clinic_mgmt.modules.doctor_availability.models.DoctorAvail
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.repository.DoctorAvailabilityRepository;
 import sentia.aryamba.clinic_mgmt.modules.facility_holiday.models.FacilityHolidayDetails;
 import sentia.aryamba.clinic_mgmt.modules.facility_holiday.repository.FacilityHolidayRepository;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientDetails;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffActorService;
 
 import java.util.HashSet;
+import java.util.Optional;
 import java.util.Set;
 
 @Service
@@ -38,5 +41,13 @@ public class FacilityHolidayDetailHelper {
         details.setHolidayId(entity.getHolidayId());
 
         return details;
+    }
+
+    public FacilityHolidayDetails buildPatientDetailsFromId(Long holidayId) {
+        if (holidayId == null) {
+            return null;
+        }
+        Optional<FacilityHoliday> patientOpt = patientRepo.findById(holidayId);
+        return buildPatientDetailsFromEntity(patientOpt.orElse(null));
     }
 }

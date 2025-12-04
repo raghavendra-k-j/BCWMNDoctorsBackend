@@ -23,7 +23,7 @@ public class DoctorAvailabilityDetails {
     private LocalTime startTime;
     private LocalTime endTime;
     private Integer slotDuration; // minutes
-    private String bufferTime; // minutes
+    private Long bufferTime; // minutes
     private List<BreakSlotDTO>  breakSlots; // "11:30-12:00,15:00-15:15"
     private LocalDate effectiveFrom;
     private LocalDate effectiveTo;

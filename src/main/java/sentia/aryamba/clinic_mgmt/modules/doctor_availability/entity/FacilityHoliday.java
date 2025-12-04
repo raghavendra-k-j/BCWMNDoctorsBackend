@@ -6,6 +6,7 @@ import sentia.aryamba.clinic_mgmt.constants.DBConstants;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
+import sentia.aryamba.clinic_mgmt.modules.commons.entities.AuditableActivatableEntity;
 import sentia.aryamba.clinic_mgmt.modules.commons.entities.AuditableEntity;
 
 import java.time.LocalDate;
@@ -18,7 +19,7 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class FacilityHoliday  extends AuditableEntity implements AuditTrackable<FacilityHoliday>, Cloneable{
+public class FacilityHoliday  extends AuditableActivatableEntity implements AuditTrackable<FacilityHoliday>, Cloneable{
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

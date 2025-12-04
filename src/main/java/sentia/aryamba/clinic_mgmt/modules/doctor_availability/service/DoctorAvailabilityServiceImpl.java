@@ -109,7 +109,7 @@ public class DoctorAvailabilityServiceImpl implements DoctorAvailabilityService 
 
             // 1. Fetch holidays & leaves
             List<LocalDate> holidays = holidayRepo
-                    .findByFacilityIdAndHolidayDateBetween(availability.getFacilityId(), startDate, endDate)
+                    .findByFacilityIdAndHolidayDateBetweenAndIsActive(availability.getFacilityId(), startDate, endDate,true)
                     .stream().map(FacilityHoliday::getHolidayDate)
                     .collect(Collectors.toList());
 

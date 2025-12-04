@@ -99,4 +99,14 @@ public class MedicalHistoryService {
 
         return medicalHistoryDetails;
     }
+/*
+    public MedicalHistoryDetails getAllergies(CurrentStaff actor, String allergies) {
+
+        MedicalHistoryDetails medicalHistoryDetails = medicalHistoryHelper.buildScopedMedicalHistoryDetailsAllergies(
+                allergies
+        );
+
+        return medicalHistoryDetails;
+
+    }*/
 }

@@ -5,13 +5,12 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+import sentia.aryamba.clinic_mgmt.modules.commons.models.DeactivateEntityReq;
 import sentia.aryamba.clinic_mgmt.modules.facility_holiday.models.FacilityHolidayDetails;
 import sentia.aryamba.clinic_mgmt.modules.facility_holiday.models.FacilityHolidayUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.facility_holiday.services.FacilityHolidayUpsertService;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientDetails;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentStaffService;
 
@@ -30,5 +29,13 @@ public class FacilityHolidayController {
         CurrentStaff actor = currentStaffService.requireFromRequest(request);
         FacilityHolidayDetails docAvailabilityDetails = facilityHolidayUpsertService.upsertFacilityHoliday(actor, req);
         return ResponseEntity.ok(docAvailabilityDetails);
+    }
+
+    @PostMapping("/{holidayId}/cancel")
+    @Operation(summary = "Cancel Holiday", description = "Cancel a holiday with reason")
+    public ResponseEntity<FacilityHolidayDetails> cancelHoliday(HttpServletRequest request, @PathVariable("holidayId") Long holidayId, @Valid @RequestBody DeactivateEntityReq req) {
+        CurrentStaff actor = currentStaffService.requireFromRequest(request);
+        var patientDetails = facilityHolidayUpsertService.cancelHoliday(actor, holidayId, req.getReason());
+        return ResponseEntity.ok(patientDetails);
     }
 }

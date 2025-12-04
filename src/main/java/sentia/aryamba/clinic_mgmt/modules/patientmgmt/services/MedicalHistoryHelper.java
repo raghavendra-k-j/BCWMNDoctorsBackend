@@ -123,6 +123,13 @@ public class MedicalHistoryHelper {
 
         return detail;
     }
+
+    /*public MedicalHistoryDetails buildScopedMedicalHistoryDetailsAllergies(String allergies) {
+
+        Optional<MedicalHistoryEntity> medicalHistOpt =
+                patientMedicalHistoryRepo.findByAllergies(allergies);
+        return medicalHistOpt.map(this::mapToMedHisDetails).orElse(null);
+    }*/
 }
 
 

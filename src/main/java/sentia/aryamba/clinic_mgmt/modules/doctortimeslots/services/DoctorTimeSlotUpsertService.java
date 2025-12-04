@@ -1,24 +1,23 @@
 package sentia.aryamba.clinic_mgmt.modules.doctortimeslots.services;
 
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.DoctorTimeslot;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.repository.DoctorTimeslotRepository;
+import sentia.aryamba.clinic_mgmt.modules.doctortimeslots.models.DoctorTimeSlotCancelResponse;
 import sentia.aryamba.clinic_mgmt.modules.doctortimeslots.models.DoctorTimeSlotDetails;
-import sentia.aryamba.clinic_mgmt.modules.doctortimeslots.models.DoctorTimeSlotReq;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.PatientDetailHelper;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.PatientHelperService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
 
-import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -32,6 +31,63 @@ public class DoctorTimeSlotUpsertService {
     private final TimeSlotDetailHelper patientDetailHelper;
     private final DoctorTimeslotRepository patientRepo;
 
+    @Transactional
+    public List<DoctorTimeSlotCancelResponse> cancelAppointments(CurrentStaff actor, List<Long> slotIds) {
+
+        staffAccessService.checkPermission(actor, Permissions.PATIENT_DEACTIVATE);
+
+        List<DoctorTimeSlotCancelResponse> results = new ArrayList<>();
+
+        // ---- Bulk fetch
+        List<DoctorTimeslot> slots = patientRepo.findAllById(slotIds);
+        Map<Long, DoctorTimeslot> slotMap = slots.stream()
+                .collect(Collectors.toMap(DoctorTimeslot::getSlotId, s -> s));
+
+        // ---- Process each requested ID
+        for (Long slotId : slotIds) {
+
+            DoctorTimeslot entity = slotMap.get(slotId);
+
+            // 1. Slot not found
+            if (entity == null) {
+                results.add(new DoctorTimeSlotCancelResponse(slotId, "NOT_FOUND", null));
+                continue;
+            }
+
+            // 2. Slot already cancelled or not booked
+            if (Boolean.FALSE.equals(entity.getIsBooked())) {
+                results.add(new DoctorTimeSlotCancelResponse(
+                        slotId,
+                        entity.getStatus() != null && entity.getStatus().equals("Cancelled")
+                                ? "ALREADY_CANCELLED" : "NOT_BOOKED",
+                        patientDetailHelper.buildSlotDetailsFromId(slotId)
+                ));
+                continue;
+            }
+
+            // 3. Proceed with cancellation
+            DoctorTimeslot oldEntity = entity.clone();
+
+            entity.setBookedBy(null);
+            entity.setBookingDate(null);
+            entity.setIsBooked(false);
+            entity.setStatus("Cancelled");
+            entity.setUpdatedBy(actor.getId());
+
+            entity = patientRepo.save(entity);
+
+            auditHelperService.auditUpdates(entity, oldEntity, actor);
+
+            DoctorTimeSlotDetails details = patientDetailHelper.buildSlotDetailsFromId(slotId);
+
+            results.add(new DoctorTimeSlotCancelResponse(slotId, "SUCCESS", details));
+        }
+
+        return results;
+    }
+
+
+/*
     public DoctorTimeSlotDetails cancelAppoitment(CurrentStaff actor,  Long slotId) {
         // Permission Check
         staffAccessService.checkPermission(actor, Permissions.PATIENT_DEACTIVATE);
@@ -66,4 +122,5 @@ public class DoctorTimeSlotUpsertService {
         // Build and Return Patient Details
         return patientDetailHelper.buildSlotDetailsFromId(patientEntity.getSlotId());
     }
+*/
 }

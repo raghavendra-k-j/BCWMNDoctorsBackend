@@ -13,6 +13,7 @@ import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.DoctorFeeConst;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -52,6 +53,22 @@ public class DoctorFeeEntity implements AuditTrackable<DoctorFeeEntity>, Cloneab
 
     @Column(name = DoctorFeeConst.COL_IS_DEFAULT)
     private Boolean isDefault;
+
+//    3Dec2025 Arpitha
+    @Column(name = DoctorFeeConst.COL_APPOINTMENT_TYPE_MASTER_ID)
+    private Long apptTypeMaster;
+
+    @Column(name = DoctorFeeConst.COL_DCNF_EFFECTIVE_FROM)
+    private LocalDate effectiveFrom;
+
+    @Column(name = DoctorFeeConst.COL_DCNF_CURRENCY)
+    private Boolean currency;
+
+    @Column(name = DoctorFeeConst.COL_DCNF_EFFECTIVE_DATE)
+    private LocalDate effectiveDate;
+
+    @Column(name = DoctorFeeConst.COL_DCNF_REMARKS)
+    private String remarks;
 
     @Column(name = EntityConst.COL_IS_ACTIVE)
     private Boolean isActive;

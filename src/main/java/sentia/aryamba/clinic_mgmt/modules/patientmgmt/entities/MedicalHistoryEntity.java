@@ -32,6 +32,7 @@ public class MedicalHistoryEntity extends AuditableEntity implements AuditTracka
     @Column(name = MedicalHistoryConstants.COL_BRANCH_ID)
     private Long branchId;
 
+
     @Column(name = MedicalHistoryConstants.COL_PATIENT_ID, length = 50, nullable = false)
     private Long patientId;
 
@@ -62,8 +63,8 @@ public class MedicalHistoryEntity extends AuditableEntity implements AuditTracka
     @Column(name = MedicalHistoryConstants.COL_MHIS_PRESENT_MEDICATION, columnDefinition = "TEXT")
     private String presentMedication;
 
-//    @Encrypted
-//    @Convert(converter = EncryptionConverter.class)
+    @Encrypted
+    @Convert(converter = EncryptionConverter.class)
     @Lob
     @Column(name = MedicalHistoryConstants.COL_MHIS_ALLERGIES, columnDefinition = "TEXT")
     private String allergies;

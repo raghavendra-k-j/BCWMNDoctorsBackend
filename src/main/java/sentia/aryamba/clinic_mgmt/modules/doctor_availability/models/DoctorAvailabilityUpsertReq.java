@@ -33,7 +33,7 @@ public class DoctorAvailabilityUpsertReq {
     private LocalTime endTime;
     private Integer slotDuration;
     private List<BreakSlotDTO> breakSlots;
-    private String bufferTime;
+    private Long bufferTime;
     private Boolean isRecurring = true;
     @NotNull
     private LocalDate effectiveFrom;
