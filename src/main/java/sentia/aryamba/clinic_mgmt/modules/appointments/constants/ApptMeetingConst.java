@@ -7,8 +7,13 @@ public class ApptMeetingConst {
     // Column Names
     public static final String COL_APPT_MEETING_ID = "appt_meeting_id";
     public static final String COL_APPT_ID = "appt_id";
-    public static final String COL_HOST_LINK = "host_link";
-    public static final String COL_PARTICIPANT_LINK = "participant_link";
+    public static final String COL_DOCTOR_LINK = "doctor_link";
+    public static final String COL_CO_HOST_LINK = "co_host_link";
+    public static final String COL_PATIENT_LINK = "patient_link";
+    public static final String COL_CO_PARTICIPANT_LINK = "co_participant_link";
+
+
+
 
     // Length Constants
     public static final int LINK_MAX_LEN = 255;

@@ -12,6 +12,8 @@ import lombok.Setter;
 public class ApptMeetingDetails {
     private Long apptMeetingId;
     private Long apptId;
-    private String hostLink;
-    private String participantLink;
+    private String doctorLink;
+    private String coHostLink;
+    private String patientLink;
+    private String coParticipantLink;
 }

@@ -86,19 +86,19 @@ public class ApptDetailsHelper {
     }
 
     public ApptMeetingDetails buildMeetingDetails(ApptMeetingEntity apptMeetingEntity) {
-        if (apptMeetingEntity == null)
-            return null;
+        if (apptMeetingEntity == null) return null;
         ApptMeetingDetails meetingDetails = new ApptMeetingDetails();
         meetingDetails.setApptMeetingId(apptMeetingEntity.getApptMeetingId());
         meetingDetails.setApptId(apptMeetingEntity.getApptId());
-        meetingDetails.setHostLink(apptMeetingEntity.getHostLink());
-        meetingDetails.setParticipantLink(apptMeetingEntity.getParticipantLink());
+        meetingDetails.setDoctorLink(apptMeetingEntity.getDoctorLink());
+        meetingDetails.setCoHostLink(apptMeetingEntity.getCoHostLink());
+        meetingDetails.setPatientLink(apptMeetingEntity.getPatientLink());
+        meetingDetails.setCoParticipantLink(apptMeetingEntity.getCoParticipantLink());
         return meetingDetails;
     }
 
     public ApptDetails buildApptDetails(ApptEntity appointmentEntity) {
-        if (appointmentEntity == null)
-            return null;
+        if (appointmentEntity == null) return null;
         ApptDetails apptDetails = new ApptDetails();
         apptDetails.setApptId(appointmentEntity.getApptId());
         apptDetails.setApptCode(appointmentEntity.getApptCode());

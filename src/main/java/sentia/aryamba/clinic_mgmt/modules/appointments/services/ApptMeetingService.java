@@ -56,12 +56,12 @@ public class ApptMeetingService {
         details.setApptId(appt.getApptId());
         details.setApptStatus(appt.getStatus());
         details.setSessionId(getMeetingSessionId(meeting));
-        details.setLinkType(link.equals(meeting.getHostLink()) ? MeetingLinkType.HOST : MeetingLinkType.PARTICIPANT);
+        details.setAttendeeRole(getMeetingLinkType(meeting, link));
         details.setDoctorInfo(mapToDoctorInfo(staff, doctor));
         details.setPatientInfo(mapToPatientInfo(patient));
 
         // Set timing details
-        details.setStarsAt(slot.getStartsAt());
+        details.setStartsAt(slot.getStartsAt());
         details.setEndsAt(slot.getEndsAt());
         details.setDurationInMinutes(slot.getDurationInMinutes());
 
@@ -73,7 +73,7 @@ public class ApptMeetingService {
     //#region Meeting Token Generation
     public MeetingToken generateMeetingToken(@NotBlank String link) {
         var meeting = getApptMeetingByLink(link);
-        var role = link.equals(meeting.getHostLink()) ? ZoomRoleType.HOST : ZoomRoleType.PARTICIPANT;
+        var role = link.equals(meeting.getDoctorLink()) ? ZoomRoleType.HOST : ZoomRoleType.PARTICIPANT;
 
         // Prepare the token request
         var req = new ZoomTokenReq();
@@ -88,8 +88,24 @@ public class ApptMeetingService {
 
 
     //#region Helpers
+    private AttendeeRole getMeetingLinkType(ApptMeetingEntity meeting, String link) {
+        if (link.equals(meeting.getDoctorLink())) {
+            return AttendeeRole.DOCTOR;
+        } else if (link.equals(meeting.getPatientLink())) {
+            return AttendeeRole.PATIENT;
+        } else if (link.equals(meeting.getCoHostLink())) {
+            return AttendeeRole.CO_HOST;
+        } else if (link.equals(meeting.getCoParticipantLink())) {
+            return AttendeeRole.CO_PARTICIPANT;
+        } else {
+            throw HttpException.fromError(
+                    HttpError.notFound(ms.get(MError.resource_not_found_title), ms.get(MError.resource_not_found_details))
+            );
+        }
+    }
+
     private ApptMeetingEntity getApptMeetingByLink(String link) {
-        return apptMeetingRepo.findFirstByHostLinkOrParticipantLink(link, link)
+        return apptMeetingRepo.findByLink(link)
                 .orElseThrow(() -> HttpException.fromError(
                         HttpError.notFound(ms.get(MError.resource_not_found_title), ms.get(MError.resource_not_found_details))
                 ));

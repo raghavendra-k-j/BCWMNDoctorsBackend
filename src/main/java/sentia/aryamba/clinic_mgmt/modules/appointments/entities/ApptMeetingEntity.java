@@ -29,11 +29,17 @@ public class ApptMeetingEntity implements AuditTrackable<ApptMeetingEntity>, Clo
     @Column(name = ApptMeetingConst.COL_APPT_ID, nullable = false)
     private Long apptId;
 
-    @Column(name = ApptMeetingConst.COL_HOST_LINK, length = ApptMeetingConst.LINK_MAX_LEN)
-    private String hostLink;
+    @Column(name = ApptMeetingConst.COL_DOCTOR_LINK, length = ApptMeetingConst.LINK_MAX_LEN)
+    private String doctorLink;
 
-    @Column(name = ApptMeetingConst.COL_PARTICIPANT_LINK, length = ApptMeetingConst.LINK_MAX_LEN)
-    private String participantLink;
+    @Column(name = ApptMeetingConst.COL_CO_HOST_LINK, length = ApptMeetingConst.LINK_MAX_LEN)
+    private String coHostLink;
+
+    @Column(name = ApptMeetingConst.COL_PATIENT_LINK, length = ApptMeetingConst.LINK_MAX_LEN)
+    private String patientLink;
+
+    @Column(name = ApptMeetingConst.COL_CO_PARTICIPANT_LINK, length = ApptMeetingConst.LINK_MAX_LEN)
+    private String coParticipantLink;
 
     @Column(name = EntityConst.COL_CREATED_AT)
     private LocalDateTime createdAt;

@@ -42,8 +42,10 @@ public class ConfirmApptService {
     private ApptMeetingEntity createApptMeeting(ApptEntity apptEntity) {
         var meetingEntity = new ApptMeetingEntity();
         meetingEntity.setApptId(apptEntity.getApptId());
-        meetingEntity.setHostLink(uidService.generateUID());
-        meetingEntity.setParticipantLink(uidService.generateUID());
+        meetingEntity.setDoctorLink(uidService.generateUID());
+        meetingEntity.setCoHostLink(uidService.generateUID());
+        meetingEntity.setPatientLink(uidService.generateUID());
+        meetingEntity.setCoParticipantLink(uidService.generateUID());
         apptMeetingRepo.save(meetingEntity);
         return meetingEntity;
     }
