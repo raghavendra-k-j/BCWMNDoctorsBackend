@@ -1,15 +1,20 @@
 package sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.repository;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;
+import sentia.aryamba.clinic_mgmt.constants.EntityConst;
 import sentia.aryamba.clinic_mgmt.modules.facility.entity.Facility;
 import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.entity.NotificationChannel;
 
 import java.util.Optional;
 
 @Repository
-public interface NotificationChannelRepository extends JpaRepository<NotificationChannel, String>, JpaSpecificationExecutor<NotificationChannel> {
+public interface NotificationChannelRepository extends JpaRepository<NotificationChannel, Integer>, JpaSpecificationExecutor<NotificationChannel> {
     Optional<NotificationChannel> findByNotifCode(String notifCode);
     boolean existsByNotifCode(String notifCode);
+
+    boolean existsByBranchIdAndNotifCode(Long branchId, @NotBlank @Size(max = EntityConst.PERSON_NAME_PART_MAX_LEN) String notifCode);
 }

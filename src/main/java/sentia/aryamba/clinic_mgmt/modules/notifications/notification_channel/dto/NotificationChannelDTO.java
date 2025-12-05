@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
 public class NotificationChannelDTO {
 
     private Integer id;
-    private Integer facilityId;
+    private Long branchId;
     private String notifCode;
     private String notifName;
     private String notifDescription;
@@ -20,8 +20,8 @@ public class NotificationChannelDTO {
     private Boolean notifInappEnabled;
     private Boolean isActive;
     private LocalDateTime inactivatedAt;
-    private String createdBy;
+    private Long createdBy;
     private LocalDateTime createdDate;
-    private String updatedBy;
+    private Long updatedBy;
     private LocalDateTime updatedDate;
 }

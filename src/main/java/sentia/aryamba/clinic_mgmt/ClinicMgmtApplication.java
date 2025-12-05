@@ -13,7 +13,7 @@ public class ClinicMgmtApplication {
 
 	public static void main(String[] args) {
 		SpringApplication app = new SpringApplication(ClinicMgmtApplication.class);
-		Map<String, Object> properties = new HashMap<>();
+        Map<String, Object> properties = new HashMap<>();
             properties.put("spring.config.location", "file:properties/");
         app.setDefaultProperties(properties);
 		app.run(args);

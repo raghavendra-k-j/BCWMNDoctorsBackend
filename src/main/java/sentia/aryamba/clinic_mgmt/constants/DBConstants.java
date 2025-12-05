@@ -215,21 +215,21 @@ public class DBConstants {
 
         public static final String TABLE_NAME = "notification_channel_master";
 
-        public static final String ID = "id";
-        public static final String FACILITY_ID = "facility_id";
-        public static final String CODE = "notif_code";
-        public static final String NAME = "notif_name";
-        public static final String DESCRIPTION = "notif_description";
-        public static final String SMS_ENABLED = "notif_sms_enabled";
-        public static final String WHATSAPP_ENABLED = "notif_whatsapp_enabled";
-        public static final String EMAIL_ENABLED = "notif_email_enabled";
-        public static final String INAPP_ENABLED = "notif_inapp_enabled";
-        public static final String IS_ACTIVE = "is_active";
+        public static final String ID = "notifications_channels_master_id";
+        public static final String BRANCH_ID = "branch_id";
+        public static final String CODE = "ntcm_code";
+        public static final String NAME = "ntcm_name";
+        public static final String DESCRIPTION = "ntcm_description";
+        public static final String SMS_ENABLED = "ntcm_sms_enabled";
+        public static final String WHATSAPP_ENABLED = "ntcm_whatsapp_enabled";
+        public static final String EMAIL_ENABLED = "ntcm_email_enabled";
+        public static final String INAPP_ENABLED = "ntcm_inapp_enabled";
+        /*public static final String IS_ACTIVE = "is_active";
         public static final String INACTIVATED_AT = "inactivated_at";
         public static final String CREATED_BY = "created_by";
         public static final String CREATED_DATE = "created_date";
         public static final String UPDATED_BY = "updated_by";
-        public static final String UPDATED_DATE = "updated_date";
+        public static final String UPDATED_DATE = "updated_date";*/
     }
 
 //    Arpitha - 28Oct2025
@@ -346,12 +346,12 @@ public class DBConstants {
 
             public static final String EMAIL_TEMP_ID = "email_temp_id";
             public static final String FACILITY_ID = "facility_id";
-            public static final String NOTIFICATION_ID = "notification_id";
-            public static final String EMAIL_TEMP_SUBJECT = "email_temp_subject";
-            public static final String EMAIL_TEMP_BODY_HTML = "email_temp_body_html";
-            public static final String EMAIL_TEMP_PLACEHOLDERS = "email_temp_placeholders";
+            public static final String NOTIFICATION_ID = "notification_channel_master_id";
+            public static final String EMAIL_TEMP_SUBJECT = "emtp_subject";
+            public static final String EMAIL_TEMP_BODY_HTML = "emtp_body_html";
+            public static final String EMAIL_TEMP_PLACEHOLDERS = "emtp_placeholders";
             public static final String CREATED_BY = "created_by";
-            public static final String CREATED_DATE = "created_date";
+            public static final String CREATED_DATE = "created_at";
             public static final String UPDATED_BY = "updated_by";
             public static final String UPDATED_DATE = "updated_date";
 

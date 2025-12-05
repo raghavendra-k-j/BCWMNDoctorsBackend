@@ -12,7 +12,7 @@ public class NotificationChannelResponseDto {
 
         NotificationChannelDTO dto = new NotificationChannelDTO();
         dto.setId(entity.getId());
-        dto.setFacilityId(entity.getFacilityId());
+        dto.setBranchId(entity.getBranchId());
         dto.setNotifCode(entity.getNotifCode());
         dto.setNotifName(entity.getNotifName());
         dto.setNotifDescription(entity.getNotifDescription());
@@ -36,7 +36,7 @@ public class NotificationChannelResponseDto {
         NotificationChannel entity = new NotificationChannel();
         if (!isCreate) entity.setId(dto.getId());
 
-        entity.setFacilityId(dto.getFacilityId());
+        entity.setBranchId(dto.getBranchId());
         entity.setNotifCode(dto.getNotifCode());
         entity.setNotifName(dto.getNotifName());
         entity.setNotifDescription(dto.getNotifDescription());

@@ -1,29 +1,22 @@
 package sentia.aryamba.clinic_mgmt.controllers;
 
-import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
+import org.springframework.web.bind.annotation.*;
+import sentia.aryamba.clinic_mgmt.modules.doctormgnt.service.DoctorService;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentStaffService;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.CreateDoctorFeeReq;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.DoctorFeeDetails;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.DoctorFeeService;
+
+import java.time.LocalDate;
 
 @RestController
 @RequestMapping("/v2/patients")
 @RequiredArgsConstructor
-@Tag(name = "Patient Management", description = "Operations related to patient management")
+@Tag(name = "Doctor Management", description = "Operations related to patient management")
 public class DoctorManagementController {
 
     private final CurrentStaffService currentStaffService;
-    private final DoctorFeeService dotorFeeService;
+    private final DoctorService dotorFeeService;
 //    private final DoctorFeeUpsertService doctorFeeUpsertService;
 /*
     @PostMapping
@@ -33,6 +26,25 @@ public class DoctorManagementController {
         DoctorFeeDetails doctorFeeDetails = doctorFeeUpsertService.upsertPatient(actor, req);
         return ResponseEntity.ok(doctorFeeDetails);
     }*/
+
+
+    @GetMapping("/{doctorId}/fee-history")
+    public ResponseEntity<?> getFeeHistory(
+            @PathVariable Long doctorId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) LocalDate from,
+            @RequestParam(required = false) LocalDate to) {
+
+        if (from != null && to != null) {
+            return ResponseEntity.ok(dotorFeeService.getFeeHistory(doctorId, from, to, page, size));
+        }
+
+        return ResponseEntity.ok(dotorFeeService.getFeeHistory(doctorId, page, size));
+    }
+
+
+
 
 
 }

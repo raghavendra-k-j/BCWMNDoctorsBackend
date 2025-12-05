@@ -1,24 +1,36 @@
 package sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.entity;
 
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.experimental.SuperBuilder;
 import sentia.aryamba.clinic_mgmt.constants.DBConstants;
+import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
+import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
+import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
+
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Entity
 @Table(name = DBConstants.NotificationChannelDBConstants.TABLE_NAME)
 @Getter
 @Setter
-public class NotificationChannel {
+@NoArgsConstructor
+@AllArgsConstructor
+@SuperBuilder
+public class NotificationChannel  implements AuditTrackable<NotificationChannel>, Cloneable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = DBConstants.NotificationChannelDBConstants.ID)
     private Integer id;
 
-    @Column(name = DBConstants.NotificationChannelDBConstants.FACILITY_ID)
-    private Integer facilityId;
+    @Column(name = DBConstants.NotificationChannelDBConstants.BRANCH_ID)
+    private Long branchId;
 
     @Column(name = DBConstants.NotificationChannelDBConstants.CODE, nullable = false, unique = true)
     private String notifCode;
@@ -41,21 +53,53 @@ public class NotificationChannel {
     @Column(name = DBConstants.NotificationChannelDBConstants.INAPP_ENABLED)
     private Boolean notifInappEnabled  = true;
 
-    @Column(name = DBConstants.NotificationChannelDBConstants.IS_ACTIVE)
+    @Column(name = DBConstants.DeactivatableColumns.IS_ACTIVE)
     private Boolean isActive = true;
 
-    @Column(name = DBConstants.NotificationChannelDBConstants.INACTIVATED_AT)
+    @Column(name = DBConstants.DeactivatableColumns.INACTIVATED_AT)
     private LocalDateTime inactivatedAt;
 
-    @Column(name = DBConstants.NotificationChannelDBConstants.CREATED_BY, nullable = false)
-    private String createdBy;
+    @Column(name = DBConstants.BasicDateColumns.CREATED_BY, nullable = false)
+    private Long createdBy;
 
-    @Column(name = DBConstants.NotificationChannelDBConstants.CREATED_DATE, nullable = false)
+    @Column(name = DBConstants.BasicDateColumns.CREATED_DATE, nullable = false)
     private LocalDateTime createdDate;
 
-    @Column(name = DBConstants.NotificationChannelDBConstants.UPDATED_BY)
-    private String updatedBy;
+    @Column(name = DBConstants.BasicDateColumns.UPDATED_BY)
+    private Long updatedBy;
 
-    @Column(name = DBConstants.NotificationChannelDBConstants.UPDATED_DATE)
+    @Column(name = DBConstants.BasicDateColumns.UPDATED_DATE)
     private LocalDateTime updatedDate;
+
+    @Override
+    public List<AuditValue> getAuditData(NotificationChannel oldEntity) {
+        return AuditUtils.compareEntities(oldEntity, this);
+
+    }
+
+    @Override
+    public List<AuditValue> getDeleteAuditData() {
+        return AuditUtils.getDeleteAuditData(this);
+
+    }
+
+    @Override
+    public String getAuditRecordId() {
+        return id.toString();
+
+    }
+
+    @Override
+    public String getTableName() {
+        return DBConstants.NotificationChannelDBConstants.TABLE_NAME;
+    }
+
+    @Override
+    public NotificationChannel clone() {
+        try {
+            return (NotificationChannel) super.clone();
+        } catch (CloneNotSupportedException e) {
+            throw new AssertionError("Clone not supported", e);
+        }
+    }
 }

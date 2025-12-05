@@ -11,14 +11,14 @@ public class NotificationChannelSearchFields {
     public static final List<String> ALLOWED_SEARCH_FIELDS = List.of(
             DBConstants.NotificationChannelDBConstants.CODE,
             DBConstants.NotificationChannelDBConstants.NAME,
-            DBConstants.NotificationChannelDBConstants.IS_ACTIVE
+            DBConstants.DeactivatableColumns.IS_ACTIVE
     );
 
     // Fields allowed to sort
     public static final List<String> ALLOWED_SORT_FIELDS = List.of(
             DBConstants.NotificationChannelDBConstants.CODE,
             DBConstants.NotificationChannelDBConstants.NAME,
-            DBConstants.NotificationChannelDBConstants.CREATED_DATE
+            DBConstants.BasicDateColumns.CREATED_DATE
     );
 
     // Default sort field if nothing provided

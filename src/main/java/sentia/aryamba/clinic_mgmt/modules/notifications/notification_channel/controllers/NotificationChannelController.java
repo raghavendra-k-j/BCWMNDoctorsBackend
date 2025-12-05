@@ -1,6 +1,7 @@
 package sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.controllers;
 
 import io.swagger.v3.oas.annotations.Operation;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
@@ -11,7 +12,13 @@ import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.dto
 import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.dto.NotificationChannelResponseDto;
 import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.dto.NotificationChannelSearchRequest;
 import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.entity.NotificationChannel;
+import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.models.NotificationChannelDetails;
+import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.models.NotificationChannelUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.service.NotificationChannelService;
+import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.service.NotificationChannelUpsertService;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientDetails;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
+import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentStaffService;
 
 @RestController
 @RequestMapping("/api/notification-channel")
@@ -19,11 +26,17 @@ import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.ser
 public class NotificationChannelController {
 
     private final NotificationChannelService notificationChannelService;
+    private final CurrentStaffService currentStaffService;
+    private final NotificationChannelUpsertService notificationChannelUpsertService;
+
 
     @Operation(summary = "Create new notification channel")
     @PostMapping
-    public ResponseEntity<NotificationChannelDTO> create(@RequestBody NotificationChannelDTO dto) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(notificationChannelService.createNotificationChannel(dto));
+    public ResponseEntity<NotificationChannelDetails> create(HttpServletRequest request, @RequestBody NotificationChannelUpsertReq req) {
+        CurrentStaff actor = currentStaffService.requireFromRequest(request);
+//        return ResponseEntity.status(HttpStatus.CREATED).body(notificationChannelService.createNotificationChannel(dto));
+        NotificationChannelDetails patientDetails = notificationChannelUpsertService.upsertPatient(actor, req);
+        return ResponseEntity.ok(patientDetails);
     }
 
     @Operation(summary = "Update existing notification channel by ID")

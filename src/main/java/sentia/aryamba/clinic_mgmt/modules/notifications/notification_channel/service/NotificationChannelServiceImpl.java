@@ -45,7 +45,7 @@ public class NotificationChannelServiceImpl implements NotificationChannelServic
 
     @Override
     public NotificationChannelDTO updateNotificationChannel(String code, NotificationChannelDTO dto) {
-        NotificationChannel entity = notificationChannelRepository.findById(""+code)
+        NotificationChannel entity = notificationChannelRepository.findByNotifCode(""+code)
                 .orElseThrow(() -> new NotificationChannelNotFoundException("Notification channel not found with code: " + code));
 
         if (!entity.getNotifCode().equals(dto.getNotifCode()) && notificationChannelRepository.existsByNotifCode(dto.getNotifCode())) {
@@ -70,14 +70,14 @@ public class NotificationChannelServiceImpl implements NotificationChannelServic
 
     @Override
     public NotificationChannelDTO getNotificationChannelById(String id) {
-        NotificationChannel entity = notificationChannelRepository.findById(id)
+        NotificationChannel entity = notificationChannelRepository.findByNotifCode(id)
                 .orElseThrow(() -> new NotificationChannelNotFoundException("Notification channel not found with id: " + id));
         return NotificationChannelResponseDto.toDTO(entity);
     }
 
     @Override
     public void deleteNotificationChannel(String id) {
-        NotificationChannel entity = notificationChannelRepository.findById(id)
+        NotificationChannel entity = notificationChannelRepository.findByNotifCode(id)
                 .orElseThrow(() -> new NotificationChannelNotFoundException("Notification channel not found with id: " + id));
         notificationChannelRepository.delete(entity);
     }
