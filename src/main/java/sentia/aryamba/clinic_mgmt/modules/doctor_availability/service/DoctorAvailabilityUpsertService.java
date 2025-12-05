@@ -34,6 +34,7 @@ public class DoctorAvailabilityUpsertService {
     private final DocAvailDetailHelper patientDetailHelper;
     private final DoctorAvailabilityRepository patientRepo;
     private final TimeSlotGenerationService timeSlotGenerationService;
+    private final DoctorAvailabilityHelperService doctorAvailabilityHelperService;
 
     public DoctorAvailabilityDetails upsertDocAvailability(CurrentStaff actor, @Valid DoctorAvailabilityUpsertReq req) {
         // Trim All String Fields
@@ -53,7 +54,7 @@ public class DoctorAvailabilityUpsertService {
 
         // Fetch Active Patient for Update
         if (ctx.isUpdate()) {
-            DoctorAvailability existingPatient = patientHelperService.findActiveByIdInScopeOrThrow(actor, req.getDoctorAvailabilityId());
+            DoctorAvailability existingPatient = doctorAvailabilityHelperService.findActiveByIdInScopeOrThrow(actor, req.getDoctorAvailabilityId());
             ctx.setExistingDoctorAvailability(existingPatient);
         }
 

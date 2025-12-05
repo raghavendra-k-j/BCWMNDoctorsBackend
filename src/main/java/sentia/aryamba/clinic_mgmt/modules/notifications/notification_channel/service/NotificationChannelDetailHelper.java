@@ -4,11 +4,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.entity.NotificationChannel;
 import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.models.NotificationChannelDetails;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientDetails;
+import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.repository.NotificationChannelRepository;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffActorService;
 
 import java.util.HashSet;
+import java.util.Optional;
 import java.util.Set;
 
 @Service
@@ -16,9 +16,9 @@ import java.util.Set;
 public class NotificationChannelDetailHelper {
 
     private final StaffActorService staffActorService;
+private final NotificationChannelRepository notificationChannelRepository;
 
-
-    public NotificationChannelDetails buildPatientDetailsFromEntity(NotificationChannel entity) {
+    public NotificationChannelDetails buildNotificationChannelDetailsFromEntity(NotificationChannel entity) {
         if (entity == null) {
             return null;
         }
@@ -55,6 +55,15 @@ public class NotificationChannelDetailHelper {
         details.setUpdater(updatedById != null ? actors.get(updatedById) : null);
 
         return details;
+    }
+
+
+    public NotificationChannelDetails buildNotificationChannelDetailsFromId(String notiCode) {
+        if (notiCode == null) {
+            return null;
+        }
+        Optional<NotificationChannel> notificationChannelOpt = notificationChannelRepository.findByNotifCode(notiCode);
+        return buildNotificationChannelDetailsFromEntity(notificationChannelOpt.orElse(null));
     }
 
 }

@@ -59,6 +59,9 @@ public class NotificationChannel  implements AuditTrackable<NotificationChannel>
     @Column(name = DBConstants.DeactivatableColumns.INACTIVATED_AT)
     private LocalDateTime inactivatedAt;
 
+    @Column(name = DBConstants.DeactivatableColumns.INACTIVE_REASON)
+    private String inActivatedReason;
+
     @Column(name = DBConstants.BasicDateColumns.CREATED_BY, nullable = false)
     private Long createdBy;
 

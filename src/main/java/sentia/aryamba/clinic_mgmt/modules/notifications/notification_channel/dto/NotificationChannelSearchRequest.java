@@ -18,4 +18,6 @@ public class NotificationChannelSearchRequest extends BasePageRequest {
 
     @Schema(description = "Operators for each filter")
     private Map<String, String> operators;
+
+    private Integer isActive;
 }

@@ -5,20 +5,15 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.models.DoctorAvailabilityDetails;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.models.DoctorAvailabilityUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.service.DoctorAvailabilityUpsertService;
-import sentia.aryamba.clinic_mgmt.modules.doctor_nonworking_days.models.DoctorNonWorkingDaysUpsertReq;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientDetails;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientUpsertReq;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.CurrentPregnancyService;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.CurrentPregnancyUpsertService;
+import sentia.aryamba.clinic_mgmt.modules.doctor_availability.service.AvailabilityService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentStaffService;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/doctor/availability")
@@ -26,7 +21,7 @@ import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentStaffService;
 public class DoctorAvailabilityController {
 
     private final CurrentStaffService currentStaffService;
-//    private final DoctorAvailService doctorAvailService;
+    private final AvailabilityService doctorAvailService;
     private final DoctorAvailabilityUpsertService doctorAvailabilityUpsertService;
 
     @PostMapping
@@ -36,4 +31,13 @@ public class DoctorAvailabilityController {
         DoctorAvailabilityDetails docAvailabilityDetails = doctorAvailabilityUpsertService.upsertDocAvailability(actor, req);
         return ResponseEntity.ok(docAvailabilityDetails);
     }
+
+    @Operation(summary = "get doctor availability by doctor id")
+    @GetMapping("/{doctorId}")
+    public ResponseEntity<List<DoctorAvailabilityDetails>> getAvailabilityDetail(HttpServletRequest request, @PathVariable Long doctorId) {
+        CurrentStaff actor = currentStaffService.requireFromRequest(request);
+        List<DoctorAvailabilityDetails> pregnancyDetails = doctorAvailService.getDoctorAvailabilityById(actor, doctorId);
+        return ResponseEntity.ok(pregnancyDetails);
+    }
+
 }

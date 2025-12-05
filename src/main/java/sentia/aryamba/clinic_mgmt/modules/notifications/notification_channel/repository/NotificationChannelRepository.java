@@ -12,7 +12,7 @@ import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.ent
 import java.util.Optional;
 
 @Repository
-public interface NotificationChannelRepository extends JpaRepository<NotificationChannel, Integer>, JpaSpecificationExecutor<NotificationChannel> {
+public interface NotificationChannelRepository extends JpaRepository<NotificationChannel, String>, JpaSpecificationExecutor<NotificationChannel> {
     Optional<NotificationChannel> findByNotifCode(String notifCode);
     boolean existsByNotifCode(String notifCode);
 
