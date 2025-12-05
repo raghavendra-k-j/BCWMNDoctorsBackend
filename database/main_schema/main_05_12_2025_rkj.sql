@@ -1430,3 +1430,45 @@ UNLOCK TABLES;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
 -- Dump completed on 2025-12-05 11:10:33
+
+
+ALTER TABLE `aryamba_clinical_management_dev`.`doctor_availability`
+CHANGE COLUMN `davl_break_slots` `davl_break_slots` JSON NULL DEFAULT NULL ;
+
+
+ALTER TABLE `aryamba_clinical_management_dev`.`doctor_availability`
+CHANGE COLUMN `inactive_reason` `inactivated_reason` VARCHAR(200) NULL DEFAULT NULL ;
+
+
+ALTER TABLE `aryamba_clinical_management_dev`.`doctor_timeslots`
+ADD COLUMN `is_active` TINYINT(1) NULL AFTER `version`,
+ADD COLUMN `activated_at` TIMESTAMP NULL AFTER `is_active`,
+ADD COLUMN `inactivated_at` TIMESTAMP NULL AFTER `activated_at`,
+ADD COLUMN `inactivated_reason` VARCHAR(200) NULL AFTER `inactivated_at`;
+
+
+ALTER TABLE `aryamba_clinical_management_dev`.`appointment`
+CHANGE COLUMN `inactive_reason` `inactivated_reason` VARCHAR(200) NULL DEFAULT NULL ;
+
+
+ALTER TABLE `aryamba_clinical_management_dev`.`doctor_timeslots`
+DROP FOREIGN KEY `fk_doctor_timeslots_doctor_availability`;
+ALTER TABLE `aryamba_clinical_management_dev`.`doctor_timeslots`
+CHANGE COLUMN `doctor_availability_Id` `doctor_availability_id` INT NULL DEFAULT NULL ;
+ALTER TABLE `aryamba_clinical_management_dev`.`doctor_timeslots`
+ADD CONSTRAINT `fk_doctor_timeslots_doctor_availability`
+  FOREIGN KEY (`doctor_availability_id`)
+  REFERENCES `aryamba_clinical_management_dev`.`doctor_availability` (`doctor_availability_id`);
+
+
+ALTER TABLE `aryamba_clinical_management_dev`.`doctor_nonworking_days`
+CHANGE COLUMN `dnwd_from_datetime` `dnwd_from_datetime` TIME NULL DEFAULT NULL ,
+CHANGE COLUMN `dnwd_to_datetime` `dnwd_to_datetime` TIME NULL DEFAULT NULL ,
+CHANGE COLUMN `dnwd_description` `dnwd_description` TEXT NULL DEFAULT NULL ;
+
+ALTER TABLE `aryamba_clinical_management_dev`.`doctor_timeslots`
+CHANGE COLUMN `dtsl_is_booked` `dtsl_is_booked` TINYINT NULL DEFAULT NULL ;
+
+
+ALTER TABLE `aryamba_clinical_management_dev`.`doctor_timeslots`
+CHANGE COLUMN `dtsl_booking_date` `dtsl_booking_date` DATE NULL DEFAULT NULL ;
