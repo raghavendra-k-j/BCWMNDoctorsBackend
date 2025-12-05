@@ -11,12 +11,12 @@ import java.util.Map;
 @SpringBootApplication
 public class ClinicMgmtApplication {
 
-	public static void main(String[] args) {
-		SpringApplication app = new SpringApplication(ClinicMgmtApplication.class);
+    public static void main(String[] args) {
+        SpringApplication app = new SpringApplication(ClinicMgmtApplication.class);
         Map<String, Object> properties = new HashMap<>();
-            properties.put("spring.config.location", "file:properties/");
+        properties.put("spring.config.location", "file:properties/");
         app.setDefaultProperties(properties);
-		app.run(args);
-	}
+        app.run(args);
+    }
 
 }

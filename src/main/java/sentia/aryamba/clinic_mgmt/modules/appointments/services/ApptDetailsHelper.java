@@ -3,8 +3,10 @@ package sentia.aryamba.clinic_mgmt.modules.appointments.services;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptMeetingEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptPaymentEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.*;
+import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptMeetingRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
@@ -26,9 +28,11 @@ public class ApptDetailsHelper {
     private final StaffRepo staffRepo;
     private final DoctorSlotRepo slotRepo;
     private final ApptPaymentRepo apptPaymentRepo;
+    private final ApptMeetingRepo apptMeetingRepo;
 
     public ApptPatientInfo toPatientInfo(PatientEntity patientEntity) {
-        if (patientEntity == null) return null;
+        if (patientEntity == null)
+            return null;
         ApptPatientInfo patientInfo = new ApptPatientInfo();
         patientInfo.setPatientId(patientEntity.getPatientId());
         patientInfo.setHospitalNo(patientEntity.getHospitalNo());
@@ -40,9 +44,11 @@ public class ApptDetailsHelper {
     }
 
     public ApptDoctorInfo toDoctorInfo(DoctorEntity doctorEntity, StaffEntity staffEntity) {
-        if (doctorEntity == null && staffEntity == null) return null;
+        if (doctorEntity == null && staffEntity == null)
+            return null;
         ApptDoctorInfo doctorInfo = new ApptDoctorInfo();
-        if (doctorEntity != null) doctorInfo.setDoctorId(doctorEntity.getStaffId());
+        if (doctorEntity != null)
+            doctorInfo.setDoctorId(doctorEntity.getStaffId());
         if (staffEntity != null) {
             doctorInfo.setFirstName(staffEntity.getFirstName());
             doctorInfo.setLastName(staffEntity.getLastName());
@@ -51,12 +57,14 @@ public class ApptDetailsHelper {
             doctorInfo.setEmail(staffEntity.getEmail());
             doctorInfo.setPhone(staffEntity.getPhone());
         }
-        if (doctorEntity != null) doctorInfo.setSpeciality(doctorEntity.getSpeciality());
+        if (doctorEntity != null)
+            doctorInfo.setSpeciality(doctorEntity.getSpeciality());
         return doctorInfo;
     }
 
     public ApptSlotInfo toSlotInfo(DoctorSlotEntity doctorSlotEntity) {
-        if (doctorSlotEntity == null) return null;
+        if (doctorSlotEntity == null)
+            return null;
         ApptSlotInfo slotInfo = new ApptSlotInfo();
         slotInfo.setSlotId(doctorSlotEntity.getSlotId());
         slotInfo.setStartsAt(doctorSlotEntity.getStartsAt());
@@ -65,7 +73,8 @@ public class ApptDetailsHelper {
     }
 
     public ApptPaymentInfo buildPaymentInfo(ApptPaymentEntity apptPaymentEntity) {
-        if (apptPaymentEntity == null) return null;
+        if (apptPaymentEntity == null)
+            return null;
         ApptPaymentInfo paymentInfo = new ApptPaymentInfo();
         paymentInfo.setApptPaymentId(apptPaymentEntity.getApptPaymentId());
         paymentInfo.setApptPaymentUid(apptPaymentEntity.getApptPaymentUid());
@@ -74,6 +83,18 @@ public class ApptDetailsHelper {
         paymentInfo.setTotalAmount(apptPaymentEntity.getTotalAmount());
         paymentInfo.setPgRefId(apptPaymentEntity.getPgRefId());
         return paymentInfo;
+    }
+
+    public ApptMeetingDetails buildMeetingDetails(ApptMeetingEntity apptMeetingEntity) {
+        if (apptMeetingEntity == null) return null;
+        ApptMeetingDetails meetingDetails = new ApptMeetingDetails();
+        meetingDetails.setApptMeetingId(apptMeetingEntity.getApptMeetingId());
+        meetingDetails.setApptId(apptMeetingEntity.getApptId());
+        meetingDetails.setDoctorLink(apptMeetingEntity.getDoctorLink());
+        meetingDetails.setCoHostLink(apptMeetingEntity.getCoHostLink());
+        meetingDetails.setPatientLink(apptMeetingEntity.getPatientLink());
+        meetingDetails.setCoParticipantLink(apptMeetingEntity.getCoParticipantLink());
+        return meetingDetails;
     }
 
     public ApptDetails buildApptDetails(ApptEntity appointmentEntity) {
@@ -96,6 +117,9 @@ public class ApptDetailsHelper {
 
         Optional<ApptPaymentEntity> paymentOpt = apptPaymentRepo.findFirstByApptId(appointmentEntity.getApptId());
         apptDetails.setPaymentInfo(buildPaymentInfo(paymentOpt.orElse(null)));
+
+        Optional<ApptMeetingEntity> meetingOpt = apptMeetingRepo.findFirstByApptId(appointmentEntity.getApptId());
+        apptDetails.setMeetingDetails(buildMeetingDetails(meetingOpt.orElse(null)));
 
         apptDetails.setConsultationType(appointmentEntity.getConsultationType());
         apptDetails.setReason(appointmentEntity.getReason());

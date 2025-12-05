@@ -12,6 +12,7 @@ import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.constants.DoctorSlotConst;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -94,6 +95,14 @@ public class DoctorSlotEntity implements AuditTrackable<DoctorSlotEntity>, Clone
         return DoctorSlotConst.TBL_DOCTOR_SLOT;
     }
 
+    public Integer getDurationInMinutes() {
+        if (startsAt != null && endsAt != null) {
+            return (int) Duration.between(startsAt, endsAt).toMinutes();
+        }
+        return null;
+    }
+
+
     @Override
     public DoctorSlotEntity clone() {
         try {
@@ -102,4 +111,5 @@ public class DoctorSlotEntity implements AuditTrackable<DoctorSlotEntity>, Clone
             throw new AssertionError("Clone not supported", e);
         }
     }
+
 }
