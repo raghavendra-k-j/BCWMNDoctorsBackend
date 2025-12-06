@@ -59,4 +59,10 @@ public final class Permissions {
 	public static final String WHATSAPP_TEMPLATE_CREATE = "whatsapp_template_create";
 	public static final String WHATSAPP_TEMPLATE_EDIT = "whatsapp_template_edit";
 
+
+    // Doctor non workingdays
+    public static final String DOCTOR_NONWORKING_DAYS_CREATE = "doctor_nonworking_days_create";
+    public static final String DOCTOR_NONWORKING_DAYS_DELETE = "doctor_nonworking_days_delete";
+
+
 }

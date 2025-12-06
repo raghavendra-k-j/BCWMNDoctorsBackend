@@ -10,8 +10,10 @@ import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
+import sentia.aryamba.clinic_mgmt.i18n.MDoctorNonWorkingDays;
 import sentia.aryamba.clinic_mgmt.i18n.MPatientMgmt;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
+import sentia.aryamba.clinic_mgmt.modules.commons.utils.DateFns;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.DoctorNonWorkingDay;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.service.TimeSlotGenerationService;
 import sentia.aryamba.clinic_mgmt.modules.doctor_nonworking_days.models.DoctorNonWorkingDaysUpsertContext;
@@ -21,6 +23,11 @@ import sentia.aryamba.clinic_mgmt.modules.doctor_nonworking_days.repository.Doct
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
+
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -35,7 +42,8 @@ public class DoctorNonWorkingDaysUpsertService {
     private final DoctorNonWorkingDayRepository doctorNonWorkingDayRepository;
     private final TimeSlotGenerationService timeSlotGenerationService;
 
-    public DoctorNonworkingDaysDetails upsertDocNonWorkingDays(CurrentStaff actor, @Valid DoctorNonWorkingDaysUpsertReq req) {
+    public List<DoctorNonworkingDaysDetails> upsertDocNonWorkingDays(CurrentStaff actor, @Valid DoctorNonWorkingDaysUpsertReq req) {
+        List<DoctorNonworkingDaysDetails> doctorNonworkingDaysDetailsList = new ArrayList<>();
         // Trim All String Fields
         StringTrimmer.trimAllStringsToNull(req);
 
@@ -46,29 +54,43 @@ public class DoctorNonWorkingDaysUpsertService {
 
         // Permission Check
         if (ctx.isUpdate()) {
-            staffAccessService.checkPermission(actor, Permissions.PATIENT_EDIT);
+            staffAccessService.checkPermission(actor, Permissions.DOCTOR_NONWORKING_DAYS_CREATE);
         } else {
-            staffAccessService.checkPermission(actor, Permissions.PATIENT_CREATE);
+            staffAccessService.checkPermission(actor, Permissions.DOCTOR_NONWORKING_DAYS_CREATE);
         }
 
         // Fetch Active Patient for Update
         if (ctx.isUpdate()) {
-            DoctorNonWorkingDay existingDoctorNonWorkingday = doctorNonWorkingDaysHelperService.findActiveByIdInScopeOrThrow(actor, req.getDoctorNonworkingDaysId());
-            ctx.setExistingDoctorNonWorkingDays(existingDoctorNonWorkingday);
+            List<DoctorNonWorkingDay> existingDoctorNonWorkingday = doctorNonWorkingDaysHelperService.findActiveByIdInScopeOrThrow(actor, req.getBatchId(),req.getDoctorId());
+            ctx.setExistingDoctorNonWorkingDays(existingDoctorNonWorkingday.get(0));
         }
 
-        // Do Update
-        ResEither<HttpError, DoctorNonWorkingDay> upsertEither = doUpdateDocNonWorkingDays(actor, req, ctx);
-        if (upsertEither.isError()) {
-            String title = ctx.isUpdate() ? ms.get(MPatientMgmt.update_patient_failed_title) : ms.get(MPatientMgmt.create_patient_failed_title);
-            throw HttpException.fromError(title, upsertEither.getError());
+        List<LocalDate> leaveDateList = DateFns.getDatesBetween(req.getLeaveFromDate(),req.getLeaveToDate());
+        DoctorNonWorkingDay savedEntity = null;
+        Long batchId = generateBatchId(req.getDoctorId());
+        req.setBatchId(batchId);
+        for(LocalDate date : leaveDateList) {
+            // Do Update
+            req.setLeaveDate(date);
+            ResEither<HttpError, DoctorNonWorkingDay> upsertEither = doUpdateDocNonWorkingDays(actor, req, ctx);
+            if (upsertEither.isError()) {
+                String title = ctx.isUpdate() ? ms.get(MDoctorNonWorkingDays.create_doctor_failed_title) : ms.get(MDoctorNonWorkingDays.create_doctor_failed_title);
+                throw HttpException.fromError(title, upsertEither.getError());
+            }
+            savedEntity = upsertEither.getValue();
+            doctorNonworkingDaysDetailsList.add(docNonWorkingDaysDetailHelper.buildNonWorkingDetailsFromEntity(savedEntity));
         }
 
+        for(LocalDate date : leaveDateList)
+        {
+            if(timeSlotGenerationService.isTimeSlotsAvailable(date))
+            timeSlotGenerationService.inactivateDoctorTimeslots(actor,savedEntity.getDoctorId(), date,savedEntity.getFromDateTime(),savedEntity.getToDateTime());
+        }
 
 
         // Build and Return patient Detail
-        DoctorNonWorkingDay savedEntity = upsertEither.getValue();
-        return docNonWorkingDaysDetailHelper.buildPatientDetailsFromEntity(savedEntity);
+//        DoctorNonWorkingDay savedEntity = upsertEither.getValue();
+        return doctorNonworkingDaysDetailsList;
     }
 
     @Transactional
@@ -99,7 +121,6 @@ public class DoctorNonWorkingDaysUpsertService {
             auditHelperService.auditUpdates(doctorNonWorkingDaysEntity, oldDocNonWorkingDaysEntity, actor);
         }
 
-        timeSlotGenerationService.inactivateDoctorTimeslots(actor,doctorNonWorkingDaysEntity.getDoctorId(),doctorNonWorkingDaysEntity.getLeaveDate(),doctorNonWorkingDaysEntity.getFromDateTime(),doctorNonWorkingDaysEntity.getToDateTime());
 
         return ResEither.value(doctorNonWorkingDaysEntity);
     }
@@ -115,6 +136,8 @@ public class DoctorNonWorkingDaysUpsertService {
             // TODO: Branch Id logic is not clear, so not setting it now
             entity.setBranchId(actor.getBranchId()); // TODO: Remove it once branch logic is clear
             entity.setCreatedBy(actor.getId());
+
+            entity.setBatchId(req.getBatchId());
         }
         entity.setUpdatedBy(actor.getId());
         entity.setDoctorId(req.getDoctorId());
@@ -127,5 +150,11 @@ public class DoctorNonWorkingDaysUpsertService {
 
 
         return entity;
+    }
+
+    private Long generateBatchId(Long doctorId) {
+        Long maxPregNo = doctorNonWorkingDayRepository.findMaxBatchId(doctorId);
+
+        return maxPregNo+1;
     }
 }

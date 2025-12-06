@@ -26,7 +26,7 @@ public class DoctorAvailabilityController {
 
     @PostMapping
     @Operation(summary = "Create Doctor Availability", description = "Create a new Doctor Availability")
-    public ResponseEntity<DoctorAvailabilityDetails> createDoctorNonWorkingDays(HttpServletRequest request, @Valid @RequestBody DoctorAvailabilityUpsertReq req) {
+    public ResponseEntity<DoctorAvailabilityDetails> createDoctorAvailability(HttpServletRequest request, @Valid @RequestBody DoctorAvailabilityUpsertReq req) {
         CurrentStaff actor = currentStaffService.requireFromRequest(request);
         DoctorAvailabilityDetails docAvailabilityDetails = doctorAvailabilityUpsertService.upsertDocAvailability(actor, req);
         return ResponseEntity.ok(docAvailabilityDetails);

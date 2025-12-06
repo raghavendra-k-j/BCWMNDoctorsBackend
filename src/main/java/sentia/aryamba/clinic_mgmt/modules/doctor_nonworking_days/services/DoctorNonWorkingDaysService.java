@@ -1,16 +1,23 @@
 package sentia.aryamba.clinic_mgmt.modules.doctor_nonworking_days.services;
 
+import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
-import sentia.aryamba.clinic_mgmt.i18n.MCurrentPregnancy;
+import sentia.aryamba.clinic_mgmt.i18n.MDoctorNonWorkingDays;
+import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
+import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.DoctorNonWorkingDay;
+import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.FacilityHoliday;
 import sentia.aryamba.clinic_mgmt.modules.doctor_nonworking_days.models.DoctorNonworkingDaysDetails;
 import sentia.aryamba.clinic_mgmt.modules.doctor_nonworking_days.repository.DoctorNonWorkingDayRepository;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.CurrentPregnancyDetails;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
 
+import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -18,31 +25,80 @@ import java.util.List;
 public class DoctorNonWorkingDaysService {
 
     private final StaffAccessService staffAccessService;
-    private final DoctorNonWorkingDaysHelperService currentPregnancyHelper;
-    private final DoctorNonWorkingDayRepository currentPregnancyRepo;
     private final DocNonWorkingDaysDetailHelper docNonWorkingDaysDetailHelper;
     private final AppMessageSource ms;
+    private final DoctorNonWorkingDaysHelperService doctorNonWorkingDaysHelperService;
+    private final DoctorNonWorkingDayRepository doctorNonWorkingDayRepository;
+    private final AuditHelperService auditHelperService;
 
 
-    public List<DoctorNonworkingDaysDetails> getPregnancyById(CurrentStaff staff, Long patientId) {
+
+    public List<DoctorNonworkingDaysDetails> getNonWorkingDaysById(CurrentStaff staff, Long doctorId) {
         staffAccessService.ensureAuthorized(staff);
-        if (patientId == null) {
-            throw HttpException.badRequest(ms.get(MCurrentPregnancy.patient_id_required));
+        if (doctorId == null) {
+            throw HttpException.badRequest(ms.get(MDoctorNonWorkingDays.doctor_id_required));
         }
 
-        List<DoctorNonworkingDaysDetails> pregnancyDetailsList = docNonWorkingDaysDetailHelper.buildScopedPregnancyDetails(
+        List<DoctorNonworkingDaysDetails> doctorNonworkingDaysDetailsList = docNonWorkingDaysDetailHelper.buildScopedNonWorkingDaysDetails(
 
-                 staff.getBranchId(),patientId
+                 staff.getBranchId(),doctorId
         );
 
-        if (pregnancyDetailsList == null) {
+        if (doctorNonworkingDaysDetailsList == null) {
             throw HttpException.notFound(
-                    ms.get(MCurrentPregnancy.get_patient_details_failed_title),
-                    ms.get(MCurrentPregnancy.get_patient_details_failed_details)
+                    ms.get(MDoctorNonWorkingDays.get_doctor_details_failed_title),
+                    ms.get(MDoctorNonWorkingDays.get_doctor_details_failed_details)
             );
         }
 
-        return pregnancyDetailsList;
+        return doctorNonworkingDaysDetailsList;
     }
 
+    public List<DoctorNonworkingDaysDetails> cancelDoctorNonWorkingDay(CurrentStaff actor,Long doctorId, Long batchId, @NotBlank String reason) {
+        // Permission Check
+        staffAccessService.checkPermission(actor, Permissions.PATIENT_DEACTIVATE);
+        List<DoctorNonworkingDaysDetails> doctorNonWorkingDayListUpdated = new ArrayList<>();
+
+        // Sanitize reason
+        reason = StringUtils.trimToNull(reason);
+
+        // Fetch Patient
+        List<DoctorNonWorkingDay> doctorNonWorkingDayList = doctorNonWorkingDaysHelperService.findByIdInScopeOrThrow(actor, batchId,doctorId);
+        for(DoctorNonWorkingDay doctorNonWorkingDay : doctorNonWorkingDayList) {
+            var patientEntity = doctorNonWorkingDay;
+
+            // If already inactive, silently return patient details
+            if (Boolean.FALSE.equals(patientEntity.getIsActive())) {
+                continue;
+//                return docNonWorkingDaysDetailHelper.buildPatientDetailsFromId(patientEntity.getDoctorId(), patientEntity.getBatchId(),patientEntity.getLeaveId());
+            }
+
+            // Clone old entity for audit
+            DoctorNonWorkingDay oldEntity = patientEntity.clone();
+
+            // Deactivate
+            LocalDateTime now = LocalDateTime.now();
+            patientEntity.setIsActive(false);
+            patientEntity.setInactivatedAt(now);
+            patientEntity.setInactivatedReason(reason);
+            patientEntity.setUpdatedBy(actor.getId());
+
+            // Persist Patient
+            patientEntity = doctorNonWorkingDayRepository.save(patientEntity);
+
+            // TODO: Cascade deactivation to related entities if needed
+
+            // Audit Changes
+            auditHelperService.auditUpdates(patientEntity, oldEntity, actor);
+
+//        timeSlotGenerationService.inactivateDoctorTimeslots(actor,doctorNonWorkingDaysEntity.getDoctorId(),doctorNonWorkingDaysEntity.getLeaveDate(),doctorNonWorkingDaysEntity.getFromDateTime(),doctorNonWorkingDaysEntity.getToDateTime()); TODO
+
+
+            // Build and Return Patient Details
+            doctorNonWorkingDayListUpdated.add(docNonWorkingDaysDetailHelper.buildPatientDetailsFromId(patientEntity.getDoctorId(), patientEntity.getBatchId(),patientEntity.getLeaveId()));
+        }
+
+        return doctorNonWorkingDayListUpdated;
+
+    }
 }

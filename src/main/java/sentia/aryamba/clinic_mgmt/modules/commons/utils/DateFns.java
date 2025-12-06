@@ -2,6 +2,7 @@ package sentia.aryamba.clinic_mgmt.modules.commons.utils;
 
 import java.time.LocalDate;
 import java.time.Period;
+import java.util.List;
 
 public class DateFns {
 
@@ -16,6 +17,12 @@ public class DateFns {
 
     public static Integer years(LocalDate from) {
         return years(from, LocalDate.now());
+    }
+
+
+    public static List<LocalDate> getDatesBetween(LocalDate start, LocalDate end) {
+        return start.datesUntil(end.plusDays(1))
+                .toList();
     }
 
 }

@@ -231,13 +231,15 @@ public class TimeSlotGenerationService {
             throw HttpException.badRequest(ms.get(MError.field_required, "leaveDate"));
         }
 
+//        getTimeSlotForDateTime(leaveDate,fromTime,toTime);
+
         // Perform update
         ResEither<HttpError, List<DoctorTimeslot>> result =
                 doInactivateDoctorTimeslots(actor, doctorId, leaveDate, fromTime, toTime);
 
         if (result.isError()) {
             throw HttpException.fromError(
-                    "Failed to inactivate doctor timeslots",
+                    "Failed to inactivate doctor timeslots -"+result.getError(),
                     result.getError()
             );
         }
@@ -283,6 +285,15 @@ public class TimeSlotGenerationService {
         }
 
         return ResEither.value(updatedSlots);
+    }
+
+    public boolean isTimeSlotsAvailable(LocalDate date) {
+
+       List<DoctorTimeslot> doctorTimeslotList =  timeslotRepo.findBySlotDateAndIsActiveTrue(date);
+       if(doctorTimeslotList!=null && doctorTimeslotList.size()>0)
+           return true;
+       else
+           return false;
     }
 
 

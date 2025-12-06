@@ -23,7 +23,7 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class DoctorNonWorkingDay  extends AuditableEntity implements AuditTrackable<DoctorNonWorkingDay>, Cloneable{
+public class DoctorNonWorkingDay  extends AuditableActivatableEntity implements AuditTrackable<DoctorNonWorkingDay>, Cloneable{
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -33,8 +33,8 @@ public class DoctorNonWorkingDay  extends AuditableEntity implements AuditTracka
     @Column(name = DBConstants.TblDoctorNonWorkingDays.DOCTOR_ID, nullable = false)
     private Long doctorId;
 
- /*   @Column(name = DBConstants.TblDoctorNonWorkingDays.FACILITY_ID)
-    private Integer facilityId;*/
+    @Column(name = DBConstants.TblDoctorNonWorkingDays.BATCH_ID)
+    private Long batchId;
 
     @Column(name = DBConstants.TblDoctorNonWorkingDays.BRANCH_ID)
     private Long branchId;
@@ -51,6 +51,19 @@ public class DoctorNonWorkingDay  extends AuditableEntity implements AuditTracka
 
     @Column(name = DBConstants.TblDoctorNonWorkingDays.DESCRIPTION)
     private String description;
+
+    @Column(name = DBConstants.TblDoctorNonWorkingDays.REASON)
+    private String reason;
+
+    @Transient
+    private LocalDate fromDate;
+
+    @Transient
+    private LocalDate toDate;
+
+    @Transient
+    private Boolean fullDay;
+
 
    /* @Column(name = DBConstants.TblDoctorNonWorkingDays.CREATED_BY)
     private Long createdBy;

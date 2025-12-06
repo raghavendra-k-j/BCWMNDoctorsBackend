@@ -24,4 +24,5 @@ public interface DoctorTimeslotRepository extends JpaRepository<DoctorTimeslot, 
             LocalTime endTo
     );
 
+    List<DoctorTimeslot> findBySlotDateAndIsActiveTrue(LocalDate date);
 }

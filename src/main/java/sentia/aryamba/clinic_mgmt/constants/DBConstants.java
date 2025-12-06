@@ -199,12 +199,13 @@ public class DBConstants {
         public static final String TABLE_NAME = "doctor_nonworking_days";
         public static final String LEAVE_ID = "doctor_nonworking_days_id";
         public static final String DOCTOR_ID = "doctor_id";
-//        public static final String FACILITY_ID = "facility_id";
+        public static final String BATCH_ID = "dnwd_batch_id";
         public static final String BRANCH_ID = "branch_id";
         public static final String LEAVE_DATE = "dnwd_leave_date";
         public static final String FROM_DATETIME = "dnwd_from_datetime";
         public static final String TO_DATETIME = "dnwd_to_datetime";
         public static final String DESCRIPTION = "dnwd_description";
+        public static final String REASON = "dnwd_reason";
         public static final String CREATED_BY = "created_by";
         public static final String CREATED_DATE = "created_at";
         public static final String UPDATED_BY = "updated_by";

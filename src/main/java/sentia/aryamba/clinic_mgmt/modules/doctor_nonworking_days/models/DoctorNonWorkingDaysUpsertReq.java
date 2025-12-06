@@ -19,9 +19,13 @@ public class DoctorNonWorkingDaysUpsertReq {
 
     private Long doctorNonworkingDaysId;
     private Long doctorId;
+    private Long batchId;
+    private LocalDate leaveFromDate;
+    private LocalDate leaveToDate;
     private LocalDate leaveDate;
     private LocalTime fromTime;
     private LocalTime toTime;
     private String description;
+    private String reason;
 
 }
