@@ -15,8 +15,8 @@ public interface CurrentPregnancyRepo  extends JpaRepository<CurrentPregnancyEnt
 
     Optional<CurrentPregnancyEntity> findByPatientIdAndPatientPregId(Long patientId,Integer PatientPregId);
 
-    @Query("SELECT COALESCE(MAX(c.patientPregId), 0) FROM CurrentPregnancyEntity c WHERE c.branchId = :branchId AND c.patientId = :patientId")
-    Integer findMaxPatientPregId(Long branchId, Long patientId);
+    @Query("SELECT COALESCE(MAX(c.patientPregId), 0) FROM CurrentPregnancyEntity c WHERE c.patientId = :patientId and  c.endDate Is NULL ")
+    Long findPatientCurrentPregId( Long patientId);
 
     List<CurrentPregnancyEntity> findByPatientId(Long patientId);
 

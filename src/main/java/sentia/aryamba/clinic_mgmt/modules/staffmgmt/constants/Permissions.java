@@ -64,5 +64,16 @@ public final class Permissions {
     public static final String DOCTOR_NONWORKING_DAYS_CREATE = "doctor_nonworking_days_create";
     public static final String DOCTOR_NONWORKING_DAYS_DELETE = "doctor_nonworking_days_delete";
 
+    // visit
+    public static final String VISIT_CREATE = "visit_create";
+    public static final String VISIT_EDIT = "visit_edit";
+
+
+    // patient report upload
+    public static final String REPORT_CREATE = "report_create";
+    public static final String REPORT_EDIT = "report_edit";
+    public static final String REPORT_DEACTIVATE = "report_deactivate";
+
+
 
 }

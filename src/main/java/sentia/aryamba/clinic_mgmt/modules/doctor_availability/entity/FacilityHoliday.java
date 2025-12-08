@@ -10,6 +10,7 @@ import sentia.aryamba.clinic_mgmt.modules.commons.entities.AuditableActivatableE
 import sentia.aryamba.clinic_mgmt.modules.commons.entities.AuditableEntity;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 
 @Entity
@@ -40,6 +41,24 @@ public class FacilityHoliday  extends AuditableActivatableEntity implements Audi
 
     @Column(name = DBConstants.TblFacilityHoliday.RECURRENCE_TYPE)
     private String recurrenceType; // NONE, ANNUAL, WEEKLY
+
+    @Column(name = DBConstants.TblFacilityHoliday.TRANS_ID)
+    private Long transId;
+
+    @Column(name = DBConstants.TblFacilityHoliday.FROM_TIME)
+    private LocalTime fromTime; // NONE, ANNUAL, WEEKLY
+
+    @Column(name = DBConstants.TblFacilityHoliday.TO_TIME)
+    private LocalTime toTime;
+
+    @Column(name = DBConstants.TblFacilityHoliday.REASON)
+    private String reason;
+
+    @Transient
+    private LocalDate fromDate;
+
+    @Transient
+    private LocalDate toDate;
 
     /*@Column(name = DBConstants.TblFacilityHoliday.CREATED_BY)
     private String createdBy;

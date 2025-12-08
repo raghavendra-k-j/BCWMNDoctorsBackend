@@ -20,7 +20,6 @@ public class NotificationChannelUpsertReq {
 
     private Integer id;
 
-    @NotBlank
     @Size(max = EntityConst.PERSON_NAME_PART_MAX_LEN)
     private String notifCode;
 

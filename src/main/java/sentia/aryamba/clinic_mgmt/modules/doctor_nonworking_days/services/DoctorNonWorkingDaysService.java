@@ -54,13 +54,13 @@ public class DoctorNonWorkingDaysService {
         return doctorNonworkingDaysDetailsList;
     }
 
-    public List<DoctorNonworkingDaysDetails> cancelDoctorNonWorkingDay(CurrentStaff actor,Long doctorId, Long batchId, @NotBlank String reason) {
+    public List<DoctorNonworkingDaysDetails> cancelDoctorNonWorkingDay(CurrentStaff actor,Long doctorId, Long batchId) {
         // Permission Check
         staffAccessService.checkPermission(actor, Permissions.PATIENT_DEACTIVATE);
         List<DoctorNonworkingDaysDetails> doctorNonWorkingDayListUpdated = new ArrayList<>();
 
         // Sanitize reason
-        reason = StringUtils.trimToNull(reason);
+//        reason = StringUtils.trimToNull(reason);
 
         // Fetch Patient
         List<DoctorNonWorkingDay> doctorNonWorkingDayList = doctorNonWorkingDaysHelperService.findByIdInScopeOrThrow(actor, batchId,doctorId);
@@ -80,7 +80,7 @@ public class DoctorNonWorkingDaysService {
             LocalDateTime now = LocalDateTime.now();
             patientEntity.setIsActive(false);
             patientEntity.setInactivatedAt(now);
-            patientEntity.setInactivatedReason(reason);
+//            patientEntity.setInactivatedReason(reason);
             patientEntity.setUpdatedBy(actor.getId());
 
             // Persist Patient

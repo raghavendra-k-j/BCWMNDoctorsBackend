@@ -31,8 +31,8 @@ public class DoctorNonWorkingDaysHelperService {
         return entity.orElse(null);
     }
 
-    public List<DoctorNonWorkingDay> findByIdInScopeOrThrow(CurrentStaff currentStaff, Long patientId,Long doctorId) {
-        var entity = findByIdInScope(currentStaff, patientId,doctorId);
+    public List<DoctorNonWorkingDay> findByIdInScopeOrThrow(CurrentStaff currentStaff, Long batch,Long doctorId) {
+        var entity = findByIdInScope(currentStaff, batch,doctorId);
         if (entity == null) {
             HttpError error = HttpError.notFound(ms.get(MPatientMgmt.patient_not_found_title, ms.get(MPatientMgmt.patient_not_found_details)));
             throw HttpException.fromError(error);
@@ -40,8 +40,8 @@ public class DoctorNonWorkingDaysHelperService {
         return entity;
     }
 
-    public List<DoctorNonWorkingDay> findActiveByIdInScopeOrThrow(CurrentStaff currentStaff, Long patientId,Long doctorId) {
-        var entity = findByIdInScopeOrThrow(currentStaff, patientId,doctorId);
+    public List<DoctorNonWorkingDay> findActiveByIdInScopeOrThrow(CurrentStaff currentStaff, Long batchId,Long doctorId) {
+        var entity = findByIdInScopeOrThrow(currentStaff, batchId,doctorId);
        /* if (Boolean.FALSE.equals(entity.getAc())) {
             HttpError error = HttpError.conflict(ms.get(MPatientMgmt.patient_inactive_title, ms.get(MPatientMgmt.patient_inactive_details)));
             throw HttpException.fromError(error);

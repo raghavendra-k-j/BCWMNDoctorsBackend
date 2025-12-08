@@ -10,6 +10,7 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffActor;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.Year;
 
 @NoArgsConstructor
 @AllArgsConstructor
@@ -24,7 +25,7 @@ public class ObstetricHistoryDetails {
     @JsonSerialize(using = ToStringSerializer.class)
     private Long patientId;
     private Integer pregnancyNo;
-    private LocalDate pregnancyYear;
+    private Year pregnancyYear;
     private String pregnancyOutcome;
     private String gestationalAge;
     private String modeOfDelivery;

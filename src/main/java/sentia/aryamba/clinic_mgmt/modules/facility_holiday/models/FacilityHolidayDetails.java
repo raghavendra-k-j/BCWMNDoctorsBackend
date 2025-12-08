@@ -6,6 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 
 @Setter
 @Getter
@@ -19,4 +20,11 @@ public class FacilityHolidayDetails {
     private LocalDate holidayDate;
     private String description;
     private String recurrenceType;
+    private LocalDate fromDate;
+    private LocalDate toDate;
+
+    private String reason;
+    private Boolean fullDay;
+    private LocalTime fromTime;
+    private LocalTime toTime;
 }

@@ -155,12 +155,18 @@ public class DocNonWorkingDaysDetailHelper {
             DoctorNonworkingDaysDetails range = new DoctorNonworkingDaysDetails();
             range.setFromDate(start);
             range.setToDate(end);
-            range.setDoctorId(days.get(0).getDoctorId());
-            range.setFullDay(days.get(0).getFullDay());
-            range.setDoctorId(days.get(0).getDoctorId());
-            range.setFromTime(days.get(0).getFromDateTime());
-            range.setToTime(days.get(0).getToDateTime());
-            range.setDescription(days.get(0).getDescription());
+            range.setDoctorId(group.get(0).getDoctorId());
+            range.setFullDay(group.get(0).getFullDay());
+            range.setDoctorId(group.get(0).getDoctorId());
+            range.setFromTime(group.get(0).getFromDateTime());
+            range.setToTime(group.get(0).getToDateTime());
+            range.setDescription(group.get(0).getDescription());
+            range.setReason(group.get(0).getReason());
+
+            if(range.getFromDate() == null && range.getToTime() == null)
+                range.setFullDay(true);
+            else
+                range.setFullDay(false);
 
             results.add(range);
         }

@@ -15,6 +15,7 @@ import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 
 @Entity
@@ -56,10 +57,13 @@ public class ApptEntity implements AuditTrackable<ApptEntity>, Cloneable {
     private Long apptPaymentId;Arpitha*/
 
     @Column(name = ApptConst.COL_CONSULTATION_TYPE, nullable = false, length = ApptConst.CONSULTATION_TYPE_MAX_LENGTH)
-    private String consultationType;
+    private Integer consultationType;
 
     @Column(name = ApptConst.COL_REASON, nullable = false, length = ApptConst.REASON_MAX_LENGTH)
     private String reason;
+
+    @Column(name = ApptConst.COL_APTS_START)
+    private LocalTime startTime;
 
     @Column(name = ApptConst.COL_APTS_DATE)
     private LocalDate aptDate;

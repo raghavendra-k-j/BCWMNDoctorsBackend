@@ -16,6 +16,7 @@ import sentia.aryamba.clinic_mgmt.modules.patientmgmt.constants.ObstetricHistory
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.Year;
 import java.util.List;
 
 @Entity
@@ -41,7 +42,7 @@ public class ObstetricHistoryEntity extends AuditableEntity implements AuditTrac
     private Integer pregnancyNo;
 
     @Column(name = ObstetricHistoryConstants.COL_OHIS_PREGNANCY_YEAR)
-    private LocalDate pregnancyYear;
+    private Year pregnancyYear;
 
     @Column(name = ObstetricHistoryConstants.COL_OHIS_PREGNANCY_OUTCOME)
     private String pregnancyOutcome;

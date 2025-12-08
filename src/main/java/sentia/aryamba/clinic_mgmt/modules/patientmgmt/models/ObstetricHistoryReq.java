@@ -6,6 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.LocalDate;
+import java.time.Year;
 
 @NoArgsConstructor
 @AllArgsConstructor
@@ -15,7 +16,7 @@ public class ObstetricHistoryReq {
 
     private Long patientId;
     private Integer pregnancyNo;
-    private LocalDate pregnancyYear;
+    private Year pregnancyYear;
     private String pregnancyOutcome;
     private String gestationalAge;
     private String modeOfDelivery;

@@ -33,19 +33,29 @@ public class DoctorNonWorkingDaysController {
         return ResponseEntity.ok(doctorNonworkingDaysDetails);
     }
 
-    @Operation(summary = "get pregnancy by doctorId")
+    @Operation(summary = "get non working days by doctorId")
     @GetMapping("/{doctorId}")
     public ResponseEntity<List<DoctorNonworkingDaysDetails>> getDoctorNonWorkingDays(HttpServletRequest request, @PathVariable Long doctorId) {
         CurrentStaff actor = currentStaffService.requireFromRequest(request);
         List<DoctorNonworkingDaysDetails> pregnancyDetails = doctorNonWorkingDaysService.getNonWorkingDaysById(actor, doctorId);
         return ResponseEntity.ok(pregnancyDetails);
     }
-
+/*
     @PostMapping("/{doctorId}/{batchId}/cancel")
     @Operation(summary = "Cancel Doctor Non Working Days", description = "Cancel Doctor Non Working Days with reason")
     public ResponseEntity<List<DoctorNonworkingDaysDetails>> cancelDoctorNonWorkingDay(HttpServletRequest request, @PathVariable("doctorId") Long doctorId, @PathVariable("batchId") Long batchId, @Valid @RequestBody DeactivateEntityReq req) {
         CurrentStaff actor = currentStaffService.requireFromRequest(request);
         var patientDetails = doctorNonWorkingDaysService.cancelDoctorNonWorkingDay(actor, doctorId, batchId, req.getReason());
+        return ResponseEntity.ok(patientDetails);
+    }*/
+
+
+
+    @PostMapping("/{doctorId}/{batchId}/cancel")
+    @Operation(summary = "Cancel Doctor Non Working Days", description = "Cancel Doctor Non Working Days with reason")
+    public ResponseEntity<List<DoctorNonworkingDaysDetails>> cancelDoctorNonWorkingDay(HttpServletRequest request, @PathVariable("doctorId") Long doctorId, @PathVariable("batchId") Long batchId) {
+        CurrentStaff actor = currentStaffService.requireFromRequest(request);
+        var patientDetails = doctorNonWorkingDaysService.cancelDoctorNonWorkingDay(actor, doctorId, batchId);
         return ResponseEntity.ok(patientDetails);
     }
 

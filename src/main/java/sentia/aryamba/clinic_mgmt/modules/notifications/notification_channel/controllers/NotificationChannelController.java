@@ -84,12 +84,21 @@ public class NotificationChannelController {
         return ResponseEntity.ok(response);
     }
 
-
+/*
     @PostMapping("/{notifCode}/deactivate")
     @Operation(summary = "Deactivate Notification channel", description = "Deactivate a Notification channel with a reason")
     public ResponseEntity<NotificationChannelDetails> deactivateNotificationChannel(HttpServletRequest request, @PathVariable("notifCode") String notifCode, @Valid @RequestBody DeactivateEntityReq req) {
         CurrentStaff actor = currentStaffService.requireFromRequest(request);
         var notificationChannelDetails = notificationChannelUpsertService.deactivateNotificationChannel(actor, notifCode, req.getReason());
+        return ResponseEntity.ok(notificationChannelDetails);
+    }*/
+
+
+    @PostMapping("/{notifCode}/deactivate")
+    @Operation(summary = "Deactivate Notification channel", description = "Deactivate a Notification channel with a reason")
+    public ResponseEntity<NotificationChannelDetails> deactivateNotificationChannel(HttpServletRequest request, @PathVariable("notifCode") String notifCode) {
+        CurrentStaff actor = currentStaffService.requireFromRequest(request);
+        var notificationChannelDetails = notificationChannelUpsertService.deactivateNotificationChannel(actor, notifCode);
         return ResponseEntity.ok(notificationChannelDetails);
     }
 }

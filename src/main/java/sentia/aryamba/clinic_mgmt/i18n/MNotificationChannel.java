@@ -4,7 +4,7 @@ import lombok.Getter;
 
 public enum MNotificationChannel implements Msg {
 
-    NotificationChannel_code_required("NotificationChannel Code is required."),
+    NotificationChannel_name_required("NotificationChannel Name is required."),
     get_NotificationChannel_details_failed_title("NotificationChannel Not Found"),
     get_NotificationChannel_details_failed_details("The NotificationChannel details you are looking for could not be found."),
 

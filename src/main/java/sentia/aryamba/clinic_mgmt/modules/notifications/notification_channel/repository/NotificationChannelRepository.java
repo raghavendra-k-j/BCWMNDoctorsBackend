@@ -16,5 +16,5 @@ public interface NotificationChannelRepository extends JpaRepository<Notificatio
     Optional<NotificationChannel> findByNotifCode(String notifCode);
     boolean existsByNotifCode(String notifCode);
 
-    boolean existsByBranchIdAndNotifCode(Long branchId, @NotBlank @Size(max = EntityConst.PERSON_NAME_PART_MAX_LEN) String notifCode);
+    boolean existsByBranchIdAndNotifName(Long branchId, @NotBlank @Size(max = EntityConst.PERSON_NAME_PART_MAX_LEN) String notifCode);
 }

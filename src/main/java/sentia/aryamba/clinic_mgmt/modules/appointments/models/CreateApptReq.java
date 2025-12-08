@@ -25,9 +25,9 @@ public class CreateApptReq {
     @NotNull
     private Long feeId;
 
-    @NotBlank
-    @Size(max = ApptConst.CONSULTATION_TYPE_MAX_LENGTH)
-    private String consultationType;
+    @NotNull
+   // @Size(max = ApptConst.CONSULTATION_TYPE_MAX_LENGTH)
+    private Integer consultationType;
 
     @NotBlank
     @Size(max = ApptConst.REASON_MAX_LENGTH)

@@ -21,6 +21,7 @@ public class DoctorNonworkingDaysDetails {
     private LocalTime fromTime;
     private LocalTime toTime;
     private String description;
+    private String reason;
 
     private LocalDate fromDate;
     private LocalDate toDate;

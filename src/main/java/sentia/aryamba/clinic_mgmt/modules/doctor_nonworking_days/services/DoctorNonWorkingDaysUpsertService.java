@@ -147,6 +147,7 @@ public class DoctorNonWorkingDaysUpsertService {
         entity.setFromDateTime(req.getFromTime());
         entity.setToDateTime(req.getToTime());
         entity.setDescription(req.getDescription());
+        entity.setReason(req.getReason());
 
 
         return entity;
