@@ -5,11 +5,7 @@ import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MDoctorNonWorkingDays;
-import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
-import sentia.aryamba.clinic_mgmt.modules.doctor_nonworking_days.models.DoctorNonworkingDaysDetails;
-import sentia.aryamba.clinic_mgmt.modules.doctor_nonworking_days.repository.DoctorNonWorkingDayRepository;
-import sentia.aryamba.clinic_mgmt.modules.doctor_nonworking_days.services.DocNonWorkingDaysDetailHelper;
-import sentia.aryamba.clinic_mgmt.modules.doctor_nonworking_days.services.DoctorNonWorkingDaysHelperService;
+import sentia.aryamba.clinic_mgmt.i18n.MFacilityHoliday;
 import sentia.aryamba.clinic_mgmt.modules.facility_holiday.models.FacilityHolidayDetails;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
@@ -24,25 +20,25 @@ public class FacilityHolidayServices {
     private final FacilityHolidayDetailHelper docNonWorkingDaysDetailHelper;
     private final AppMessageSource ms;
 
-    public List<FacilityHolidayDetails> getNonWorkingDaysById(CurrentStaff staff, Long facilityId) {
+    public List<FacilityHolidayDetails> getFacilityHolidayById(CurrentStaff staff, Long facilityId) {
         staffAccessService.ensureAuthorized(staff);
         if (facilityId == null) {
             throw HttpException.badRequest(ms.get(MDoctorNonWorkingDays.doctor_id_required));
         }
 
-        List<FacilityHolidayDetails> doctorNonworkingDaysDetailsList = docNonWorkingDaysDetailHelper.buildScopedNonWorkingDaysDetails(
+        List<FacilityHolidayDetails> facilityHolidayDetailsList = docNonWorkingDaysDetailHelper.buildScopedFacilityHolidayDetails(
 
                 facilityId
         );
 
-        if (doctorNonworkingDaysDetailsList == null) {
+        if (facilityHolidayDetailsList == null) {
             throw HttpException.notFound(
-                    ms.get(MDoctorNonWorkingDays.get_doctor_details_failed_title),
-                    ms.get(MDoctorNonWorkingDays.get_doctor_details_failed_details)
+                    ms.get(MFacilityHoliday.get_faciityholiday_failed_title),
+                    ms.get(MFacilityHoliday.get_faciityholiday_failed_details)
             );
         }
 
-        return doctorNonworkingDaysDetailsList;
+        return facilityHolidayDetailsList;
     }
 
 }

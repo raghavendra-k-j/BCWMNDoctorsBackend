@@ -1,9 +1,7 @@
 package sentia.aryamba.clinic_mgmt.modules.facility_holiday.services;
 
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -13,21 +11,14 @@ import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MDoctorNonWorkingDays;
-import sentia.aryamba.clinic_mgmt.i18n.MPatientMgmt;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.commons.utils.DateFns;
-import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.DoctorAvailability;
-import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.DoctorNonWorkingDay;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.FacilityHoliday;
-import sentia.aryamba.clinic_mgmt.modules.doctor_availability.models.DoctorAvailabilityUpsertReq;
-import sentia.aryamba.clinic_mgmt.modules.doctor_availability.models.DoctorUpsertContext;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.service.TimeSlotGenerationService;
-import sentia.aryamba.clinic_mgmt.modules.doctor_nonworking_days.models.DoctorNonworkingDaysDetails;
 import sentia.aryamba.clinic_mgmt.modules.facility_holiday.context.FacilityHolidayUpsertContext;
 import sentia.aryamba.clinic_mgmt.modules.facility_holiday.models.FacilityHolidayDetails;
 import sentia.aryamba.clinic_mgmt.modules.facility_holiday.models.FacilityHolidayUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.facility_holiday.repository.FacilityHolidayRepository;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
@@ -66,9 +57,9 @@ public class FacilityHolidayUpsertService {
 
         // Permission Check
         if (ctx.isUpdate()) {
-            staffAccessService.checkPermission(actor, Permissions.PATIENT_EDIT);
+            staffAccessService.checkPermission(actor, Permissions.FACILITY_HOLIDAY_EDIT);
         } else {
-            staffAccessService.checkPermission(actor, Permissions.PATIENT_CREATE);
+            staffAccessService.checkPermission(actor, Permissions.FACILITY_HOLIDAY_CREATE);
         }
 
         // Fetch Active Patient for Update
@@ -90,7 +81,7 @@ public class FacilityHolidayUpsertService {
                 throw HttpException.fromError(title, upsertEither.getError());
             }
             savedEntity = upsertEither.getValue();
-            doctorNonworkingDaysDetailsList.add(facilityHolidayDetailHelper.buildPatientDetailsFromEntity(savedEntity));
+            doctorNonworkingDaysDetailsList.add(facilityHolidayDetailHelper.buildFacilityHolidayEntity(savedEntity));
         }
 
         // Do Update
@@ -206,7 +197,7 @@ public class FacilityHolidayUpsertService {
 
 
             // Build and Return Patient Details
-            doctorNonWorkingDayListUpdated.add(facilityHolidayDetailHelper.buildPatientDetailsFromId(patientEntity.getHolidayId()));
+            doctorNonWorkingDayListUpdated.add(facilityHolidayDetailHelper.buildFacilityHolidayDetailsFromId(patientEntity.getHolidayId()));
         }
 
         return doctorNonWorkingDayListUpdated;

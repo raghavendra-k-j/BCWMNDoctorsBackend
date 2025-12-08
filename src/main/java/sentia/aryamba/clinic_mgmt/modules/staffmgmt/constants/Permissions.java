@@ -62,7 +62,18 @@ public final class Permissions {
 
     // Doctor non workingdays
     public static final String DOCTOR_NONWORKING_DAYS_CREATE = "doctor_nonworking_days_create";
+    public static final String DOCTOR_NONWORKING_DAYS_EDIT = "doctor_nonworking_days_edit";
     public static final String DOCTOR_NONWORKING_DAYS_DELETE = "doctor_nonworking_days_delete";
+
+    // Facility Holiday
+    public static final String FACILITY_HOLIDAY_CREATE = "facility_holiday_create";
+    public static final String FACILITY_HOLIDAY_EDIT = "facility_holiday_edit";
+    public static final String FACILITY_HOLIDAY_DELETE = "facility_holiday_delete";
+
+    // Doctor Availability
+    public static final String DOCTOR_AVAILABILITY_CREATE = "doctor_availability_create";
+    public static final String DOCTOR_AVAILABILITY_EDIT = "doctor_availability_edit";
+    public static final String DOCTOR_AVAILABILITY_DELETE = "doctor_availability_delete";
 
     // visit
     public static final String VISIT_CREATE = "visit_create";
@@ -73,6 +84,11 @@ public final class Permissions {
     public static final String REPORT_CREATE = "report_create";
     public static final String REPORT_EDIT = "report_edit";
     public static final String REPORT_DEACTIVATE = "report_deactivate";
+
+    // Notification channel
+    public static final String NOTIFICATION_CHANNEL_CREATE = "notification_channel_create";
+    public static final String NOTIFICATION_CHANNEL_EDIT = "notification_channel_edit";
+    public static final String NOTIFICATION_CHANNEL_DEACTIVATE = "notification_channel_deactivate";
 
 
 

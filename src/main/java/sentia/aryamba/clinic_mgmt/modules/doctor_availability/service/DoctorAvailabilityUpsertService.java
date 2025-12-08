@@ -47,9 +47,9 @@ public class DoctorAvailabilityUpsertService {
 
         // Permission Check
         if (ctx.isUpdate()) {
-            staffAccessService.checkPermission(actor, Permissions.PATIENT_EDIT);
+            staffAccessService.checkPermission(actor, Permissions.DOCTOR_AVAILABILITY_EDIT);
         } else {
-            staffAccessService.checkPermission(actor, Permissions.PATIENT_CREATE);
+            staffAccessService.checkPermission(actor, Permissions.DOCTOR_AVAILABILITY_CREATE);
         }
 
         // Fetch Active Patient for Update

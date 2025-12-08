@@ -2,17 +2,9 @@ package sentia.aryamba.clinic_mgmt.modules.facility_holiday.services;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.DoctorAvailability;
-import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.DoctorNonWorkingDay;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.FacilityHoliday;
-import sentia.aryamba.clinic_mgmt.modules.doctor_availability.models.DoctorAvailabilityDetails;
-import sentia.aryamba.clinic_mgmt.modules.doctor_availability.repository.DoctorAvailabilityRepository;
-import sentia.aryamba.clinic_mgmt.modules.doctor_nonworking_days.models.DoctorNonworkingDaysDetails;
 import sentia.aryamba.clinic_mgmt.modules.facility_holiday.models.FacilityHolidayDetails;
 import sentia.aryamba.clinic_mgmt.modules.facility_holiday.repository.FacilityHolidayRepository;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientDetails;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffActorService;
 
 import java.time.LocalDate;
 import java.util.*;
@@ -22,9 +14,9 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class FacilityHolidayDetailHelper {
 
-    private final FacilityHolidayRepository patientRepo;
+    private final FacilityHolidayRepository facilityHolidayRepository;
 
-    public FacilityHolidayDetails buildPatientDetailsFromEntity(FacilityHoliday entity) {
+    public FacilityHolidayDetails buildFacilityHolidayEntity(FacilityHoliday entity) {
         if (entity == null) {
             return null;
         }
@@ -48,23 +40,23 @@ public class FacilityHolidayDetailHelper {
         return details;
     }
 
-    public FacilityHolidayDetails buildPatientDetailsFromId(Long holidayId) {
+    public FacilityHolidayDetails buildFacilityHolidayDetailsFromId(Long holidayId) {
         if (holidayId == null) {
             return null;
         }
-        Optional<FacilityHoliday> patientOpt = patientRepo.findById(holidayId);
-        return buildPatientDetailsFromEntity(patientOpt.orElse(null));
+        Optional<FacilityHoliday> facilityHolidayOpt = facilityHolidayRepository.findById(holidayId);
+        return buildFacilityHolidayEntity(facilityHolidayOpt.orElse(null));
     }
 
 
-    public List<FacilityHolidayDetails> buildScopedNonWorkingDaysDetails(Long facilityId) {
+    public List<FacilityHolidayDetails> buildScopedFacilityHolidayDetails(Long facilityId) {
         if (  facilityId == null) {
             return null;
         }
-        List<FacilityHoliday> currentNonWorkingOpt =
-                patientRepo.findByFacilityIdAndIsActiveTrue(facilityId);
+        List<FacilityHoliday> currentFacilityHolidayOpt =
+                facilityHolidayRepository.findByFacilityIdAndIsActiveTrue(facilityId);
 
-        return mergeLeaveDays(currentNonWorkingOpt);
+        return mergeLeaveDays(currentFacilityHolidayOpt);
        /* return currentNonWorkingOpt.stream()
                 .map(this::mapToNonWorkingDetails)
                 .collect(Collectors.toList());*/

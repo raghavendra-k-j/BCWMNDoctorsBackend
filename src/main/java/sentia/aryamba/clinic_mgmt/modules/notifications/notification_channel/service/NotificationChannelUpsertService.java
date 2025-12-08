@@ -52,9 +52,9 @@ public class NotificationChannelUpsertService {
 
         // Permission Check
         if (ctx.isUpdate()) {
-            staffAccessService.checkPermission(actor, Permissions.FACILITY_SETTINGS_EDIT);
+            staffAccessService.checkPermission(actor, Permissions.NOTIFICATION_CHANNEL_EDIT);
         } else {
-            staffAccessService.checkPermission(actor, Permissions.FACILITY_SETTINGS_EDIT);//TODO
+            staffAccessService.checkPermission(actor, Permissions.NOTIFICATION_CHANNEL_CREATE);//TODO
         }
 
         // Fetch Active Notification for Update

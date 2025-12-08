@@ -37,8 +37,8 @@ public class DoctorNonWorkingDaysController {
     @GetMapping("/{doctorId}")
     public ResponseEntity<List<DoctorNonworkingDaysDetails>> getDoctorNonWorkingDays(HttpServletRequest request, @PathVariable Long doctorId) {
         CurrentStaff actor = currentStaffService.requireFromRequest(request);
-        List<DoctorNonworkingDaysDetails> pregnancyDetails = doctorNonWorkingDaysService.getNonWorkingDaysById(actor, doctorId);
-        return ResponseEntity.ok(pregnancyDetails);
+        List<DoctorNonworkingDaysDetails> doctorNonWorkingDaysDetails = doctorNonWorkingDaysService.getNonWorkingDaysById(actor, doctorId);
+        return ResponseEntity.ok(doctorNonWorkingDaysDetails);
     }
 /*
     @PostMapping("/{doctorId}/{batchId}/cancel")
@@ -55,8 +55,8 @@ public class DoctorNonWorkingDaysController {
     @Operation(summary = "Cancel Doctor Non Working Days", description = "Cancel Doctor Non Working Days with reason")
     public ResponseEntity<List<DoctorNonworkingDaysDetails>> cancelDoctorNonWorkingDay(HttpServletRequest request, @PathVariable("doctorId") Long doctorId, @PathVariable("batchId") Long batchId) {
         CurrentStaff actor = currentStaffService.requireFromRequest(request);
-        var patientDetails = doctorNonWorkingDaysService.cancelDoctorNonWorkingDay(actor, doctorId, batchId);
-        return ResponseEntity.ok(patientDetails);
+        var nonworkingDaysDetails = doctorNonWorkingDaysService.cancelDoctorNonWorkingDay(actor, doctorId, batchId);
+        return ResponseEntity.ok(nonworkingDaysDetails);
     }
 
 }

@@ -54,7 +54,7 @@ public class DoctorNonWorkingDaysUpsertService {
 
         // Permission Check
         if (ctx.isUpdate()) {
-            staffAccessService.checkPermission(actor, Permissions.DOCTOR_NONWORKING_DAYS_CREATE);
+            staffAccessService.checkPermission(actor, Permissions.DOCTOR_NONWORKING_DAYS_EDIT);
         } else {
             staffAccessService.checkPermission(actor, Permissions.DOCTOR_NONWORKING_DAYS_CREATE);
         }

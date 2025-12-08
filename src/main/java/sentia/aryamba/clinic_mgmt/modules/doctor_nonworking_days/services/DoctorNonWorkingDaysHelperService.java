@@ -19,7 +19,7 @@ public class DoctorNonWorkingDaysHelperService {
 
 
     private final StaffActorService staffActorService;
-    private final DoctorNonWorkingDayRepository patientRepo;
+    private final DoctorNonWorkingDayRepository doctorNonWorkingDayRepository;
     private final AppMessageSource ms;
 
     /**
@@ -27,7 +27,7 @@ public class DoctorNonWorkingDaysHelperService {
      */
     public List<DoctorNonWorkingDay> findByIdInScope(CurrentStaff currentStaff, Long batchId, Long doctorId) {
         // TODO: validate currentStaff scope when branch logic is confirmed
-        var entity = patientRepo.findByDoctorIdAndBatchId(doctorId,batchId);
+        var entity = doctorNonWorkingDayRepository.findByDoctorIdAndBatchId(doctorId,batchId);
         return entity.orElse(null);
     }
 

@@ -6,14 +6,10 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import sentia.aryamba.clinic_mgmt.modules.commons.models.DeactivateEntityReq;
-import sentia.aryamba.clinic_mgmt.modules.doctor_nonworking_days.models.DoctorNonworkingDaysDetails;
-import sentia.aryamba.clinic_mgmt.modules.doctor_nonworking_days.services.DoctorNonWorkingDaysService;
 import sentia.aryamba.clinic_mgmt.modules.facility_holiday.models.FacilityHolidayDetails;
 import sentia.aryamba.clinic_mgmt.modules.facility_holiday.models.FacilityHolidayUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.facility_holiday.services.FacilityHolidayServices;
 import sentia.aryamba.clinic_mgmt.modules.facility_holiday.services.FacilityHolidayUpsertService;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientDetails;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentStaffService;
 
@@ -34,8 +30,8 @@ public class FacilityHolidayController {
     @Operation(summary = "Create Facility Holiday", description = "Create a new Facility Holiday")
     public ResponseEntity<List<FacilityHolidayDetails>> createFacilityHoliday(HttpServletRequest request, @Valid @RequestBody FacilityHolidayUpsertReq req) {
         CurrentStaff actor = currentStaffService.requireFromRequest(request);
-        List<FacilityHolidayDetails> docAvailabilityDetails = facilityHolidayUpsertService.upsertFacilityHoliday(actor, req);
-        return ResponseEntity.ok(docAvailabilityDetails);
+        List<FacilityHolidayDetails> facilityHolidayDetails = facilityHolidayUpsertService.upsertFacilityHoliday(actor, req);
+        return ResponseEntity.ok(facilityHolidayDetails);
     }
 
     /*@PostMapping("/{holidayId}/cancel")
@@ -54,15 +50,15 @@ public class FacilityHolidayController {
                                                                       @PathVariable("branchId") Long branchId, @PathVariable("transId") Long transId
                                                                      ) {
         CurrentStaff actor = currentStaffService.requireFromRequest(request);
-        var patientDetails = facilityHolidayUpsertService.cancelHoliDay(actor, facilityId,branchId,transId);
-        return ResponseEntity.ok(patientDetails);
+        var facilityHolidayDetails = facilityHolidayUpsertService.cancelHoliDay(actor, facilityId,branchId,transId);
+        return ResponseEntity.ok(facilityHolidayDetails);
     }
 
     @Operation(summary = "get non working days by doctorId")
     @GetMapping("/{facilityId}")
     public ResponseEntity<List<FacilityHolidayDetails>> getFacilityHolidays(HttpServletRequest request, @PathVariable Long facilityId) {
         CurrentStaff actor = currentStaffService.requireFromRequest(request);
-        List<FacilityHolidayDetails> pregnancyDetails = facilityHolidayServices.getNonWorkingDaysById(actor, facilityId);
-        return ResponseEntity.ok(pregnancyDetails);
+        List<FacilityHolidayDetails> facilityHolidayDetails = facilityHolidayServices.getFacilityHolidayById(actor, facilityId);
+        return ResponseEntity.ok(facilityHolidayDetails);
     }
 }

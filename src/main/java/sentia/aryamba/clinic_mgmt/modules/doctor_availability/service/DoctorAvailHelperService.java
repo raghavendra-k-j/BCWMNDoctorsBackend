@@ -22,23 +22,23 @@ public class DoctorAvailHelperService {
 
 
     private final StaffAccessService staffAccessService;
-    private final DoctorAvailabilityRepository currentPregnancyRepo;
+    private final DoctorAvailabilityRepository doctorAvailabilityRepository;
     private final AppMessageSource ms;
     private final StaffActorService staffActorService;
 
-    public List<DoctorAvailabilityDetails> buildScopedPregnancyDetails(Long patientId) {
+    public List<DoctorAvailabilityDetails> buildScopedDoctorAvailabilityDetails(Long patientId) {
         if (  patientId == null) {
             return null;
         }
-        List<DoctorAvailability> currentPregOpt =
-                currentPregnancyRepo.findByDoctorId(patientId);
-        return currentPregOpt.stream()
-                .map(this::mapToPregDetails)
+        List<DoctorAvailability> doctorAvailabilityOpt =
+                doctorAvailabilityRepository.findByDoctorId(patientId);
+        return doctorAvailabilityOpt.stream()
+                .map(this::mapToDoctorAvailabilityDetails)
                 .collect(Collectors.toList());
 
     }
 
-    private DoctorAvailabilityDetails mapToPregDetails(DoctorAvailability req) {
+    private DoctorAvailabilityDetails mapToDoctorAvailabilityDetails(DoctorAvailability req) {
         DoctorAvailabilityDetails entity = new DoctorAvailabilityDetails();
 
         entity.setDoctorId(req.getDoctorId());

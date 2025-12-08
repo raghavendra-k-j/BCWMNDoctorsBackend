@@ -33,7 +33,7 @@ public class CurrentPregnancyService {
 
         ResEither<HttpError, CurrentPregnancyEntity> resEither = doCreatePregnancy(actor, req);
         if (resEither.isError()) {
-            throw HttpException.fromError(ms.get(MCurrentPregnancy.create_patient_failed_title), resEither.getError());
+            throw HttpException.fromError(ms.get(MCurrentPregnancy.create_patientpregnancy_failed_title), resEither.getError());
         }
 
         var patient = resEither.getValue();
@@ -55,7 +55,7 @@ public class CurrentPregnancyService {
         // Check for hospital no conflict
         boolean existsByPatientIdAndPregId = currentPregnancyRepo.existsByPatientIdAndPatientPregId(req.getPatientId(),req.getPatientPregId());
         if (existsByPatientIdAndPregId) {
-            var error = HttpError.conflict(ms.get(MCurrentPregnancy.upsert_patient_hospital_no_conflict_details));
+            var error = HttpError.conflict(ms.get(MCurrentPregnancy.upsert_patientpregnancy_hospital_no_conflict_details));
             return ResEither.error(error);
         }
 
@@ -89,7 +89,7 @@ public class CurrentPregnancyService {
     public CurrentPregnancyDetails getCurrentPregnancyById(CurrentStaff staff, Long patientId, Integer patientPregId) {
         staffAccessService.ensureAuthorized(staff);
         if (patientId == null) {
-            throw HttpException.badRequest(ms.get(MCurrentPregnancy.patient_id_required));
+            throw HttpException.badRequest(ms.get(MCurrentPregnancy.patientpregnancy_id_required));
         }
 
         CurrentPregnancyDetails currentPregnancyDetails = currentPregnancyHelper.buildScopedCurrentPregnancyDetails(
@@ -99,8 +99,8 @@ public class CurrentPregnancyService {
 
         if (currentPregnancyDetails == null) {
             throw HttpException.notFound(
-                    ms.get(MCurrentPregnancy.get_patient_details_failed_title),
-                    ms.get(MCurrentPregnancy.get_patient_details_failed_details)
+                    ms.get(MCurrentPregnancy.get_patientpregnancy_details_failed_title),
+                    ms.get(MCurrentPregnancy.get_patientpregnancy_details_failed_details)
             );
         }
 
@@ -110,7 +110,7 @@ public class CurrentPregnancyService {
     public List<CurrentPregnancyDetails> getPregnancyById(CurrentStaff staff, Long patientId) {
         staffAccessService.ensureAuthorized(staff);
         if (patientId == null) {
-            throw HttpException.badRequest(ms.get(MCurrentPregnancy.patient_id_required));
+            throw HttpException.badRequest(ms.get(MCurrentPregnancy.patientpregnancy_id_required));
         }
 
         List<CurrentPregnancyDetails> pregnancyDetailsList = currentPregnancyHelper.buildScopedPregnancyDetails(
@@ -120,8 +120,8 @@ public class CurrentPregnancyService {
 
         if (pregnancyDetailsList == null) {
             throw HttpException.notFound(
-                    ms.get(MCurrentPregnancy.get_patient_details_failed_title),
-                    ms.get(MCurrentPregnancy.get_patient_details_failed_details)
+                    ms.get(MCurrentPregnancy.get_patientpregnancy_details_failed_title),
+                    ms.get(MCurrentPregnancy.get_patientpregnancy_details_failed_details)
             );
         }
 

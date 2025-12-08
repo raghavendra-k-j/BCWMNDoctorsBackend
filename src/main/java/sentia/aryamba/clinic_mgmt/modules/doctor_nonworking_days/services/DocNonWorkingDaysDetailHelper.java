@@ -4,12 +4,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.DoctorNonWorkingDay;
-import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.FacilityHoliday;
 import sentia.aryamba.clinic_mgmt.modules.doctor_nonworking_days.models.DoctorNonworkingDaysDetails;
 import sentia.aryamba.clinic_mgmt.modules.doctor_nonworking_days.repository.DoctorNonWorkingDayRepository;
-import sentia.aryamba.clinic_mgmt.modules.facility_holiday.models.FacilityHolidayDetails;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffActor;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffActorService;
 
 import java.time.LocalDate;
@@ -64,6 +61,7 @@ public class DocNonWorkingDaysDetailHelper {
 
 
 
+/*
     private DoctorNonworkingDaysDetails mapToNonWorkingDetails(DoctorNonWorkingDay req) {
         DoctorNonworkingDaysDetails entity = new DoctorNonworkingDaysDetails();
 
@@ -84,8 +82,10 @@ public class DocNonWorkingDaysDetailHelper {
             entity.setFullDay(false);
 
 
-        /*entity.setCreatedAt(req.getCreatedAt());
-        entity.setUpdatedAt(req.getUpdatedAt());*/
+        */
+/*entity.setCreatedAt(req.getCreatedAt());
+        entity.setUpdatedAt(req.getUpdatedAt());*//*
+
 
         Long createdById = req.getCreatedBy();
         Long updatedById = req.getUpdatedBy();
@@ -102,6 +102,7 @@ public class DocNonWorkingDaysDetailHelper {
 //        entity.setUpdater(updatedById != null ? actors.get(updatedById) : null);
         return entity;
     }
+*/
 
 
     public List<DoctorNonworkingDaysDetails> buildScopedNonWorkingDaysDetails(Long branchId, Long doctorId) {
@@ -177,22 +178,23 @@ public class DocNonWorkingDaysDetailHelper {
         return results;
     }
 
-    public DoctorNonworkingDaysDetails buildPatientDetailsFromId(Long doctorId,Long batchId,Long leaveId) {
+    public DoctorNonworkingDaysDetails buildDoctorNonWorkingDaysFromId(Long doctorId, Long batchId, Long leaveId) {
         if (doctorId  == null || batchId == null) {
             return null;
         }
-        Optional<DoctorNonWorkingDay> patientOpt = doctorNonWorkingDayRepository.findByDoctorIdAndBatchIdAndLeaveId(doctorId,batchId,leaveId);
-        return buildNonWorkingDetailsFromEntity(patientOpt.orElse(null));
+        Optional<DoctorNonWorkingDay> doctorNonWorkingDaysOpt = doctorNonWorkingDayRepository.findByDoctorIdAndBatchIdAndLeaveId(doctorId,batchId,leaveId);
+        return buildNonWorkingDetailsFromEntity(doctorNonWorkingDaysOpt.orElse(null));
     }
 
-    public List<DoctorNonworkingDaysDetails> buildPatientDetailsFromId(Long doctorId,Long batchId) {
+    /*public List<DoctorNonworkingDaysDetails> buildDoctorNonWorkingDaysFromId(Long doctorId, Long batchId) {
         if (doctorId  == null || batchId == null) {
             return null;
         }
         Optional<List<DoctorNonWorkingDay>> patientOpt = doctorNonWorkingDayRepository.findByDoctorIdAndBatchId(doctorId,batchId);
         return buildNonWorkingDetailsFromEntityList(patientOpt.orElse(null));
-    }
+    }*/
 
+/*
     public List<DoctorNonworkingDaysDetails> buildNonWorkingDetailsFromEntityList(List<DoctorNonWorkingDay> entityList) {
         List<DoctorNonworkingDaysDetails> nonworkingDaysDetailsList = new ArrayList<>();
         if (entityList == null) {
@@ -214,7 +216,8 @@ public class DocNonWorkingDaysDetailHelper {
         details.setDescription(entity.getDescription());
 
 
-       /* // Audit Info
+       */
+/* // Audit Info
         details.setCreatedAt(entity.getCreatedAt());
         details.setUpdatedAt(entity.getUpdatedAt());
 
@@ -227,7 +230,8 @@ public class DocNonWorkingDaysDetailHelper {
         var actors = staffActorService.findAllByIds(actorIds);
 
         details.setCreator(createdById != null ? actors.get(createdById) : null);
-        details.setUpdater(updatedById != null ? actors.get(updatedById) : null);*/
+        details.setUpdater(updatedById != null ? actors.get(updatedById) : null);*//*
+
 
             nonworkingDaysDetailsList.add(details);
 
@@ -235,6 +239,7 @@ public class DocNonWorkingDaysDetailHelper {
 
         return nonworkingDaysDetailsList;
     }
+*/
 
 
 
