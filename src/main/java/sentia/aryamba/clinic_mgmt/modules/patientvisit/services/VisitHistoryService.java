@@ -1,0 +1,237 @@
+package sentia.aryamba.clinic_mgmt.modules.patientvisit.services;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
+import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
+import sentia.aryamba.clinic_mgmt.i18n.MVisitHistory;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.InvestigationHistoryEntity;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.PrescriptionDetailsEntity;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.VisitHistoryEntity;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.CompleteVisitDetailsDTO;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.VisitHistoryDetails;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.VisitListItemDTO;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.InvestigationHistoryRepository;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.PrescriptionDetailsRepository;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.VisitHistoryRepository;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
+import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffActor;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffActorService;
+
+import java.util.*;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class VisitHistoryService {
+
+    private final StaffAccessService staffAccessService;
+    private final VisitHistoryDetailHelper currentPregnancyHelper;
+    private final VisitHistoryRepository visitHistoryRepository;
+    private final AppMessageSource ms;
+    private final StaffActorService staffActorService;
+    private final PrescriptionDetailsRepository prescriptionDetailsRepository;
+    private final InvestigationHistoryRepository investigationHistoryRepository;
+
+
+
+    public VisitHistoryDetails getVisitHistoryById(CurrentStaff staff, Long patientId, Integer visitId) {
+        staffAccessService.ensureAuthorized(staff);
+        if (patientId == null) {
+            throw HttpException.badRequest(ms.get(MVisitHistory.patient_id_required));
+        }
+
+        VisitHistoryDetails currentPregnancyDetails = currentPregnancyHelper.buildScopedVisitHistoryDetails(
+
+                patientId,visitId
+        );
+
+        if (currentPregnancyDetails == null) {
+            throw HttpException.notFound(
+                    ms.get(MVisitHistory.get_patient_visithistory_failed_title),
+                    ms.get(MVisitHistory.get_patient_visithistory_details_failed_details)
+            );
+        }
+
+        return currentPregnancyDetails;
+    }
+
+    public List<VisitHistoryDetails> getVisitHistoryListById(CurrentStaff staff, Long patientId) {
+        staffAccessService.ensureAuthorized(staff);
+        if (patientId == null) {
+            throw HttpException.badRequest(ms.get(MVisitHistory.patient_id_required));
+        }
+
+        List<VisitHistoryDetails> pregnancyDetailsList = currentPregnancyHelper.buildScopedVisitHistoryDetails(
+
+                patientId
+        );
+
+        if (pregnancyDetailsList == null) {
+            throw HttpException.notFound(
+                    ms.get(MVisitHistory.get_patient_visithistory_failed_title),
+                    ms.get(MVisitHistory.get_patient_visithistory_details_failed_details)
+            );
+        }
+
+        return pregnancyDetailsList;
+    }
+
+
+    public List<VisitHistoryDetails> buildScopedPregnancyDetails(  Long patientId) {
+        if (  patientId == null) {
+            return null;
+        }
+        List<VisitHistoryEntity> currentPregOpt =
+                visitHistoryRepository.findByPatientId(patientId);
+        return currentPregOpt.stream()
+                .map(this::mapToPregDetails)
+                .collect(Collectors.toList());
+
+    }
+
+    private VisitHistoryDetails mapToPregDetails(VisitHistoryEntity req) {
+        VisitHistoryDetails entity = new VisitHistoryDetails();
+
+        entity.setVisitHistoryId(req.getId());
+        entity.setBranchId(req.getBranchId());
+        entity.setPatientId(req.getPatientId());
+        entity.setVisitId(req.getVisitId());
+        entity.setVisitDate(req.getVisitDate());
+        entity.setSymptoms(req.getSymptoms());
+        entity.setComplaints(req.getComplaints());
+        entity.setPlanOfManagement(req.getPlanOfManagement());
+        entity.setRisks(req.getRisks());
+
+        entity.setPregnancyId(req.getPregnancyId());
+        entity.setDoctorPrivateNotes(req.getDoctorPrivateNotes());
+        entity.setAppointmentId(req.getAppointmentId());
+        entity.setPatientStatus(req.getVisitPatientStatus());
+        entity.setPaymentAmount(req.getPaymentAmount());
+        entity.setPaymentStatus(req.getPaymentStatus());
+        entity.setFollowUpDate(req.getFollowupDate());
+        entity.setDiagnosis(req.getDiagnosis());
+        entity.setDoctorId(req.getDoctorId());
+
+
+        entity.setCreatedAt(req.getCreatedAt());
+        entity.setUpdatedAt(req.getUpdatedAt());
+
+        Long createdById = req.getCreatedBy();
+        Long updatedById = req.getUpdatedBy();
+
+        Set<Long> actorIds = new HashSet<>(2);
+        if (createdById != null) actorIds.add(createdById);
+        if (updatedById != null) actorIds.add(updatedById);
+
+        Map<Long, StaffActor> actors = actorIds.isEmpty()
+                ? Map.of()
+                : staffActorService.findAllByIds(actorIds);
+
+        entity.setCreator(createdById != null ? actors.get(createdById) : null);
+        entity.setUpdater(updatedById != null ? actors.get(updatedById) : null);
+        return entity;
+    }
+
+    public CompleteVisitDetailsDTO getCompleteVisit(Long patientId,Integer visitId,String docName) {
+
+        VisitHistoryEntity visit = visitHistoryRepository.findVisitDetails(patientId,visitId);
+        if (visit == null)
+            throw new RuntimeException("Visit not found");
+
+        visit.setDoctorName(docName);
+
+
+        List<PrescriptionDetailsEntity> prescriptions = prescriptionDetailsRepository.findByVisitId(patientId,visitId);
+        List<InvestigationHistoryEntity> investigations = investigationHistoryRepository.findByVisitId(patientId,visitId);
+
+        return new CompleteVisitDetailsDTO(visit,prescriptions,investigations);
+
+       /* return new CompleteVisitDetailsDTO(
+                visit.getVisitId(),
+                visit.getVisitDate(),
+                visit.getBranchId(),
+                visit.getAppointmentId(),
+                visit.getPatientId(),
+                visit.getDoctorId(),
+                visit.getVisitCategory(),
+                visit.getConsultationMode(),
+                visit.getComplaints(),
+                visit.getSymptoms(),
+                visit.getDiagnosis(),
+                visit.getRisks(),
+                visit.getPlanOfManagement(),
+                visit.getDoctorPrivateNotes(),
+                visit.getPaymentAmount(),
+                visit.getPaymentStatus(),
+                visit.getFollowupDate(),
+                visit.getVisitPatientStatus(),
+                visit.getPregnancyId(),
+                visit.getCreatedAt(),
+                visit.getUpdatedAt(),
+                prescriptions,
+                investigations
+        );*/
+    }
+
+/*
+    public List<CompleteVisitDetailsDTO> getCompleteVisitList(Long patientId) {
+
+        List<CompleteVisitDetailsDTO> completeVisitDetailsDTOList = new ArrayList<>();
+        List<VisitHistoryEntity> visitList = visitHistoryRepository.findVisitDetails(patientId);
+        if (visitList == null)
+            throw new RuntimeException("Visit not found");
+
+        List<PrescriptionDetailsEntity> prescriptions = prescriptionDetailsRepository.findByVisitId(patientId);
+        List<InvestigationHistoryEntity> investigations = investigationHistoryRepository.findByVisitId(patientId);
+
+        for(VisitHistoryEntity visit : visitList) {
+            completeVisitDetailsDTOList.add(new CompleteVisitDetailsDTO(
+                    visit.getId(),
+                    visit.getVisitDate(),
+                    visit.getPatientId(),
+                    visit.getDoctorId(),
+                    visit.getVisitCategory(),
+                    visit.getConsultationMode(),
+                    visit.getComplaints(),
+                    visit.getSymptoms(),
+                    visit.getDiagnosis(),
+                    visit.getRisks(),
+                    visit.getPlanOfManagement(),
+                    visit.getDoctorPrivateNotes(),
+                    visit.getPaymentAmount(),
+                    visit.getPaymentStatus(),
+                    prescriptions,
+                    investigations
+            ));
+        }
+
+
+       */
+/* List<VisitHistoryEntity> visitHistoryEntityList = new ArrayList<>();
+        for(VisitHistoryEntity newVisitHistoryEntity : visit) {
+
+            visitHistoryEntityList.add(newVisitHistoryEntity);
+
+        }*//*
+
+
+       */
+/* completeVisitDetailsDTOList.add(visitHistoryEntityList,
+                prescriptions,
+                investigations
+        ));*//*
+
+
+        return completeVisitDetailsDTOList;
+    }
+*/
+
+    public List<VisitListItemDTO> getVisitHistorybyPatient(Long patientId) {
+
+            return visitHistoryRepository.getVisitList(patientId);
+
+
+    }
+}

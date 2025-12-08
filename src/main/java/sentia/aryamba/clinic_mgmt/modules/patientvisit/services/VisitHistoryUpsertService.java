@@ -1,0 +1,247 @@
+package sentia.aryamba.clinic_mgmt.modules.patientvisit.services;
+
+import jakarta.transaction.Transactional;
+import jakarta.validation.constraints.NotNull;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
+import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
+import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
+import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
+import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
+import sentia.aryamba.clinic_mgmt.i18n.MPatientMgmt;
+import sentia.aryamba.clinic_mgmt.i18n.MVisitHistory;
+import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.CurrentPregnancyRepo;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.context.VisitUpsertContext;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.InvestigationHistoryEntity;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.PrescriptionDetailsEntity;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.VisitHistoryEntity;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.*;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.InvestigationHistoryRepository;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.PrescriptionDetailsRepository;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.VisitHistoryRepository;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
+import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
+
+import java.time.LocalDate;
+import java.util.List;
+
+
+@Service
+@RequiredArgsConstructor
+public class VisitHistoryUpsertService {
+
+    private final StaffAccessService staffAccessService;
+    private final VisitHistoryHelperService visitHistoryHelperService;
+
+    private final VisitHistoryRepository visitHistoryRepo;
+    private final PrescriptionDetailsRepository presRepo;
+    private final InvestigationHistoryRepository invRepo;
+
+    private final AppMessageSource ms;
+    private final AuditHelperService auditHelperService;
+//    private final VisitHistoryDetailHelper detailHelper;
+    private final CurrentPregnancyRepo currentPregnancyRepo;
+
+    @Transactional
+    public CompleteVisitDetailsDTO upsertVisitHistory(CurrentStaff actor, VisitHistoryUpsertReq req) {
+
+        StringTrimmer.trimAllStringsToNull(req);
+
+        // Context
+        VisitUpsertContext ctx = new VisitUpsertContext();
+        ctx.setActor(actor);
+        ctx.setUpdate(req.getVisitHistoryId() != null && req.getVisitHistoryId() != 0);
+
+        // Permissions
+        if (ctx.isUpdate()) {
+            staffAccessService.checkPermission(actor, Permissions.VISIT_EDIT);
+        } else {
+            staffAccessService.checkPermission(actor, Permissions.VISIT_CREATE);
+        }
+
+        // If updating, fetch existing visit
+        if (ctx.isUpdate()) {
+            VisitHistoryEntity existing = visitHistoryHelperService.findActiveByIdInScopeOrThrow(
+                    actor, req.getVisitHistoryId()
+            );
+            ctx.setExistingVisitHistory(existing);
+        }
+
+        // Save entities
+        ResEither<HttpError, CompleteVisitDetailsDTO> result = doUpsert(actor, req, ctx);
+
+        if (result.isError()) {
+            String title = ctx.isUpdate() ? ms.get(MVisitHistory.update_patient_failed_title) : ms.get(MVisitHistory.create_patient_failed_title);
+            throw HttpException.fromError(title, result.getError());
+        }
+
+        CompleteVisitDetailsDTO savedVisit = result.getValue();
+        return savedVisit;
+//        return detailHelper.buildVisitDetailsFromEntity(savedVisit);
+    }
+
+    @Transactional
+    private ResEither<HttpError, CompleteVisitDetailsDTO> doUpsert(
+            CurrentStaff actor,
+            VisitHistoryUpsertReq req,
+            VisitUpsertContext ctx
+    ) {
+        // Clone old
+        VisitHistoryEntity oldVisitEntity = ctx.isUpdate() ? ctx.getExistingVisitHistory().clone() : null;
+
+        // Build visit
+        VisitHistoryEntity visit = buildVisitEntity(req, ctx);
+        visit = visitHistoryRepo.save(visit);
+
+        // Save prescriptions
+        List<PrescriptionDetailsEntity> presList =
+                buildPrescriptionEntities(req.getPrescriptions(), visit);
+        presRepo.saveAll(presList);
+
+        // Save investigations
+        List<InvestigationHistoryEntity> invList =
+                buildInvestigationEntities(req.getInvestigations(), visit);
+        invRepo.saveAll(invList);
+
+        // Audit
+        if (ctx.isUpdate()) {
+            auditHelperService.auditUpdates(visit, oldVisitEntity, actor);
+        }
+
+        CompleteVisitDetailsDTO completeVisitDetailsDTO = new CompleteVisitDetailsDTO();
+        completeVisitDetailsDTO.setInvestigations(invList);
+        completeVisitDetailsDTO.setPrescriptions(presList);
+        completeVisitDetailsDTO.setVisitHistoryEntity(visit);
+
+        return ResEither.value(completeVisitDetailsDTO);
+    }
+
+    private List<InvestigationHistoryEntity> buildInvestigationEntities(
+            List<InvestigationReq> list,
+            VisitHistoryEntity visit
+    ) {
+
+        if (list == null) return List.of();
+
+        return list.stream().map(req -> {
+            InvestigationHistoryEntity inv = new InvestigationHistoryEntity();
+            inv.setVisitId(visit.getId());
+            inv.setPatientId(visit.getPatientId());
+            inv.setDoctorId(visit.getDoctorId());
+            inv.setBranchId(visit.getBranchId());
+
+            inv.setTest(req.getTest());
+            inv.setScans(req.getScans());
+            inv.setPrescribedAt(req.getPrescribedAt());
+            inv.setDoctorPresUrl(req.getDoctorPresUrl());
+
+            inv.setCreatedBy(visit.getCreatedBy());
+            inv.setUpdatedBy(visit.getUpdatedBy());
+
+            return inv;
+        }).toList();
+    }
+
+
+    private List<PrescriptionDetailsEntity> buildPrescriptionEntities(
+            List<PrescriptionReq> list,
+            VisitHistoryEntity visit
+    ) {
+        if (list == null) return List.of();
+
+        return list.stream().map(req -> {
+            PrescriptionDetailsEntity p = new PrescriptionDetailsEntity();
+            p.setVisitId(visit.getId());
+            p.setPatientId(visit.getPatientId());
+            p.setDoctorId(visit.getDoctorId());
+            p.setBranchId(visit.getBranchId());
+
+            p.setMedName(req.getMedName());
+            p.setDose(req.getDose());
+            p.setFrequency(req.getFrequency());
+            p.setDuration(req.getDuration());
+            p.setInstructions(req.getInstructions());
+
+            p.setCreatedBy(visit.getCreatedBy());
+            p.setUpdatedBy(visit.getUpdatedBy());
+
+            return p;
+        }).toList();
+    }
+
+
+    private VisitHistoryEntity buildVisitEntity(VisitHistoryUpsertReq req, VisitUpsertContext ctx) {
+
+        VisitHistoryEntity entity = ctx.isUpdate()
+                ? ctx.getExistingVisitHistory()
+                : new VisitHistoryEntity();
+
+        CurrentStaff actor = ctx.getActor();
+
+        if (!ctx.isUpdate()) {
+            entity.setBranchId(actor.getBranchId());
+            entity.setCreatedBy(actor.getId());
+            entity.setVisitId(req.getVisitId());
+            entity.setVisitDate(LocalDate.now());
+            entity.setAppointmentId(req.getAppointmentId());
+            entity.setConsultationMode(req.getConsultationMode());
+            entity.setPatientId(req.getPatientId());
+            entity.setDoctorId(actor.getId());
+            entity.setPaymentStatus(req.getPaymentStatus());
+            entity.setPaymentAmount(req.getPaymentAmount());
+            Long pregNo = getPregnacyNumber(req.getPatientId());
+            entity.setVisitPatientStatus(getPatientStatus(req.getPatientId(),pregNo));
+            entity.setPregnancyId(pregNo);
+//            entity.setVisitId(generateVisitId(actor,req.getPatientId()));
+        }
+
+        entity.setUpdatedBy(actor.getId());
+
+
+        entity.setComplaints(req.getComplaints());
+        entity.setSymptoms(req.getSymptoms());
+        entity.setDiagnosis(req.getDiagnosis());
+        entity.setPlanOfManagement(req.getPlanOfManagement());
+        entity.setDoctorPrivateNotes(req.getDoctorPrivateNotes());
+        entity.setFollowupDate(req.getFollowUpDate());
+        entity.setRisks(req.getRisks());
+        entity.setVisitCategory(req.getVisitCategeory());
+
+
+        return entity;
+    }
+
+
+
+    private Long getPregnacyNumber(@NotNull Long patientId) {
+        Long pregnancyNo = currentPregnancyRepo.findPatientCurrentPregId(patientId);
+
+        return pregnancyNo;
+
+    }
+
+    @Transactional
+    public Integer generateVisitId(CurrentStaff staff, @NotNull Long patientId) {
+        staffAccessService.ensureAuthorized(staff);
+        Integer visitNo = visitHistoryRepo.lockAndGetMaxVisitId(patientId);
+
+        if(visitNo == null)
+            return 1;
+        return visitNo+1;
+    }
+
+
+    private String getPatientStatus(@NotNull Long patientId, Long pregNo) {
+
+        if(pregNo >0)
+        {
+
+        }
+        return "";
+    }
+
+
+}

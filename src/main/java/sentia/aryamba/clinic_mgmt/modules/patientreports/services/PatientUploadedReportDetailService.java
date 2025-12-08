@@ -1,0 +1,69 @@
+package sentia.aryamba.clinic_mgmt.modules.patientreports.services;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import sentia.aryamba.clinic_mgmt.modules.patientreports.entity.PatientUploadedReport;
+import sentia.aryamba.clinic_mgmt.modules.patientreports.models.PatientUploadedReportDetails;
+import sentia.aryamba.clinic_mgmt.modules.patientreports.repository.PatientUploadedReportRepository;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffActorService;
+
+import java.util.HashSet;
+import java.util.Set;
+
+@Service
+@RequiredArgsConstructor
+public class PatientUploadedReportDetailService {
+
+    private final PatientUploadedReportRepository patientUploadedReportRepository;
+    private final StaffActorService staffActorService;
+
+    public PatientUploadedReportDetails buildPatientUploadedReport(PatientUploadedReport entity) {
+        if (entity == null) {
+            return null;
+        }
+        PatientUploadedReportDetails details = new PatientUploadedReportDetails();
+
+        // IDs
+        details.setId(entity.getId());
+        details.setBranchId(entity.getBranchId());
+
+        // Basic Info
+        details.setDoctorId(entity.getDoctorId());
+        details.setPatientId(entity.getPatientId());
+        details.setVisitId(entity.getVisitId());
+        details.setVisitType(entity.getVisitType());
+        details.setAppointmentId(entity.getAppointmentId());
+        details.setReportUrl(entity.getReportUrl());
+
+        details.setReportType(entity.getReportType());
+        details.setReportDoneAt(entity.getReportDoneAt());
+        details.setReportDoneFacilityName(entity.getReportDoneFacilityName());
+        details.setDescription(entity.getDescription());
+
+
+        details.setReviewedAt(entity.getReviewedAt());
+        details.setDoctorComments(entity.getDoctorComments());
+        details.setDoctorId(entity.getDoctorId());
+        details.setDoctorComments(entity.getDoctorComments());
+
+        details.setIsActive(entity.getIsActive());
+        details.setInactivatedAt(entity.getInactivatedAt());
+        details.setInactivatedReason(entity.getInactivatedReason());
+
+        details.setCreatedAt(entity.getCreatedAt());
+        details.setUpdatedAt(entity.getUpdatedAt());
+
+        Long createdById = entity.getCreatedBy();
+        Long updatedById = entity.getUpdatedBy();
+
+        Set<Long> actorIds = new HashSet<>(2);
+        if (createdById != null) actorIds.add(createdById);
+        if (updatedById != null) actorIds.add(updatedById);
+        var actors = staffActorService.findAllByIds(actorIds);
+
+        details.setCreator(createdById != null ? actors.get(createdById) : null);
+        details.setUpdater(updatedById != null ? actors.get(updatedById) : null);
+
+        return details;
+    }
+}

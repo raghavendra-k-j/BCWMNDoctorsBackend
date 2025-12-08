@@ -1,0 +1,48 @@
+package sentia.aryamba.clinic_mgmt.modules.patientreports.models;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import sentia.aryamba.clinic_mgmt.modules.patientreports.constants.PatientUploadedReportConstants;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffActor;
+
+import java.time.LocalDateTime;
+
+@AllArgsConstructor
+@NoArgsConstructor
+@Getter
+@Setter
+public class PatientUploadedReportDetails {
+
+
+    private Long id;
+    private Long appointmentId;
+    private Long branchId;
+    private Long patientId;
+    private Long visitId;
+    private Long doctorId;
+    private String visitType;
+    private String reportType;
+    private String reportUrl;
+    private LocalDateTime reportDoneAt;
+    private String reportDoneFacilityName;
+    private LocalDateTime reviewedAt;
+    private String description;
+    private String doctorComments;
+
+    private Boolean isActive;
+    private LocalDateTime inactivatedAt;
+    private String inactivatedReason;
+
+    // Audit Info
+    private LocalDateTime createdAt;
+    private StaffActor creator;
+    private LocalDateTime updatedAt;
+    private StaffActor updater;
+
+}

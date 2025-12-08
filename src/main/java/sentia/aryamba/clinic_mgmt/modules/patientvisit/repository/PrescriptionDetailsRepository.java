@@ -1,0 +1,30 @@
+package sentia.aryamba.clinic_mgmt.modules.patientvisit.repository;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.PrescriptionDetailsEntity;
+
+import java.util.List;
+
+@Repository
+public interface PrescriptionDetailsRepository   extends JpaRepository<PrescriptionDetailsEntity, Integer> {
+
+    @Query("""
+    SELECT p
+    FROM PrescriptionDetailsEntity p
+    WHERE p.visitId = :visitId and p.patientId = :patientId
+""")
+    List<PrescriptionDetailsEntity> findByVisitId(Long patientId, @Param("visitId") Integer visitId);
+
+
+    @Query("""
+    SELECT p
+    FROM PrescriptionDetailsEntity p
+    WHERE p.patientId = :patientId
+""")
+    List<PrescriptionDetailsEntity> findByVisitId(Long patientId);
+
+
+}

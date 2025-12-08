@@ -1,0 +1,55 @@
+package sentia.aryamba.clinic_mgmt.modules.patientvisit.repository;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.VisitHistoryEntity;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.VisitListItemDTO;
+
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public interface VisitHistoryRepository  extends JpaRepository<VisitHistoryEntity, Integer> {
+
+    @Query(value = "SELECT COALESCE(MAX(vhis_visit_id),0) FROM visit_history WHERE patient_id = :patientId FOR UPDATE", nativeQuery = true)
+    int lockAndGetMaxVisitId(@Param("patientId") Long patientId);
+
+    Optional<VisitHistoryEntity> findTopByPatientIdAndVisitId(Long patientId, Integer patientPregId);
+
+    List<VisitHistoryEntity> findByPatientId(Long patientId);
+
+    @Query("""
+    SELECT v
+    FROM VisitHistoryEntity v
+    WHERE v.visitId = :visitId and v.patientId = :patientId
+""")
+    VisitHistoryEntity findVisitDetails(Long patientId, @Param("visitId") Integer visitId);
+
+    @Query("""
+    SELECT v
+    FROM VisitHistoryEntity v
+    WHERE v.patientId = :patientId
+""")
+    List<VisitHistoryEntity> findVisitDetails(Long patientId);
+
+    VisitHistoryEntity findByPatientIdAndVisitId(Integer patientId, Integer visitId);
+
+
+    @Query("""
+        SELECT new sentia.aryamba.clinic_mgmt.modules.patientvisit.models.VisitListItemDTO(
+            v.visitId,
+            v.consultationMode,
+            d.firstName, 
+            v.complaints,
+            v.diagnosis,
+            v.followupDate
+        )
+        FROM VisitHistoryEntity v
+        LEFT JOIN StaffEntity d ON v.doctorId = d.staffId
+        WHERE v.patientId = :patientId
+        ORDER BY v.visitDate DESC
+    """)
+    List<VisitListItemDTO> getVisitList(@Param("patientId") Long patientId);
+}
