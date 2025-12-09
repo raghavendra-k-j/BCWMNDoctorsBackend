@@ -4,7 +4,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -22,9 +25,9 @@ import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MPatientMgmt;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.commons.utils.DateFns;
-import sentia.aryamba.clinic_mgmt.modules.facility.entity.Facility;
 import sentia.aryamba.clinic_mgmt.modules.facility.repository.FacilityRepository;
-import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.FacilityRepo;
+import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.handler.NotificationMessageHandler;
+import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.handler.NotificationType;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientDetails;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientUpsertContext;
@@ -41,6 +44,7 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
 @Service
 @RequiredArgsConstructor
 @Validated
+@Slf4j
 public class PatientUpsertService {
 
     private final StaffAccessService staffAccessService;
@@ -113,6 +117,18 @@ public class PatientUpsertService {
         // Audit Changes
         if (ctx.isUpdate()) {
             auditHelperService.auditUpdates(patientEntity, oldPatientEntity, actor);
+        }
+
+        if(!ctx.isUpdate()){
+            /// Todo When its only Registration of the Patient - Send Whatsapp Notification
+            String patientPhoneNumber = patientEntity.getPhone();
+            if(patientPhoneNumber == null || patientPhoneNumber.isEmpty()){
+                patientPhoneNumber = patientEntity.getPhoneSecondary();
+            }
+            if(patientPhoneNumber == null || patientPhoneNumber.isEmpty()){
+                log.error("Phone Number Not found for Patient {} So, Unable to Send Notification", patientEntity.getPatientId());
+            }
+            new NotificationMessageHandler().triggerNotification(patientEntity, NotificationType.REGISTRATION, patientPhoneNumber);
         }
 
         return ResEither.value(patientEntity);
