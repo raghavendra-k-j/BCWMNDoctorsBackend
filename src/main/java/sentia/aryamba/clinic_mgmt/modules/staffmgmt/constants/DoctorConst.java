@@ -17,7 +17,8 @@ public final class DoctorConst {
     public static final String COL_REGISTRATION_CERTIFICATE_URL = "ddet_medical_certificate_url";
 
     public static final String COL_CAREER_START_DATE = "ddet_career_start_date";
-    public static final String COL_YEARS_OF_EXPERIENCE = "ddet_facility_join_date";
+    public static final String COL_FACILITY_JOIN__DATE = "ddet_facility_join_date";
+    public static final String COL_YEARS_OF_EXPERIENCE = "ddet_overall_years_of_experience";
     public static final String COL_DIGITAL_SIGNATURE_URL = "ddet_digital_signature_url";
 
 //    25Nov2025 Arpitha  - new column

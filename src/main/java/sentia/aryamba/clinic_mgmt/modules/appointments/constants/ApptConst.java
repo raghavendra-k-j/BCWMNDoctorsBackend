@@ -28,6 +28,8 @@ public class ApptConst {
 
 
     public static final String COL_STATUS = "apts_status";
+    public static final String COL_CONSULTATION_MODE = "apts_consultation_mode";
+    public static final String COL_CLINICAL_CATEGORY_ID = "apts_clinical_category_id";
     public static final String COL_TOTAL_AMOUNT = "apts_total_amount";//TODO - to be removed
 //    public static final String COL_APPT_PAYMENT_ID = "appt_payment_id";
     public static final String COL_CONSULTATION_TYPE = "apts_consultation_type";

@@ -8,7 +8,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptConst;
-import java.math.BigDecimal;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ConsultationMode;
 
 @AllArgsConstructor
 @NoArgsConstructor
@@ -23,11 +23,14 @@ public class CreateApptReq {
     private Long slotId;
 
     @NotNull
-    private Long feeId;
+    private Long clinicalCategoryId;
+
+    @NotNull
+    private ConsultationMode consultationMode;
 
     @NotNull
    // @Size(max = ApptConst.CONSULTATION_TYPE_MAX_LENGTH)
-    private Integer consultationType;
+    private Integer apptTypeId;
 
     @NotBlank
     @Size(max = ApptConst.REASON_MAX_LENGTH)
@@ -36,6 +39,7 @@ public class CreateApptReq {
     @Size(max = ApptConst.SYMPTOMS_MAX_LENGTH)
     private String symptoms;
 
-    private BigDecimal customFeeAmount;
+    @NotNull
+    private Integer feeAmount;
 
 }
