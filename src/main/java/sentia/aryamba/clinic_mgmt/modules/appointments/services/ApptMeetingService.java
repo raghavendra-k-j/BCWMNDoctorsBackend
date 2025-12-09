@@ -24,6 +24,7 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.DoctorRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -56,7 +57,12 @@ public class ApptMeetingService {
         details.setApptId(appt.getApptId());
         details.setApptStatus(appt.getStatus());
         details.setSessionId(getMeetingSessionId(meeting));
-        details.setAttendeeRole(getMeetingLinkType(meeting, link));
+        var attendeeRole = getMeetingLinkType(meeting, link);
+        details.setAttendeeRole(attendeeRole);
+        if (attendeeRole == AttendeeRole.CO_HOST || attendeeRole == AttendeeRole.CO_PARTICIPANT) {
+            details.setGuestUserId(UUID.randomUUID().toString());
+        }
+
         details.setDoctorInfo(mapToDoctorInfo(staff, doctor));
         details.setPatientInfo(mapToPatientInfo(patient));
 
@@ -71,9 +77,12 @@ public class ApptMeetingService {
 
 
     //#region Meeting Token Generation
-    public MeetingToken generateMeetingToken(@NotBlank String link) {
+    public MeetingToken generateMeetingToken(@NotBlank String link, String guestUserId) {
         var meeting = getApptMeetingByLink(link);
         var role = link.equals(meeting.getDoctorLink()) ? ZoomRoleType.HOST : ZoomRoleType.PARTICIPANT;
+
+        var appt = apptRepo.findById(meeting.getApptId()).orElseThrow();
+
 
         // Prepare the token request
         var req = new ZoomTokenReq();
@@ -81,6 +90,17 @@ public class ApptMeetingService {
         req.setRoleType(role);
         // TODO: Update expiration logic via configs
         req.setExp(LocalDateTime.now().plusDays(1));
+
+        if (link.equals(meeting.getDoctorLink())) {
+            req.setUserIdentity(String.valueOf(appt.getDoctorId()));
+        } else if (link.equals(meeting.getPatientLink())) {
+            req.setUserIdentity(String.valueOf(appt.getPatientId()));
+        } else {
+            if (guestUserId == null || guestUserId.isBlank()) {
+                throw new IllegalArgumentException("Guest User ID is required for guest links");
+            }
+            req.setUserIdentity(guestUserId);
+        }
 
         return new MeetingToken(req.getSessionId(), zoomTokenGenerator.generateMeetingToken(req));
     }

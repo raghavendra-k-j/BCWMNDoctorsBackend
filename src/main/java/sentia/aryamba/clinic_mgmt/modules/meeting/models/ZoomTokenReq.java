@@ -23,4 +23,7 @@ public class ZoomTokenReq {
 
     @NotNull
     private LocalDateTime exp;
+
+    @NotNull
+    private String userIdentity;
 }
