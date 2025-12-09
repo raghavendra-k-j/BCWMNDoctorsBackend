@@ -29,4 +29,6 @@ public class MeetingDetails {
     private LocalDateTime startsAt;
     private LocalDateTime endsAt;
     private Integer durationInMinutes;
+
+    private String guestUserId;
 }

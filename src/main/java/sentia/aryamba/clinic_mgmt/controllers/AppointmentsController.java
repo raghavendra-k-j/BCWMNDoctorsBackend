@@ -4,6 +4,9 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+
+import java.util.Map;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDetails;
@@ -93,8 +96,10 @@ public class AppointmentsController {
     @PostMapping("/meeting/{link}/token")
     public ResponseEntity<?> generateMeetingToken(
             HttpServletRequest request,
-            @PathVariable String link) {
-        var token = apptMeetingService.generateMeetingToken(link);
+            @PathVariable String link,
+            @RequestBody(required = false) Map<String, String> payload) {
+        String guestUserId = payload != null ? payload.get("guestUserId") : null;
+        var token = apptMeetingService.generateMeetingToken(link, guestUserId);
         return ResponseEntity.ok(token);
     }
 

@@ -42,6 +42,7 @@ public class ZoomTokenGenerator {
         claims.put("version", 1);
         claims.put("iat", iat);
         claims.put("exp", expEpoch);
+        claims.put("user_identity", req.getUserIdentity());
 
         SecretKey key = Keys.hmacShaKeyFor(zoomConfig.getVideoSdkSecret().getBytes());
 
