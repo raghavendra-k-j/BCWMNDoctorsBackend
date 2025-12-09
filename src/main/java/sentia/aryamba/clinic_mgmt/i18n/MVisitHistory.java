@@ -13,7 +13,7 @@ public enum MVisitHistory implements Msg {
 
     patient_not_found_title("Patient visit history Not Found"),
     patient_not_found_details("The requested patient visit history could not be found."),
-    upsert_patient_hospital_no_conflict_details("The visit history number provided is already exists"),;
+    upsert_visitid_conflict_details("The visit Id provided is already exists for this patient"),;
 
     public static final String PREFIX = "visit_history";
 

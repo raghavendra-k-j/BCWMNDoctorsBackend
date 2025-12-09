@@ -26,7 +26,7 @@ public class PrescriptionDetailsEntity extends AuditableEntity
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = PrescriptionNotesConstants.COL_PRES_ID)
-    private Integer id;
+    private Integer presscriptionId;
 
     @Column(name = PrescriptionNotesConstants.COL_BRANCH_ID)
     private Long branchId;
@@ -63,6 +63,9 @@ public class PrescriptionDetailsEntity extends AuditableEntity
     @Column(name = PrescriptionNotesConstants.COL_PRES_URL, columnDefinition = "TEXT")
     private String url;
 
+    @Column(name = PrescriptionNotesConstants.COL_PRES_MEAL_TIMING)
+    private String meanTime;
+
     @Column(name = EntityConst.COL_CREATED_BY)
     private Long createdBy;
 
@@ -96,7 +99,7 @@ public class PrescriptionDetailsEntity extends AuditableEntity
     @Override
     @JsonIgnore
     public String getAuditRecordId() {
-        return this.id != null ? this.id.toString() : null;
+        return this.presscriptionId != null ? this.presscriptionId.toString() : null;
     }
 
     @Override

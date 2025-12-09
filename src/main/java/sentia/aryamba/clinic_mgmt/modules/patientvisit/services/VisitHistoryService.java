@@ -94,7 +94,7 @@ public class VisitHistoryService {
     private VisitHistoryDetails mapToPregDetails(VisitHistoryEntity req) {
         VisitHistoryDetails entity = new VisitHistoryDetails();
 
-        entity.setVisitHistoryId(req.getId());
+        entity.setVisitHistoryId(req.getVisitHistoryId());
         entity.setBranchId(req.getBranchId());
         entity.setPatientId(req.getPatientId());
         entity.setVisitId(req.getVisitId());
@@ -142,37 +142,10 @@ public class VisitHistoryService {
 
         visit.setDoctorName(docName);
 
-
         List<PrescriptionDetailsEntity> prescriptions = prescriptionDetailsRepository.findByVisitId(patientId,visitId);
         List<InvestigationHistoryEntity> investigations = investigationHistoryRepository.findByVisitId(patientId,visitId);
 
         return new CompleteVisitDetailsDTO(visit,prescriptions,investigations);
-
-       /* return new CompleteVisitDetailsDTO(
-                visit.getVisitId(),
-                visit.getVisitDate(),
-                visit.getBranchId(),
-                visit.getAppointmentId(),
-                visit.getPatientId(),
-                visit.getDoctorId(),
-                visit.getVisitCategory(),
-                visit.getConsultationMode(),
-                visit.getComplaints(),
-                visit.getSymptoms(),
-                visit.getDiagnosis(),
-                visit.getRisks(),
-                visit.getPlanOfManagement(),
-                visit.getDoctorPrivateNotes(),
-                visit.getPaymentAmount(),
-                visit.getPaymentStatus(),
-                visit.getFollowupDate(),
-                visit.getVisitPatientStatus(),
-                visit.getPregnancyId(),
-                visit.getCreatedAt(),
-                visit.getUpdatedAt(),
-                prescriptions,
-                investigations
-        );*/
     }
 
 /*

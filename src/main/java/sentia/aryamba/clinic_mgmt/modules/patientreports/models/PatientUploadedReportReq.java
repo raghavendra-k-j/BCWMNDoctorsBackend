@@ -13,7 +13,7 @@ import java.time.LocalDateTime;
 @Setter
 public class PatientUploadedReportReq {
 
-    private Long id;
+    private Long patientUploadedReportId;
     private Long appointmentId;
     private Long branchId;
     private Long patientId;
@@ -23,6 +23,7 @@ public class PatientUploadedReportReq {
     private String reportType;
     private String reportUrl;
     private LocalDateTime reportDoneAt;
+    private Boolean reportDoneLocation;
     private String reportDoneFacilityName;
     private LocalDateTime reviewedAt;
     private String description;

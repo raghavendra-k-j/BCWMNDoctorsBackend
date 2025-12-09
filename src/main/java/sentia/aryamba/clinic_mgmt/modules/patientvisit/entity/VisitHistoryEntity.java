@@ -27,7 +27,7 @@ public class VisitHistoryEntity extends AuditableEntity
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = VisitHistoryConstants.COL_VISIT_ID)
-    private Integer id;
+    private Integer visitHistoryId;
 
     @Column(name = VisitHistoryConstants.COL_BRANCH_ID)
     private Long branchId;
@@ -133,7 +133,7 @@ public class VisitHistoryEntity extends AuditableEntity
     @Override
     @JsonIgnore
     public String getAuditRecordId() {
-        return this.id != null ? this.id.toString() : null;
+        return this.visitHistoryId != null ? this.visitHistoryId.toString() : null;
     }
 
     @Override

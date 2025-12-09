@@ -7,11 +7,8 @@ import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
 import sentia.aryamba.clinic_mgmt.modules.commons.entities.AuditableActivatableEntity;
-import sentia.aryamba.clinic_mgmt.modules.commons.entities.AuditableEntity;
-import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.DoctorAvailability;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.constants.PatientUploadedReportConstants;
 
-import javax.swing.*;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -30,7 +27,7 @@ public class PatientUploadedReport extends AuditableActivatableEntity implements
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = PatientUploadedReportConstants.COL_ID)
-    private Long id;
+    private Long patientUploadedReportId;
 
     @Column(name = PatientUploadedReportConstants.COL_APPOINTMENT_ID)
     private Long appointmentId;
@@ -59,6 +56,9 @@ public class PatientUploadedReport extends AuditableActivatableEntity implements
     @Column(name = PatientUploadedReportConstants.COL_REPORT_DONE_AT)
     private LocalDateTime reportDoneAt;
 
+    @Column(name = PatientUploadedReportConstants.COL_REPORT_DONE_LOCATION)
+    private Boolean reportDoneLocation;
+
     @Column(name = PatientUploadedReportConstants.COL_REPOT_FACILITYNAME)
     private String  reportDoneFacilityName;
 
@@ -86,7 +86,7 @@ public class PatientUploadedReport extends AuditableActivatableEntity implements
     @Override
     @JsonIgnore
     public String getAuditRecordId() {
-        return this.id.toString();
+        return this.patientUploadedReportId.toString();
     }
 
     @Override

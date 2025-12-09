@@ -33,12 +33,14 @@ public class DocNonWorkingDaysDetailHelper {
         details.setLeaveId(entity.getLeaveId());
         details.setLeaveDate(entity.getLeaveDate());
         details.setBranchId(entity.getBranchId());
+        details.setBatchId(entity.getBatchId());
 
         // Basic Info
         details.setDoctorId(entity.getDoctorId());
         details.setFromTime(entity.getFromDateTime());
         details.setToTime(entity.getToDateTime());
         details.setDescription(entity.getDescription());
+        details.setReason(entity.getReason());
 
 
        /* // Audit Info
@@ -163,6 +165,9 @@ public class DocNonWorkingDaysDetailHelper {
             range.setToTime(group.get(0).getToDateTime());
             range.setDescription(group.get(0).getDescription());
             range.setReason(group.get(0).getReason());
+            range.setLeaveId(group.get(0).getLeaveId());
+            range.setBranchId(group.get(0).getBranchId());
+            range.setBatchId(group.get(0).getBatchId());
 
             if(range.getFromDate() == null && range.getToTime() == null)
                 range.setFullDay(true);

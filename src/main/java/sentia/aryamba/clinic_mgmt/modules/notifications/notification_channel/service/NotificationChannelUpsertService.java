@@ -1,7 +1,6 @@
 package sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.service;
 
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
@@ -48,7 +47,7 @@ public class NotificationChannelUpsertService {
         // Prepare Context
         NotificationChannelUpsertContext ctx = new NotificationChannelUpsertContext();
         ctx.setActor(actor);
-        ctx.setUpdate(req.getId() != null || (req.getId()!=null && req.getId() == 0));
+        ctx.setUpdate(req.getId() != null && (req.getId()!=null && req.getId() != 0));
 
         // Permission Check
         if (ctx.isUpdate()) {
@@ -105,7 +104,7 @@ public class NotificationChannelUpsertService {
 
         CurrentStaff actor = ctx.getActor();
         if (!ctx.isUpdate()) {
-            entity.setId(req.getId());
+//            entity.setNotificationChannelId(req.getId());
             entity.setBranchId(actor.getBranchId());
             // TODO: Branch Id logic is not clear, so not setting it now
             entity.setCreatedBy(actor.getId());

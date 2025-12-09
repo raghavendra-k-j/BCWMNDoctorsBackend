@@ -134,7 +134,7 @@ public class VisitHistoryDetailHelper {
     private VisitHistoryDetails mapToVisitDetails(VisitHistoryEntity req) {
         VisitHistoryDetails entity = new VisitHistoryDetails();
 
-        entity.setVisitHistoryId(req.getId());
+        entity.setVisitHistoryId(req.getVisitHistoryId());
         entity.setBranchId(req.getBranchId());
         entity.setPatientId(req.getPatientId());
         entity.setVisitId(req.getVisitId());

@@ -14,7 +14,7 @@ public interface PrescriptionDetailsRepository   extends JpaRepository<Prescript
     @Query("""
     SELECT p
     FROM PrescriptionDetailsEntity p
-    WHERE p.visitId = :visitId and p.patientId = :patientId
+    WHERE p.visitId = :visitId and p.patientId = :patientId  ORDER BY p.presscriptionId
 """)
     List<PrescriptionDetailsEntity> findByVisitId(Long patientId, @Param("visitId") Integer visitId);
 

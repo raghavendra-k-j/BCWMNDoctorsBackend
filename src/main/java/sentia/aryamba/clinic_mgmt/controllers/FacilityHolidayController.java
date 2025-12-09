@@ -44,7 +44,7 @@ public class FacilityHolidayController {
         return ResponseEntity.ok(patientDetails);
     }*/
 
-    @PostMapping("/{holidayId}/cancel")
+    @PostMapping("/{facilityId}/{branchId}/{transId}/cancel")
     @Operation(summary = "Cancel Holiday", description = "Cancel a holiday with reason")
     public ResponseEntity<List<FacilityHolidayDetails>> cancelHoliday(HttpServletRequest request, @PathVariable("facilityId") Long facilityId,
                                                                       @PathVariable("branchId") Long branchId, @PathVariable("transId") Long transId

@@ -22,7 +22,7 @@ public final class DoctorFeeConst {
 
     //25Nov2025 Arpitha
     public static final String COL_BRANCH_ID = "branch_id";
-    public static final String COL_APPOINTMENT_TYPE_MASTER_ID = "appointment_type_master_id";
+//    public static final String COL_APPOINTMENT_TYPE_MASTER_ID = "appointment_type_master_id";
     public static final String COL_DCNF_EFFECTIVE_FROM = "dcnf_effective_from";
     public static final String COL_DCNF_CURRENCY = "dcnf_currency";
     public static final String COL_DCNF_EFFECTIVE_DATE = "dcnf_effective_date";

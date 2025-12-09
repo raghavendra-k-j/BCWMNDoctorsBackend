@@ -14,7 +14,7 @@ public interface InvestigationHistoryRepository    extends JpaRepository<Investi
     @Query("""
     SELECT i
     FROM InvestigationHistoryEntity i
-    WHERE i.visitId = :visitId and i.patientId = :patientId
+    WHERE i.visitId = :visitId and i.patientId = :patientId   ORDER BY i.investigationId
 """)
     List<InvestigationHistoryEntity> findByVisitId(Long patientId, @Param("visitId") Integer visitId);
 

@@ -20,7 +20,7 @@ import java.time.LocalDateTime;
 public class PatientUploadedReportDetails {
 
 
-    private Long id;
+    private Long patientUploadedReportId;
     private Long appointmentId;
     private Long branchId;
     private Long patientId;
@@ -30,6 +30,7 @@ public class PatientUploadedReportDetails {
     private String reportType;
     private String reportUrl;
     private LocalDateTime reportDoneAt;
+    private Boolean reportDoneLocation;
     private String reportDoneFacilityName;
     private LocalDateTime reviewedAt;
     private String description;

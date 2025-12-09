@@ -28,4 +28,5 @@ public class PrescriptionReq {
     private String duration;
     private String instructions;
     private String url;
+    private String mealTime;
 }

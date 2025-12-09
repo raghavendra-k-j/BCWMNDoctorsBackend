@@ -27,7 +27,7 @@ public class InvestigationHistoryEntity extends AuditableEntity
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = InvestigationHistoryConstants.COL_INVH_ID)
-    private Integer id;
+    private Integer investigationId;
 
     @Column(name = InvestigationHistoryConstants.COL_BRANCH_ID)
     private Long branchId;
@@ -101,7 +101,7 @@ public class InvestigationHistoryEntity extends AuditableEntity
     @Override
     @JsonIgnore
     public String getAuditRecordId() {
-        return this.id != null ? this.id.toString() : null;
+        return this.investigationId != null ? this.investigationId.toString() : null;
     }
 
     @Override

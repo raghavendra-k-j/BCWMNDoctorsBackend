@@ -24,7 +24,7 @@ public class VisitHistoryUpsertReq {
     @NotNull
     private Integer doctorId;
 
-    private LocalDateTime visitDate;
+    private LocalDate visitDate;
     private String visitCategeory;
 
     private String symptoms;

@@ -25,7 +25,7 @@ public class AvailabilityService {
     public List<DoctorAvailabilityDetails> getDoctorAvailabilityById(CurrentStaff staff, Long doctorId) {
         staffAccessService.ensureAuthorized(staff);
         if (doctorId == null) {
-            throw HttpException.badRequest(ms.get(MCurrentPregnancy.patient_id_required));
+            throw HttpException.badRequest(ms.get(MCurrentPregnancy.patientpregnancy_id_required));
         }
 
         List<DoctorAvailabilityDetails> doctorAvailabilityDetails = doctorAvailHelperService.buildScopedDoctorAvailabilityDetails(

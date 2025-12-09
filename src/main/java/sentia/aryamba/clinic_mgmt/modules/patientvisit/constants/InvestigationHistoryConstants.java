@@ -11,7 +11,7 @@ public class InvestigationHistoryConstants {
     public static final String COL_BRANCH_ID = "branch_id";
     public static final String COL_DOCTOR_ID = "doctor_id";
     public static final String COL_PATIENT_ID = "patient_id";
-    public static final String COL_VISIT_ID = "visit_history_id";
+    public static final String COL_VISIT_ID = "visit_id";
     public static final String COL_VISIT_TYPE = "visit_type";
     public static final String COL_NOTE_ID = "note_id";
 

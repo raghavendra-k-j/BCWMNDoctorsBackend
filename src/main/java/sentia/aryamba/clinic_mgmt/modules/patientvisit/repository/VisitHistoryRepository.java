@@ -23,7 +23,7 @@ public interface VisitHistoryRepository  extends JpaRepository<VisitHistoryEntit
     @Query("""
     SELECT v
     FROM VisitHistoryEntity v
-    WHERE v.visitId = :visitId and v.patientId = :patientId
+    WHERE v.visitId = :visitId and v.patientId = :patientId ORDER BY v.visitHistoryId LIMIT 1 
 """)
     VisitHistoryEntity findVisitDetails(Long patientId, @Param("visitId") Integer visitId);
 
@@ -44,12 +44,15 @@ public interface VisitHistoryRepository  extends JpaRepository<VisitHistoryEntit
             d.firstName, 
             v.complaints,
             v.diagnosis,
-            v.followupDate
+            v.followupDate,
+            v.visitDate
         )
         FROM VisitHistoryEntity v
         LEFT JOIN StaffEntity d ON v.doctorId = d.staffId
         WHERE v.patientId = :patientId
-        ORDER BY v.visitDate DESC
+        ORDER BY v.visitId DESC
     """)
     List<VisitListItemDTO> getVisitList(@Param("patientId") Long patientId);
+
+    boolean existsByPatientIdAndVisitId(Long patientId, Integer visitId);
 }

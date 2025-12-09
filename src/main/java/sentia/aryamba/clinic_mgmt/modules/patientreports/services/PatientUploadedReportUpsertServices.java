@@ -21,9 +21,9 @@ import sentia.aryamba.clinic_mgmt.modules.patientreports.repository.PatientUploa
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RoleEntity;
 
 import java.time.LocalDateTime;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
@@ -37,6 +37,57 @@ public class PatientUploadedReportUpsertServices {
     private final PatientUploadedReportDetailService patientUploadedReportDetailService;
     private final PatientUploadedReportRepository patientUploadedReportRepository;
 
+
+    public List<PatientUploadedReportDetails> upsertPatientUploadedReport(
+            CurrentStaff actor,
+            @Valid List<PatientUploadedReportReq> reqList) {
+
+        // Trim Strings
+        reqList.forEach(StringTrimmer::trimAllStringsToNull);
+
+        // Prepare Context
+        PatientUploadedReportUpsertContext ctx = new PatientUploadedReportUpsertContext();
+        ctx.setActor(actor);
+
+        boolean isUpdate = reqList.stream().anyMatch(r -> r.getPatientUploadedReportId() != null && r.getPatientUploadedReportId() != 0);
+        ctx.setUpdate(isUpdate);
+
+        // Permission Check
+        staffAccessService.checkPermission(
+                actor,
+                isUpdate ? Permissions.REPORT_EDIT : Permissions.REPORT_CREATE
+        );
+
+        // Fetch old records if updating
+        Map<Long, PatientUploadedReport> oldEntities = new HashMap<>();
+        if (isUpdate) {
+            for (PatientUploadedReportReq req : reqList) {
+                if (req.getPatientUploadedReportId() != null) {
+                    PatientUploadedReport old = patientUploadedReportHelperService
+                            .findActiveByIdInScopeOrThrow(actor, req.getPatientUploadedReportId());
+                    oldEntities.put(req.getPatientUploadedReportId(), old);
+                }
+            }
+            ctx.setExistingPatientUploadedReports(oldEntities);
+        }
+
+        // Upsert
+        ResEither<HttpError, List<PatientUploadedReport>> result =
+                doUpdatePatientUploadedReports(actor, reqList, ctx);
+
+        if (result.isError()) {
+            throw HttpException.fromError("Failed to save reports", result.getError());
+        }
+
+        List<PatientUploadedReport> saved = result.getValue();
+
+        // Build response list
+        return saved.stream()
+                .map(patientUploadedReportDetailService::buildPatientUploadedReport)
+                .toList();
+    }
+
+
     public PatientUploadedReportDetails upsertPatientUploadedReport(CurrentStaff actor, @Valid PatientUploadedReportReq req) {
         // Trim All String Fields
         StringTrimmer.trimAllStringsToNull(req);
@@ -44,7 +95,7 @@ public class PatientUploadedReportUpsertServices {
         // Prepare Context
         PatientUploadedReportUpsertContext ctx = new PatientUploadedReportUpsertContext();
         ctx.setActor(actor);
-        ctx.setUpdate(req.getId() != null && req.getId() != 0);
+        ctx.setUpdate(req.getPatientUploadedReportId() != null && req.getPatientUploadedReportId() != 0);
 
         // Permission Check
         if (ctx.isUpdate()) {
@@ -55,7 +106,7 @@ public class PatientUploadedReportUpsertServices {
 
         // Fetch Active Patient for Update
         if (ctx.isUpdate()) {
-            PatientUploadedReport existingPatientReport = patientUploadedReportHelperService.findActiveByIdInScopeOrThrow(actor, req.getId());
+            PatientUploadedReport existingPatientReport = patientUploadedReportHelperService.findActiveByIdInScopeOrThrow(actor, req.getPatientUploadedReportId());
             ctx.setExistingPatientUploadedReport(existingPatientReport);
         }
 
@@ -170,4 +221,82 @@ public class PatientUploadedReportUpsertServices {
         auditHelperService.auditUpdates(patientUploadedReportEntity, oldEntity, staff);
         return patientUploadedReportDetailService.buildPatientUploadedReport(patientUploadedReportEntity);
     }
+
+
+    @Transactional
+    private ResEither<HttpError, List<PatientUploadedReport>> doUpdatePatientUploadedReports(
+            CurrentStaff actor,
+            List<PatientUploadedReportReq> reqList,
+            PatientUploadedReportUpsertContext ctx) {
+
+        // Snapshot old entities for audit
+        Map<Long, PatientUploadedReport> oldEntities = ctx.isUpdate()
+                ? ctx.getExistingPatientUploadedReports()
+                : Collections.emptyMap();
+
+        // Build new entities
+        List<PatientUploadedReport> newEntities = buildPatientUploadedReports(reqList, ctx);
+
+        // Persist all
+        List<PatientUploadedReport> savedEntities = patientUploadedReportRepository.saveAll(newEntities);
+
+        // Audit each updated record
+        if (ctx.isUpdate()) {
+            for (PatientUploadedReport saved : savedEntities) {
+                PatientUploadedReport old = oldEntities.get(saved.getPatientUploadedReportId());
+                if (old != null) {
+                    auditHelperService.auditUpdates(saved, old, actor);
+                }
+            }
+        }
+
+        return ResEither.value(savedEntities);
+    }
+
+
+    private List<PatientUploadedReport> buildPatientUploadedReports(
+            List<PatientUploadedReportReq> reqList,
+            PatientUploadedReportUpsertContext ctx) {
+
+        CurrentStaff actor = ctx.getActor();
+
+        List<PatientUploadedReport> entities = new ArrayList<>();
+
+        for (PatientUploadedReportReq req : reqList) {
+
+            PatientUploadedReport entity;
+
+            // Update
+            if (ctx.isUpdate() && req.getPatientUploadedReportId() != null) {
+                entity = ctx.getExistingPatientUploadedReports().get(req.getPatientUploadedReportId());
+            } else {
+                entity = new PatientUploadedReport();
+                entity.setBranchId(actor.getBranchId());
+                entity.setCreatedBy(actor.getId());
+                entity.setPatientId(req.getPatientId());
+                entity.setAppointmentId(req.getAppointmentId());
+                entity.setVisitId(req.getVisitId());
+                entity.setVisitType(req.getVisitType());
+            }
+
+            // Common fields
+            entity.setUpdatedBy(actor.getId());
+            entity.setDoctorId(req.getDoctorId());
+
+            entity.setReportType(req.getReportType());
+            entity.setReportUrl(req.getReportUrl());
+            entity.setReportDoneAt(req.getReportDoneAt());
+            entity.setReportDoneFacilityName(req.getReportDoneFacilityName());
+
+            entity.setDescription(req.getDescription());
+            entity.setReviewedAt(req.getReviewedAt());
+            entity.setDoctorComments(req.getDoctorComments());
+            entity.setReportDoneLocation(req.getReportDoneLocation());
+
+            entities.add(entity);
+        }
+
+        return entities;
+    }
+
 }

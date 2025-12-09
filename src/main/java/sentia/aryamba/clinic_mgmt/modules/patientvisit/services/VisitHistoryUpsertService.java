@@ -3,6 +3,7 @@ package sentia.aryamba.clinic_mgmt.modules.patientvisit.services;
 import jakarta.transaction.Transactional;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
@@ -12,6 +13,8 @@ import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MPatientMgmt;
 import sentia.aryamba.clinic_mgmt.i18n.MVisitHistory;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientUpsertContext;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.CurrentPregnancyRepo;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.context.VisitUpsertContext;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.InvestigationHistoryEntity;
@@ -53,7 +56,7 @@ public class VisitHistoryUpsertService {
         // Context
         VisitUpsertContext ctx = new VisitUpsertContext();
         ctx.setActor(actor);
-        ctx.setUpdate(req.getVisitHistoryId() != null && req.getVisitHistoryId() != 0);
+        ctx.setUpdate(req.getVisitHistoryId() != null && req.getVisitHistoryId() != 0);//TODO - what else can be used
 
         // Permissions
         if (ctx.isUpdate()) {
@@ -89,6 +92,14 @@ public class VisitHistoryUpsertService {
             VisitHistoryUpsertReq req,
             VisitUpsertContext ctx
     ) {
+
+        // Perform Db Uniqueness Validation
+        var validationError = performUniquenessValidation(req, ctx);
+        if (validationError != null) {
+            return ResEither.error(validationError);
+        }
+
+
         // Clone old
         VisitHistoryEntity oldVisitEntity = ctx.isUpdate() ? ctx.getExistingVisitHistory().clone() : null;
 
@@ -109,6 +120,17 @@ public class VisitHistoryUpsertService {
         // Audit
         if (ctx.isUpdate()) {
             auditHelperService.auditUpdates(visit, oldVisitEntity, actor);
+
+            for(PrescriptionDetailsEntity prescriptionDetailsEntity : presList) {
+
+                PrescriptionDetailsEntity oldPrescriptionDetailsEntity = ctx.isUpdate() ? ctx.getPrescriptionDetailsEntity().clone() : null;
+                auditHelperService.auditUpdates(prescriptionDetailsEntity, oldPrescriptionDetailsEntity, actor);
+            }
+
+            for(InvestigationHistoryEntity investigationDetailsEntity : invList) {
+                InvestigationHistoryEntity oldPrescriptionDetailsEntity = ctx.isUpdate() ? ctx.getInvestigationHistoryEntity().clone() : null;
+                auditHelperService.auditUpdates(investigationDetailsEntity, oldPrescriptionDetailsEntity, actor);
+            }
         }
 
         CompleteVisitDetailsDTO completeVisitDetailsDTO = new CompleteVisitDetailsDTO();
@@ -128,7 +150,7 @@ public class VisitHistoryUpsertService {
 
         return list.stream().map(req -> {
             InvestigationHistoryEntity inv = new InvestigationHistoryEntity();
-            inv.setVisitId(visit.getId());
+            inv.setVisitId(visit.getVisitId());
             inv.setPatientId(visit.getPatientId());
             inv.setDoctorId(visit.getDoctorId());
             inv.setBranchId(visit.getBranchId());
@@ -148,13 +170,12 @@ public class VisitHistoryUpsertService {
 
     private List<PrescriptionDetailsEntity> buildPrescriptionEntities(
             List<PrescriptionReq> list,
-            VisitHistoryEntity visit
-    ) {
+            VisitHistoryEntity visit) {
         if (list == null) return List.of();
 
         return list.stream().map(req -> {
             PrescriptionDetailsEntity p = new PrescriptionDetailsEntity();
-            p.setVisitId(visit.getId());
+            p.setVisitId(visit.getVisitId());
             p.setPatientId(visit.getPatientId());
             p.setDoctorId(visit.getDoctorId());
             p.setBranchId(visit.getBranchId());
@@ -164,6 +185,7 @@ public class VisitHistoryUpsertService {
             p.setFrequency(req.getFrequency());
             p.setDuration(req.getDuration());
             p.setInstructions(req.getInstructions());
+            p.setMeanTime(req.getMealTime());
 
             p.setCreatedBy(visit.getCreatedBy());
             p.setUpdatedBy(visit.getUpdatedBy());
@@ -241,6 +263,20 @@ public class VisitHistoryUpsertService {
 
         }
         return "";
+    }
+
+
+    private HttpError performUniquenessValidation(VisitHistoryUpsertReq req, VisitUpsertContext ctx) {
+        // Check for uniqueness
+        if (!ctx.isUpdate()) {
+            boolean existsByPatientIdAndVisitId = false;
+
+            existsByPatientIdAndVisitId = visitHistoryRepo.existsByPatientIdAndVisitId(req.getPatientId(), req.getVisitId());
+            if(existsByPatientIdAndVisitId)
+            return HttpError.conflict(ms.get(MVisitHistory.upsert_visitid_conflict_details));
+        }
+
+        return null;
     }
 
 

@@ -6,8 +6,13 @@ import org.springframework.stereotype.Repository;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.DoctorAvailability;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.entity.PatientUploadedReport;
 
+import java.util.List;
+
 @Repository
 public interface PatientUploadedReportRepository  extends
         JpaRepository<PatientUploadedReport, Long>,
         JpaSpecificationExecutor<PatientUploadedReport> {
+
+    List<PatientUploadedReport> findByAppointmentId(Long appointmentId);
+
 }

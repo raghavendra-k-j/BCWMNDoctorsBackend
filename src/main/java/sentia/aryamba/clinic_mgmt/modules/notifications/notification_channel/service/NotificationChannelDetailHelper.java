@@ -25,7 +25,7 @@ private final NotificationChannelRepository notificationChannelRepository;
         NotificationChannelDetails details = new NotificationChannelDetails();
 
         // IDs
-        details.setId(entity.getId());
+        details.setId(entity.getNotificationChannelId());
         details.setBranchId(entity.getBranchId());
         details.setNotifCode(entity.getNotifCode());
 
@@ -62,7 +62,7 @@ private final NotificationChannelRepository notificationChannelRepository;
         if (notiCode == null) {
             return null;
         }
-        Optional<NotificationChannel> notificationChannelOpt = notificationChannelRepository.findByNotifCode(notiCode);
+        Optional<NotificationChannel> notificationChannelOpt = notificationChannelRepository.findTopByNotifCodeOrderByNotificationChannelIdDesc(notiCode);
         return buildNotificationChannelDetailsFromEntity(notificationChannelOpt.orElse(null));
     }
 

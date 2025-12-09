@@ -24,7 +24,7 @@ public class PatientUploadedReportDetailService {
         PatientUploadedReportDetails details = new PatientUploadedReportDetails();
 
         // IDs
-        details.setId(entity.getId());
+        details.setPatientUploadedReportId(entity.getPatientUploadedReportId());
         details.setBranchId(entity.getBranchId());
 
         // Basic Info
