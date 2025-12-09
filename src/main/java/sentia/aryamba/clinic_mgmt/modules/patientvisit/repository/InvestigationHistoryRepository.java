@@ -25,6 +25,9 @@ public interface InvestigationHistoryRepository    extends JpaRepository<Investi
 """)
     List<InvestigationHistoryEntity> findByVisitId(Long patientId);
 
+    InvestigationHistoryEntity findByInvestigationId(Integer investigationId);
+
+
 
 }
 

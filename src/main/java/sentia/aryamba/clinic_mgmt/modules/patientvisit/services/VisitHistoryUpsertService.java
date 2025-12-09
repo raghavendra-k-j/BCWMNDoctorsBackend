@@ -90,8 +90,7 @@ public class VisitHistoryUpsertService {
     private ResEither<HttpError, CompleteVisitDetailsDTO> doUpsert(
             CurrentStaff actor,
             VisitHistoryUpsertReq req,
-            VisitUpsertContext ctx
-    ) {
+            VisitUpsertContext ctx) {
 
         // Perform Db Uniqueness Validation
         var validationError = performUniquenessValidation(req, ctx);
@@ -122,15 +121,17 @@ public class VisitHistoryUpsertService {
             auditHelperService.auditUpdates(visit, oldVisitEntity, actor);
 
             for(PrescriptionDetailsEntity prescriptionDetailsEntity : presList) {
-
-                PrescriptionDetailsEntity oldPrescriptionDetailsEntity = ctx.isUpdate() ? ctx.getPrescriptionDetailsEntity().clone() : null;
+                PrescriptionDetailsEntity oldPrescriptionDetailsEntity = presRepo.findByPresscriptionId(prescriptionDetailsEntity.getPresscriptionId());
+//                PrescriptionDetailsEntity oldPrescriptionDetailsEntity = ctx.isUpdate() ? ctx.getPrescriptionDetailsEntity().clone() : null;
                 auditHelperService.auditUpdates(prescriptionDetailsEntity, oldPrescriptionDetailsEntity, actor);
             }
 
             for(InvestigationHistoryEntity investigationDetailsEntity : invList) {
-                InvestigationHistoryEntity oldPrescriptionDetailsEntity = ctx.isUpdate() ? ctx.getInvestigationHistoryEntity().clone() : null;
+                InvestigationHistoryEntity oldPrescriptionDetailsEntity = invRepo.findByInvestigationId(investigationDetailsEntity.getInvestigationId());
+//                InvestigationHistoryEntity oldPrescriptionDetailsEntity = ctx.isUpdate() ? ctx.getInvestigationHistoryEntity().clone() : null;
                 auditHelperService.auditUpdates(investigationDetailsEntity, oldPrescriptionDetailsEntity, actor);
             }
+
         }
 
         CompleteVisitDetailsDTO completeVisitDetailsDTO = new CompleteVisitDetailsDTO();
