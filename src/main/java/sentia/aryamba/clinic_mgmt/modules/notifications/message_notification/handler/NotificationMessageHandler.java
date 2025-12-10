@@ -23,7 +23,7 @@ public class NotificationMessageHandler {
         List<NotificationMode> notificationModeList = new ArrayList<>();
 
         if (isWhatsAppEnabled) {
-            MessengerService messengerService = new MessengerService(phoneNumber, messageBuilder.templateId, messageBuilder.buildMessage(entity));
+            MessengerService messengerService = new MessengerService(phoneNumber, messageBuilder.templateName, messageBuilder.buildMessage(entity));
             NotificationMode whatsappMode = new WhatsappMode(messageBuilder, entity, phoneNumber, messengerService);
 
             notificationModeList.add(whatsappMode);

@@ -4,10 +4,10 @@ import java.util.List;
 
 public abstract class NotificationMessageBuilder {
 
-    public final String templateId;
+    public final String templateName;
 
-    protected NotificationMessageBuilder(String templateId) {
-        this.templateId = templateId;
+    protected NotificationMessageBuilder(String templateName) {
+        this.templateName = templateName;
     }
 
     public abstract List<String> buildMessage(MessageTemplateData entity);

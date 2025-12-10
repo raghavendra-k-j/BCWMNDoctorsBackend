@@ -7,8 +7,8 @@ import java.util.List;
 
 public class PatientRegistrationMessageBuilder extends NotificationMessageBuilder {
 
-    public PatientRegistrationMessageBuilder(String templateId) {
-        super(templateId);
+    public PatientRegistrationMessageBuilder(String templateName) {
+        super(templateName);
     }
 
     @Override

@@ -10,7 +10,8 @@ public class NotificationMessageFactoryBuilder {
 
         switch (notificationType) {
             case REGISTRATION:
-                return new PatientRegistrationMessageBuilder("1189067222580551");
+                final String templateName = "patient_registration_sucess_test"; // This should match with value in the MTalkZ Portal Message Templates
+                return new PatientRegistrationMessageBuilder(templateName);
 
             default:
                 throw new IllegalArgumentException(notificationType.name() + " is not implemented yet");
