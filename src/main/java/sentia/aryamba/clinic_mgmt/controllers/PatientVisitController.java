@@ -48,8 +48,7 @@ public class PatientVisitController {
 
     @GetMapping("appointment/{patientId}")
     @Operation(summary = "Get Appointment Details", description = "Get appointment details of a patient")
-    public ResponseEntity<AppointmentDetailsForVisit> getPatientAppointentDetails(
-            HttpServletRequest request, @PathVariable Long patientId) {
+    public ResponseEntity<AppointmentDetailsForVisit> getPatientAppointentDetails(HttpServletRequest request, @PathVariable Long patientId) {
         CurrentStaff actor = currentStaffService.requireFromRequest(request);
         AppointmentDetailsForVisit visitNo = visitHistoryDetailHelper.getCurrentAppointmentDetails(actor, patientId);
         return ResponseEntity.ok(visitNo);

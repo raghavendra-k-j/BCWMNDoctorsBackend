@@ -131,17 +131,20 @@ public class DoctorAvailabilityServiceImpl implements DoctorAvailabilityService 
             }
 
             // 3. Parse break slots
-            List<LocalTime[]> breaks = parseBreakSlots(availability.getBreakSlots());
 
             // 4. Generate slot entries
             List<DoctorTimeslot> allSlots = new ArrayList<>();
 
             for (LocalDate date : validDates) {
-                LocalTime slotStart = availability.getStartTime();
-                while (slotStart.plusMinutes(availability.getSlotDuration()).isBefore(availability.getEndTime())
+
+                List<LocalDateTime[]> breaks = parseBreakSlots(availability.getBreakSlots(),date);
+
+
+                LocalDateTime slotStart = date.atTime(availability.getStartTime());
+                while (slotStart.plusMinutes(availability.getSlotDuration()).isBefore(date.atTime(availability.getEndTime()))
                         || slotStart.plusMinutes(availability.getSlotDuration()).equals(availability.getEndTime())) {
 
-                    LocalTime slotEnd = slotStart.plusMinutes(availability.getSlotDuration());
+                    LocalDateTime slotEnd = slotStart.plusMinutes(availability.getSlotDuration());
                     if (isInBreak(breaks, slotStart, slotEnd)) {
                         slotStart = slotEnd;
                         continue;
@@ -172,8 +175,8 @@ public class DoctorAvailabilityServiceImpl implements DoctorAvailabilityService 
         }
     }
 
-    private boolean isInBreak(List<LocalTime[]> breaks, LocalTime start, LocalTime end) {
-        for (LocalTime[] b : breaks) {
+    private boolean isInBreak(List<LocalDateTime[]> breaks, LocalDateTime start, LocalDateTime end) {
+        for (LocalDateTime[] b : breaks) {
             if ((start.isAfter(b[0]) || start.equals(b[0])) && start.isBefore(b[1])) {
                 return true;
             }
@@ -196,9 +199,9 @@ public class DoctorAvailabilityServiceImpl implements DoctorAvailabilityService 
         return breaks;
     }
 */
-    private List<LocalTime[]> parseBreakSlots(List<BreakSlotDTO> breakSlots) {
+    private List<LocalDateTime[]> parseBreakSlots(List<BreakSlotDTO> breakSlots,LocalDate date) {
         if (breakSlots == null ) return Collections.emptyList();
-        List<LocalTime[]> breaks = new ArrayList<>();
+        List<LocalDateTime[]> breaks = new ArrayList<>();
        /* for (String b : breakSlots.split(",")) {
             String[] parts = b.trim().split("-");
             if (parts.length == 2) {
@@ -209,9 +212,12 @@ public class DoctorAvailabilityServiceImpl implements DoctorAvailabilityService 
             }
         }
 */
-        breaks.add(new LocalTime[]{
-                LocalTime.parse(breakSlots.get(0).getStart()),
-                LocalTime.parse(breakSlots.get(0).getEnd())});
+        /*breaks.add(new LocalDateTime[]{
+                LocalDateTime.parse(breakSlots.get(0).getStart()),
+                LocalDateTime.parse(breakSlots.get(0).getEnd())});*/
+        breaks.add(new LocalDateTime[]{
+                date.atTime(LocalTime.parse(breakSlots.get(0).getStart())),
+                date.atTime(LocalTime.parse(breakSlots.get(0).getEnd()))});
         return breaks;
     }
 }

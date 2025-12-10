@@ -30,7 +30,7 @@ public class PatientUploadedReportDetails {
     private String reportType;
     private String reportUrl;
     private LocalDateTime reportDoneAt;
-    private Boolean reportDoneLocation;
+    private String reportDoneLocation;
     private String reportDoneFacilityName;
     private LocalDateTime reviewedAt;
     private String description;

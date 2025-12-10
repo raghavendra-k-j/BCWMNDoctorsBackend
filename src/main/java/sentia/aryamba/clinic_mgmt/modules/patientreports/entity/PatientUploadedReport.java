@@ -57,7 +57,7 @@ public class PatientUploadedReport extends AuditableActivatableEntity implements
     private LocalDateTime reportDoneAt;
 
     @Column(name = PatientUploadedReportConstants.COL_REPORT_DONE_LOCATION)
-    private Boolean reportDoneLocation;
+    private String reportDoneLocation;
 
     @Column(name = PatientUploadedReportConstants.COL_REPOT_FACILITYNAME)
     private String  reportDoneFacilityName;

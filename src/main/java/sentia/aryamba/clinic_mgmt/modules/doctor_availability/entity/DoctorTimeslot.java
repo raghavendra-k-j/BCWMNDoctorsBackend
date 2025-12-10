@@ -49,10 +49,10 @@ public class DoctorTimeslot  extends AuditableActivatableEntity implements Audit
     private LocalDate slotDate;
 
     @Column(name = DBConstants.TblDoctorTimeslots.SLOT_START)
-    private LocalTime slotStart;
+    private LocalDateTime slotStart;
 
     @Column(name = DBConstants.TblDoctorTimeslots.SLOT_END)
-    private LocalTime slotEnd;
+    private LocalDateTime slotEnd;
 
     @Column(name = DBConstants.TblDoctorTimeslots.IS_BOOKED)
     private Boolean isBooked = false;

@@ -8,6 +8,7 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 @Getter
@@ -18,7 +19,7 @@ public class AppointmentDetailsForVisit {
     private Long appointmentId;
     private Long patientId;
     private LocalDate aptDate;
-    private LocalTime startTime;
+    private LocalDateTime startTime;
     private String consultationType;
     private ApptStatus status;
     private BigDecimal amount;
@@ -29,7 +30,7 @@ public class AppointmentDetailsForVisit {
             Long patientId,
             LocalDate aptDate,
             ApptStatus status,
-            LocalTime startTime,
+            LocalDateTime startTime,
             String consultationType,
             BigDecimal amount,
             ApptPaymentStatus paymentStatus

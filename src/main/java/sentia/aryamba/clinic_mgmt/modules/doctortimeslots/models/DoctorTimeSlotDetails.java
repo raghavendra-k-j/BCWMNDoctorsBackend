@@ -5,6 +5,7 @@ import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.DoctorAvailability;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 @Getter
@@ -17,8 +18,8 @@ public class DoctorTimeSlotDetails {
     private Long branchId;
     private Long doctorId;
     private LocalDate slotDate;
-    private LocalTime slotStart;
-    private LocalTime slotEnd;
+    private LocalDateTime slotStart;
+    private LocalDateTime slotEnd;
     private Boolean isBooked = false;
     private String bookedBy;
     private LocalDate bookingDate;
