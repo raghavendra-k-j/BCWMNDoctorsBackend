@@ -6,4 +6,5 @@ import sentia.aryamba.clinic_mgmt.modules.slotmgmt.specs.QueryDoctorSlotsSpecs;
 
 public interface QueryDoctorSlotRepo {
     PagedDbRes<DoctorSlotsProj> queryDoctorSlots(QueryDoctorSlotsSpecs specs);
+    PagedDbRes<DoctorSlotsProj> queryDoctorSlotsTemp(QueryDoctorSlotsSpecs specs);
 }

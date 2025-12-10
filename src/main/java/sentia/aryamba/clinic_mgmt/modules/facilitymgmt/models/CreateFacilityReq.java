@@ -20,7 +20,7 @@ public class CreateFacilityReq {
     private String superAdminPassword;
 
     @NotBlank
-    @Size(min = FacilityConst.NAME_MAX_LEN)
+    @Size(max = FacilityConst.NAME_MAX_LEN)
     private String facilityName;
 
     @NotBlank

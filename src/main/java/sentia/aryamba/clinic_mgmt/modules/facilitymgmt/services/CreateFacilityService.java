@@ -103,7 +103,7 @@ public class CreateFacilityService {
         facility.setPhone("PHONE NUMBER");
         facility.setEmail("EMAIL ADDRESS");
         facility.setWebsite("WEBSITE URL");
-        facility.setTeleconsultationPhone("TELECONSULTATION PHONE NUMBER");
+        facility.setTeleconsultationPhone("PHONE NUMBER");
         facility.setIsActive(true);
         facility.setActivatedAt(now);
         facility.setCreatedAt(now);
@@ -123,7 +123,7 @@ public class CreateFacilityService {
 
         branch.setFacilityId(facility.getFacilityId());
         branch.setName("Main Branch");
-        branch.setType("MAIN");
+        branch.setType("Clinic");
         branch.setAddressLine1("ADDRESS LINE 1");
         branch.setAddressLandmark("LANDMARK");
         branch.setCity("CITY NAME");
@@ -139,10 +139,8 @@ public class CreateFacilityService {
         branch.setUpdatedAt(now);
 
         branch = branchRepo.save(branch);
-        branch.setBranchCode(facilityCodeService.generateBranchCode(branch.getBranchId()));
-        branch = branchRepo.save(branch);
 
-        log.info("Created branch entity: {} / {}", branch.getBranchId(), branch.getBranchCode());
+        log.info("Created branch entity: {}", branch.getBranchId());
 
         return branch;
     }
@@ -208,7 +206,7 @@ public class CreateFacilityService {
         admin.setLastName("Administrator");
         admin.setEmail(req.getAdminEmail());
         admin.setPhone("PHONE NUMBER");
-        admin.setGender(Gender.OTHER);
+        admin.setGender(Gender.MALE);
         admin.setPasswordHash(passwordService.encode(req.getAdminPassword()));
         admin.setShowProfilePicture(false);
 
