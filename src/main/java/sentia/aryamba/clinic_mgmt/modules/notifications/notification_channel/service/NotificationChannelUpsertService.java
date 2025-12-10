@@ -169,6 +169,8 @@ public class NotificationChannelUpsertService {
         // Sanitize reason
 //        reason = StringUtils.trimToNull(reason);
 
+        performValidationforDeactivation(notiCode);
+
         // Fetch notification channel
         var notificationChannelEntity = notificationChannelHelperService.findByIdInScopeOrThrow(actor, notiCode);
 
@@ -223,4 +225,17 @@ public class NotificationChannelUpsertService {
             return code.toString();
         }
 
+    private HttpError performValidationforDeactivation(String notifCode) {
+
+
+        if (notifCode == null || StringUtils.isBlank(notifCode)) {
+            return HttpError.conflict(ms.get(MNotificationChannel.NotificationChannel_code_required));
+        }
+
+        if(!notificationChannelRepository.existsByNotifCodeAndIsActiveTrue(notifCode))
+            return HttpError.conflict(ms.get(MNotificationChannel.deactivate_NotificationChannel_failed_details));
+
+
+        return null;
+    }
 }
