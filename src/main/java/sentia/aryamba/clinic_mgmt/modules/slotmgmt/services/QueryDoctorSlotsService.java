@@ -46,7 +46,7 @@ public class QueryDoctorSlotsService {
         var specs = getQueryDoctorSlotsSpecs(actor, req);
 
         // Query the Repo
-        var pagedDbRes = doctorSlotsRepo.queryDoctorSlots(specs);
+        var pagedDbRes = doctorSlotsRepo.queryDoctorSlotsTemp(specs);
 
         // Convert to PagedRes<DoctorSlotListItem>
         var items = pagedDbRes.getContent().stream()

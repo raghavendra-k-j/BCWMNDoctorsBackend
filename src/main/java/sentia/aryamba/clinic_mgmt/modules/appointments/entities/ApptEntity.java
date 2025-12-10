@@ -50,8 +50,16 @@ public class ApptEntity implements AuditTrackable<ApptEntity>, Cloneable {
     @Convert(converter = ApptStatusConverter.class)
     private ApptStatus status;
 
+    @Column(name = ApptConst.COL_CONSULTATION_MODE)
+    @Convert(converter = ConsultationModeConverter.class)
+    private ConsultationMode consultationMode;
+
+    @Column(name = ApptConst.COL_CLINICAL_CATEGORY_ID)
+    private Long clinicalCategoryId;
+
     @Column(name = ApptConst.COL_TOTAL_AMOUNT, nullable = false, precision = EntityConst.AMOUNT_MAX_PRECISION, scale = EntityConst.AMOUNT_MAX_SCALE)
     private BigDecimal totalAmount;
+
 
     /*@Column(name = ApptConst.COL_APPT_PAYMENT_ID)
     private Long apptPaymentId;Arpitha*/

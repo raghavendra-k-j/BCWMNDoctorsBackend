@@ -43,6 +43,9 @@ public class DoctorEntity implements AuditTrackable<DoctorEntity>, Cloneable {
     @Column(name = DoctorConst.COL_CAREER_START_DATE)
     private LocalDate careerStartDate;
 
+    @Column(name = DoctorConst.COL_FACILITY_JOIN__DATE)
+    private LocalDate facilityJoinDate;
+
     @Column(name = DoctorConst.COL_YEARS_OF_EXPERIENCE)
     private Integer yearsOfExperience;
 
@@ -65,6 +68,7 @@ public class DoctorEntity implements AuditTrackable<DoctorEntity>, Cloneable {
     protected void onCreate() {
         if (createdAt == null) createdAt = LocalDateTime.now();
         if (updatedAt == null) updatedAt = LocalDateTime.now();
+        if(facilityJoinDate == null) facilityJoinDate = LocalDate.now();
     }
 
     @PreUpdate

@@ -5,12 +5,15 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
+import java.util.List;
 import java.util.Map;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDetails;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptListItem;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.AppointmentType;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.ClinicalCategory;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.CreateApptReq;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.QueryApptsReq;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.*;
@@ -34,6 +37,20 @@ public class AppointmentsController {
     private final ApptDetailsService apptDetailsService;
     private final ConfirmApptService confirmApptService;
     private final ApptMeetingService apptMeetingService;
+    private final ClinicalCategoriesService clinicalCategoriesService;
+    private final AppointmentTypeService appointmentTypeService;
+
+    @GetMapping("/clinical-categories")
+    public ResponseEntity<List<ClinicalCategory>> getClinicalCategories() {
+        List<ClinicalCategory> categories = clinicalCategoriesService.getClinicalCategories();
+        return ResponseEntity.ok(categories);
+    }
+
+    @GetMapping("/appointment-types")
+    public ResponseEntity<List<AppointmentType>> getAppointmentTypes() {
+        List<AppointmentType> types = appointmentTypeService.getAppointmentTypes();
+        return ResponseEntity.ok(types);
+    }
 
     @PostMapping("/doctor-slots/query")
     public ResponseEntity<PagedRes<DoctorSlotListItem>> queryDoctorSlots(
@@ -103,5 +120,5 @@ public class AppointmentsController {
         return ResponseEntity.ok(token);
     }
 
-
 }
+
