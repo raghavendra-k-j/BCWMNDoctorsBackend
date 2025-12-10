@@ -40,4 +40,9 @@ public interface StaffRepo extends JpaRepository<StaffEntity, Long>, QueryStaffs
     boolean existsByFacilityIdAndEmailAndStaffIdNot(Long facilityId, String email, Long staffId);
     boolean existsByFacilityIdAndPhone(Long facilityId, String phone);
     boolean existsByFacilityIdAndPhoneAndStaffIdNot(Long facilityId, String phone, Long staffId);
+
+    Optional<StaffEntity> findFirstByFacilityIdAndEmailIgnoreCase(Long facilityId, String email);
+    Optional<StaffEntity> findFirstByFacilityIdAndPhone(Long facilityId, String phone);
+    Optional<StaffEntity> findFirstByFacilityIdAndUsernameIgnoreCase(Long facilityId, String username);
+
 }
