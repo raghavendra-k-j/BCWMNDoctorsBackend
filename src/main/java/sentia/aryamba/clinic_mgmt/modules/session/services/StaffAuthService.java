@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.config.StaffConfig;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
+import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.PasswordService;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.UIDService;
@@ -41,11 +42,11 @@ public class StaffAuthService {
     // Handles sign-in, optionally logs out all prior sessions, creates a new session, returns token + user snapshot
     @Transactional
     public StaffLoginRes login(@NotNull @Valid StaffLoginReq req) {
-        // validate request payload and normalize strings
-        validateAndSanitizeLoginReq(req);
+        // Trim all string fields
+        StringTrimmer.trimAllStringsToNull(req);
 
         // find staff by identifier scoped to facility/branch
-        StaffEntity staff = findStaff(req.getFacilityId(), req.getBranchId(), req.getIdentifier()).orElseThrow(() -> HttpException.unauthorized("Invalid credentials"));
+        StaffEntity staff = findStaff(req.getFacilityId(), req.getIdentifier()).orElseThrow(() -> HttpException.unauthorized("Invalid credentials"));
 
         // ensure staff account is active
         if (Boolean.FALSE.equals(staff.getIsActive())) {
@@ -167,25 +168,18 @@ public class StaffAuthService {
         return session;
     }
 
-    // Validates body fields and normalizes strings
-    private void validateAndSanitizeLoginReq(StaffLoginReq req) {
-        req.setIdentifier(StringUtils.trimToNull(req.getIdentifier()));
-        req.setPassword(StringUtils.trimToNull(req.getPassword()));
-    }
-
     // Looks up staff by email/phone/username within facility/branch
-    private Optional<StaffEntity> findStaff(Long facilityId, Long branchId, String identifier) {
+    private Optional<StaffEntity> findStaff(Long facilityId, String identifier) {
         String id = StringUtils.trimToEmpty(identifier);
         boolean looksEmail = id.contains("@");
         boolean looksPhone = StringUtils.isNumeric(StringUtils.replaceEach(id, new String[]{"+", " ", "-", "(", ")"}, new String[]{"", "", "", "", ""}));
-
         if (looksEmail) {
-            return staffRepo.findFirstByFacilityIdAndBranchIdAndEmailIgnoreCase(facilityId, branchId, id);
+            return staffRepo.findFirstByFacilityIdAndEmailIgnoreCase(facilityId, id);
         }
         if (looksPhone) {
-            return staffRepo.findFirstByFacilityIdAndBranchIdAndPhone(facilityId, branchId, id);
+            return staffRepo.findFirstByFacilityIdAndPhone(facilityId, id);
         }
-        return staffRepo.findFirstByFacilityIdAndBranchIdAndUsernameIgnoreCase(facilityId, branchId, id);
+        return staffRepo.findFirstByFacilityIdAndUsernameIgnoreCase(facilityId, id);
     }
 
     // Creates a new session row and applies TTL from settings

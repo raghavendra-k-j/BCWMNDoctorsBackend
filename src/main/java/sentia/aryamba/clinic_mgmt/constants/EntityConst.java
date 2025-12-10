@@ -77,4 +77,5 @@ public class EntityConst {
     // Amount
     public static final int AMOUNT_MAX_PRECISION = 10;
     public static final int AMOUNT_MAX_SCALE = 2;
+    public static final int LOGIN_IDENTIFIER_MAX_LEN = 60;
 }

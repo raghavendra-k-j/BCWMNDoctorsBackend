@@ -23,9 +23,6 @@ public class BranchEntity {
     @Column(name = BranchConst.COL_BRANCH_ID, nullable = false)
     private Long branchId;
 
-    @Column(name = BranchConst.COL_BRANCH_CODE, length = BranchConst.BRANCH_CODE_MAX_LEN)
-    private String branchCode;
-
     @Column(name = BranchConst.COL_FACILITY_ID, nullable = false)
     private Long facilityId;
 

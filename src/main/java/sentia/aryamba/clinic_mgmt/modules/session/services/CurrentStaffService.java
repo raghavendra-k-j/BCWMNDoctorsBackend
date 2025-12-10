@@ -16,7 +16,6 @@ import java.time.LocalDateTime;
 
 @Service
 @RequiredArgsConstructor
-// TODO: Replace with JWT-based security filter to avoid database hits on every request and also support stateless auth
 public class CurrentStaffService {
 
     private final StaffAuthTokenService authTokenService;
@@ -24,20 +23,6 @@ public class CurrentStaffService {
     private final StaffRepo staffRepo;
 
     public CurrentStaff requireFromRequest(HttpServletRequest request) {
-        if (true) {
-            CurrentStaff cs = new CurrentStaff();
-            cs.setFacilityId(1001L);
-            cs.setBranchId(2001L);
-            cs.setId(1L);
-            cs.setCode("STAFF001");
-            cs.setUsername("admin");
-            cs.setRoleId(4001L);
-            cs.setFirstName("Admin");
-            cs.setLastName("User");
-            cs.setEmail("dummystaff@gmail.com");
-            cs.setPhone("1234567890");
-            return cs;
-        }
         CurrentStaff cs = fromRequest(request);
         if (cs == null) {
             throw HttpException.unauthorized("Authentication required");

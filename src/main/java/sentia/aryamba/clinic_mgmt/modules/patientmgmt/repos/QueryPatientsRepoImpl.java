@@ -44,10 +44,13 @@ public class QueryPatientsRepoImpl implements QueryPatientsRepo {
 
     @Override
     public PagedDbRes<PatientListItem> queryPatients(QueryPatientsSpecs specs) {
-        JpqlBuilder<?> builder = JpqlBuilder.from(PatientEntity.class, "p")
-                .where("p.facilityId = :facilityId", specs.getFacilityId())
-                .where("p.branchId = :branchId", specs.getBranchId());
-
+        JpqlBuilder<?> builder = JpqlBuilder.from(PatientEntity.class, "p");
+        if (specs.getFacilityId() != null) {
+            builder.where("p.facilityId = :facilityId", specs.getFacilityId());
+            if (specs.getBranchId() != null) {
+                builder.where("p.branchId = :branchId", specs.getBranchId());
+            }
+        }
         String searchQuery = StringUtils.trimToNull(specs.getSearchQuery());
         if (StringUtils.isNotBlank(searchQuery)) {
             List<String> searchConditions = new ArrayList<>();

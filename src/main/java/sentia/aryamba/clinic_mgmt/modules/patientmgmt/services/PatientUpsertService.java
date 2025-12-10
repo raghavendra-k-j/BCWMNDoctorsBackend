@@ -1,19 +1,14 @@
 package sentia.aryamba.clinic_mgmt.modules.patientmgmt.services;
 
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-
-import org.apache.commons.lang3.StringUtils;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.validation.annotation.Validated;
-
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
@@ -22,9 +17,7 @@ import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MPatientMgmt;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.commons.utils.DateFns;
-import sentia.aryamba.clinic_mgmt.modules.facility.entity.Facility;
 import sentia.aryamba.clinic_mgmt.modules.facility.repository.FacilityRepository;
-import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.FacilityRepo;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientDetails;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientUpsertContext;
@@ -33,6 +26,10 @@ import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 /**
  * Handles Patient Create, Update and Deactivate operations.
@@ -99,10 +96,9 @@ public class PatientUpsertService {
         PatientEntity oldPatientEntity = ctx.isUpdate() ? ctx.getExistingPatient().clone() : null;
 
 //       26Nov2025 Arpitha
-        if(!ctx.isUpdate())
-        {
-        Long patientId = generateNewPatientId(actor.getBranchId(),actor.getFacilityId());
-        req.setPatientId(patientId);
+        if (!ctx.isUpdate()) {
+            Long patientId = generateNewPatientId(actor.getBranchId(), actor.getFacilityId());
+            req.setPatientId(patientId);
         }
 
         PatientEntity patientEntity = buildPatientEntity(req, ctx);
@@ -286,26 +282,47 @@ public class PatientUpsertService {
     }
     //#endregion
 
+//    @Transactional
+//    private synchronized  Long generateNewPatientId(Long branchId,Long facilityId) {
+//
+//        Long newPatientId ;
+//        Long maxPregNo = patientRepo.findMaxPatientId(branchId);
+//
+//        String strMaxPregNo = maxPregNo.toString();
+//        int sequence = Integer.parseInt(strMaxPregNo.substring(12));
+//        sequence++;
+//
+//
+//
+
+    /// /        maxPregNo = sequence +1;
+    /// /        String strMaxNo = ""+maxPregNo;
+//
+//        String strNewPatientId = ""+facilityId + LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE)+sequence;
+//
+//        newPatientId = Long.parseLong(strNewPatientId);
+//
+//        return newPatientId;
+//    }
     @Transactional
-    private synchronized  Long generateNewPatientId(Long branchId,Long facilityId) {
+    private synchronized Long generateNewPatientId(Long branchId, Long facilityId) {
+        Long maxPatientId = patientRepo.findMaxPatientId(branchId);
 
-        Long newPatientId ;
-        Long maxPregNo = patientRepo.findMaxPatientId(branchId);
+        int nextSequence = 1;
+        if (maxPatientId != null) {
+            String strMax = maxPatientId.toString();
+            String datePrefix = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE);
+            String prefix = facilityId + datePrefix;
 
-        String strMaxPregNo = maxPregNo.toString();
-        int sequence = Integer.parseInt(strMaxPregNo.substring(12));
-        sequence++;
+            if (strMax.startsWith(prefix) && strMax.length() > prefix.length()) {
+                String seqPart = strMax.substring(prefix.length());
+                nextSequence = Integer.parseInt(seqPart) + 1;
+            }
+        }
 
-
-
-//        maxPregNo = sequence +1;
-//        String strMaxNo = ""+maxPregNo;
-
-        String strNewPatientId = ""+facilityId + LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE)+sequence;
-
-        newPatientId = Long.parseLong(strNewPatientId);
-
-        return newPatientId;
+        String newIdStr = facilityId + LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE) + nextSequence;
+        return Long.parseLong(newIdStr);
     }
+
 
 }
