@@ -84,7 +84,7 @@ public class DoctorNonWorkingDaysUpsertService {
         for(LocalDate date : leaveDateList)
         {
             if(timeSlotGenerationService.isTimeSlotsAvailable(date))
-            timeSlotGenerationService.inactivateDoctorTimeslots(actor,savedEntity.getDoctorId(), date,savedEntity.getFromDateTime(),savedEntity.getToDateTime());
+                timeSlotGenerationService.inactivateDoctorTimeslots(actor,savedEntity.getDoctorId(), date,date.atTime(savedEntity.getFromDateTime()),date.atTime(savedEntity.getToDateTime()));
         }
 
 

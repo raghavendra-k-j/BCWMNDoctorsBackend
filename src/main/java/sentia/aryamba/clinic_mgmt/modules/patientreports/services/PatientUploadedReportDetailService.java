@@ -35,6 +35,7 @@ public class PatientUploadedReportDetailService {
         details.setAppointmentId(entity.getAppointmentId());
         details.setReportUrl(entity.getReportUrl());
 
+        details.setReportName(entity.getReportName());
         details.setReportType(entity.getReportType());
         details.setReportDoneAt(entity.getReportDoneAt());
         details.setReportDoneFacilityName(entity.getReportDoneFacilityName());

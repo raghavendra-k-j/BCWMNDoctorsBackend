@@ -232,7 +232,7 @@ public class TimeSlotGenerationService {
 
 
     @Async("asyncExecutor")
-    public void inactivateDoctorTimeslots(CurrentStaff actor, Long doctorId, LocalDate leaveDate, LocalTime fromTime, LocalTime toTime) {
+    public void inactivateDoctorTimeslots(CurrentStaff actor, Long doctorId, LocalDate leaveDate, LocalDateTime fromTime, LocalDateTime toTime) {
 
         staffAccessService.ensureAuthorized(actor);
 
@@ -261,12 +261,12 @@ public class TimeSlotGenerationService {
 
     @Transactional
     private ResEither<HttpError, List<DoctorTimeslot>> doInactivateDoctorTimeslots(
-            CurrentStaff actor, Long doctorId, LocalDate leaveDate, LocalTime fromTime, LocalTime toTime) {
+            CurrentStaff actor, Long doctorId, LocalDate leaveDate, LocalDateTime fromTime, LocalDateTime toTime) {
 
-        List<DoctorTimeslot> slots = new ArrayList<>();
+//        List<DoctorTimeslot> slots = new ArrayList<>();
         // 1. fetch slots for given date & doctor
-//        List<DoctorTimeslot> slots = timeslotRepo
-//                .findByDoctorIdAndIsActiveAndSlotDateAndSlotStartBetweenAndSlotEndBetween(doctorId, true, leaveDate, fromTime, toTime, fromTime, toTime);
+        List<DoctorTimeslot> slots = timeslotRepo
+                .findByDoctorIdAndIsActiveAndSlotDateAndSlotStartBetweenAndSlotEndBetween(doctorId, true, leaveDate, fromTime, toTime, fromTime, toTime);
 
         if (slots.isEmpty()) {
             return ResEither.error(

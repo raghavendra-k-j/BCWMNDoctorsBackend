@@ -20,5 +20,7 @@ private String doctorName;     // instead of doctorId
     private String diagnosis;
     private LocalDate followUpDate;
     private LocalDate visitDate;
+    private String risks;
+
 
 }

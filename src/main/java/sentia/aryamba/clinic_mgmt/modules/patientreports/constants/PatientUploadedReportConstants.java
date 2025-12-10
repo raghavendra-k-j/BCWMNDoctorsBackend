@@ -18,6 +18,7 @@ public class PatientUploadedReportConstants {
 
 
     public static final String COL_REPORT_TYPE = "purp_report_type";
+    public static final String COL_REPORT_NAME ="purp_report_name";
     public static final String COL_REPORT_URL ="purp_report_url";
     public static final String COL_REPORT_DONE_AT ="purp_report_done_at";
     public static final String COL_REPORT_DONE_LOCATION ="purp_report_done_location";

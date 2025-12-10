@@ -50,6 +50,9 @@ public class PatientUploadedReport extends AuditableActivatableEntity implements
     @Column(name = PatientUploadedReportConstants.COL_REPORT_TYPE)
     private String  reportType;
 
+    @Column(name = PatientUploadedReportConstants.COL_REPORT_NAME)
+    private String  reportName;
+
     @Column(name = PatientUploadedReportConstants.COL_REPORT_URL)
     private String  reportUrl;
 

@@ -55,11 +55,14 @@ public class DoctorTimeSlotUpsertService {
             }
 
             // 2. Slot already cancelled or not booked
-            if (Boolean.FALSE.equals(entity.getIsBooked())) {
+//            if (Boolean.TRUE.equals(entity.getIsBooked()))
+            if(entity.getStatus() !=null && !entity.getStatus().isBlank() &&
+                    (entity.getStatus().equalsIgnoreCase("Booked'") || entity.getStatus().toString().equalsIgnoreCase("Cancelled") ))
+            {
                 results.add(new DoctorTimeSlotCancelResponse(
                         slotId,
                         entity.getStatus() != null && entity.getStatus().equals("Cancelled")
-                                ? "ALREADY_CANCELLED" : "NOT_BOOKED",
+                                ? "ALREADY_CANCELLED" : "ALREADY_BOOKED",
                         patientDetailHelper.buildSlotDetailsFromId(slotId)
                 ));
                 continue;

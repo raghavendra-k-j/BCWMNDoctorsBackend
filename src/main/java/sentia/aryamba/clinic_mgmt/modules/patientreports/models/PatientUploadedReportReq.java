@@ -20,6 +20,7 @@ public class PatientUploadedReportReq {
     private Long visitId;
     private Long doctorId;
     private String visitType;
+    private String reportName;
     private String reportType;
     private String reportUrl;
     private LocalDateTime reportDoneAt;

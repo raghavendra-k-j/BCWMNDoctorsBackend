@@ -4,6 +4,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.DoctorTimeslot;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 
@@ -18,10 +19,10 @@ public interface DoctorTimeslotRepository extends JpaRepository<DoctorTimeslot, 
             Long doctorId,
             boolean isActive,
             LocalDate slotDate,
-            LocalTime startFrom,
-            LocalTime startTo,
-            LocalTime endFrom,
-            LocalTime endTo
+            LocalDateTime startFrom,
+            LocalDateTime startTo,
+            LocalDateTime endFrom,
+            LocalDateTime endTo
     );
 
     List<DoctorTimeslot> findBySlotDateAndIsActiveTrue(LocalDate date);

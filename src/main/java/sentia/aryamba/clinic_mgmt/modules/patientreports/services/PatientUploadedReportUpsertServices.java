@@ -15,6 +15,7 @@ import sentia.aryamba.clinic_mgmt.modules.commons.models.DeactivateEntityReq;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.context.PatientUploadedReportUpsertContext;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.entity.PatientUploadedReport;
+import sentia.aryamba.clinic_mgmt.modules.patientreports.models.DeactivateEntityRequestPatientReport;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.models.PatientUploadedReportDetails;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.models.PatientUploadedReportReq;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.repository.PatientUploadedReportRepository;
@@ -177,6 +178,7 @@ public class PatientUploadedReportUpsertServices {
         entity.setDoctorId(req.getDoctorId());
 
         // Basic Fields
+        entity.setReportName(req.getReportName());
         entity.setReportType(req.getReportType());
         entity.setReportUrl(req.getReportUrl());
         entity.setReportDoneAt(req.getReportDoneAt());
@@ -192,7 +194,7 @@ public class PatientUploadedReportUpsertServices {
         return entity;
     }
 
-    public PatientUploadedReportDetails deactivatePatientReport(CurrentStaff staff, Long id, @Valid DeactivateEntityReq req) {
+    public PatientUploadedReportDetails deactivatePatientReport(CurrentStaff staff, Long id, @Valid DeactivateEntityRequestPatientReport req) {
         // Check Permission
         staffAccessService.checkPermission(staff, Permissions.REPORT_DEACTIVATE);
         StringTrimmer.trimAllStringsToNull(req);
@@ -283,6 +285,7 @@ public class PatientUploadedReportUpsertServices {
             entity.setUpdatedBy(actor.getId());
             entity.setDoctorId(req.getDoctorId());
 
+            entity.setReportName(req.getReportName());
             entity.setReportType(req.getReportType());
             entity.setReportUrl(req.getReportUrl());
             entity.setReportDoneAt(req.getReportDoneAt());

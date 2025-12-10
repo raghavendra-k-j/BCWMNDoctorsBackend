@@ -7,26 +7,23 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.UrlResource;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-import sentia.aryamba.clinic_mgmt.modules.commons.models.DeactivateEntityReq;
-import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
-import sentia.aryamba.clinic_mgmt.modules.doctor_availability.models.DoctorAvailabilityUpsertReq;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientDetails;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.entity.PatientUploadedReport;
+import sentia.aryamba.clinic_mgmt.modules.patientreports.models.DeactivateEntityRequestPatientReport;
+import sentia.aryamba.clinic_mgmt.modules.patientreports.models.PatientUploadedReportDTO;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.models.PatientUploadedReportDetails;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.models.PatientUploadedReportReq;
+import sentia.aryamba.clinic_mgmt.modules.patientreports.repository.PatientUploadedReportRepository;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.services.PatientUploadedReportService;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.services.PatientUploadedReportUpsertServices;
-import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.VisitListItemDTO;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentStaffService;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.QueryStaffsReq;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.RoleDetails;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffListItem;
 
 import java.io.File;
 import java.io.IOException;
@@ -47,6 +44,8 @@ public class PatientUploadedReportController {
     private final CurrentStaffService currentStaffService;
     private final PatientUploadedReportService patientUploadedReportService;
     private final PatientUploadedReportUpsertServices patientUploadedReportUpsertServices;
+    private final PatientUploadedReportRepository patientUploadedReportRepository;
+
 
    /* @PostMapping
     @Operation(summary = "Create Patient Uploaded Report", description = "Create a Patient Uploaded Report")
@@ -82,63 +81,28 @@ public class PatientUploadedReportController {
 
     @Operation(summary = "delete patient report")
     @PostMapping("/{id}/delete")
-    public ResponseEntity<PatientUploadedReportDetails> deletePatientReport(HttpServletRequest request, @PathVariable("id") Long id, @Valid @RequestBody DeactivateEntityReq req) {
+    public ResponseEntity<PatientUploadedReportDetails> deletePatientReport(HttpServletRequest request, @PathVariable("id") Long id, @RequestBody(required = false) DeactivateEntityRequestPatientReport req) {
         CurrentStaff staff = currentStaffService.requireFromRequest(request);
         PatientUploadedReportDetails res = patientUploadedReportUpsertServices.deactivatePatientReport(staff, id, req);
         return ResponseEntity.ok(res);
     }
 
 
-    @PostMapping(
-            value = "/upload",
+    @PostMapping(value = "/upload/{hospitalNo}",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "Upload a patient report file")
     public ResponseEntity<Map<String, String>> uploadReportFile(
             @Parameter(
                     description = "File to upload",
                     required = true,
-                    content = @Content(
-                            mediaType = MediaType.MULTIPART_FORM_DATA_VALUE,
-                            schema = @Schema(type = "string", format = "binary")
-                    ))
-            @RequestParam("file") MultipartFile file
-    ) throws IOException {
-
+                    content = @Content(mediaType = MediaType.MULTIPART_FORM_DATA_VALUE, schema = @Schema(type = "string", format = "binary")
+                    )) @RequestParam("file") MultipartFile file , @PathVariable("hospitalNo") String hospitalNo) throws IOException {
 
         if (file.isEmpty()) {
             throw new RuntimeException("Empty file uploaded");
         }
 
-        // Base upload directory on server
-        String uploadDir = "C:\\Sentiacare";  // CHANGE as needed
-
-        // Ensure folder exists
-        File directory = new File(uploadDir);
-        if (!directory.exists()) {
-            directory.mkdirs();
-        }
-
-        // Generate unique filename
-        String originalName = file.getOriginalFilename();
-        String extension = "";
-
-        if (originalName != null && originalName.contains(".")) {
-            extension = originalName.substring(originalName.lastIndexOf("."));
-        }
-
-        String generatedFileName = UUID.randomUUID().toString() + extension;
-
-        // Full path
-        Path destination = Paths.get(uploadDir +"\\"+ generatedFileName);
-
-        // Save file to server
-        Files.copy(file.getInputStream(), destination, StandardCopyOption.REPLACE_EXISTING);
-
-        // Return file info
-        Map<String, String> response = new HashMap<>();
-        response.put("fileName", generatedFileName);
-        response.put("filePath", destination.toString());
-        response.put("url", "/api/reports/download/" + generatedFileName);
+        Map<String, String> response = patientUploadedReportService.uploadFile(file,hospitalNo);
 
         return ResponseEntity.ok(response);
     }
@@ -146,9 +110,26 @@ public class PatientUploadedReportController {
 
     @Operation(summary = "get patient uploaded report by appointmentId")
     @GetMapping("/patientuploadedreport/{appointmentId}")
-    public ResponseEntity<List<PatientUploadedReport>> getPatientReportByAppointmentId(HttpServletRequest request, @PathVariable Long appointmentId) {
+    public ResponseEntity<List<PatientUploadedReportDTO>> getPatientReportByAppointmentId(HttpServletRequest request, @PathVariable Long appointmentId) {
         CurrentStaff actor = currentStaffService.requireFromRequest(request);
-        List<PatientUploadedReport> visitList = patientUploadedReportService.getPatientReportByAppointmentId(appointmentId);
+        List<PatientUploadedReportDTO> visitList = patientUploadedReportService.getPatientReportByAppointmentId(appointmentId);
         return ResponseEntity.ok(visitList);
     }
+
+    @GetMapping("/downloadreport/{reportId}")
+    public ResponseEntity<Resource> downloadFile(@PathVariable Long reportId) throws Exception {
+
+        PatientUploadedReport report = patientUploadedReportRepository.findById(reportId)
+                .orElseThrow(() -> new RuntimeException("Report not found"));
+
+        Path path = Paths.get(report.getReportUrl());
+        Resource resource = new UrlResource(path.toUri());
+
+        return ResponseEntity.ok()
+//                .contentType(MediaType.parseMediaType(report.getFileType()))
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"" + report.getReportName() + "\"")
+                .body(resource);
+    }
+
 }

@@ -28,6 +28,7 @@ public class PatientUploadedReportDetails {
     private Long doctorId;
     private String visitType;
     private String reportType;
+    private String reportName;
     private String reportUrl;
     private LocalDateTime reportDoneAt;
     private String reportDoneLocation;
