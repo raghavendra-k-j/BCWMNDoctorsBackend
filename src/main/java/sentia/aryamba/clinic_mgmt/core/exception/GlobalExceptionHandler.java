@@ -37,7 +37,8 @@ public class GlobalExceptionHandler {
                 ex.getTitle() != null ? ex.getTitle() : "Internal Server Error",
                 ex.getDetail(),
                 ex.getErrorCode(),
-                request.getRequestURI()
+                request.getRequestURI(),
+                ex
         );
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(res);
     }
@@ -62,7 +63,8 @@ public class GlobalExceptionHandler {
                 "Validation Failed",
                 detail,
                 "VALIDATION_ERROR",
-                request.getRequestURI()
+                request.getRequestURI(),
+                ex
         );
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(res);
     }
@@ -85,11 +87,11 @@ public class GlobalExceptionHandler {
                 "Method Not Allowed",
                 detail,
                 "METHOD_NOT_ALLOWED",
-                request.getRequestURI()
+                request.getRequestURI(),
+                ex
         );
         return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).body(res);
     }
-
 
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
     public ResponseEntity<HttpErrorRes> handleMediaTypeNotSupported(
@@ -106,7 +108,8 @@ public class GlobalExceptionHandler {
                 "Unsupported Media Type",
                 detail,
                 "UNSUPPORTED_MEDIA_TYPE",
-                request.getRequestURI()
+                request.getRequestURI(),
+                ex
         );
         return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE).body(res);
     }
@@ -125,7 +128,8 @@ public class GlobalExceptionHandler {
                 "Missing Required Parameter",
                 detail,
                 "MISSING_PARAMETER",
-                request.getRequestURI()
+                request.getRequestURI(),
+                ex
         );
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(res);
     }
@@ -146,7 +150,8 @@ public class GlobalExceptionHandler {
                 "Invalid Parameter Type",
                 detail,
                 "TYPE_MISMATCH",
-                request.getRequestURI()
+                request.getRequestURI(),
+                ex
         );
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(res);
     }
@@ -163,7 +168,8 @@ public class GlobalExceptionHandler {
                 "Malformed JSON Request",
                 "The request body could not be parsed. Please check your JSON format.",
                 "MALFORMED_JSON",
-                request.getRequestURI()
+                request.getRequestURI(),
+                ex
         );
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(res);
     }
@@ -180,7 +186,8 @@ public class GlobalExceptionHandler {
                 "Resource Not Found",
                 "The requested resource does not exist.",
                 "RESOURCE_NOT_FOUND",
-                request.getRequestURI()
+                request.getRequestURI(),
+                ex
         );
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(res);
     }
@@ -194,7 +201,8 @@ public class GlobalExceptionHandler {
                 "Internal Server Error",
                 "An unexpected error occurred. Please try again later.",
                 null,
-                request.getRequestURI()
+                request.getRequestURI(),
+                ex
         );
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(res);
     }

@@ -96,12 +96,13 @@ public class QueryApptsRepoImpl implements QueryApptsRepo {
     private void queryApptsAppendWhere(StringBuilder jpql, QueryApptsSpecs specs) {
         jpql.append(" WHERE 1=1");
 
-        if (specs.getFacilityId() != null) {
-            jpql.append(" AND s.facilityId = :fid");
-        }
-        if (specs.getBranchId() != null) {
-            jpql.append(" AND s.branchId = :bid");
-        }
+        //TODO: Add after implementing proper branch/facility filtering
+//        if (specs.getFacilityId() != null) {
+//            jpql.append(" AND s.facilityId = :fid");
+//        }
+//        if (specs.getBranchId() != null) {
+//            jpql.append(" AND s.branchId = :bid");
+//        }
         if (specs.getDoctorId() != null) {
             jpql.append(" AND a.doctorId = :doctorId");
         }
@@ -139,8 +140,9 @@ public class QueryApptsRepoImpl implements QueryApptsRepo {
     }
 
     private void queryApptsBindParams(jakarta.persistence.Query query, QueryApptsSpecs specs) {
-        if (specs.getFacilityId() != null) query.setParameter("fid", specs.getFacilityId());
-        if (specs.getBranchId() != null) query.setParameter("bid", specs.getBranchId());
+        // TODO: Add after implementing proper branch/facility filtering
+//        if (specs.getFacilityId() != null) query.setParameter("fid", specs.getFacilityId());
+//        if (specs.getBranchId() != null) query.setParameter("bid", specs.getBranchId());
         if (specs.getDoctorId() != null) query.setParameter("doctorId", specs.getDoctorId());
         if (specs.getPatientId() != null) query.setParameter("patientId", specs.getPatientId());
         if (specs.getStatuses() != null && !specs.getStatuses().isEmpty()) query.setParameter("statuses", specs.getStatuses());
