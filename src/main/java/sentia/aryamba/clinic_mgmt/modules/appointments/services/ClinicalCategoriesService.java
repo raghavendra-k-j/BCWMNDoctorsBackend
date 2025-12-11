@@ -16,16 +16,10 @@ public class ClinicalCategoriesService {
 
     public List<ClinicalCategory> getClinicalCategories() {
         List<ClinicalCategoryEntity> entities = clinicalCategoryRepo.findAll();
-        return entities.stream()
-                .map(this::toModel)
-                .toList();
+        return entities.stream().map(this::toClinicalCategoryModel).toList();
     }
 
-    private ClinicalCategory toModel(ClinicalCategoryEntity entity) {
-        return ClinicalCategory.builder()
-                .clinicalCategoryId(entity.getClinicalCategoryId())
-                .type(entity.getType())
-                .name(entity.getName())
-                .build();
+    private ClinicalCategory toClinicalCategoryModel(ClinicalCategoryEntity entity) {
+        return new ClinicalCategory(entity.getClinicalCategoryId(), entity.getName());
     }
 }

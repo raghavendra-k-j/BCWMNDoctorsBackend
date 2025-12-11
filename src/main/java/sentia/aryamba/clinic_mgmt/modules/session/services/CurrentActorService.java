@@ -6,6 +6,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.modules.session.entities.StaffLoginSessionEntity;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActorType;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.models.StaffAccessTokenDetails;
 import sentia.aryamba.clinic_mgmt.modules.session.repos.StaffLoginSessionRepo;
@@ -16,7 +17,7 @@ import java.time.LocalDateTime;
 
 @Service
 @RequiredArgsConstructor
-public class CurrentStaffService {
+public class CurrentActorService {
 
     private final StaffAuthTokenService authTokenService;
     private final StaffLoginSessionRepo sessionRepo;
@@ -131,6 +132,7 @@ public class CurrentStaffService {
         }
 
         CurrentStaff cs = new CurrentStaff();
+        cs.setActorType(CurrentActorType.STAFF);
         cs.setFacilityId(staff.getFacilityId());
         cs.setBranchId(staff.getBranchId());
         cs.setId(staff.getStaffId());

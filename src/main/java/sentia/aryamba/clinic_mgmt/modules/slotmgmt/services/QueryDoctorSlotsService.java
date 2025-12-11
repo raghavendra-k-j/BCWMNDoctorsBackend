@@ -46,7 +46,7 @@ public class QueryDoctorSlotsService {
         var specs = getQueryDoctorSlotsSpecs(actor, req);
 
         // Query the Repo
-        var pagedDbRes = doctorSlotsRepo.queryDoctorSlotsTemp(specs);
+        var pagedDbRes = doctorSlotsRepo.queryDoctorSlots(specs);
 
         // Convert to PagedRes<DoctorSlotListItem>
         var items = pagedDbRes.getContent().stream()
@@ -86,7 +86,7 @@ public class QueryDoctorSlotsService {
 
         // Build the DoctorInfo
         DoctorInfo doctorInfo = new DoctorInfo();
-        doctorInfo.setDoctorId(proj.getStaffId());
+        doctorInfo.setDoctorId(proj.getDoctorId());
         doctorInfo.setFirstName(proj.getFirstName());
         doctorInfo.setLastName(proj.getLastName());
         doctorInfo.setProfilePictureUrl(proj.getProfilePictureUrl());

@@ -9,8 +9,7 @@ import lombok.Setter;
 @NoArgsConstructor
 @Getter
 @Setter
-public class CurrentStaff {
-    // TODO: U
+public class CurrentStaff extends CurrentActor {
     private Long facilityId;
     private Long branchId;
     private Long id;

@@ -4,7 +4,6 @@ import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.List;
 
 @Data
@@ -25,7 +24,7 @@ public class VisitHistoryUpsertReq {
     private Integer doctorId;
 
     private LocalDate visitDate;
-    private String visitCategeory;
+    private String visitCategory;
 
     private String symptoms;
     private String diagnosis;

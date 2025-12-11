@@ -11,7 +11,7 @@ import sentia.aryamba.clinic_mgmt.modules.facility_holiday.models.FacilityHolida
 import sentia.aryamba.clinic_mgmt.modules.facility_holiday.services.FacilityHolidayServices;
 import sentia.aryamba.clinic_mgmt.modules.facility_holiday.services.FacilityHolidayUpsertService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
-import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentStaffService;
+import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 
 import java.util.List;
 
@@ -20,7 +20,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class FacilityHolidayController {
 
-    private final CurrentStaffService currentStaffService;
+    private final CurrentActorService currentStaffService;
     //    private final DoctorAvailService doctorAvailService;
     private final FacilityHolidayUpsertService facilityHolidayUpsertService;
     private final FacilityHolidayServices facilityHolidayServices;
@@ -39,7 +39,7 @@ public class FacilityHolidayController {
     public ResponseEntity<List<FacilityHolidayDetails>> cancelHoliday(HttpServletRequest request, @PathVariable("facilityId") Long facilityId,
                                                                 @PathVariable("branchId") Long branchId, @PathVariable("transId") Long transId,
                                                                 @Valid @RequestBody DeactivateEntityReq req) {
-        CurrentStaff actor = currentStaffService.requireFromRequest(request);
+        CurrentStaff actor = currentActorService.requireFromRequest(request);
         var patientDetails = facilityHolidayUpsertService.cancelHoliDay(actor, facilityId,branchId,transId ,req.getReason());
         return ResponseEntity.ok(patientDetails);
     }*/

@@ -11,7 +11,7 @@ import sentia.aryamba.clinic_mgmt.modules.doctor_availability.models.DoctorAvail
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.service.DoctorAvailabilityUpsertService;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.service.AvailabilityService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
-import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentStaffService;
+import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 
 import java.util.List;
 
@@ -20,14 +20,14 @@ import java.util.List;
 @RequiredArgsConstructor
 public class DoctorAvailabilityController {
 
-    private final CurrentStaffService currentStaffService;
+    private final CurrentActorService currentActorService;
     private final AvailabilityService doctorAvailService;
     private final DoctorAvailabilityUpsertService doctorAvailabilityUpsertService;
 
     @PostMapping
     @Operation(summary = "Create Doctor Availability", description = "Create a new Doctor Availability")
     public ResponseEntity<DoctorAvailabilityDetails> createDoctorAvailability(HttpServletRequest request, @Valid @RequestBody DoctorAvailabilityUpsertReq req) {
-        CurrentStaff actor = currentStaffService.requireFromRequest(request);
+        CurrentStaff actor = currentActorService.requireFromRequest(request);
         DoctorAvailabilityDetails docAvailabilityDetails = doctorAvailabilityUpsertService.upsertDocAvailability(actor, req);
         return ResponseEntity.ok(docAvailabilityDetails);
     }
@@ -35,7 +35,7 @@ public class DoctorAvailabilityController {
     @Operation(summary = "get doctor availability by doctor id")
     @GetMapping("/{doctorId}")
     public ResponseEntity<List<DoctorAvailabilityDetails>> getAvailabilityDetail(HttpServletRequest request, @PathVariable Long doctorId) {
-        CurrentStaff actor = currentStaffService.requireFromRequest(request);
+        CurrentStaff actor = currentActorService.requireFromRequest(request);
         List<DoctorAvailabilityDetails> pregnancyDetails = doctorAvailService.getDoctorAvailabilityById(actor, doctorId);
         return ResponseEntity.ok(pregnancyDetails);
     }

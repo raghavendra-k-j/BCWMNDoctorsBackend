@@ -10,7 +10,7 @@ import sentia.aryamba.clinic_mgmt.modules.patientmedicalhistory.models.UpsertMed
 import sentia.aryamba.clinic_mgmt.modules.patientmedicalhistory.service.MedHistQueryService;
 import sentia.aryamba.clinic_mgmt.modules.patientmedicalhistory.service.MedHistUpsertService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
-import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentStaffService;
+import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 
 import java.util.List;
 
@@ -19,7 +19,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class MedicalHistoryContoller {
 
-    private final CurrentStaffService currentStaffService;
+    private final CurrentActorService currentActorService;
     private final MedHistQueryService medHistQueryService;
     private final MedHistUpsertService medHistUpsertService;
 
@@ -29,7 +29,7 @@ public class MedicalHistoryContoller {
     // Create a new role
     @PostMapping
     public ResponseEntity<MedicalHistoryDetails> create(HttpServletRequest request, @RequestBody UpsertMedHistReq req) {
-        CurrentStaff staff = currentStaffService.requireFromRequest(request);
+        CurrentStaff staff = currentActorService.requireFromRequest(request);
         MedicalHistoryDetails res = medHistUpsertService.createMedHist(staff, req);
         return ResponseEntity.ok(res);
     }
@@ -38,7 +38,7 @@ public class MedicalHistoryContoller {
     // Get role details by id
     @GetMapping("/{medWomanid}")
     public ResponseEntity<List<MedHistEntity>> getById(HttpServletRequest request, @PathVariable("medWomanid") String  id) {
-        CurrentStaff staff = currentStaffService.requireFromRequest(request);
+        CurrentStaff staff = currentActorService.requireFromRequest(request);
         List<MedHistEntity> res = medHistQueryService.getMedistById(staff, id);
         return ResponseEntity.ok(res);
     }

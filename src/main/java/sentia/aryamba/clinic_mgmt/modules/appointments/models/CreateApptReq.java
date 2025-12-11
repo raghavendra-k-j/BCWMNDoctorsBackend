@@ -22,14 +22,11 @@ public class CreateApptReq {
     @NotNull
     private Long slotId;
 
-    @NotNull
+
     private Long clinicalCategoryId;
 
-    @NotNull
     private ConsultationMode consultationMode;
 
-    @NotNull
-   // @Size(max = ApptConst.CONSULTATION_TYPE_MAX_LENGTH)
     private Integer apptTypeId;
 
     @NotBlank

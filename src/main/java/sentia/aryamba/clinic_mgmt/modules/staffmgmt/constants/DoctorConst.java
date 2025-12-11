@@ -9,7 +9,7 @@ public final class DoctorConst {
     public static final String TBL_DOCTOR = "doctor_details";
 
     // Column Names
-    public static final String COL_STAFF_ID = "doctor_id";
+    public static final String COL_DOCTOR_ID = "doctor_id";
 
     public static final String COL_SPECIALITY = "ddet_speciality";
     public static final String COL_QUALIFICATION = "ddet_qualification";

@@ -11,12 +11,8 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class AppointmentType {
-
+public class ApptType {
     @JsonSerialize(using = ToStringSerializer.class)
-    private Integer id;
-
+    private Integer apptTypeId;
     private String name;
-
-    private String description;
 }

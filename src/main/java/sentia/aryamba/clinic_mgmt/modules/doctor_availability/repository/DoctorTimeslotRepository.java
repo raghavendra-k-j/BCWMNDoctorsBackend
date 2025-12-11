@@ -11,6 +11,8 @@ import java.util.List;
 @Repository
 public interface DoctorTimeslotRepository extends JpaRepository<DoctorTimeslot, Long> {
 
+    List<DoctorTimeslot> findByDoctorId(Long doctorId);
+
     List<DoctorTimeslot> findByDoctorIdAndSlotDateBetween(Long doctorId, LocalDate start, LocalDate end);
 
     void deleteByDoctorIdAndSlotDateBetween(Long doctorId, LocalDate start, LocalDate end);

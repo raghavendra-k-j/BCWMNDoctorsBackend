@@ -14,7 +14,6 @@ import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
 import sentia.aryamba.clinic_mgmt.modules.commons.entities.*;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.constants.PatientConst;
-
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -28,9 +27,7 @@ import java.util.List;
 @SuperBuilder
 public class PatientEntity implements AuditTrackable<PatientEntity>, Cloneable {
 
-    // IDS
     @Id
-//    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = PatientConst.COL_PATIENT_ID, nullable = false)
     private Long patientId;
 

@@ -34,10 +34,10 @@ public class DoctorSlotEntity implements AuditTrackable<DoctorSlotEntity>, Clone
     private Long doctorId;
 
     @Column(name = DoctorSlotConst.COL_STARTS_AT, nullable = false)
-    private LocalDateTime startsAt;//TODO - change to time
+    private LocalDateTime startsAt;
 
     @Column(name = DoctorSlotConst.COL_ENDS_AT, nullable = false)
-    private LocalDateTime endsAt;//TODO - change to time
+    private LocalDateTime endsAt;
 
     @Convert(converter = SlotStatusConverter.class)
     @Column(name = DoctorSlotConst.COL_STATUS, nullable = false, length = DoctorSlotConst.STATUS_MAX_LEN)

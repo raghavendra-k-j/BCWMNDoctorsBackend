@@ -9,7 +9,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.validation.annotation.Validated;
-import sentia.aryamba.clinic_mgmt.config.StaffConfig;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptPaymentEntity;
@@ -26,8 +25,8 @@ import sentia.aryamba.clinic_mgmt.modules.pg.services.CreatePGOrderService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.repos.DoctorSlotRepo;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.DoctorEntity;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.DoctorFeeRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.DoctorRepo;
 
 import java.math.BigDecimal;
@@ -46,16 +45,14 @@ public class CreateApptService {
     private final ApptDetailsHelper apptDetailsHelper;
     private final DoctorSlotRepo slotRepo;
     private final DoctorRepo doctorRepo;
-    private final DoctorFeeRepo doctorFeeRepo;
-    private final StaffConfig staffConfig;
     private final CreatePGOrderService pgOrderService;
     private final ApptNotificationService apptNotificationService;
     private final AppMessageSource ms;
 
     @Transactional
     public ApptDetails createAppt(@NotNull CurrentStaff actor, @Valid CreateApptReq req) {
-        // TODO: Permission Checks
-        staffAccessService.ensureAuthorized(actor);
+        // Check Permissions
+        staffAccessService.checkPermission(actor, Permissions.ONLINE_APPOINTMENTS_CREATE);
 
         // Find the Doctor Slot and ensure it's available
         var slotEntity = slotRepo.findById(req.getSlotId()).orElseThrow();
@@ -107,7 +104,7 @@ public class CreateApptService {
         appt.setConsultationMode(req.getConsultationMode());
         BigDecimal totalAmount = BigDecimal.valueOf(req.getFeeAmount());
         appt.setTotalAmount(totalAmount);
-        appt.setConsultationType(req.getApptTypeId());
+        appt.setApptTypeId(req.getApptTypeId());
         appt.setReason(req.getReason());
         appt.setSymptoms(req.getSymptoms());
         appt.setCreatedBy(actor.getId());

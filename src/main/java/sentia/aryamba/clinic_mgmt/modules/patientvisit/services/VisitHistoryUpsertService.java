@@ -3,18 +3,14 @@ package sentia.aryamba.clinic_mgmt.modules.patientvisit.services;
 import jakarta.transaction.Transactional;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
-import sentia.aryamba.clinic_mgmt.i18n.MPatientMgmt;
 import sentia.aryamba.clinic_mgmt.i18n.MVisitHistory;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientUpsertContext;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.CurrentPregnancyRepo;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.context.VisitUpsertContext;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.InvestigationHistoryEntity;
@@ -231,7 +227,7 @@ public class VisitHistoryUpsertService {
         entity.setDoctorPrivateNotes(req.getDoctorPrivateNotes());
         entity.setFollowupDate(req.getFollowUpDate());
         entity.setRisks(req.getRisks());
-        entity.setVisitCategory(req.getVisitCategeory());
+        entity.setVisitCategory(req.getVisitCategory());
 
 
         return entity;

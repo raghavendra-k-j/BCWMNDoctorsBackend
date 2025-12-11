@@ -121,7 +121,7 @@ public class ApptDetailsHelper {
         Optional<ApptMeetingEntity> meetingOpt = apptMeetingRepo.findFirstByApptId(appointmentEntity.getApptId());
         apptDetails.setMeetingDetails(buildMeetingDetails(meetingOpt.orElse(null)));
 
-        apptDetails.setConsultationType(appointmentEntity.getConsultationType());
+        apptDetails.setConsultationType(appointmentEntity.getApptTypeId());
         apptDetails.setReason(appointmentEntity.getReason());
         apptDetails.setSymptoms(appointmentEntity.getSymptoms());
 

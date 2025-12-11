@@ -55,7 +55,7 @@ public class DoctorFeeEntity implements AuditTrackable<DoctorFeeEntity>, Cloneab
     private Boolean isDefault;
 
 /*//    3Dec2025 Arpitha
-    @Column(name = DoctorFeeConst.COL_APPOINTMENT_TYPE_MASTER_ID)
+    @Column(name = DoctorConsultationFeeConst.COL_APPOINTMENT_TYPE_MASTER_ID)
     private Long apptTypeMaster;*/
 
     @Column(name = DoctorFeeConst.COL_DCNF_EFFECTIVE_FROM)

@@ -1,6 +1,7 @@
 package sentia.aryamba.clinic_mgmt.modules.patientvisit.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import lombok.*;
 import sentia.aryamba.clinic_mgmt.constants.EntityConst;
@@ -64,6 +65,7 @@ public class PrescriptionDetailsEntity extends AuditableEntity
     private String url;
 
     @Column(name = PrescriptionNotesConstants.COL_PRES_MEAL_TIMING)
+    @JsonProperty(value = "medIntakeTiming")
     private String meanTime;
 
     @Column(name = EntityConst.COL_CREATED_BY)

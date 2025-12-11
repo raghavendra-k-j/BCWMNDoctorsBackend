@@ -40,4 +40,22 @@ public class ApptDetailsService {
         return apptDetailsHelper.buildPaymentInfo(apptPaymentEntity);
     }
 
+
+    public ApptDetails findById(Long apptId) {
+        ApptEntity apptEntity = apptRepo.findById(apptId).orElse(null);
+        if (apptEntity == null) {
+            return null;
+        }
+        return apptDetailsHelper.buildApptDetails(apptEntity);
+    }
+
+    public ApptDetails requiredById(Long apptId) {
+        ApptDetails apptDetails = findById(apptId);
+        if (apptDetails == null) {
+            throw new RuntimeException("Appointment not found with ID: " + apptId);
+        }
+        return apptDetails;
+    }
+
+
 }

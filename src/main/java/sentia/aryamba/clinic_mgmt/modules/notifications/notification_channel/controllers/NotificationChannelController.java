@@ -7,7 +7,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import sentia.aryamba.clinic_mgmt.core.pagination.PageResponse;
-import sentia.aryamba.clinic_mgmt.modules.commons.models.DeactivateEntityReq;
 import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.dto.NotificationChannelDTO;
 import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.dto.NotificationChannelResponseDto;
 import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.dto.NotificationChannelSearchRequest;
@@ -15,9 +14,8 @@ import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.mod
 import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.models.NotificationChannelUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.service.NotificationChannelService;
 import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.service.NotificationChannelUpsertService;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientDetails;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
-import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentStaffService;
+import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 
 @RestController
 @RequestMapping("/api/notification-channel")
@@ -25,14 +23,14 @@ import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentStaffService;
 public class NotificationChannelController {
 
     private final NotificationChannelService notificationChannelService;
-    private final CurrentStaffService currentStaffService;
+    private final CurrentActorService currentActorService;
     private final NotificationChannelUpsertService notificationChannelUpsertService;
 
 
     @Operation(summary = "Create new notification channel")
     @PostMapping
     public ResponseEntity<NotificationChannelDetails> create(HttpServletRequest request, @RequestBody NotificationChannelUpsertReq req) {
-        CurrentStaff actor = currentStaffService.requireFromRequest(request);
+        CurrentStaff actor = currentActorService.requireFromRequest(request);
 //        return ResponseEntity.status(HttpStatus.CREATED).body(notificationChannelService.createNotificationChannel(dto));
         NotificationChannelDetails patientDetails = notificationChannelUpsertService.upsertNotificationChannel(actor, req);
         return ResponseEntity.ok(patientDetails);
@@ -47,7 +45,7 @@ public class NotificationChannelController {
     @PostMapping("/{notifCode}/update")
     @Operation(summary = "Update Notification Channel", description = "Update an existing Notification Channel by Notification Code")
     public ResponseEntity<NotificationChannelDetails> updatePatient(HttpServletRequest request, @PathVariable("notifCode") String  notifCode, @Valid @RequestBody NotificationChannelUpsertReq req) {
-        CurrentStaff staff = currentStaffService.requireFromRequest(request);
+        CurrentStaff staff = currentActorService.requireFromRequest(request);
         req.setNotifCode(notifCode);
         NotificationChannelDetails patientDetails = notificationChannelUpsertService.upsertNotificationChannel(staff, req);
         return ResponseEntity.ok(patientDetails);
@@ -88,7 +86,7 @@ public class NotificationChannelController {
     @PostMapping("/{notifCode}/deactivate")
     @Operation(summary = "Deactivate Notification channel", description = "Deactivate a Notification channel with a reason")
     public ResponseEntity<NotificationChannelDetails> deactivateNotificationChannel(HttpServletRequest request, @PathVariable("notifCode") String notifCode, @Valid @RequestBody DeactivateEntityReq req) {
-        CurrentStaff actor = currentStaffService.requireFromRequest(request);
+        CurrentStaff actor = currentActorService.requireFromRequest(request);
         var notificationChannelDetails = notificationChannelUpsertService.deactivateNotificationChannel(actor, notifCode, req.getReason());
         return ResponseEntity.ok(notificationChannelDetails);
     }*/
@@ -97,7 +95,7 @@ public class NotificationChannelController {
     @PostMapping("/{notifCode}/deactivate")
     @Operation(summary = "Deactivate Notification channel", description = "Deactivate a Notification channel with a reason")
     public ResponseEntity<NotificationChannelDetails> deactivateNotificationChannel(HttpServletRequest request, @PathVariable("notifCode") String notifCode) {
-        CurrentStaff actor = currentStaffService.requireFromRequest(request);
+        CurrentStaff actor = currentActorService.requireFromRequest(request);
         var notificationChannelDetails = notificationChannelUpsertService.deactivateNotificationChannel(actor, notifCode);
         return ResponseEntity.ok(notificationChannelDetails);
     }

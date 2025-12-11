@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 import sentia.aryamba.clinic_mgmt.modules.audit.*;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 
 import java.util.List;
@@ -19,11 +20,11 @@ public class AuditHelperService {
      *
      * @return AuditReq if changes detected, null otherwise
      */
-    public <T extends AuditTrackable<T>> AuditReq prepareAuditUpdates(T newEntity, T oldEntity, CurrentStaff actor) {
+    public <T extends AuditTrackable<T>> AuditReq prepareAuditUpdates(T newEntity, T oldEntity, CurrentActor actor) {
         List<AuditValue> changes = newEntity.getAuditData(oldEntity);
         if (!CollectionUtils.isEmpty(changes)) {
             AuditReq auditReq = new AuditReq();
-            auditReq.setUserName(actor.getUsername());
+            auditReq.setUserName(actor.getId().toString());
             auditReq.setAction(AuditActions.UPDATE);
             auditReq.setTableName(newEntity.getTableName());
             auditReq.setRecordId(newEntity.getAuditRecordId());
@@ -36,7 +37,7 @@ public class AuditHelperService {
     /**
      * Audits and saves updates if changes are detected
      */
-    public <T extends AuditTrackable<T>> void auditUpdates(T newEntity, T oldEntity, CurrentStaff actor) {
+    public <T extends AuditTrackable<T>> void auditUpdates(T newEntity, T oldEntity, CurrentActor actor) {
         AuditReq auditReq = prepareAuditUpdates(newEntity, oldEntity, actor);
         if (auditReq != null) {
             auditService.doAudit(auditReq);

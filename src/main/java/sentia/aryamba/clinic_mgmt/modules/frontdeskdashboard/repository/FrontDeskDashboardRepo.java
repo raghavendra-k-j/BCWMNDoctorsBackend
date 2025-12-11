@@ -8,7 +8,7 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
 public interface FrontDeskDashboardRepo extends JpaRepository<ApptEntity, Long> {
 
     // Today's appointments (aptDate is LocalDate so no DATE() needed)
-    @Query("SELECT COUNT(a) FROM ApptEntity a WHERE a.aptDate = CURRENT_DATE and a.status = sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus.CONFIRMED")
+    @Query("SELECT COUNT(a) FROM ApptEntity a WHERE a.apptDate = CURRENT_DATE and a.status = sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus.CONFIRMED")
     long countTodaysAppointments();
 
     // Pending confirmations - FIXED ENUM NAME
@@ -20,7 +20,7 @@ public interface FrontDeskDashboardRepo extends JpaRepository<ApptEntity, Long> 
     // long countCheckedInPatients();
 
     // Today's revenue
-    @Query("SELECT COALESCE(SUM(a.feeCollected), 0) FROM ApptEntity a WHERE a.aptDate = CURRENT_DATE  and a.status = sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus.COMPLETED")
+    @Query("SELECT COALESCE(SUM(a.totalAmount), 0) FROM ApptEntity a WHERE a.apptDate = CURRENT_DATE  and a.status = sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus.COMPLETED")
     Long sumTodaysRevenue();
 }
 

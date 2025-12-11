@@ -59,11 +59,11 @@ public interface ApptRepo extends JpaRepository<ApptEntity, Long>, QueryApptsRep
     SELECT new sentia.aryamba.clinic_mgmt.modules.patientvisit.models.AppointmentDetailsForVisit(
     a.apptId,
     a.patientId,
-    a.aptDate,
+    a.apptDate as aptDate,
     a.status,
     t.slotStart,
     atm.name,
-    COALESCE(p.totalAmount, 0),
+    COALESCE(p.totalAmount),
     COALESCE(p.status, sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptPaymentStatus.INITIATED)
 )
     FROM ApptEntity a
@@ -72,9 +72,9 @@ public interface ApptRepo extends JpaRepository<ApptEntity, Long>, QueryApptsRep
     LEFT JOIN DoctorTimeslot t
     ON t.slotId = a.slotId
     LEFT JOIN AppointmentTypeMasterEntity atm
-    ON atm.id = a.consultationType
+    ON atm.id = a.apptTypeId
     WHERE a.patientId = :patientId
-    ORDER BY a.aptDate DESC
+    ORDER BY a.apptDate DESC
             """)
                 List<AppointmentDetailsForVisit> findLatestAppointmentWithPayment(Long patientId);
 

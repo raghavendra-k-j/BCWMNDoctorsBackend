@@ -9,14 +9,14 @@ import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.*;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.MedicalHistoryService;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.MedicalHistoryUpsertService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
-import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentStaffService;
+import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 
 @RestController
 @RequestMapping("/patients/medicalhistory")
 @RequiredArgsConstructor
 public class MedicalHistoryController {
 
-    private final CurrentStaffService currentStaffService;
+    private final CurrentActorService currentActorService;
     private final MedicalHistoryService medicalHistoryService;
     private final MedicalHistoryUpsertService medicalHistoryUpsertService;
 
@@ -24,7 +24,7 @@ public class MedicalHistoryController {
     @Operation(summary = "Create a new medical history")
     @PostMapping
     public ResponseEntity<MedicalHistoryDetails> createMedicalHistory(HttpServletRequest request, @RequestBody MedicalHistoryReq req) {
-        CurrentStaff actor = currentStaffService.requireFromRequest(request);
+        CurrentStaff actor = currentActorService.requireFromRequest(request);
         MedicalHistoryDetails created = medicalHistoryService.createMedicalHistory(actor, req);
         return ResponseEntity.ok(created);
     }
@@ -32,7 +32,7 @@ public class MedicalHistoryController {
     @Operation(summary = "get medical history by patientId")
     @GetMapping("/{patientId}")
     public ResponseEntity<MedicalHistoryDetails> getMedicalHistoryDetail(HttpServletRequest request, @PathVariable Long patientId) {
-        CurrentStaff actor = currentStaffService.requireFromRequest(request);
+        CurrentStaff actor = currentActorService.requireFromRequest(request);
         MedicalHistoryDetails medicalHistoryDetails = medicalHistoryService.getMedicalHistoryById(actor, patientId);
         return ResponseEntity.ok(medicalHistoryDetails);
     }
@@ -40,7 +40,7 @@ public class MedicalHistoryController {
     // Update an existing role
     @PostMapping("/{patientId}/update")
     public ResponseEntity<MedicalHistoryDetails> update(HttpServletRequest request, @PathVariable("patientId") Long patientId, @RequestBody MedicalHistoryReq req) {
-        CurrentStaff staff = currentStaffService.requireFromRequest(request);
+        CurrentStaff staff = currentActorService.requireFromRequest(request);
         req.setPatientId(patientId);
         MedicalHistoryDetails res = medicalHistoryUpsertService.updateMedicalHistory(staff, req);
         return ResponseEntity.ok(res);
@@ -49,7 +49,7 @@ public class MedicalHistoryController {
    /* @Operation(summary = "get medical history by allergies")
     @GetMapping("/medicalhistory/{allergies}")
     public ResponseEntity<MedicalHistoryDetails> getAllergies(HttpServletRequest request, @PathVariable String allergies) {
-        CurrentStaff actor = currentStaffService.requireFromRequest(request);
+        CurrentStaff actor = currentActorService.requireFromRequest(request);
         MedicalHistoryDetails medicalHistoryDetails = medicalHistoryService.getAllergies(actor, allergies);
         return ResponseEntity.ok(medicalHistoryDetails);
     }*/

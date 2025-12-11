@@ -25,7 +25,7 @@ import java.util.List;
 public class DoctorEntity implements AuditTrackable<DoctorEntity>, Cloneable {
 
     @Id
-    @Column(name = DoctorConst.COL_STAFF_ID)
+    @Column(name = DoctorConst.COL_DOCTOR_ID)
     private Long staffId;
 
     @Column(name = DoctorConst.COL_SPECIALITY, length = DoctorConst.SPECIALITY_MAX_LEN)
