@@ -2,13 +2,16 @@ package sentia.aryamba.clinic_mgmt;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
+import sentia.aryamba.clinic_mgmt.config.StorageProperties;
 
 import java.util.HashMap;
 import java.util.Map;
 
 @EnableTransactionManagement
 @SpringBootApplication
+@EnableConfigurationProperties(StorageProperties.class)
 public class ClinicMgmtApplication {
 
     public static void main(String[] args) {

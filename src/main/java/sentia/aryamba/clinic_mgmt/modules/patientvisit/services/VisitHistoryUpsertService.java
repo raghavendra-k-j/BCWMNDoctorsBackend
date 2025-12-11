@@ -210,7 +210,7 @@ public class VisitHistoryUpsertService {
             entity.setVisitId(req.getVisitId());
             entity.setVisitDate(LocalDate.now());
             entity.setAppointmentId(req.getAppointmentId());
-            entity.setConsultationMode(req.getConsultationMode());
+            entity.setConsultationMode("Online");
             entity.setPatientId(req.getPatientId());
             entity.setDoctorId(actor.getId());
             entity.setPaymentStatus(req.getPaymentStatus());
