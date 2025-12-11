@@ -23,17 +23,18 @@ public class QueryDoctorConsultationFeeService {
      */
     public Optional<DoctorConsultationFeeInfo> getDoctorConsultationFeeByDoctorAndApptType(@NotNull Long doctorId, @NotNull Long apptTypeId) {
         var result = doctorConsultationFeeRepo.getDoctorConsultationFeeByDoctorIdAndApptTypeId(doctorId, apptTypeId);
-        if (result.isEmpty()) {
+        if (result == null) {
             //TODO: Return default fee info based on the facility policy
             DoctorConsultationFeeInfo defaultFeeInfo = new DoctorConsultationFeeInfo();
+            defaultFeeInfo.setDoctorConsultationFeeId(0L);
             defaultFeeInfo.setDoctorId(doctorId);
             defaultFeeInfo.setApptTypeId(apptTypeId);
-            defaultFeeInfo.setFeeAmount(new BigDecimal("0"));
-            defaultFeeInfo.setMinAmount(new BigDecimal("1000"));
+            defaultFeeInfo.setFeeAmount(new BigDecimal("500"));
+            defaultFeeInfo.setMinAmount(new BigDecimal("0"));
             defaultFeeInfo.setMaxAmount(new BigDecimal("10000"));
             return Optional.of(defaultFeeInfo);
         }
-        return result;
+        return Optional.of(result);
     }
 
 }

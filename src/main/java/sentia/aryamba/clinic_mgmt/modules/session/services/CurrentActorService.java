@@ -24,20 +24,6 @@ public class CurrentActorService {
     private final StaffRepo staffRepo;
 
     public CurrentStaff requireFromRequest(HttpServletRequest request) {
-        if (true) {
-            CurrentStaff cs = new CurrentStaff();
-            cs.setFacilityId(1001L);
-            cs.setBranchId(2001L);
-            cs.setId(1L);
-            cs.setCode("STAFF001");
-            cs.setUsername("admin");
-            cs.setRoleId(4001L);
-            cs.setFirstName("Admin");
-            cs.setLastName("User");
-            cs.setEmail("dummystaff@gmail.com");
-            cs.setPhone("1234567890");
-            return cs;
-        }
         CurrentStaff cs = fromRequest(request);
         if (cs == null) {
             throw HttpException.unauthorized("Authentication required");
