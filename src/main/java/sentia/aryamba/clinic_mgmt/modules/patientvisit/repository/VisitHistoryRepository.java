@@ -41,13 +41,13 @@ public interface VisitHistoryRepository  extends JpaRepository<VisitHistoryEntit
         SELECT new sentia.aryamba.clinic_mgmt.modules.patientvisit.models.VisitListItemDTO(
             v.visitId,
             v.consultationMode,
-            d.firstName, 
+            d.firstName,
+            v.visitCategory,
             v.complaints,
             v.diagnosis,
             v.followupDate,
             v.visitDate,
-            v.risks,
-             v.visitCategory
+            v.risks
         )
         FROM VisitHistoryEntity v
         LEFT JOIN StaffEntity d ON v.doctorId = d.staffId

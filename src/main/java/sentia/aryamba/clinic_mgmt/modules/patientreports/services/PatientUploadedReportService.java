@@ -46,7 +46,8 @@ public class PatientUploadedReportService {
 
             // Build file download URL
             dto.setFileUrl("/api/reports/files/" + r.getReportUrl());
-
+            dto.setFacilityName(r.getReportDoneFacilityName());
+            dto.setDescription(r.getDescription());
             return dto;
         }).toList();
 

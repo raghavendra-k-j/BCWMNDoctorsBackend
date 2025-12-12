@@ -14,14 +14,13 @@ public class VisitListItemDTO {
     // Visit History
     private Integer visitId;
     private String consultationMode;
-//    private Long doctorId;
-private String doctorName;     // instead of doctorId
+    private String doctorName;
+    private String visitCategory;
     private String complaints;
     private String diagnosis;
     private LocalDate followUpDate;
     private LocalDate visitDate;
     private String risks;
-    private String visitCategory;
 
 
 }

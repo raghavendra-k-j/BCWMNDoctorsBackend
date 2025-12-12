@@ -10,4 +10,6 @@ public class PatientUploadedReportDTO {
     private String fileType;
     private String uploadDate;
     private String fileUrl; // <-- URL here
+    private String facilityName;
+    private String description;
 }
