@@ -21,8 +21,8 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.models.CancelApptReq;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
-import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActorType;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 
 import java.time.LocalDateTime;
 
@@ -97,12 +97,12 @@ public class CancelApptService {
         apptEntity.setStatus(ApptStatus.CANCELLED);
         apptEntity.setCancelledAt(LocalDateTime.now());
         apptEntity.setCancellationReason(req.getReason());
-        if (actor.getActorType() == CurrentActorType.STAFF) {
+        if (actor.getType() == UserType.STAFF) {
             apptEntity.setCancelledByStaffId(actor.getId());
-        } else if (actor.getActorType() == CurrentActorType.PATIENT) {
+        } else if (actor.getType() == UserType.PATIENT) {
             apptEntity.setCancelledByPatientId(actor.getId());
         } else {
-            log.error("Unknown actor type for cancellation: {}", actor.getActorType());
+            log.error("Unknown actor type for cancellation: {}", actor.getType());
             throw new RuntimeException("Unknown actor type for cancellation");
         }
 

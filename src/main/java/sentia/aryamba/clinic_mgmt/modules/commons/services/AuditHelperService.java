@@ -53,7 +53,7 @@ public class AuditHelperService {
         List<AuditValue> deleteData = entity.getDeleteAuditData();
         if (!CollectionUtils.isEmpty(deleteData)) {
             AuditReq auditReq = new AuditReq();
-            auditReq.setUserName(actor.getUsername());
+            auditReq.setUserName(actor.getId().toString());
             auditReq.setAction(AuditActions.DELETE);
             auditReq.setTableName(entity.getTableName());
             auditReq.setRecordId(entity.getAuditRecordId());
@@ -94,7 +94,7 @@ public class AuditHelperService {
 
     /**
      * Wrapper to directly call audit service for batch processing
-     * */
+     */
     public void doAuditBatch(List<AuditReq> reqList) {
         auditService.doAuditBatch(reqList);
     }

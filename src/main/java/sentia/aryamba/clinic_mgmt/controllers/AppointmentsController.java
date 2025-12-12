@@ -60,10 +60,8 @@ public class AppointmentsController {
 
 
     @PostMapping("/query")
-    public ResponseEntity<PagedRes<ApptListItem>> queryAppts(
-            HttpServletRequest request,
-            @RequestBody QueryApptsReq req) {
-        CurrentStaff actor = currentActorService.requireFromRequest(request);
+    public ResponseEntity<PagedRes<ApptListItem>> queryAppts(HttpServletRequest request, @RequestBody QueryApptsReq req) {
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
         PagedRes<ApptListItem> result = queryApptService.queryAppts(actor, req);
         return ResponseEntity.ok(result);
     }
@@ -91,19 +89,14 @@ public class AppointmentsController {
 
 
     @GetMapping("/meeting/{link}/details")
-    public ResponseEntity<?> getMeetingDetails(
-            HttpServletRequest request,
-            @PathVariable String link) {
+    public ResponseEntity<?> getMeetingDetails(HttpServletRequest request, @PathVariable String link) {
         var meetingDetails = apptMeetingService.getMeetingDetailsByLink(link);
         return ResponseEntity.ok(meetingDetails);
     }
 
 
     @PostMapping("/meeting/{link}/token")
-    public ResponseEntity<?> generateMeetingToken(
-            HttpServletRequest request,
-            @PathVariable String link,
-            @RequestBody(required = false) Map<String, String> payload) {
+    public ResponseEntity<?> generateMeetingToken(HttpServletRequest request, @PathVariable String link, @RequestBody(required = false) Map<String, String> payload) {
         String guestUserId = payload != null ? payload.get("guestUserId") : null;
         var token = apptMeetingService.generateMeetingToken(link, guestUserId);
         return ResponseEntity.ok(token);

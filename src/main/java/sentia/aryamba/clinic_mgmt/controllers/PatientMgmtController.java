@@ -11,12 +11,13 @@ import org.springframework.web.multipart.MultipartFile;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.DeactivateEntityReq;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientDetails;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.PatientProfilePictureService;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientListItem;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.QueryPatientsReq;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.PatientProfilePictureService;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.PatientUpsertService;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.QueryPatientsService;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 
@@ -58,7 +59,7 @@ public class PatientMgmtController {
     @GetMapping("/{patientId}")
     @Operation(summary = "Get Patient Details", description = "Retrieve detailed information of a patient by ID")
     public ResponseEntity<?> getPatientDetailsById(HttpServletRequest request, @PathVariable Long patientId) {
-        CurrentStaff actor = currentActorService.requireFromRequest(request);
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
         PatientDetails patientDetail = queryPatientsService.getPatientDetailsById(actor, patientId);
         return ResponseEntity.ok(patientDetail);
     }

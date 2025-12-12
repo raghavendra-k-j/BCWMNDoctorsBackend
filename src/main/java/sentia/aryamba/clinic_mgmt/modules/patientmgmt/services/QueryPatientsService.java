@@ -13,6 +13,7 @@ import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientListItem;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.QueryPatientsReq;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.specs.QueryPatientsSpecs;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
@@ -68,12 +69,11 @@ public class QueryPatientsService {
      * Get the patient details by patient ID.
      */
     @Transactional(readOnly = true)
-    public PatientDetails getPatientDetailsById(@NotNull CurrentStaff actor, @NotNull Long patientId) {
-        // Permission Check
-        staffAccessService.checkPermission(actor, Permissions.PATIENT_VIEW);
+    public PatientDetails getPatientDetailsById(@NotNull CurrentActor actor, @NotNull Long patientId) {
+        //TODO: Add access control checks based on actor type and permissions
 
         // Fetch Patient Entity
-        PatientEntity patientEntity = patientHelperService.findByIdInScopeOrThrow(actor, patientId);
+        PatientEntity patientEntity = patientHelperService.findByIdOrThrow(patientId);
 
         // Build and Return Patient Details
         return patientDetailHelper.buildPatientDetailsFromEntity(patientEntity);

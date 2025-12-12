@@ -52,4 +52,13 @@ public class PatientHelperService {
         return entity;
     }
 
+    public PatientEntity findByIdOrThrow(Long patientId) {
+        var entity = patientRepo.findById(patientId);
+        if (entity.isEmpty()) {
+            HttpError error = HttpError.notFound(ms.get(MPatientMgmt.patient_not_found_title, ms.get(MPatientMgmt.patient_not_found_details)));
+            throw HttpException.fromError(error);
+        }
+        return entity.get();
+    }
+
 }

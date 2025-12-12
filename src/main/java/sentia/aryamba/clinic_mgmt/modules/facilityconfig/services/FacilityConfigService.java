@@ -5,12 +5,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
+import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
+import sentia.aryamba.clinic_mgmt.i18n.MError;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.facilityconfig.entity.FacilityConfigEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilityconfig.repos.FacilityConfigRepo;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
-import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
-import sentia.aryamba.clinic_mgmt.i18n.MError;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -47,7 +47,7 @@ public class FacilityConfigService {
             }
             entity.setCreatorAndUpdater(actor.getId());
         } else {
-            entity.setActor(actor.getId(), actor.getUsername());
+            entity.setActor(actor.getId());
         }
 
         FacilityConfigEntity oldEntity = isEdit ? auditHelperService.cloneIfEdit(facilityConfigRepo.findById(entity.getConfigId()).orElse(null), true) : null;

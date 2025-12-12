@@ -39,7 +39,7 @@ public abstract class AuditableEntity extends TimestampEntity {
         setUpdater(userId);
     }
 
-    public void setActor(Long userId, String username) {
+    public void setActor(Long userId) {
         if (this.getCreatedBy() == null) {
             setCreator(userId);
         }

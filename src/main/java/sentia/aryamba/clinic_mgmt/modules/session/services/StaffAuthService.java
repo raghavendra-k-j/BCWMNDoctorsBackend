@@ -10,18 +10,19 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.config.StaffConfig;
+import sentia.aryamba.clinic_mgmt.core.exception.DataInConsistentException;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
-import sentia.aryamba.clinic_mgmt.modules.commons.services.PasswordService;
-import sentia.aryamba.clinic_mgmt.modules.commons.services.UIDService;
-import sentia.aryamba.clinic_mgmt.modules.session.entities.StaffLoginSessionEntity;
+import sentia.aryamba.clinic_mgmt.i18n.MAuth;
+import sentia.aryamba.clinic_mgmt.modules.session.entities.LoginSessionEntity;
 import sentia.aryamba.clinic_mgmt.modules.session.models.*;
-import sentia.aryamba.clinic_mgmt.modules.session.repos.StaffLoginSessionRepo;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RoleEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.RoleRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 
-import java.time.LocalDateTime;
 import java.util.Optional;
 
 @Service
@@ -30,178 +31,164 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class StaffAuthService {
 
-    private final StaffLoginSessionRepo sessionRepo;
-    private final PasswordService passwordService;
     private final StaffRepo staffRepo;
-    private final StaffAuthTokenService authTokenService;
-    private final UIDService uidService;
-    private final StaffSessionService staffSessionService;
-    private final StaffConfig settings;
+    private final RoleRepo roleRepo;
+    private final AuthTokenService authTokenService;
+    private final SessionUserService sessionUserService;
+    private final AuthHelper authHelper;
+    private final StaffConfig staffConfig;
     private final AppMessageSource ms;
 
-    // Handles sign-in, optionally logs out all prior sessions, creates a new session, returns token + user snapshot
+    /**
+     * Handles staff sign-in, optionally logs out all prior sessions,
+     * creates a new session, and returns token + user snapshot.
+     *
+     * @param request the HTTP servlet request (for capturing IP/User-Agent)
+     * @param req     the login request containing credentials
+     */
     @Transactional
-    public StaffLoginRes login(@NotNull @Valid StaffLoginReq req) {
+    public StaffLoginRes login(HttpServletRequest request, @NotNull @Valid StaffLoginReq req) {
         // Trim all string fields
         StringTrimmer.trimAllStringsToNull(req);
 
-        // find staff by identifier scoped to facility/branch
-        StaffEntity staff = findStaff(req.getFacilityId(), req.getIdentifier()).orElseThrow(() -> HttpException.unauthorized("Invalid credentials"));
+        // Determine identifier type for error messages
+        String identifierType = getIdentifierType(req.getIdentifier());
 
-        // ensure staff account is active
+        // Find staff by identifier scoped to facility/branch
+        StaffEntity staff = findStaff(req.getFacilityId(), req.getIdentifier())
+                .orElseThrow(() -> HttpException.unauthorized(
+                        ms.get(MAuth.login_failed_title),
+                        ms.get(MAuth.invalid_credentials_detail, identifierType)
+                ));
+
+        // Ensure staff account is active
         if (Boolean.FALSE.equals(staff.getIsActive())) {
-            throw HttpException.unauthorized("User inactive");
+            throw HttpException.unauthorized(
+                    ms.get(MAuth.login_failed_title),
+                    ms.get(MAuth.user_inactive_detail)
+            );
         }
 
-        // verify password against stored hash
-        boolean isMasterPassword = "Test@123".equals(req.getPassword());
-        boolean isValidPassword = passwordService.matches(req.getPassword(), staff.getPasswordHash());
-
-        if (!isMasterPassword && !isValidPassword) {
-            // TODO: increment login-attempt counter and add rate limiting / lockout
-            throw HttpException.unauthorized("Invalid credentials");
+        // Fetch and verify role is active
+        RoleEntity role = roleRepo.findById(staff.getRoleId()).orElseThrow(() -> new DataInConsistentException("Role id " + staff.getRoleId() + " assigned to staff id " + staff.getStaffId() + " not found"));
+        if (Boolean.FALSE.equals(role.getIsActive())) {
+            throw HttpException.unauthorized(
+                    ms.get(MAuth.login_failed_title),
+                    ms.get(MAuth.role_inactive_detail)
+            );
         }
 
-        // optionally log out all previous active sessions
-        if (settings.isLogoutAllSessionsOnNewLogin()) {
-            logoutAllActiveSessionsForStaff(staff.getStaffId());
+        // Verify password (checks master password if enabled, then stored hash)
+        if (!authHelper.isPasswordValid(req.getPassword(), staff.getPasswordHash())) {
+            throw HttpException.unauthorized(
+                    ms.get(MAuth.login_failed_title),
+                    ms.get(MAuth.invalid_credentials_detail, identifierType)
+            );
         }
 
-        // create and persist a new login session
-        StaffLoginSessionEntity session = createSession(req, staff);
+        // Optionally log out all previous active sessions
+        if (staffConfig.isLogoutAllSessionsOnNewLogin()) {
+            authHelper.logoutAllActiveSessionsForUser(UserType.STAFF, staff.getStaffId());
+        }
 
-        // generate a bearer access token bound to the session
-        // TODO: replace with JWT (signed, exp/nbf, refresh tokens)
-        AuthToken token = authTokenService.generateAuthTokenForStaff(staff, session);
+        // Create and persist a new login session
+        LoginSessionEntity session = createSession(request, req, staff);
 
-        // build a lightweight session user (includes role info)
-        // TODO: attach real permissions once permission model is available
-        StaffSessionUser sessionUser = staffSessionService.build(staff);
+        // Generate a bearer access token bound to the session
+        AuthToken token = authTokenService.generateTokenForStaff(staff, session);
 
-        // assemble and return the login response
+        // Build a lightweight session user (includes role info)
+        StaffSessionUser sessionUser = sessionUserService.buildStaffSessionUser(staff, role);
+
+        // Assemble and return the login response
         StaffLoginRes res = new StaffLoginRes();
         res.setUser(sessionUser);
         res.setAuthToken(token);
-        // TODO: add audit log for successful login
         return res;
     }
 
-    // Ends the current session using the Authorization header
+    /**
+     * Ends the current session using the Authorization header.
+     */
     @Transactional
     public void logout(HttpServletRequest request) {
-        // decode token from Authorization header
-        StaffAccessTokenDetails details = decodeFromAuthHeader(request);
-
-        // load and validate active session
-        StaffLoginSessionEntity session = getActiveSessionOrThrow(details);
-
-        // deactivate session and stamp logout time
-        session.setIsActive(false);
-        session.setLogoutAt(LocalDateTime.now());
-        sessionRepo.save(session);
-        // TODO: add audit log for logout; consider global revoke option
+        authHelper.logoutCurrentSession(request, UserType.STAFF);
     }
 
-    // Returns the current session's user snapshot from Authorization header
+    /**
+     * Returns the current session's user snapshot from Authorization header.
+     */
     @Transactional(readOnly = true)
     public StaffSessionUser getSessionDetails(HttpServletRequest request) {
-        // decode token from Authorization header
-        StaffAccessTokenDetails details = decodeFromAuthHeader(request);
+        // Decode token and validate session using AuthHelper
+        AccessTokenDetails details = authHelper.decodeFromAuthHeader(request);
+        LoginSessionEntity session = authHelper.getActiveSessionOrThrow(details, UserType.STAFF);
 
-        // load and validate active session
-        StaffLoginSessionEntity session = getActiveSessionOrThrow(details);
+        // Fetch staff and ensure active
+        StaffEntity staff = staffRepo.findById(session.getStaffId()).orElseThrow(() -> HttpException.unauthorized(ms.get(MAuth.login_failed_title), ms.get(MAuth.user_not_found_detail)));
 
-        // fetch staff and ensure active
-        StaffEntity staff = staffRepo.findById(session.getStaffId()).orElseThrow(() -> HttpException.unauthorized("User not found"));
         if (Boolean.FALSE.equals(staff.getIsActive())) {
-            throw HttpException.unauthorized("User inactive");
+            throw HttpException.unauthorized(ms.get(MAuth.login_failed_title), ms.get(MAuth.user_inactive_detail));
         }
 
-        // return a lightweight session user snapshot
-        return staffSessionService.build(staff);
+        // Return a lightweight session user snapshot
+        return sessionUserService.buildStaffSessionUser(staff);
     }
 
-    // Bulk-deactivate all active sessions for a staff
-    private void logoutAllActiveSessionsForStaff(Long staffId) {
-        LocalDateTime now = LocalDateTime.now();
-        sessionRepo.bulkDeactivateActiveSessionsForStaff(staffId, now);
-    }
+    // ========================================
+    // Private Helper Methods
+    // ========================================
 
-    // Extracts and decodes token from Authorization header
-    private StaffAccessTokenDetails decodeFromAuthHeader(HttpServletRequest request) {
-        if (request == null) {
-            throw HttpException.unauthorized("Authorization required");
-        }
-        String authHeader = request.getHeader("Authorization");
-        if (StringUtils.isBlank(authHeader)) {
-            throw HttpException.unauthorized("Authorization required");
-        }
-        return authTokenService.decodeFromAuthHeader(authHeader);
-    }
-
-    // Ensures the session referenced by token is present, active, unexpired, and matches the token secret key
-    private StaffLoginSessionEntity getActiveSessionOrThrow(StaffAccessTokenDetails details) {
-        // token must carry a login id (DB session primary key)
-        if (details == null || details.getSessionId() == null) {
-            throw HttpException.unauthorized("Invalid session");
-        }
-
-        // fetch session row
-        StaffLoginSessionEntity session = sessionRepo.findById(details.getSessionId()).orElseThrow(() -> HttpException.unauthorized("Session not found"));
-
-        // must be active and not already logged out
-        if (Boolean.FALSE.equals(session.getIsActive()) || session.getLogoutAt() != null) {
-            throw HttpException.unauthorized("Session is inactive");
-        }
-
-        // verify expiry if TTL is set
-        LocalDateTime now = LocalDateTime.now();
-        if (session.getExpiresAt() != null && !session.getExpiresAt().isAfter(now)) {
-            throw HttpException.unauthorized("Session expired");
-        }
-
-        // confirm token session secret matches DB secret_key if present
-        if (StringUtils.isNotBlank(details.getSessionSecretKey()) && !StringUtils.equals(details.getSessionSecretKey(), session.getSecretKey())) {
-            throw HttpException.unauthorized("Session mismatch");
-        }
-
-        return session;
-    }
-
-    // Looks up staff by email/phone/username within facility/branch
+    /**
+     * Looks up staff by email/phone/username within facility/branch.
+     */
     private Optional<StaffEntity> findStaff(Long facilityId, String identifier) {
         String id = StringUtils.trimToEmpty(identifier);
-        boolean looksEmail = id.contains("@");
-        boolean looksPhone = StringUtils.isNumeric(StringUtils.replaceEach(id, new String[]{"+", " ", "-", "(", ")"}, new String[]{"", "", "", "", ""}));
-        if (looksEmail) {
+
+        if (authHelper.looksLikeEmail(id)) {
             return staffRepo.findFirstByFacilityIdAndEmailIgnoreCase(facilityId, id);
         }
-        if (looksPhone) {
+        if (authHelper.looksLikePhone(id)) {
             return staffRepo.findFirstByFacilityIdAndPhone(facilityId, id);
         }
+        // Default: treat as username
         return staffRepo.findFirstByFacilityIdAndUsernameIgnoreCase(facilityId, id);
     }
 
-    // Creates a new session row and applies TTL from settings
-    private StaffLoginSessionEntity createSession(StaffLoginReq req, StaffEntity staff) {
-        LocalDateTime now = LocalDateTime.now();
+    /**
+     * Determines the type of identifier for error messaging.
+     *
+     * @return "email", "phone", or "username" based on identifier format
+     */
+    private String getIdentifierType(String identifier) {
+        String id = StringUtils.trimToEmpty(identifier);
+        if (authHelper.looksLikeEmail(id)) {
+            return "email";
+        }
+        if (authHelper.looksLikePhone(id)) {
+            return "phone";
+        }
+        return "username";
+    }
 
-        StaffLoginSessionEntity s = new StaffLoginSessionEntity();
-        s.setStaffId(staff.getStaffId());
-        s.setIdentifierUsed(req.getIdentifier());
-        s.setEmail(staff.getEmail());
-        s.setUsername(staff.getUsername());
-        s.setPhone(staff.getPhone());
-        s.setSecretKey(uidService.generateUID());
-        s.setLoginAt(now);
-        s.setExpiresAt((settings.getSessionTtl() != null) ? now.plus(settings.getSessionTtl()) : null);
-        s.setLogoutAt(null);
-        // TODO: capture IP/User-Agent here if needed
-        s.setIpAddress(null);
-        s.setUserAgent(null);
-        s.setIsActive(true);
-        // TODO: add audit log for session creation
+    /**
+     * Creates a new session row for the staff member.
+     * Uses AuthHelper for common session fields (secretKey, timestamps, IP, User-Agent).
+     *
+     * @param request the HTTP servlet request for metadata extraction
+     * @param req     the login request
+     * @param staff   the staff entity
+     */
+    private LoginSessionEntity createSession(HttpServletRequest request, StaffLoginReq req, StaffEntity staff) {
+        // Create base session with common fields
+        LoginSessionEntity session = authHelper.createBaseSession(request, staffConfig.getSessionTtl());
 
-        return sessionRepo.save(s);
+        // Set staff-specific fields
+        session.setUserType(UserType.STAFF);
+        session.setStaffId(staff.getStaffId());
+        session.setPatientId(null);
+        session.setIdentifier(req.getIdentifier());
+
+        return authHelper.saveSession(session);
     }
 }

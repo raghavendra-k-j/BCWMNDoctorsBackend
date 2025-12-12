@@ -3,10 +3,15 @@ package sentia.aryamba.clinic_mgmt.modules.staffmgmt.models;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+
 import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+@AllArgsConstructor
+@Getter
 public enum UserType {
     STAFF("STAFF", "Staff"),
     PATIENT("PATIENT", "Patient");
@@ -14,23 +19,10 @@ public enum UserType {
     private final String value;
     private final String label;
 
-    UserType(String value, String label) {
-        this.value = value;
-        this.label = label;
-    }
-
-    public String value() {
-        return value;
-    }
-
-    public String label() {
-        return label;
-    }
-
     private static final Map<String, UserType> BY_VALUE = Stream.of(values())
-            .collect(Collectors.toMap(UserType::value, g -> g));
+            .collect(Collectors.toMap(UserType::getValue, g -> g));
     private static final Map<String, UserType> BY_LABEL = Stream.of(values())
-            .collect(Collectors.toMap(UserType::label, g -> g));
+            .collect(Collectors.toMap(UserType::getLabel, g -> g));
 
     public static UserType fromValue(String value) {
         if (value == null || value.isBlank()) return null;
@@ -62,7 +54,7 @@ public enum UserType {
     }
 
     @JsonValue
-    public String toJson() {
+    public String getValue() {
         return value;
     }
 

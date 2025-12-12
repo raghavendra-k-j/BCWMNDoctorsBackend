@@ -5,6 +5,10 @@ import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 
+
+/**
+ * Helper class for checking the permissions and authorization of staff members.
+ */
 @Service
 @RequiredArgsConstructor
 public class StaffAccessService {

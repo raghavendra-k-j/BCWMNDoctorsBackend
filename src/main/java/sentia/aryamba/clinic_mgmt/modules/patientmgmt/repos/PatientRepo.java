@@ -26,5 +26,8 @@ public interface PatientRepo extends JpaRepository<PatientEntity, Long>, QueryPa
     @Query("SELECT COALESCE(MAX(o.patientId), 0) FROM PatientEntity o WHERE o.branchId = :branchId ")
     Long findMaxPatientId(Long branchId);
 
+    Optional<PatientEntity> findFirstByFacilityIdAndEmailIgnoreCase(Long facilityId, String email);
+
+    Optional<PatientEntity> findFirstByFacilityIdAndPhone(Long facilityId, String phone);
 
 }

@@ -18,9 +18,6 @@ public class StaffLoginReq {
     @NotNull
     private Long facilityId;
 
-    @NotNull
-    private Long branchId;
-
     @NotBlank
     @Size(max = EntityConst.LOGIN_IDENTIFIER_MAX_LEN)
     private String identifier;

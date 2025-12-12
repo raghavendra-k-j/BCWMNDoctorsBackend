@@ -9,10 +9,7 @@ import lombok.Setter;
 @NoArgsConstructor
 @Getter
 @Setter
-public class StaffAccessTokenDetails {
-    private Long facilityId;
-    private Long branchId;
-    private Long staffId;
-    private Long sessionId;
-    private String sessionSecretKey;
+public class PatientLoginRes {
+    private PatientSessionUser user;
+    private AuthToken authToken;
 }
