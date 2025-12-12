@@ -21,6 +21,7 @@ private String doctorName;     // instead of doctorId
     private LocalDate followUpDate;
     private LocalDate visitDate;
     private String risks;
+    private String visitCategory;
 
 
 }

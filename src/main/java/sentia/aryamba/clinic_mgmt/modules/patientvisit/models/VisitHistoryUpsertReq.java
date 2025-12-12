@@ -12,7 +12,7 @@ public class VisitHistoryUpsertReq {
     private Integer visitHistoryId;
     private Integer visitId;
     private Integer appointmentId;
-    private String consultationMode;
+//    private String consultationMode;
 
 
 
