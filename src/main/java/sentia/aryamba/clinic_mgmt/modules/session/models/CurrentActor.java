@@ -17,6 +17,8 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 @Setter
 public abstract class CurrentActor {
     private UserType type;
+
     public abstract Long getId();
+
     public abstract Long getFacilityId();
 }

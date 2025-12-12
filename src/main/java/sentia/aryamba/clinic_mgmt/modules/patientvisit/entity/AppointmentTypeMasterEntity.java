@@ -4,9 +4,11 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.constants.AppointmentTypeMasterConstants;
-import sentia.aryamba.clinic_mgmt.modules.patientvisit.constants.PrescriptionNotesConstants;
 
 @Entity
 @Table(name = AppointmentTypeMasterConstants.TABLE_NAME)

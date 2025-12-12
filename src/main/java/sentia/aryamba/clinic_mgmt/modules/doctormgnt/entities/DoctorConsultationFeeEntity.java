@@ -8,6 +8,7 @@ import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 import sentia.aryamba.clinic_mgmt.constants.EntityConst;
 import sentia.aryamba.clinic_mgmt.modules.doctormgnt.constants.DoctorConsultationFeeConst;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 

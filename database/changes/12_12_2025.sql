@@ -38,3 +38,19 @@ DROP COLUMN `email`;
 ALTER TABLE `patient`
 CHANGE COLUMN `facility_id` `facility_id` BIGINT NULL AFTER `patient_id`;
 
+
+CREATE TABLE config (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    facility_id BIGINT NOT NULL,
+    config_key VARCHAR(60) NOT NULL,
+    config_value LONGTEXT,
+    data_type VARCHAR(50),
+    config_group VARCHAR(100),
+    updated_at DATETIME,
+    CONSTRAINT uk_config_facility_key UNIQUE (facility_id, config_key),
+    INDEX idx_facility_id (facility_id),
+    INDEX idx_config_key (config_key),
+    INDEX idx_config_group (config_group)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
