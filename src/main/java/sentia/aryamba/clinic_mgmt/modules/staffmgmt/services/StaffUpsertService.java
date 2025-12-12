@@ -277,6 +277,7 @@ public class StaffUpsertService {
         // Initialize staff entity for creation
         if (!ctx.isUpdate()) {
             staffEntity.setFacilityId(actor.getFacilityId());
+            staffEntity.setBranchId(actor.getBranchId());
             // FIXME: Branch id is not assigned here and should be handled once branch feature is confirmed
             staffEntity.setRoleId(roleEntity.getRoleId());
             staffEntity.setIsActive(true);
