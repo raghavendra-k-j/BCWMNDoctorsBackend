@@ -104,14 +104,10 @@ public class VisitHistoryUpsertService {
         visit = visitHistoryRepo.save(visit);
 
         // Save prescriptions
-        List<PrescriptionDetailsEntity> presList =
-                buildPrescriptionEntities(req.getPrescriptions(), visit);
-        presRepo.saveAll(presList);
+        List<PrescriptionDetailsEntity> presList = buildPrescriptionEntities(req.getPrescriptions(), visit);
 
         // Save investigations
-        List<InvestigationHistoryEntity> invList =
-                buildInvestigationEntities(req.getInvestigations(), visit);
-        invRepo.saveAll(invList);
+        List<InvestigationHistoryEntity> invList = buildInvestigationEntities(req.getInvestigations(), visit);
 
         // Audit
         if (ctx.isUpdate()) {
@@ -130,6 +126,10 @@ public class VisitHistoryUpsertService {
             }
 
         }
+        /// After preparing the AuditTrail , Saving the data in DB.
+        /// Because fetching the old record from the DB after saving to prepare AuditTrail will result the same data as new
+        presRepo.saveAll(presList);
+        invRepo.saveAll(invList);
 
         CompleteVisitDetailsDTO completeVisitDetailsDTO = new CompleteVisitDetailsDTO();
         completeVisitDetailsDTO.setInvestigations(invList);
@@ -160,7 +160,11 @@ public class VisitHistoryUpsertService {
 
             inv.setCreatedBy(visit.getCreatedBy());
             inv.setUpdatedBy(visit.getUpdatedBy());
-
+            ///  To update the Existing Records, I should be saved to the Entity from the Request.
+            /// If ID is not found its considered as new Record
+            if (req.getId()!=null) {
+                inv.setInvestigationId(req.getId());
+            }
             return inv;
         }).toList();
     }
@@ -187,7 +191,11 @@ public class VisitHistoryUpsertService {
 
             p.setCreatedBy(visit.getCreatedBy());
             p.setUpdatedBy(visit.getUpdatedBy());
-
+            /// To update the Existing Records, I should be saved to the Entity from the Request.
+            /// If ID is not found its considered as new Record
+            if (req.getId()!=null) {
+                p.setPresscriptionId(req.getId());
+            }
             return p;
         }).toList();
     }
