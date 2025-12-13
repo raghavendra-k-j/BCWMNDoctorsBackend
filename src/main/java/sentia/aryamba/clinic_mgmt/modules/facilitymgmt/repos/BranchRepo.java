@@ -9,4 +9,6 @@ import java.util.Optional;
 @Repository
 public interface BranchRepo extends JpaRepository<BranchEntity, Long> {
     Optional<BranchEntity> findByFacilityIdAndBranchId(Long facilityId, Long branchId);
+
+    BranchEntity findFirstByFacilityId(Long facilityId);
 }

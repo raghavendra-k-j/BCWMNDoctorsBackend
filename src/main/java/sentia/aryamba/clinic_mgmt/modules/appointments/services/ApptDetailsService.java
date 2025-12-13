@@ -10,6 +10,7 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDetails;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptPaymentInfo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 
@@ -25,8 +26,7 @@ public class ApptDetailsService {
     private final StaffAccessService staffAccessService;
     private final ApptPaymentRepo apptPaymentRepo;
 
-    public ApptDetails getApptDetailsById(CurrentStaff staff, Long apptId) {
-        staffAccessService.ensureAuthorized(staff);
+    public ApptDetails getApptDetailsById(CurrentActor actor, Long apptId) {
         Objects.requireNonNull(apptId, "apptId is required");
         ApptEntity apptEntity = apptRepo.findById(apptId).orElseThrow();
         return apptDetailsHelper.buildApptDetails(apptEntity);

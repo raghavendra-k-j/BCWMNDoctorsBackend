@@ -68,7 +68,7 @@ public class AppointmentsController {
 
     @GetMapping("/{apptId}")
     public ResponseEntity<ApptDetails> getApptDetails(HttpServletRequest request, @PathVariable Long apptId) {
-        CurrentStaff actor = currentActorService.requireFromRequest(request);
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
         ApptDetails details = apptDetailsService.getApptDetailsById(actor, apptId);
         return ResponseEntity.ok(details);
     }

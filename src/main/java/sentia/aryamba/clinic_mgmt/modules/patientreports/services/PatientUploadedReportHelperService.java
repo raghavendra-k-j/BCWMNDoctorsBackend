@@ -47,5 +47,11 @@ public class PatientUploadedReportHelperService {
         return entity;
     }
 
+
+    public PatientUploadedReport findActiveByIdInScopeOrThrow(Long Id) {
+        var entity = patientUploadedReportRepository.findById(Id);
+        return entity.orElse(null);
+    }
+
 }
 

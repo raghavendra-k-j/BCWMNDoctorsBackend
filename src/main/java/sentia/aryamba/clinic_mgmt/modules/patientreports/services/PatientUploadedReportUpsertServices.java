@@ -13,12 +13,15 @@ import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MPatientUploadedReport;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.DeactivateEntityReq;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.BranchEntity;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.BranchRepo;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.context.PatientUploadedReportUpsertContext;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.entity.PatientUploadedReport;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.models.DeactivateEntityRequestPatientReport;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.models.PatientUploadedReportDetails;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.models.PatientUploadedReportReq;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.repository.PatientUploadedReportRepository;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
@@ -37,10 +40,11 @@ public class PatientUploadedReportUpsertServices {
     private final PatientUploadedReportHelperService patientUploadedReportHelperService;
     private final PatientUploadedReportDetailService patientUploadedReportDetailService;
     private final PatientUploadedReportRepository patientUploadedReportRepository;
+    private final BranchRepo branchRepo;
 
 
     public List<PatientUploadedReportDetails> upsertPatientUploadedReport(
-            CurrentStaff actor,
+            CurrentActor actor,
             @Valid List<PatientUploadedReportReq> reqList) {
 
         // Trim Strings
@@ -54,10 +58,11 @@ public class PatientUploadedReportUpsertServices {
         ctx.setUpdate(isUpdate);
 
         // Permission Check
-        staffAccessService.checkPermission(
-                actor,
-                isUpdate ? Permissions.REPORT_EDIT : Permissions.REPORT_CREATE
-        );
+        //TODO: Add access control
+//        staffAccessService.checkPermission(
+//                actor,
+//                isUpdate ? Permissions.REPORT_EDIT : Permissions.REPORT_CREATE
+//        );
 
         // Fetch old records if updating
         Map<Long, PatientUploadedReport> oldEntities = new HashMap<>();
@@ -65,7 +70,7 @@ public class PatientUploadedReportUpsertServices {
             for (PatientUploadedReportReq req : reqList) {
                 if (req.getPatientUploadedReportId() != null) {
                     PatientUploadedReport old = patientUploadedReportHelperService
-                            .findActiveByIdInScopeOrThrow(actor, req.getPatientUploadedReportId());
+                            .findActiveByIdInScopeOrThrow(req.getPatientUploadedReportId());
                     oldEntities.put(req.getPatientUploadedReportId(), old);
                 }
             }
@@ -163,11 +168,11 @@ public class PatientUploadedReportUpsertServices {
     private PatientUploadedReport buildPatientUploadedReport(PatientUploadedReportReq req, PatientUploadedReportUpsertContext ctx) {
         PatientUploadedReport entity = ctx.isUpdate() ? ctx.getExistingPatientUploadedReport() : new PatientUploadedReport();
 
-        CurrentStaff actor = ctx.getActor();
+        CurrentActor actor = ctx.getActor();
         if (!ctx.isUpdate()) {
 //            entity.setAvailabilityId(req.getDoctorAvailabilityId()); AUto increment column
             // TODO: Branch Id logic is not clear, so not setting it now
-            entity.setBranchId(actor.getBranchId()); // TODO: Remove it once branch logic is clear
+//            entity.setBranchId(actor.getBranchId()); // TODO: Remove it once branch logic is clear
             entity.setCreatedBy(actor.getId());
             entity.setPatientId(req.getPatientId());
             entity.setAppointmentId(req.getAppointmentId());
@@ -227,7 +232,7 @@ public class PatientUploadedReportUpsertServices {
 
     @Transactional
     private ResEither<HttpError, List<PatientUploadedReport>> doUpdatePatientUploadedReports(
-            CurrentStaff actor,
+            CurrentActor actor,
             List<PatientUploadedReportReq> reqList,
             PatientUploadedReportUpsertContext ctx) {
 
@@ -260,7 +265,10 @@ public class PatientUploadedReportUpsertServices {
             List<PatientUploadedReportReq> reqList,
             PatientUploadedReportUpsertContext ctx) {
 
-        CurrentStaff actor = ctx.getActor();
+        CurrentActor actor = ctx.getActor();
+
+        //TODO: Use proper branch fetching logic
+        BranchEntity branchEntity = branchRepo.findFirstByFacilityId(actor.getFacilityId());
 
         List<PatientUploadedReport> entities = new ArrayList<>();
 
@@ -273,7 +281,8 @@ public class PatientUploadedReportUpsertServices {
                 entity = ctx.getExistingPatientUploadedReports().get(req.getPatientUploadedReportId());
             } else {
                 entity = new PatientUploadedReport();
-                entity.setBranchId(actor.getBranchId());
+                //TODO: Branch Id logic is not clear, so not setting it now
+                entity.setBranchId(branchEntity.getBranchId());
                 entity.setCreatedBy(actor.getId());
                 entity.setPatientId(req.getPatientId());
                 entity.setAppointmentId(req.getAppointmentId());

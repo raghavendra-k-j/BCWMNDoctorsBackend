@@ -54,3 +54,19 @@ CREATE TABLE config (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
+-- Added logout reason column to login_session table
+ALTER TABLE `login_session`
+ADD COLUMN `logout_reason` VARCHAR(50) NULL AFTER `is_active`;
+
+
+-- Removed the foreign key constraints on created_by and updated_by columns in patient_uploaded_report table
+-- to change their data types to BIGINT to fix the issue with doctor id
+ALTER TABLE `patient_uploaded_report`
+DROP FOREIGN KEY `patient_uploaded_report_facility_staff_createdby`,
+DROP FOREIGN KEY `patient_uploaded_report_facility_staff_updatedby`;
+
+ALTER TABLE `patient_uploaded_report`
+CHANGE COLUMN `created_by` `created_by` BIGINT NULL DEFAULT NULL,
+CHANGE COLUMN `updated_by` `updated_by` BIGINT NULL DEFAULT NULL;
+
+

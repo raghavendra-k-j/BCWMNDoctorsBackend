@@ -23,6 +23,7 @@ import sentia.aryamba.clinic_mgmt.modules.patientreports.models.PatientUploadedR
 import sentia.aryamba.clinic_mgmt.modules.patientreports.repository.PatientUploadedReportRepository;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.services.PatientUploadedReportService;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.services.PatientUploadedReportUpsertServices;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 
@@ -62,7 +63,7 @@ public class PatientUploadedReportController {
             HttpServletRequest request,
             @Valid @RequestBody List<PatientUploadedReportReq> reqList) {
 
-        CurrentStaff actor = currentActorService.requireFromRequest(request);
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
 
         List<PatientUploadedReportDetails> details =
                 patientUploadedReportUpsertServices.upsertPatientUploadedReport(actor, reqList);
