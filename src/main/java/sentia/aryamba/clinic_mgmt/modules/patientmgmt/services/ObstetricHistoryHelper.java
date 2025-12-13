@@ -79,6 +79,22 @@ public class ObstetricHistoryHelper {
                 .collect(Collectors.toList());
     }
 
+    public List<ObstetricHistoryDetails> buildScopedObstetricHistoryList(Long patientId) {
+        if (patientId == null) {
+            return null;
+        }
+        List<ObstetricHistoryEntity> obsHistList =
+                obstetricHistoryRepo.findByPatientId(patientId);
+
+        if (obsHistList.isEmpty()) {
+            return null;
+        }
+
+        return obsHistList.stream()
+                .map(this::mapToObsHisDetails)
+                .collect(Collectors.toList());
+    }
+
     public ObstetricHistoryDetails buildObstetricHistory(ObstetricHistoryEntity obstetricHistoryEntity) {
         if (obstetricHistoryEntity == null) {
             return null;

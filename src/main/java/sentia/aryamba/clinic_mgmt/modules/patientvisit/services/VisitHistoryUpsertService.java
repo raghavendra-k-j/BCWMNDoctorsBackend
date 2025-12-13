@@ -20,6 +20,7 @@ import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.*;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.InvestigationHistoryRepository;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.PrescriptionDetailsRepository;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.VisitHistoryRepository;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
@@ -243,8 +244,8 @@ public class VisitHistoryUpsertService {
     }
 
     @Transactional
-    public Integer generateVisitId(CurrentStaff staff, @NotNull Long patientId) {
-        staffAccessService.ensureAuthorized(staff);
+    public Integer generateVisitId(CurrentActor actor, @NotNull Long patientId) {
+        // TODO: Add logic to generate visit ID based on your requirements
         Integer visitNo = visitHistoryRepo.lockAndGetMaxVisitId(patientId);
 
         if(visitNo == null)

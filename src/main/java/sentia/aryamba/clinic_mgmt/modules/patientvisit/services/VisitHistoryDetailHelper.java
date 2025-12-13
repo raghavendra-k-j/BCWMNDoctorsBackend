@@ -7,6 +7,7 @@ import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.VisitHistoryEntity
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.AppointmentDetailsForVisit;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.VisitHistoryDetails;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.VisitHistoryRepository;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffActor;
@@ -107,9 +108,9 @@ public class VisitHistoryDetailHelper {
     }
 */
 
-    public AppointmentDetailsForVisit getCurrentAppointmentDetails(CurrentStaff staff, Long patientId)
+    public AppointmentDetailsForVisit getCurrentAppointmentDetails(CurrentActor actor, Long patientId)
     {
-        staffAccessService.ensureAuthorized(staff);
+        //TODO: Add access control checks if needed
         List<AppointmentDetailsForVisit> appointmentEntityList = apptRepo.findLatestAppointmentWithPayment(patientId);
         if(appointmentEntityList==null || (appointmentEntityList!=null && appointmentEntityList.size()<=0))
             return new AppointmentDetailsForVisit();

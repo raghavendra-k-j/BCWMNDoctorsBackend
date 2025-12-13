@@ -10,6 +10,7 @@ import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.*;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.services.VisitHistoryDetailHelper;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.services.VisitHistoryService;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.services.VisitHistoryUpsertService;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 
@@ -38,7 +39,7 @@ public class PatientVisitController {
     @Operation(summary = "Get Visit Number", description = "Get current Visit Number of a patient")
     public ResponseEntity<Integer> getCurrentVisitNumber(HttpServletRequest request, @PathVariable Long patientId
     ) {
-        CurrentStaff actor = currentActorService.requireFromRequest(request);
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
         Integer visitNo = visitHistoryUpsertService.generateVisitId(actor, patientId);
         return ResponseEntity.ok(visitNo);
     }
@@ -46,7 +47,7 @@ public class PatientVisitController {
     @GetMapping("appointment/{patientId}")
     @Operation(summary = "Get Appointment Details", description = "Get appointment details of a patient")
     public ResponseEntity<AppointmentDetailsForVisit> getPatientAppointentDetails(HttpServletRequest request, @PathVariable Long patientId) {
-        CurrentStaff actor = currentActorService.requireFromRequest(request);
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
         AppointmentDetailsForVisit visitNo = visitHistoryDetailHelper.getCurrentAppointmentDetails(actor, patientId);
         return ResponseEntity.ok(visitNo);
     }
@@ -55,16 +56,16 @@ public class PatientVisitController {
     @Operation(summary = "get visit details by patientId and visit id")
     @GetMapping("/{patientId}/{visitId}")
     public ResponseEntity<CompleteVisitDetailsDTO> getVisitDetail(HttpServletRequest request, @PathVariable Long patientId, @PathVariable Integer visitId) {
-        CurrentStaff actor = currentActorService.requireFromRequest(request);
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
 //        VisitHistoryDetails currentPregnancyDetails = visitHistoryService.getVisitHistoryById(actor,patientId,visitId);
-       CompleteVisitDetailsDTO completeVisitDetailsDTO =  visitHistoryService.getCompleteVisit(patientId,visitId,actor.getFirstName());
+       CompleteVisitDetailsDTO completeVisitDetailsDTO =  visitHistoryService.getCompleteVisit(patientId,visitId);
         return ResponseEntity.ok(completeVisitDetailsDTO);
     }
 
     @Operation(summary = "get Visit history by patientId")
     @GetMapping("/visithistory/{patientId}")
     public ResponseEntity<List<VisitListItemDTO>> getVisitHistoryId(HttpServletRequest request, @PathVariable Long patientId) {
-        CurrentStaff actor = currentActorService.requireFromRequest(request);
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
         List<VisitListItemDTO> visitList = visitHistoryService.getVisitHistorybyPatient(patientId);
         return ResponseEntity.ok(visitList);
     }
@@ -73,7 +74,7 @@ public class PatientVisitController {
     // Update an existing role
     @PostMapping("/{patientId}/{visitId}/update")
     public ResponseEntity<CompleteVisitDetailsDTO> update(HttpServletRequest request, @PathVariable("patientId") Long patientId, @PathVariable Integer visitId, @RequestBody VisitHistoryUpsertReq req) {
-        CurrentStaff staff = currentActorService.requireFromRequest(request);
+        CurrentStaff staff = currentActorService.requireStaffFromRequest(request);
         req.setPatientId(patientId);
         req.setVisitId(visitId);
         CompleteVisitDetailsDTO res = visitHistoryUpsertService.upsertVisitHistory(staff, req);

@@ -137,4 +137,8 @@ public class StaffEntity implements AuditTrackable<StaffEntity>, Cloneable {
             throw new AssertionError("Clone not supported", e);
         }
     }
+
+    public String getFullName() {
+        return String.format("%s %s", firstName != null ? firstName : "", lastName != null ? lastName : "").trim();
+    }
 }

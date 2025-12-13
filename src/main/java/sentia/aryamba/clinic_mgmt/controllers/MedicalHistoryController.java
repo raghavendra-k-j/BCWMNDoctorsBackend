@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.*;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.*;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.MedicalHistoryService;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.MedicalHistoryUpsertService;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 
@@ -32,7 +33,7 @@ public class MedicalHistoryController {
     @Operation(summary = "get medical history by patientId")
     @GetMapping("/{patientId}")
     public ResponseEntity<MedicalHistoryDetails> getMedicalHistoryDetail(HttpServletRequest request, @PathVariable Long patientId) {
-        CurrentStaff actor = currentActorService.requireFromRequest(request);
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
         MedicalHistoryDetails medicalHistoryDetails = medicalHistoryService.getMedicalHistoryById(actor, patientId);
         return ResponseEntity.ok(medicalHistoryDetails);
     }

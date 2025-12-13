@@ -9,6 +9,7 @@ import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.ObstetricHistoryDet
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.ObstetricHistoryReq;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.ObstetricHistoryService;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.ObstetricHistoryUpsertService;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 
@@ -34,7 +35,7 @@ public class ObstetricHistoryController {
     @Operation(summary = "get obstetric history by patientId")
     @GetMapping("/{patientId}")
     public ResponseEntity<List<ObstetricHistoryDetails>> getObstetricHistoryDetail(HttpServletRequest request, @PathVariable Long patientId) {
-        CurrentStaff actor = currentActorService.requireFromRequest(request);
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
         List<ObstetricHistoryDetails> obstetricHistoryDetails = obstetricHistoryService.getObstetricHistoryById(actor, patientId);
         return ResponseEntity.ok(obstetricHistoryDetails);
     }

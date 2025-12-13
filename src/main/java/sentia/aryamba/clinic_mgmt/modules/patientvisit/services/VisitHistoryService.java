@@ -2,6 +2,7 @@ package sentia.aryamba.clinic_mgmt.modules.patientvisit.services;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import sentia.aryamba.clinic_mgmt.core.exception.DataInConsistentException;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MVisitHistory;
@@ -17,6 +18,7 @@ import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.VisitHistoryRe
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffActor;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffActorService;
 
 import java.util.*;
@@ -33,6 +35,7 @@ public class VisitHistoryService {
     private final StaffActorService staffActorService;
     private final PrescriptionDetailsRepository prescriptionDetailsRepository;
     private final InvestigationHistoryRepository investigationHistoryRepository;
+    private final StaffRepo staffRepo;
 
 
 
@@ -134,13 +137,18 @@ public class VisitHistoryService {
         return entity;
     }
 
-    public CompleteVisitDetailsDTO getCompleteVisit(Long patientId,Integer visitId,String docName) {
+    public CompleteVisitDetailsDTO getCompleteVisit(Long patientId,Integer visitId) {
 
         VisitHistoryEntity visit = visitHistoryRepository.findVisitDetails(patientId,visitId);
         if (visit == null)
             throw new RuntimeException("Visit not found");
 
-        visit.setDoctorName(docName);
+        var doctorEntity = staffRepo.findById(visit.getDoctorId());
+        if (doctorEntity.isEmpty()) {
+            throw new DataInConsistentException("Doctor not found for id: " + visit.getDoctorId() + " in visit id: " + visit.getVisitId());
+        }
+
+        visit.setDoctorName(doctorEntity.get().getFullName());
 
         List<PrescriptionDetailsEntity> prescriptions = prescriptionDetailsRepository.findByVisitId(patientId,visitId);
         List<InvestigationHistoryEntity> investigations = investigationHistoryRepository.findByVisitId(patientId,visitId);

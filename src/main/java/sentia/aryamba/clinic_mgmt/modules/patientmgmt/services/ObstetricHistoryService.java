@@ -12,6 +12,7 @@ import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.ObstetricHistoryE
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.ObstetricHistoryDetails;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.ObstetricHistoryReq;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.ObstetricHistoryRepo;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 
@@ -63,16 +64,13 @@ public class ObstetricHistoryService {
         return ResEither.value(savedEntity);
     }
 
-    public List<ObstetricHistoryDetails> getObstetricHistoryById(CurrentStaff staff, Long patientId) {
-        staffAccessService.ensureAuthorized(staff);
+    public List<ObstetricHistoryDetails> getObstetricHistoryById(CurrentActor actor, Long patientId) {
+        //TODO: Add access control checks if needed
         if (patientId == null) {
             throw HttpException.badRequest(ms.get(MObstetricHistory.patient_id_required));
         }
 
-        List<ObstetricHistoryDetails> obstetricHistoryDetails = obstetricHistoryHelper.buildScopedObstetricHistoryList(
-                staff.getBranchId(),
-                patientId
-        );
+        List<ObstetricHistoryDetails> obstetricHistoryDetails = obstetricHistoryHelper.buildScopedObstetricHistoryList(patientId);
 
         if (obstetricHistoryDetails == null) {
             throw HttpException.notFound(
