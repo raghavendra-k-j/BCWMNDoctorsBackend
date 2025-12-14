@@ -133,4 +133,11 @@ public class PatientUploadedReportController {
                 .body(resource);
     }
 
+
+    @Operation(summary = "Get Report based on PatientId")
+    @GetMapping("/{id}")
+    public ResponseEntity<List<PatientUploadedReportDTO>> getPatientReportByPatientId(HttpServletRequest request, @PathVariable("id") Long patientId) {
+        List<PatientUploadedReportDTO> visitList = patientUploadedReportService.getPatientReportByPatientId(patientId);
+        return ResponseEntity.ok(visitList);
+    }
 }

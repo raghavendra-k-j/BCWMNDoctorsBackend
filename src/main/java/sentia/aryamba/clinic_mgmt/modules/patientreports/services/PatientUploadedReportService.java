@@ -91,4 +91,18 @@ public class PatientUploadedReportService {
         response.put("url", "/api/reports/download/" + generatedFileName);
         return response;
     }
+
+    public List<PatientUploadedReportDTO> getPatientReportByPatientId(Long patientId) {
+        List<PatientUploadedReport> reports = patientUploadedReport.findByPatientId(patientId);
+        return reports.stream().map(r -> {
+            PatientUploadedReportDTO dto = new PatientUploadedReportDTO();
+            dto.setId(r.getPatientUploadedReportId());
+            dto.setFileName(r.getReportName());
+            dto.setUploadDate(r.getCreatedAt().toString());
+            dto.setFileUrl("/api/reports/files/" + r.getReportUrl());
+            dto.setFacilityName(r.getReportDoneFacilityName());
+            dto.setDescription(r.getDescription());
+            return dto;
+        }).toList();
+    }
 }
