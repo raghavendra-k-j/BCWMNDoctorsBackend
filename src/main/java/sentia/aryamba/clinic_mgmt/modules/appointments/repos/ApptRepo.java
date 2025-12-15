@@ -46,6 +46,7 @@ public interface ApptRepo extends JpaRepository<ApptEntity, Long>, QueryApptsRep
 
 
     //#region Overlapping Appointments with Pessimistic Lock
+
     /**
      * Finds overlapping appointments with PESSIMISTIC_WRITE lock to prevent race conditions.
      * Checks TENTATIVE, CONFIRMED, and COMPLETED status appointments (excludes CANCELLED).
@@ -68,7 +69,8 @@ public interface ApptRepo extends JpaRepository<ApptEntity, Long>, QueryApptsRep
     );
 
     /**
-     * Same as above but excludes a specific appointment (for updates).
+     * Same as {@link #findOverlappingAppointmentsWithLock(Long, LocalDateTime, LocalDateTime, List)}
+     * But excludes a specific appointment ID (for rescheduling scenarios).
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
@@ -91,11 +93,12 @@ public interface ApptRepo extends JpaRepository<ApptEntity, Long>, QueryApptsRep
 
 
     //#region Expired Tentative Appointments (for scheduler)
+
     /**
      * Finds TENTATIVE appointments whose hold has expired.
      * Uses holdExpiresAt which is pre-calculated at booking time based on facility config.
      * Uses PESSIMISTIC_WRITE lock to prevent race conditions with payment webhooks.
-     * 
+     * <p>
      * This is more efficient than the old approach because:
      * 1. No need to fetch facility config at runtime
      * 2. Single simple comparison: holdExpiresAt < NOW

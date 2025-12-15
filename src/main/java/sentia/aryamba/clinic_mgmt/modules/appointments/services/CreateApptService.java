@@ -10,25 +10,23 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.validation.annotation.Validated;
-import sentia.aryamba.clinic_mgmt.config.PaymentProperties;
 import sentia.aryamba.clinic_mgmt.core.exception.DataInConsistentException;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
-import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
-import sentia.aryamba.clinic_mgmt.i18n.MApptMgmt;
-import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
-import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptPaymentEntity;
-import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptPaymentStatus;
-import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
+import sentia.aryamba.clinic_mgmt.i18n.*;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.*;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDetails;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.CreateApptReq;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
+import sentia.aryamba.clinic_mgmt.modules.commons.services.AmtUtils;
+import sentia.aryamba.clinic_mgmt.modules.commons.services.DateTimeUtils;
+import sentia.aryamba.clinic_mgmt.modules.commons.services.PaymentConfigService;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.UIDService;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.PatientHelperService;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.pg.models.CreatePGOrderReq;
 import sentia.aryamba.clinic_mgmt.modules.pg.models.CreatePGOrderRes;
 import sentia.aryamba.clinic_mgmt.modules.pg.services.CreatePGOrderService;
@@ -39,9 +37,12 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.DoctorEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.DoctorRepo;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffHelperService;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.Map;
 
 @Service
 @Slf4j
@@ -56,19 +57,24 @@ public class CreateApptService {
     private final UIDService uidService;
     private final ApptDetailsHelper apptDetailsHelper;
     private final CreatePGOrderService pgOrderService;
-    private final ApptNotificationService apptNotificationService;
-    private final ApptSlotValidationService slotValidationService;
-    private final PatientHelperService patientHelperService;
-    private final StaffHelperService staffHelperService;
+    private final ApptSlotMgmtHelper apptSlotMgmtHelper;
     private final AppMessageSource ms;
+    private final StaffRepo staffRepo;
     private final DoctorRepo doctorRepo;
+    private final PatientRepo patientRepo;
     private final ApptConfigHelper apptConfigHelper;
-    private final PaymentProperties paymentProperties;
+    private final PaymentConfigService paymentConfigService;
+    private final AmtUtils amtUtils;
+    private final DateTimeUtils dateTimeUtils;
+    private final ApptConfirmationHelper apptConfirmationHelper;
+    private final ApptCreatedEventService apptCreatedEventService;
 
+    /**
+     * Handles the creation of a new appointment.
+     * READ_COMMITTED isolation is used to prevent dirty reads during slot validation and appointment creation.
+     */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public ApptDetails createAppt(@NotNull CurrentStaff actor, @Valid CreateApptReq req) {
-        log.debug("Creating appointment - patient: {}, slot: {}", req.getPatientId(), req.getSlotId());
-
         // Check Permissions
         staffAccessService.checkPermission(actor, Permissions.ONLINE_APPOINTMENTS_CREATE);
 
@@ -84,78 +90,90 @@ public class CreateApptService {
     }
 
     private ResEither<HttpError, ApptDetails> doCreateAppt(CurrentStaff actor, CreateApptReq req) {
-        // Validate payment amount (must be 0 OR within min/max PG limits)
-        String amountError = paymentProperties.validateAmount(req.getFee());
+        // Validate Amount
+        HttpError amountError = validateAmount(req);
         if (amountError != null) {
-            log.debug("Invalid payment amount: {} - {}", req.getFee(), amountError);
-            return ResEither.error(HttpError.badRequest(ms.get(MApptMgmt.create_appt_invalid_payment_amount, amountError)));
+            return ResEither.error(amountError);
         }
 
-        // Determine if this is a free appointment (fee = 0)
-        boolean isFreeAppointment = paymentProperties.isFreeAmount(req.getFee());
-
-        // Validate and lock slot (PESSIMISTIC_WRITE)
-        var slotResult = slotValidationService.validateAndLockSlot(req.getSlotId(), actor.getFacilityId());
-        if (slotResult.isError()) {
-            return ResEither.error(slotResult.getError());
+        // Validate Consultation Mode
+        if (!req.getConsultationMode().equals(ConsultationMode.ONLINE)) {
+            throw new UnsupportedOperationException("Only online appointments related logic is implemented");
         }
-        DoctorSlotEntity slotEntity = slotResult.getValue();
+
+        // Determine if appointment is free
+        boolean isFreeAppt = req.getTotalAmount().compareTo(BigDecimal.ZERO) == 0;
+        LocalDateTime now = LocalDateTime.now();
+
+        // Validate and lock slot
+        var slotEither = apptSlotMgmtHelper.validateAndLockSlot(actor.getFacilityId(), req.getSlotId(), now, false);
+        if (slotEither.isError()) {
+            return ResEither.error(slotEither.getError());
+        }
+        DoctorSlotEntity slotEntity = slotEither.getValue();
 
         // Fetch Active Staff and Active Patient
-        StaffEntity staffEntity = staffHelperService.findActiveByIdAndFacilityIdOrThrow(actor.getFacilityId(), slotEntity.getDoctorId());
-        DoctorEntity doctorEntity = doctorRepo.findById(staffEntity.getStaffId()).orElse(null);
-        if (doctorEntity == null) {
-            throw new DataInConsistentException("Doctor entity not found for staff id: " + staffEntity.getStaffId());
+        StaffEntity staffEntity = staffRepo.findByFacilityIdAndStaffId(actor.getFacilityId(), slotEntity.getDoctorId()).orElseThrow(() -> new DataInConsistentException("Staff entity not found for staffId: " + slotEntity.getDoctorId()));
+        if (!Boolean.TRUE.equals(staffEntity.getIsActive())) {
+            return ResEither.error(HttpError.badRequest(ms.get(MStaffMgmt.common_staff_not_active_detail)));
         }
-        PatientEntity patientEntity = patientHelperService.findActiveByFacilityIdAndPatientIdOrThrow(actor.getFacilityId(), req.getPatientId());
+        @SuppressWarnings("unused")
+        DoctorEntity doctorEntity = doctorRepo.findById(staffEntity.getStaffId()).orElseThrow(() -> new DataInConsistentException("Doctor entity not found for staffId: " + staffEntity.getStaffId()));
 
-        // Check patient overlap (PESSIMISTIC_WRITE on patient's appointments)
-        var overlapResult = slotValidationService.checkPatientOverlap(
-                patientEntity.getPatientId(),
-                slotEntity.getStartsAt(),
-                slotEntity.getEndsAt(),
-                null);
-        if (overlapResult.isError()) {
-            ApptEntity conflictAppt = overlapResult.getError();
-            log.debug("Patient {} has conflict with appt {} at {}", req.getPatientId(), conflictAppt.getApptId(), conflictAppt.getStartsAt());
-            return ResEither.error(HttpError.conflict(ms.get(MApptMgmt.create_appt_patient_overlap)));
+        // Fetch active patient
+        PatientEntity patientEntity = patientRepo.findByFacilityIdAndPatientId(actor.getFacilityId(), req.getPatientId()).orElse(null);
+        if (patientEntity == null) {
+            return ResEither.error(HttpError.notFound(ms.get(MPatientMgmt.common_patient_not_found_details)));
+        }
+        if (!Boolean.TRUE.equals(patientEntity.getIsActive())) {
+            return ResEither.error(HttpError.badRequest(ms.get(MPatientMgmt.common_patient_not_active_detail)));
         }
 
-        // Compute hold expiry based on facility configuration
-        int timeoutMinutes = apptConfigHelper.getSlotHoldTimeoutMinutes(actor.getFacilityId());
+        // Check overlapping appointments for patient
+        var overlappingAppt = apptSlotMgmtHelper.checkPatientOverlap(patientEntity.getPatientId(), slotEntity.getStartsAt(), slotEntity.getEndsAt(), null);
+        if (overlappingAppt != null) {
+            String formattedDateRange = dateTimeUtils.fmtDateTimeRange(overlappingAppt.getStartsAt(), overlappingAppt.getEndsAt());
+            return ResEither.error(HttpError.conflict(ms.get(MApptMgmt.create_appt_patient_overlap, formattedDateRange)));
+        }
+
+        // Compute hold expiry
+        int timeoutMinutes = apptConfigHelper.getSlotHoldDurationMinutes(actor.getFacilityId());
         LocalDateTime holdExpiresAt = LocalDateTime.now().plusMinutes(timeoutMinutes);
-        log.debug("Hold expiry computed: {} ({} minutes timeout for facility {})", holdExpiresAt, timeoutMinutes, actor.getFacilityId());
 
-        // Create and save appointment with hold expiry
-        ApptEntity apptEntity = createApptEntity(actor, req, slotEntity, staffEntity, holdExpiresAt, isFreeAppointment);
+        // Create and save appointment
+        ApptEntity apptEntity = createApptEntity(actor, req, slotEntity, staffEntity, holdExpiresAt, isFreeAppt);
         apptRepo.save(apptEntity);
-        log.debug("Appointment created - apptId: {}, apptCode: {}, isFree: {}", 
-                apptEntity.getApptId(), apptEntity.getApptCode(), isFreeAppointment);
 
-        // Hold the slot with expiry and link to appointment
-        slotValidationService.holdSlot(slotEntity, actor.getId(), holdExpiresAt, apptEntity.getApptId());
+        // Hold the slot
+        apptSlotMgmtHelper.holdSlot(slotEntity, actor.getId(), holdExpiresAt, apptEntity.getApptId());
 
-        // Payment handling: skip for free appointments
-        if (isFreeAppointment) {
-            log.info("Free appointment created - no payment entity or PG order for apptId: {}", apptEntity.getApptId());
-        } else {
-            // Create and save payment for paid appointments
+        // Payment processing for paid appointments
+        if (!isFreeAppt) {
+            // Create and save payment entity for paid appointments
             ApptPaymentEntity paymentEntity = createApptPaymentEntity(actor, apptEntity);
             apptPaymentRepo.save(paymentEntity);
 
+            // Update appointment with payment id
+            apptEntity.setPaymentId(paymentEntity.getApptPaymentId());
+            apptRepo.save(apptEntity);
+
             // Create PG order
             CreatePGOrderRes pgOrderRes = createPgOrder(apptEntity, paymentEntity);
+
+            // Update payment entity with PG order details
             paymentEntity.setPgRefId(pgOrderRes.getOrderId());
             apptPaymentRepo.save(paymentEntity);
+        } else {
+            // For free appointments, directly confirm the appointment
+            apptConfirmationHelper.confirmAppt(actor, apptEntity, slotEntity, now);
         }
 
-        // Register post-commit notification
+        // Register post-commit event to handle asynchronous tasks
         final Long apptId = apptEntity.getApptId();
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                log.debug("Transaction committed - sending notification for apptId: {}", apptId);
-                apptNotificationService.sendApptCreationNotification(apptId);
+                apptCreatedEventService.handle(apptId);
             }
         });
 
@@ -164,46 +182,81 @@ public class CreateApptService {
         return ResEither.value(apptDetails);
     }
 
+    //#region Validation Helpers
+    private HttpError validateAmount(CreateApptReq req) {
+        BigDecimal amount = req.getTotalAmount();
+
+        // Amount cannot be null or negative
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) < 0) {
+            return HttpError.badRequest(ms.get(MError.field_invalid, "totalAmount", req.getTotalAmount()));
+        }
+
+        // Zero amount is valid for free appointments and no validation needed
+        if (req.getTotalAmount().compareTo(BigDecimal.ZERO) == 0) {
+            return null;
+        }
+
+        // Non-zero amounts must be validated against PG limits
+        BigDecimal minPgAmount = paymentConfigService.getApptMinPgAmt();
+        BigDecimal maxPgAmount = paymentConfigService.getApptMaxPgAmt();
+        if (amount.compareTo(minPgAmount) < 0 || amount.compareTo(maxPgAmount) > 0) {
+            return HttpError.badRequest(ms.get(MApptMgmt.create_appt_amount_not_within_pg_limits, amtUtils.fmtAmountWithSymbol(minPgAmount), amtUtils.fmtAmountWithSymbol(maxPgAmount)));
+        }
+
+        // TODO: Add facility-specific payment amount validations if needed
+
+        return null;
+    }
+    //#endregion
+
+
+    //#region Payment Gateway Helpers
     private CreatePGOrderRes createPgOrder(ApptEntity apptEntity, ApptPaymentEntity paymentEntity) {
         CreatePGOrderReq req = new CreatePGOrderReq();
         req.setAmount(apptEntity.getTotalAmount());
         req.setReceiptId(paymentEntity.getApptPaymentUid());
+        Map<String, String> notes = new HashMap<>();
+        notes.put("appointmentId", apptEntity.getApptId().toString());
+        notes.put("appointmentPaymentId", paymentEntity.getApptPaymentId().toString());
+        req.setNotes(notes);
         return pgOrderService.createOrder(req);
     }
+    //#endregion
 
-    private ApptEntity createApptEntity(CurrentStaff actor, CreateApptReq req, DoctorSlotEntity slotEntity, 
-            StaffEntity staffEntity, LocalDateTime holdExpiresAt, boolean isFreeAppointment) {
+
+    //#region Entity Creation Helpers
+    private ApptEntity createApptEntity(CurrentStaff actor, CreateApptReq req, DoctorSlotEntity slotEntity, StaffEntity staffEntity, LocalDateTime holdExpiresAt, boolean isFreeAppt) {
         ApptEntity appt = new ApptEntity();
+
+        // Core Identifiers
+        appt.setFacilityId(actor.getFacilityId());
+        //TODO: Update branch id also after branch logic confirmation
+        appt.setPatientId(req.getPatientId());
+        appt.setDoctorId(staffEntity.getStaffId());
+        appt.setSlotId(slotEntity.getSlotId());
+
+        // Generated Codes and UIDs
         appt.setApptCode(apptCodeService.generateApptCode());
         appt.setApptUid(uidService.generateUID());
 
-        appt.setFacilityId(actor.getFacilityId());
-        // TODO: Set branch id once the logic is confirmed
-        // appt.setBranchId(actor.getBranchId());
-
-        appt.setDoctorId(staffEntity.getStaffId());
-        appt.setPatientId(req.getPatientId());
-        appt.setSlotId(slotEntity.getSlotId());
-
+        // Appointment Timing and Status
         appt.setApptDate(slotEntity.getStartsAt().toLocalDate());
         appt.setStartsAt(slotEntity.getStartsAt());
         appt.setEndsAt(slotEntity.getEndsAt());
         appt.setStatus(ApptStatus.TENTATIVE);
 
-        // Payment status is only set for paid appointments (when payment entity is created)
-        // For free appointments, leave payment status as null since there's no payment
-        if (!isFreeAppointment) {
-            appt.setPaymentStatus(ApptPaymentStatus.INITIATED);
-        }
-        
-        appt.setClinicalCategoryId(req.getClinicalCategoryId());
-        appt.setConsultationMode(req.getConsultationMode());
-        appt.setApptTypeId(req.getApptTypeId());
-        appt.setTotalAmount(req.getFee());
-        appt.setIsFreeAppointment(isFreeAppointment);
+        // Initial Payment Details
+        appt.setTotalAmount(req.getTotalAmount());
+        appt.setIsFreeAppointment(isFreeAppt);
 
+        // Mode, Appt Type, Clinical Category, Reason, Symptoms
+        appt.setConsultationMode(req.getConsultationMode());
+        appt.setClinicalCategoryId(req.getClinicalCategoryId());
+        appt.setApptTypeId(req.getApptTypeId());
         appt.setReason(req.getReason());
         appt.setSymptoms(req.getSymptoms());
+
+        // Hold Expiry
         appt.setHoldExpiresAt(holdExpiresAt);
 
         appt.setCreatedBy(actor.getId());
@@ -213,11 +266,12 @@ public class CreateApptService {
 
     private ApptPaymentEntity createApptPaymentEntity(CurrentStaff actor, ApptEntity apptEntity) {
         ApptPaymentEntity apptPayment = new ApptPaymentEntity();
-        apptPayment.setApptPaymentUid(uidService.generateUID());
         apptPayment.setApptId(apptEntity.getApptId());
-        apptPayment.setStatus(ApptPaymentStatus.INITIATED);
+        apptPayment.setApptPaymentUid(uidService.generateUID());
+        apptPayment.setStatus(ApptPaymentStatus.PENDING);
         apptPayment.setTotalAmount(apptEntity.getTotalAmount());
         apptPayment.setCreatedBy(actor.getId());
         return apptPayment;
     }
+    //#endregion
 }

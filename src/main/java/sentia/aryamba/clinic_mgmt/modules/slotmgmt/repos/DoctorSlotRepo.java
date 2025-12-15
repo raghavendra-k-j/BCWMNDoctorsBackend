@@ -12,7 +12,8 @@ import java.util.Optional;
 public interface DoctorSlotRepo extends JpaRepository<DoctorSlotEntity, Long>, QueryDoctorSlotRepo {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT s FROM DoctorSlotEntity s WHERE s.slotId = :slotId")
-    Optional<DoctorSlotEntity> findByIdWithLock(@Param("slotId") Long slotId);
+    @Query("SELECT s FROM DoctorSlotEntity s WHERE s.facilityId = :facilityId AND s.slotId = :slotId")
+    Optional<DoctorSlotEntity> findByFacilityIdAndSlotIdWithLock(@Param("facilityId") Long facilityId, @Param("slotId") Long slotId);
+
 }
 

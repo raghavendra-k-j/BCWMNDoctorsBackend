@@ -7,12 +7,22 @@ import lombok.Setter;
 
 import java.time.LocalDate;
 
+/**
+ * Appointment configuration settings for a facility.
+ * Used for API responses and validation logic.
+ */
 @AllArgsConstructor
-@Setter
-@Getter
 @NoArgsConstructor
+@Getter
+@Setter
 public class ApptConfigurations {
+
+    // Booking window constraints
     private LocalDate bookingDateLimit;
+    private Integer bookingMinAdvanceMinutes;
+    private Integer rescheduleMinAdvanceMinutes;
+
+    // Action lead times
     private Integer staffRescheduleMinLeadTimeMinutes;
     private Integer patientCancellationMinLeadTimeMinutes;
     private Integer staffCancellationMinLeadTimeMinutes;

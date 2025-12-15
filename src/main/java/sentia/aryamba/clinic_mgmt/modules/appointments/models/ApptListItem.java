@@ -20,6 +20,7 @@ public class ApptListItem {
     // Basic Appointment Info
     @JsonSerialize(using = ToStringSerializer.class)
     private Long apptId;
+
     private String apptCode;
     private String apptUid;
     private ApptStatus status;
@@ -35,6 +36,7 @@ public class ApptListItem {
 
     // Payment Info
     private ApptPaymentStatus paymentStatus;
+    private Boolean isFreeAppointment;
 
     // Audit Info
     private LocalDateTime createdAt;

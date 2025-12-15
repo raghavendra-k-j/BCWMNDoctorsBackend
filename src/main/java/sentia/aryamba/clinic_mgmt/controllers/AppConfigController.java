@@ -48,6 +48,7 @@ public class AppConfigController {
 
     /**
      * Load configurations by group for the current staff's facility.
+     *
      * @param configGroup The configuration group
      */
     @Operation(summary = "Load Configurations by Group", description = "Load configurations for a specific group within the current staff's facility")
@@ -63,6 +64,7 @@ public class AppConfigController {
 
     /**
      * Get a single configuration by key for the current staff's facility.
+     *
      * @param configKey The configuration key
      */
     @Operation(summary = "Get Configuration by Key", description = "Get a specific configuration by its key within the current staff's facility")
@@ -148,6 +150,7 @@ public class AppConfigController {
 
     /**
      * Delete a configuration by key within the current staff's facility.
+     *
      * @param configKey The configuration key
      */
     @Operation(summary = "Delete Configuration by Key", description = "Delete a configuration by its key within the current staff's facility")

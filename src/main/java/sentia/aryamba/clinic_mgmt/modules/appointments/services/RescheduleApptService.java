@@ -1,18 +1,15 @@
 package sentia.aryamba.clinic_mgmt.modules.appointments.services;
 
-import java.time.LocalDateTime;
-
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.validation.annotation.Validated;
-
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotNull;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
@@ -34,6 +31,8 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffHelperService;
 
+import java.time.LocalDateTime;
+
 @Service
 @Slf4j
 @RequiredArgsConstructor
@@ -44,7 +43,7 @@ public class RescheduleApptService {
     private final DoctorSlotRepo doctorSlotRepo;
     private final ApptRescheduleHistoryRepo rescheduleHistoryRepo;
     private final StaffAccessService staffAccessService;
-    private final ApptSlotValidationService slotValidationService;
+    private final ApptSlotMgmtHelper slotValidationService;
     private final StaffHelperService staffHelperService;
     private final ApptDetailsHelper apptDetailsHelper;
     private final ApptNotificationService apptNotificationService;
@@ -107,7 +106,7 @@ public class RescheduleApptService {
         DoctorSlotEntity newSlot = slotResult.getValue();
 
         // Validate new slot's doctor is active (throws if not found or inactive)
-        StaffEntity staffEntity = staffHelperService.findActiveByIdAndFacilityIdOrThrow(newSlot.getDoctorId(), actor.getFacilityId());
+        StaffEntity staffEntity = staffHelperService.findActiveByFacilityIdAndStaffIdOrThrow(newSlot.getDoctorId(), actor.getFacilityId());
 
         // Check patient overlap (excluding current appointment)
         var overlapResult = slotValidationService.checkPatientOverlap(appt.getPatientId(), newSlot.getStartsAt(), newSlot.getEndsAt(), appt.getApptId());

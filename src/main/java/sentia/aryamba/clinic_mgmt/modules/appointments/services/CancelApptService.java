@@ -41,7 +41,7 @@ public class CancelApptService {
     private final DoctorSlotRepo doctorSlotRepo;
     private final AuditHelperService auditHelperService;
     private final StaffAccessService staffAccessService;
-    private final ApptSlotValidationService slotValidationService;
+    private final ApptSlotMgmtHelper slotValidationService;
     private final ApptDetailsHelper apptDetailsHelper;
     private final ApptNotificationService apptNotificationService;
     private final ApptRefundService apptRefundService;

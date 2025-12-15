@@ -3,32 +3,60 @@ package sentia.aryamba.clinic_mgmt.modules.appointments.repos;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
-import org.apache.commons.lang3.StringUtils;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.text.StringSubstitutor;
 import org.springframework.stereotype.Repository;
 import sentia.aryamba.clinic_mgmt.core.utils.ParseUtils;
-import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptListItem;
 import sentia.aryamba.clinic_mgmt.modules.appointments.specs.QueryApptsSpecs;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedDbRes;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.SortBuilder;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.SortCriteria;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.SortDirection;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.DoctorEntity;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
-import sentia.aryamba.clinic_mgmt.modules.slotmgmt.entity.DoctorSlotEntity;
-import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptPaymentEntity;
-import java.util.Arrays;
+
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Repository implementation for querying appointments with filtering, sorting, and pagination.
+ */
 @Repository
+@Slf4j
 public class QueryApptsRepoImpl implements QueryApptsRepo {
 
     @PersistenceContext
     private EntityManager em;
 
-        private static final Map<String, String> APPT_SORT_FIELDS = Map.ofEntries(
+    private static final String DATA_QUERY_TEMPLATE = """
+            SELECT new sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptListItem(
+                a.apptId, a.apptCode, a.apptUid, a.status,
+                p.name, s.firstName, s.lastName,
+                ds.startsAt, ds.endsAt, a.paymentStatus,
+                a.isFreeAppointment, a.createdAt
+            )
+            FROM ApptEntity a
+            LEFT JOIN DoctorEntity d ON a.doctorId = d.staffId
+            LEFT JOIN StaffEntity s ON d.staffId = s.staffId
+            LEFT JOIN PatientEntity p ON a.patientId = p.patientId
+            LEFT JOIN DoctorSlotEntity ds ON a.slotId = ds.slotId
+            WHERE 1=1
+            ${additionalWhere}
+            ORDER BY ${orderBy}
+            """;
+
+    private static final String COUNT_QUERY_TEMPLATE = """
+            SELECT COUNT(a.apptId)
+            FROM ApptEntity a
+            LEFT JOIN DoctorEntity d ON a.doctorId = d.staffId
+            LEFT JOIN StaffEntity s ON d.staffId = s.staffId
+            LEFT JOIN PatientEntity p ON a.patientId = p.patientId
+            LEFT JOIN DoctorSlotEntity ds ON a.slotId = ds.slotId
+            WHERE 1=1
+            ${additionalWhere}
+            """;
+
+    private static final Map<String, String> APPT_SORT_FIELDS = Map.ofEntries(
             Map.entry("apptId", "a.apptId"),
             Map.entry("apptCode", "a.apptCode"),
             Map.entry("apptUid", "a.apptUid"),
@@ -38,124 +66,158 @@ public class QueryApptsRepoImpl implements QueryApptsRepo {
             Map.entry("doctorLastName", "s.lastName"),
             Map.entry("slotStartsAt", "ds.startsAt"),
             Map.entry("slotEndsAt", "ds.endsAt"),
-            Map.entry("paymentStatus", "pmt.status"),
+            Map.entry("paymentStatus", "a.paymentStatus"),
             Map.entry("createdAt", "a.createdAt")
-        );
+    );
 
-    private static final List<SortCriteria> DEFAULT_SORT = Arrays.asList(
+    private static final List<SortCriteria> DEFAULT_SORT = List.of(
             new SortCriteria("createdAt", SortDirection.DESC),
             new SortCriteria("apptId", SortDirection.DESC)
     );
 
+    private static final String DEFAULT_ORDER_BY = "a.createdAt DESC, a.apptId DESC";
+
+    private static final String FACILITY_FRAGMENT = " AND s.facilityId = :facilityId";
+    private static final String DOCTOR_FRAGMENT = " AND a.doctorId = :doctorId";
+    private static final String PATIENT_FRAGMENT = " AND a.patientId = :patientId";
+    private static final String STATUSES_FRAGMENT = " AND a.status IN :statuses";
+    private static final String PAYMENT_STATUSES_FRAGMENT = " AND a.paymentStatus IN :paymentStatuses";
+    private static final String SLOT_STARTS_AT_FRAGMENT = " AND ds.startsAt >= :startsAt";
+    private static final String SLOT_ENDS_AT_FRAGMENT = " AND ds.endsAt < :endsAt";
+
+    private static final String SEARCH_FRAGMENT = """
+             AND (
+                LOWER(a.apptCode) LIKE LOWER(CONCAT('%', :searchQuery, '%'))
+                OR LOWER(a.apptUid) LIKE LOWER(CONCAT('%', :searchQuery, '%'))
+                OR LOWER(p.name) LIKE LOWER(CONCAT('%', :searchQuery, '%'))
+                OR LOWER(s.firstName) LIKE LOWER(CONCAT('%', :searchQuery, '%'))
+                OR LOWER(s.lastName) LIKE LOWER(CONCAT('%', :searchQuery, '%'))
+                OR LOWER(s.phone) LIKE LOWER(CONCAT('%', :searchQuery, '%'))
+                ${apptIdSearch}
+            )
+            """;
+
+    private static final String APPT_ID_SEARCH_FRAGMENT = " OR a.apptId = :apptIdSearch";
+
     @Override
     public PagedDbRes<ApptListItem> queryAppts(QueryApptsSpecs specs) {
-        if (specs.getPageNumber() == null) specs = new QueryApptsSpecs(specs.getSort(), 0, 10, specs.getSearchQuery(), specs.getFacilityId(), specs.getBranchId(), specs.getDoctorId(), specs.getPatientId(), specs.getStatuses(), specs.getPaymentStatuses(), specs.getSlotStartsAt(), specs.getSlotEndsAt());
+        String orderBy = buildOrderBy(specs);
+        Map<String, String> placeholders = buildPlaceholders(specs, orderBy);
+        Map<String, Object> queryParams = buildQueryParams(specs);
 
-        StringBuilder dataJpql = new StringBuilder()
-                .append("SELECT new ").append(ApptListItem.class.getName()).append("(")
-                .append("a.apptId, a.apptCode, a.apptUid, a.status, p.name, s.firstName, s.lastName, ds.startsAt, ds.endsAt, pmt.status, a.createdAt")
-                .append(") FROM ").append(ApptEntity.class.getName()).append(" a ")
-                .append(" LEFT JOIN ").append(DoctorEntity.class.getName()).append(" d ON a.doctorId = d.staffId ")
-                .append(" LEFT JOIN ").append(StaffEntity.class.getName()).append(" s ON d.staffId = s.staffId ")
-                .append(" LEFT JOIN ").append(PatientEntity.class.getName()).append(" p ON a.patientId = p.patientId ")
-                .append(" LEFT JOIN ").append(DoctorSlotEntity.class.getName()).append(" ds ON a.slotId = ds.slotId ")
-                .append(" LEFT JOIN ").append(ApptPaymentEntity.class.getName()).append(" pmt ON pmt.apptId = a.apptId ");
+        String dataQuery = StringSubstitutor.replace(DATA_QUERY_TEMPLATE, placeholders);
+        String countQuery = StringSubstitutor.replace(COUNT_QUERY_TEMPLATE, placeholders);
 
-        queryApptsAppendWhere(dataJpql, specs);
+        List<ApptListItem> results = executeDataQuery(dataQuery, queryParams, specs);
+        Long total = executeCountQuery(countQuery, queryParams);
 
+        return new PagedDbRes<>(results, total);
+    }
+
+    private String buildOrderBy(QueryApptsSpecs specs) {
         SortBuilder sortBuilder = new SortBuilder(APPT_SORT_FIELDS, DEFAULT_SORT);
         String orderBy = sortBuilder.buildOrderBy(specs.getSort());
-        if (orderBy == null) {
-            orderBy = "a.createdAt DESC, a.apptId DESC";
-        }
-        dataJpql.append(" ORDER BY ").append(orderBy);
-
-        TypedQuery<ApptListItem> dataQuery = em.createQuery(dataJpql.toString(), ApptListItem.class);
-        queryApptsBindParams(dataQuery, specs);
-        dataQuery.setFirstResult(specs.getPageNumber() * specs.getPageSize());
-        dataQuery.setMaxResults(specs.getPageSize());
-        List<ApptListItem> content = dataQuery.getResultList();
-
-        StringBuilder countJpql = new StringBuilder()
-                .append("SELECT COUNT(a.apptId) FROM ").append(ApptEntity.class.getName()).append(" a ")
-                .append(" LEFT JOIN ").append(DoctorEntity.class.getName()).append(" d ON a.doctorId = d.staffId ")
-                .append(" LEFT JOIN ").append(StaffEntity.class.getName()).append(" s ON d.staffId = s.staffId ")
-                .append(" LEFT JOIN ").append(PatientEntity.class.getName()).append(" p ON a.patientId = p.patientId ")
-                .append(" LEFT JOIN ").append(DoctorSlotEntity.class.getName()).append(" ds ON a.slotId = ds.slotId ")
-                .append(" LEFT JOIN ").append(ApptPaymentEntity.class.getName()).append(" pmt ON pmt.apptId = a.apptId ");
-
-        queryApptsAppendWhere(countJpql, specs);
-
-        TypedQuery<Long> countQuery = em.createQuery(countJpql.toString(), Long.class);
-        queryApptsBindParams(countQuery, specs);
-        Long total = countQuery.getSingleResult();
-
-        return new PagedDbRes<>(content, total);
+        return orderBy != null ? orderBy : DEFAULT_ORDER_BY;
     }
 
-    private void queryApptsAppendWhere(StringBuilder jpql, QueryApptsSpecs specs) {
-        jpql.append(" WHERE 1=1");
+    private Map<String, String> buildPlaceholders(QueryApptsSpecs specs, String orderBy) {
+        Map<String, String> placeholders = new HashMap<>();
+        placeholders.put("orderBy", orderBy);
 
-        //TODO: Add after implementing proper branch/facility filtering
-//        if (specs.getFacilityId() != null) {
-//            jpql.append(" AND s.facilityId = :fid");
-//        }
-//        if (specs.getBranchId() != null) {
-//            jpql.append(" AND s.branchId = :bid");
-//        }
+        StringBuilder additionalWhere = new StringBuilder();
+
+        if (specs.getFacilityId() != null) {
+            additionalWhere.append(FACILITY_FRAGMENT);
+        }
+
         if (specs.getDoctorId() != null) {
-            jpql.append(" AND a.doctorId = :doctorId");
-        }
-        if (specs.getPatientId() != null) {
-            jpql.append(" AND a.patientId = :patientId");
-        }
-        if (specs.getStatuses() != null && !specs.getStatuses().isEmpty()) {
-            jpql.append(" AND a.status IN :statuses");
-        }
-        if (specs.getPaymentStatuses() != null && !specs.getPaymentStatuses().isEmpty()) {
-            jpql.append(" AND pmt.status IN :paymentStatuses");
-        }
-        if (specs.getSlotStartsAt() != null) {
-            jpql.append(" AND ds.startsAt >= :startsAt");
-        }
-        if (specs.getSlotEndsAt() != null) {
-            jpql.append(" AND ds.endsAt < :endsAt");
+            additionalWhere.append(DOCTOR_FRAGMENT);
         }
 
-        String q = StringUtils.trimToNull(specs.getSearchQuery());
-        if (q != null && !q.isBlank()) {
-            Long idQuery = ParseUtils.toLongOrNull(q);
-            jpql.append(" AND (")
-                    .append("LOWER(a.apptCode) LIKE LOWER(CONCAT('%', :q, '%')) ")
-                    .append(" OR LOWER(a.apptUid) LIKE LOWER(CONCAT('%', :q, '%')) ")
-                    .append(" OR LOWER(p.name) LIKE LOWER(CONCAT('%', :q, '%')) ")
-                    .append(" OR LOWER(s.firstName) LIKE LOWER(CONCAT('%', :q, '%')) ")
-                    .append(" OR LOWER(s.lastName) LIKE LOWER(CONCAT('%', :q, '%')) ")
-                    .append(" OR LOWER(s.phone) LIKE LOWER(CONCAT('%', :q, '%')) ");
-            if (idQuery != null) {
-                jpql.append(" OR a.apptId = :apptId ");
-            }
-            jpql.append(") ");
+        if (specs.getPatientId() != null) {
+            additionalWhere.append(PATIENT_FRAGMENT);
         }
+
+        if (specs.getStatuses() != null && !specs.getStatuses().isEmpty()) {
+            additionalWhere.append(STATUSES_FRAGMENT);
+        }
+
+        if (specs.getPaymentStatuses() != null && !specs.getPaymentStatuses().isEmpty()) {
+            additionalWhere.append(PAYMENT_STATUSES_FRAGMENT);
+        }
+
+        if (specs.getSlotStartsAt() != null) {
+            additionalWhere.append(SLOT_STARTS_AT_FRAGMENT);
+        }
+
+        if (specs.getSlotEndsAt() != null) {
+            additionalWhere.append(SLOT_ENDS_AT_FRAGMENT);
+        }
+
+        if (specs.getSearchQuery() != null && !specs.getSearchQuery().isBlank()) {
+            Long idQuery = ParseUtils.toLongOrNull(specs.getSearchQuery());
+            Map<String, String> searchPlaceholders = new HashMap<>();
+            searchPlaceholders.put("apptIdSearch", idQuery != null ? APPT_ID_SEARCH_FRAGMENT : "");
+            additionalWhere.append(StringSubstitutor.replace(SEARCH_FRAGMENT, searchPlaceholders));
+        }
+
+        placeholders.put("additionalWhere", additionalWhere.toString());
+        return placeholders;
     }
 
-    private void queryApptsBindParams(jakarta.persistence.Query query, QueryApptsSpecs specs) {
-        // TODO: Add after implementing proper branch/facility filtering
-//        if (specs.getFacilityId() != null) query.setParameter("fid", specs.getFacilityId());
-//        if (specs.getBranchId() != null) query.setParameter("bid", specs.getBranchId());
-        if (specs.getDoctorId() != null) query.setParameter("doctorId", specs.getDoctorId());
-        if (specs.getPatientId() != null) query.setParameter("patientId", specs.getPatientId());
-        if (specs.getStatuses() != null && !specs.getStatuses().isEmpty()) query.setParameter("statuses", specs.getStatuses());
-        if (specs.getPaymentStatuses() != null && !specs.getPaymentStatuses().isEmpty()) query.setParameter("paymentStatuses", specs.getPaymentStatuses());
-        if (specs.getSlotStartsAt() != null) query.setParameter("startsAt", specs.getSlotStartsAt());
-        if (specs.getSlotEndsAt() != null) query.setParameter("endsAt", specs.getSlotEndsAt());
-        String q = StringUtils.trimToNull(specs.getSearchQuery());
-        if (q != null && !q.isBlank()) {
-            query.setParameter("q", q);
-            Long idQuery = ParseUtils.toLongOrNull(q);
+    private Map<String, Object> buildQueryParams(QueryApptsSpecs specs) {
+        Map<String, Object> params = new HashMap<>();
+
+        if (specs.getFacilityId() != null) {
+            params.put("facilityId", specs.getFacilityId());
+        }
+
+        if (specs.getDoctorId() != null) {
+            params.put("doctorId", specs.getDoctorId());
+        }
+
+        if (specs.getPatientId() != null) {
+            params.put("patientId", specs.getPatientId());
+        }
+
+        if (specs.getStatuses() != null && !specs.getStatuses().isEmpty()) {
+            params.put("statuses", specs.getStatuses());
+        }
+
+        if (specs.getPaymentStatuses() != null && !specs.getPaymentStatuses().isEmpty()) {
+            params.put("paymentStatuses", specs.getPaymentStatuses());
+        }
+
+        if (specs.getSlotStartsAt() != null) {
+            params.put("startsAt", specs.getSlotStartsAt());
+        }
+
+        if (specs.getSlotEndsAt() != null) {
+            params.put("endsAt", specs.getSlotEndsAt());
+        }
+
+        if (specs.getSearchQuery() != null && !specs.getSearchQuery().isBlank()) {
+            params.put("searchQuery", specs.getSearchQuery());
+            Long idQuery = ParseUtils.toLongOrNull(specs.getSearchQuery());
             if (idQuery != null) {
-                query.setParameter("apptId", idQuery);
+                params.put("apptIdSearch", idQuery);
             }
         }
+
+        return params;
+    }
+
+    private List<ApptListItem> executeDataQuery(String jpql, Map<String, Object> params, QueryApptsSpecs specs) {
+        TypedQuery<ApptListItem> query = em.createQuery(jpql, ApptListItem.class);
+        params.forEach(query::setParameter);
+        query.setFirstResult(specs.getPageNumber() * specs.getPageSize());
+        query.setMaxResults(specs.getPageSize());
+        return query.getResultList();
+    }
+
+    private Long executeCountQuery(String jpql, Map<String, Object> params) {
+        TypedQuery<Long> query = em.createQuery(jpql, Long.class);
+        params.forEach(query::setParameter);
+        return query.getSingleResult();
     }
 }

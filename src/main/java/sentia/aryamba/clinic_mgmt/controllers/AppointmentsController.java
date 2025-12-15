@@ -54,7 +54,7 @@ public class AppointmentsController {
     }
 
     @PostMapping("/create")
-    @Operation(summary = "Book a new appointment")
+    @Operation(summary = "Create a new appointment")
     public ResponseEntity<?> createAppointment(HttpServletRequest request, @Valid @RequestBody CreateApptReq req) {
         CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
         var res = createApptService.createAppt(actor, req);

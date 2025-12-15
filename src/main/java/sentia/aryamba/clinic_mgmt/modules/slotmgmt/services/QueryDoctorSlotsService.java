@@ -89,9 +89,9 @@ public class QueryDoctorSlotsService {
             );
         }
 
-        // Apply cutoff window - slots must be at least X minutes in the future
-        int cutoffTimeInMinutes = apptConfigHelper.querySlotsCutoffTime(actor.getFacilityId(), isReschedule);
-        LocalDateTime minAllowedTime = now.plusMinutes(cutoffTimeInMinutes);
+        // Apply minAdvanceBookingMinutes - slots must be at least X minutes in the future
+        int minAdvanceBookingMinutes = apptConfigHelper.getMinAdvanceBookingMinutes(actor.getFacilityId(), isReschedule);
+        LocalDateTime minAllowedTime = now.plusMinutes(minAdvanceBookingMinutes);
 
         // Use the later of requested start or cutoff time
         LocalDateTime effectiveStartTime = requestedStartsAt.isAfter(minAllowedTime)

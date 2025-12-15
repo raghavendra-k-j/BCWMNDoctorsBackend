@@ -9,11 +9,22 @@ public enum MApptMgmt implements Msg {
     cancel_appt_already_cancelled_detail("The appointment has already been cancelled."),
     cancel_appt_completed_cannot_cancel_detail("Completed appointments cannot be cancelled."),
 
+
+    //#region Create Appointment Errors
     create_appt_failed_title("Failed to create appointment"),
-    common_slot_not_available_detail("The selected time slot is not available."),
-    common_slot_not_found_detail("The selected time slot was not found."),
-    create_appt_doctor_not_found("The doctor for this slot was not found."),
-    create_appt_patient_overlap("Patient already has an appointment during this time."),
+    create_appt_amount_not_within_pg_limits("The payment amount must be between %s and %s to proceed."),
+    create_appt_patient_overlap("Patient already has an appointment during {0}"),
+    //#endregion
+
+
+    //#region Common Slot Errors
+    common_slot_not_found_detail("We couldn't find this appointment slot. It may have been removed or is no longer available."),
+    common_slot_not_available_detail("This time slot is no longer available. Please choose another appointment time."),
+    common_slot_in_past_detail("This appointment time ({0}) has already passed. Current time is {1}. Please select a future time slot."),
+    common_slot_too_soon_detail("This appointment is too soon. Please book at least {0} minutes in advance. The earliest available time is {1}."),
+    common_slot_too_far_ahead_detail("This appointment date is too far in the future. Please select a date on or before {0}."),
+    //#endregion
+
 
     reschedule_appt_failed_title("Failed to reschedule appointment"),
     reschedule_appt_not_found("The appointment to reschedule was not found."),
@@ -26,7 +37,7 @@ public enum MApptMgmt implements Msg {
     cancel_appt_invalid_status("Only tentative or confirmed appointments can be cancelled."),
     cancel_appt_outside_window("The appointment cannot be cancelled at this time. Please ensure you cancel at least %d minutes before the appointment."),
 
-    create_appt_invalid_payment_amount("Invalid payment amount: %s"),
+
     ;
 
     public static final String PREFIX = "appt-mgmt.";

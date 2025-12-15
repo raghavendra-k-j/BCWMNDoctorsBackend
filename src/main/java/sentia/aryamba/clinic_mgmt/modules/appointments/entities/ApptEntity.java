@@ -3,9 +3,9 @@ package sentia.aryamba.clinic_mgmt.modules.appointments.entities;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.experimental.SuperBuilder;
+import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.constants.EntityConst;
 import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptConst;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
@@ -19,10 +19,10 @@ import java.util.List;
 
 @Entity
 @Table(name = ApptConst.TBL_APPOINTMENT)
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@SuperBuilder
 public class ApptEntity implements AuditTrackable<ApptEntity>, Cloneable {
 
     @Id
@@ -64,9 +64,14 @@ public class ApptEntity implements AuditTrackable<ApptEntity>, Cloneable {
     @Convert(converter = ApptStatusConverter.class)
     private ApptStatus status;
 
-    @Column(name = ApptConst.COL_APTS_PAYMENT_STATUS)
-    @Convert(converter = ApptPaymentStatusConverter.class)
-    private ApptPaymentStatus paymentStatus;
+    @Column(name = ApptConst.COL_MEETING_ID)
+    private Long meetingId;
+
+    @Column(name = ApptConst.COL_TOTAL_AMOUNT, precision = EntityConst.AMOUNT_MAX_PRECISION, scale = EntityConst.AMOUNT_MAX_SCALE)
+    private BigDecimal totalAmount;
+
+    @Column(name = ApptConst.COL_IS_FREE_APPOINTMENT)
+    private Boolean isFreeAppointment;
 
     @Column(name = ApptConst.COL_APTS_PAYMENT_ID)
     private Long paymentId;
@@ -77,9 +82,6 @@ public class ApptEntity implements AuditTrackable<ApptEntity>, Cloneable {
 
     @Column(name = ApptConst.COL_CLINICAL_CATEGORY_ID)
     private Long clinicalCategoryId;
-
-    @Column(name = ApptConst.COL_TOTAL_AMOUNT, precision = EntityConst.AMOUNT_MAX_PRECISION, scale = EntityConst.AMOUNT_MAX_SCALE)
-    private BigDecimal totalAmount;
 
     @Column(name = ApptConst.COL_APPT_TYPE_ID)
     private Long apptTypeId;
@@ -93,14 +95,8 @@ public class ApptEntity implements AuditTrackable<ApptEntity>, Cloneable {
     @Column(name = ApptConst.COL_NOTES)
     private String notes;
 
-    @Column(name = ApptConst.COL_MEETING_ID)
-    private Long meetingId;
-
     @Column(name = ApptConst.COL_HOLD_EXPIRES_AT)
     private LocalDateTime holdExpiresAt;
-
-    @Column(name = ApptConst.COL_IS_FREE_APPOINTMENT)
-    private Boolean isFreeAppointment;
 
     @Column(name = ApptConst.COL_CANCELLED_AT)
     private LocalDateTime cancelledAt;
@@ -139,6 +135,11 @@ public class ApptEntity implements AuditTrackable<ApptEntity>, Cloneable {
     @PreUpdate
     protected void onUpdate() {
         updatedAt = LocalDateTime.now();
+    }
+
+    @PostLoad
+    protected void onLoad() {
+        if (version == null) version = 0L;
     }
 
     @Override

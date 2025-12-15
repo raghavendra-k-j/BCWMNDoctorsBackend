@@ -79,6 +79,11 @@ public class DoctorSlotEntity implements AuditTrackable<DoctorSlotEntity>, Clone
         updatedAt = LocalDateTime.now();
     }
 
+    @PostLoad
+    protected void onLoad() {
+        if (version == null) version = 0;
+    }
+
     @Override
     @JsonIgnore
     public List<AuditValue> getAuditData(DoctorSlotEntity oldEntity) {

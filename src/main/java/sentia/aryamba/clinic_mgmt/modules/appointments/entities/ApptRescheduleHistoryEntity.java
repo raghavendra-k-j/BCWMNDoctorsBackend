@@ -2,17 +2,18 @@ package sentia.aryamba.clinic_mgmt.modules.appointments.entities;
 
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptRescheduleHistoryConst;
 
 import java.time.LocalDateTime;
 
-
 @Entity
 @Table(name = ApptRescheduleHistoryConst.TBL_RESCHEDULE_HISTORY)
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder

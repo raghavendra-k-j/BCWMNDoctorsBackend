@@ -26,21 +26,26 @@ public class ApptMeetingEntity implements AuditTrackable<ApptMeetingEntity>, Clo
     @Column(name = ApptMeetingConst.COL_APPT_MEETING_ID)
     private Long apptMeetingId;
 
-    @Column(name = ApptMeetingConst.COL_APPT_ID, nullable = false)
+    @Column(name = ApptMeetingConst.COL_APPT_ID)
     private Long apptId;
 
-    @Column(name = ApptMeetingConst.COL_DOCTOR_LINK, length = ApptMeetingConst.LINK_MAX_LEN)
+
+    //#region Links for different participants
+    @Column(name = ApptMeetingConst.COL_DOCTOR_LINK)
     private String doctorLink;
 
-    @Column(name = ApptMeetingConst.COL_CO_HOST_LINK, length = ApptMeetingConst.LINK_MAX_LEN)
+    @Column(name = ApptMeetingConst.COL_CO_HOST_LINK)
     private String coHostLink;
 
-    @Column(name = ApptMeetingConst.COL_PATIENT_LINK, length = ApptMeetingConst.LINK_MAX_LEN)
+    @Column(name = ApptMeetingConst.COL_PATIENT_LINK)
     private String patientLink;
 
-    @Column(name = ApptMeetingConst.COL_CO_PARTICIPANT_LINK, length = ApptMeetingConst.LINK_MAX_LEN)
+    @Column(name = ApptMeetingConst.COL_CO_PARTICIPANT_LINK)
     private String coParticipantLink;
+    //#endregion
 
+
+    //#region Audit Fields
     @Column(name = EntityConst.COL_CREATED_AT)
     private LocalDateTime createdAt;
 
@@ -90,4 +95,5 @@ public class ApptMeetingEntity implements AuditTrackable<ApptMeetingEntity>, Clo
             throw new AssertionError("Clone not supported", e);
         }
     }
+    //#endregion
 }

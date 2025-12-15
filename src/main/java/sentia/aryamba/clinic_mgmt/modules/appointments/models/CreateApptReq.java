@@ -1,7 +1,5 @@
 package sentia.aryamba.clinic_mgmt.modules.appointments.models;
 
-import java.math.BigDecimal;
-
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
@@ -12,6 +10,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptConst;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ConsultationMode;
+
+import java.math.BigDecimal;
 
 @AllArgsConstructor
 @NoArgsConstructor
@@ -43,6 +43,6 @@ public class CreateApptReq {
 
     @NotNull
     @PositiveOrZero
-    private BigDecimal fee;
+    private BigDecimal totalAmount;
 
 }

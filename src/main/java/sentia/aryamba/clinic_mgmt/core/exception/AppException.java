@@ -34,4 +34,8 @@ public class AppException extends RuntimeException {
         this.detail = detail;
     }
 
+    public void setCause(Throwable cause) {
+        super.initCause(cause);
+    }
+
 }

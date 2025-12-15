@@ -1,14 +1,16 @@
 package sentia.aryamba.clinic_mgmt.modules.appointments.services;
 
-import java.time.LocalDate;
-
-import org.springframework.stereotype.Service;
-
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptCommonConst;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptConfigurations;
 import sentia.aryamba.clinic_mgmt.modules.configmgmt.services.ConfigService;
 
+import java.time.LocalDate;
+
+/**
+ * Service for managing appointment-related configurations at facility level.
+ */
 @Service
 @RequiredArgsConstructor
 public class ApptConfigHelper {
@@ -16,31 +18,29 @@ public class ApptConfigHelper {
     private final ConfigService configService;
 
     /**
-     * Cutoff time in minutes for querying available slots.
-     * This helps enforce a buffer period before the appointment time.
-     * For example, if the cutoff time is 30 minutes, and the current time is 10:00
-     * AM,
-     * then only slots starting from 10:30 AM onwards will be returned.
+     * Gets the minimum advance time in minutes for booking or rescheduling.
+     * Example: 30 minutes means slots must start at least 30 minutes from now.
+     *
+     * @param facilityId     The facility ID
+     * @param isRescheduling true for rescheduling, false for new bookings
+     * @return Minimum advance time in minutes (0 or positive)
+     * @throws IllegalStateException if configured value is negative
      */
-    public int querySlotsCutoffTime(Long facilityId, boolean isRescheduling) {
-        int cutoffTimeInMinutes;
+    public int getMinAdvanceBookingMinutes(Long facilityId, boolean isRescheduling) {
+        int minAdvanceMinutes;
         if (isRescheduling) {
-            cutoffTimeInMinutes = configService
-                    .getIntegerValue(facilityId, ApptCommonConst.KEY_QUERY_SLOTS_RESCHEDULE_CUTOFF_TIME).orElse(0);
+            minAdvanceMinutes = configService.getIntegerValue(facilityId, ApptCommonConst.KEY_RESCHEDULE_MIN_ADVANCE_MINUTES).orElse(0);
         } else {
-            cutoffTimeInMinutes = configService
-                    .getIntegerValue(facilityId, ApptCommonConst.KEY_QUERY_SLOTS_NEW_APPT_CUTOFF_TIME).orElse(0);
+            minAdvanceMinutes = configService.getIntegerValue(facilityId, ApptCommonConst.KEY_BOOKING_MIN_ADVANCE_MINUTES).orElse(30);
         }
-        if (cutoffTimeInMinutes < 0) {
-            throw new IllegalStateException(
-                    String.format("Invalid cutoff time configuration: %d minutes for facility %s. "
-                            + "Cutoff time must be non-negative.", cutoffTimeInMinutes, facilityId));
+        if (minAdvanceMinutes < 0) {
+            throw new IllegalStateException(String.format("Invalid minimum advance booking time: %d minutes for facility %s. Value must be non-negative.", minAdvanceMinutes, facilityId));
         }
-        return cutoffTimeInMinutes;
+        return minAdvanceMinutes;
     }
 
     /**
-     * The maximum number of days into the future that appointments can be booked.
+     * Gets the maximum days into the future that appointments can be booked.
      * Default: 7 days
      */
     public int getMaxFutureBookingDays(Long facilityId) {
@@ -48,54 +48,55 @@ public class ApptConfigHelper {
     }
 
     /**
-     * Compute the booking limit date based on the maximum future booking days.
+     * Computes the last date on which appointments can be booked from today.
      */
     public LocalDate getBookingLimitDate(Long facilityId) {
         return LocalDate.now().plusDays(getMaxFutureBookingDays(facilityId));
     }
 
     /**
-     * The minimum lead time in minutes required for staff to reschedule an
-     * appointment.
-     * Default: 0 minutes
+     * Gets minimum lead time in minutes for staff to reschedule an appointment.
+     * Default: 0 minutes (staff can reschedule anytime)
      */
-    public int getStaffRescheduleMinLeadTime(Long facilityId) {
-        return configService.getIntegerValue(facilityId, ApptCommonConst.KEY_STAFF_RESCHEDULE_LEAD_TIME).orElse(0);
+    public int getStaffRescheduleMinLeadTimeMinutes(Long facilityId) {
+        return configService.getIntegerValue(facilityId, ApptCommonConst.KEY_STAFF_RESCHEDULE_MIN_LEAD_TIME_MINUTES).orElse(0);
     }
 
     /**
-     * The minimum lead time in minutes required for patients to cancel an
-     * appointment.
-     * Default: 60 minutes
+     * Gets minimum lead time in minutes for patients to cancel an appointment.
+     * Default: 120 minutes (2 hours notice required)
      */
-    public int getPatientCancellationMinLeadTime(Long facilityId) {
-        return configService.getIntegerValue(facilityId, ApptCommonConst.KEY_PATIENT_CANCEL_LEAD_TIME).orElse(60);
+    public int getPatientCancellationMinLeadTimeMinutes(Long facilityId) {
+        return configService.getIntegerValue(facilityId, ApptCommonConst.KEY_PATIENT_CANCEL_MIN_LEAD_TIME_MINUTES).orElse(120);
     }
 
     /**
-     * The minimum lead time in minutes required for staff to cancel an appointment.
-     * Default: 0 minutes
+     * Gets minimum lead time in minutes for staff to cancel an appointment.
+     * Default: 0 minutes (staff can cancel anytime)
      */
-    public int getStaffCancellationMinLeadTime(Long facilityId) {
-        return configService.getIntegerValue(facilityId, ApptCommonConst.KEY_STAFF_CANCEL_LEAD_TIME).orElse(0);
+    public int getStaffCancellationMinLeadTimeMinutes(Long facilityId) {
+        return configService.getIntegerValue(facilityId, ApptCommonConst.KEY_STAFF_CANCEL_MIN_LEAD_TIME_MINUTES).orElse(0);
     }
 
+    /**
+     * Gets slot hold timeout in minutes for TENTATIVE appointments awaiting payment.
+     * Default: 15 minutes
+     */
+    public int getSlotHoldDurationMinutes(Long facilityId) {
+        return configService.getIntegerValue(facilityId, ApptCommonConst.KEY_SLOT_HOLD_DURATION_MINUTES).orElse(15);
+    }
+
+    /**
+     * Retrieves all appointment configurations for a facility.
+     */
     public ApptConfigurations getApptConfigurations(Long facilityId) {
         ApptConfigurations configs = new ApptConfigurations();
         configs.setBookingDateLimit(getBookingLimitDate(facilityId));
-        configs.setStaffRescheduleMinLeadTimeMinutes(getStaffRescheduleMinLeadTime(facilityId));
-        configs.setPatientCancellationMinLeadTimeMinutes(getPatientCancellationMinLeadTime(facilityId));
-        configs.setStaffCancellationMinLeadTimeMinutes(getStaffCancellationMinLeadTime(facilityId));
+        configs.setBookingMinAdvanceMinutes(getMinAdvanceBookingMinutes(facilityId, false));
+        configs.setRescheduleMinAdvanceMinutes(getMinAdvanceBookingMinutes(facilityId, true));
+        configs.setStaffRescheduleMinLeadTimeMinutes(getStaffRescheduleMinLeadTimeMinutes(facilityId));
+        configs.setPatientCancellationMinLeadTimeMinutes(getPatientCancellationMinLeadTimeMinutes(facilityId));
+        configs.setStaffCancellationMinLeadTimeMinutes(getStaffCancellationMinLeadTimeMinutes(facilityId));
         return configs;
-    }
-
-    /**
-     * Get the slot hold timeout in minutes.
-     * After this duration, unpaid TENTATIVE appointments will have their slots
-     * released.
-     * Default: 15 minutes
-     */
-    public int getSlotHoldTimeoutMinutes(Long facilityId) {
-        return configService.getIntegerValue(facilityId, ApptCommonConst.KEY_SLOT_HOLD_DURATION_MINUTES).orElse(15);
     }
 }

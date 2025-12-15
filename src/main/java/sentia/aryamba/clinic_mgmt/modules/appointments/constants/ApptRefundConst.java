@@ -9,7 +9,7 @@ public final class ApptRefundConst {
     }
 
     // Table Name
-    public static final String TBL_APPT_REFUND = "appt_refund";
+    public static final String TBL_APPT_REFUND = "appointment_refund";
 
     // Primary Key
     public static final String COL_REFUND_ID = "refund_id";

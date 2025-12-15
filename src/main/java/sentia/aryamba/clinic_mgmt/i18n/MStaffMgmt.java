@@ -40,9 +40,13 @@ public enum MStaffMgmt implements Msg {
     upsert_staff_phone_conflict_details("The phone number is already taken within this facility and branch."),
 
     change_password_failed_title("Failed to Change Password"),
-    change_password_current_password_incorrect_details("The current password provided is incorrect."), 
-    common_staff_not_active("The requested staff account is inactive."),
-    common_staff_not_found_details("The requested staff could not be found."),;
+    change_password_current_password_incorrect_details("The current password provided is incorrect."),
+
+    //#region Common Staff Errors
+    common_staff_not_found_details("The requested staff could not be found."),
+    common_staff_not_active_detail("The requested staff account is inactive."),
+    //#endregion
+    ;
 
 
     public static final String PREFIX = "staff-mgmt.";
