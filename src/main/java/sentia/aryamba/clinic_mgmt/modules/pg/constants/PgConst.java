@@ -1,4 +1,4 @@
-package sentia.aryamba.clinic_mgmt.modules.payments.constants;
+package sentia.aryamba.clinic_mgmt.modules.pg.constants;
 
 import java.math.BigDecimal;
 

@@ -61,6 +61,17 @@ public class AppointmentsController {
         return ResponseEntity.ok(res);
     }
 
+    @GetMapping("/{apptId}/cancellation-context")
+    @Operation(summary = "Get cancellation context including refund details for UI preview")
+    public ResponseEntity<CancellationContext> getCancellationContext(
+            HttpServletRequest request,
+            @Parameter(description = "ID of the appointment") @PathVariable Long apptId
+    ) {
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
+        CancellationContext ctx = cancelApptService.getCancellationContext(actor, apptId);
+        return ResponseEntity.ok(ctx);
+    }
+
     @PostMapping("/{apptId}/cancel")
     @Operation(summary = "Cancel an appointment")
     public ResponseEntity<?> cancelAppointment(
@@ -98,7 +109,7 @@ public class AppointmentsController {
             HttpServletRequest request,
             @Parameter(description = "ID of the appointment") @PathVariable Long apptId
     ) {
-        CurrentStaff actor = currentActorService.requireFromRequest(request);
+        currentActorService.requireFromRequest(request); // Auth check
         var paymentInfo = apptDetailsService.getApptPaymentInfo(apptId);
         return ResponseEntity.ok(paymentInfo);
     }

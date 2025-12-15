@@ -1,17 +1,15 @@
 package sentia.aryamba.clinic_mgmt.modules.appointments.constants;
 
 /**
- * Constants for the Appointment Reschedule History table.
+ * Constants for the Appointment Reschedule table.
  */
-public class ApptRescheduleHistoryConst {
+public class ApptRescheduleConst {
 
     // Table Name
-    public static final String TBL_RESCHEDULE_HISTORY = "appt_reschedule_history";
+    public static final String TBL_APPT_RESCHEDULE = "appointment_reschedule";
 
-    // Primary Key
-    public static final String COL_RESCHEDULE_HISTORY_ID = "reschedule_history_id";
-
-    // Foreign Key - Appointment
+    // Column Names
+    public static final String COL_APPT_RESCHEDULE_ID = "appointment_reschedule_id";
     public static final String COL_APPT_ID = "appointment_id";
 
     // Previous Slot Details

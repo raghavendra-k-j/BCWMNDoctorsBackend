@@ -102,7 +102,6 @@ public class ApptDetailsHelper {
         ApptDetails apptDetails = new ApptDetails();
         apptDetails.setApptId(appointmentEntity.getApptId());
         apptDetails.setApptCode(appointmentEntity.getApptCode());
-        apptDetails.setApptUid(appointmentEntity.getApptUid());
         apptDetails.setStatus(appointmentEntity.getStatus());
 
         Optional<PatientEntity> patientOpt = patientRepo.findById(appointmentEntity.getPatientId());

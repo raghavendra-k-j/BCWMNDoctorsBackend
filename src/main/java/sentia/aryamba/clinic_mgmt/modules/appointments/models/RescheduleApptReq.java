@@ -7,7 +7,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.core.validations.TrimmedSize;
-import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptRescheduleHistoryConst;
+import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptRescheduleConst;
 
 @Getter
 @Setter
@@ -19,6 +19,6 @@ public class RescheduleApptReq {
     private Long newSlotId;
 
     @NotBlank
-    @TrimmedSize(max = ApptRescheduleHistoryConst.RESCHEDULE_REASON_MAX_LENGTH)
+    @TrimmedSize(max = ApptRescheduleConst.RESCHEDULE_REASON_MAX_LENGTH)
     private String rescheduleReason;
 }

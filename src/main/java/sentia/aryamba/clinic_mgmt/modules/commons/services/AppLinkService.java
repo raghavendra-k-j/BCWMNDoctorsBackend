@@ -22,6 +22,14 @@ public class AppLinkService {
         return buildUrl(getBaseUrl(facilityId), "appointments");
     }
 
+    /**
+     * Builds payment link for appointment payment.
+     * Route: pay/:paymentUid
+     */
+    public String getApptPaymentLink(Long facilityId, String paymentUid) {
+        return buildUrl(getBaseUrl(facilityId), "pay", paymentUid);
+    }
+
     public String getBaseUrl(Long facilityId) {
         // TODO: Replace with multi tenant logic
         return normalizeBaseUrl(webappBaseUrl);

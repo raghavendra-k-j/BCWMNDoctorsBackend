@@ -10,7 +10,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.validation.annotation.Validated;
-import sentia.aryamba.clinic_mgmt.core.exception.DataInConsistentException;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
@@ -26,7 +25,6 @@ import sentia.aryamba.clinic_mgmt.modules.commons.services.DateTimeUtils;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.PaymentConfigService;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.UIDService;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.pg.models.CreatePGOrderReq;
 import sentia.aryamba.clinic_mgmt.modules.pg.models.CreatePGOrderRes;
 import sentia.aryamba.clinic_mgmt.modules.pg.services.CreatePGOrderService;
@@ -34,10 +32,7 @@ import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.entity.DoctorSlotEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.DoctorEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.DoctorRepo;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -59,9 +54,7 @@ public class CreateApptService {
     private final CreatePGOrderService pgOrderService;
     private final ApptSlotMgmtHelper apptSlotMgmtHelper;
     private final AppMessageSource ms;
-    private final StaffRepo staffRepo;
-    private final DoctorRepo doctorRepo;
-    private final PatientRepo patientRepo;
+    private final ApptHelper apptHelper;
     private final ApptConfigHelper apptConfigHelper;
     private final PaymentConfigService paymentConfigService;
     private final AmtUtils amtUtils;
@@ -112,28 +105,26 @@ public class CreateApptService {
         }
         DoctorSlotEntity slotEntity = slotEither.getValue();
 
-        // Fetch Active Staff and Active Patient
-        StaffEntity staffEntity = staffRepo.findByFacilityIdAndStaffId(actor.getFacilityId(), slotEntity.getDoctorId()).orElseThrow(() -> new DataInConsistentException("Staff entity not found for staffId: " + slotEntity.getDoctorId()));
-        if (!Boolean.TRUE.equals(staffEntity.getIsActive())) {
-            return ResEither.error(HttpError.badRequest(ms.get(MStaffMgmt.common_staff_not_active_detail)));
+        // Validate doctor is active
+        var doctorEither = apptHelper.getActiveDoctor(actor.getFacilityId(), slotEntity.getDoctorId());
+        if (doctorEither.isError()) {
+            return ResEither.error(doctorEither.getError());
         }
-        @SuppressWarnings("unused")
-        DoctorEntity doctorEntity = doctorRepo.findById(staffEntity.getStaffId()).orElseThrow(() -> new DataInConsistentException("Doctor entity not found for staffId: " + staffEntity.getStaffId()));
+        StaffEntity staffEntity = doctorEither.getValue();
 
-        // Fetch active patient
-        PatientEntity patientEntity = patientRepo.findByFacilityIdAndPatientId(actor.getFacilityId(), req.getPatientId()).orElse(null);
-        if (patientEntity == null) {
-            return ResEither.error(HttpError.notFound(ms.get(MPatientMgmt.common_patient_not_found_details)));
+        // Validate patient is active
+        var patientEither = apptHelper.getActivePatient(actor.getFacilityId(), req.getPatientId());
+        if (patientEither.isError()) {
+            return ResEither.error(patientEither.getError());
         }
-        if (!Boolean.TRUE.equals(patientEntity.getIsActive())) {
-            return ResEither.error(HttpError.badRequest(ms.get(MPatientMgmt.common_patient_not_active_detail)));
-        }
+        PatientEntity patientEntity = patientEither.getValue();
 
         // Check overlapping appointments for patient
         var overlappingAppt = apptSlotMgmtHelper.checkPatientOverlap(patientEntity.getPatientId(), slotEntity.getStartsAt(), slotEntity.getEndsAt(), null);
         if (overlappingAppt != null) {
-            String formattedDateRange = dateTimeUtils.fmtDateTimeRange(overlappingAppt.getStartsAt(), overlappingAppt.getEndsAt());
-            return ResEither.error(HttpError.conflict(ms.get(MApptMgmt.create_appt_patient_overlap, formattedDateRange)));
+            String formattedStart = dateTimeUtils.fmtDateTime(overlappingAppt.getStartsAt());
+            String formattedEnd = dateTimeUtils.fmtTime(overlappingAppt.getEndsAt());
+            return ResEither.error(HttpError.conflict(ms.get(MApptMgmt.common_patient_overlap_detail, formattedStart, formattedEnd)));
         }
 
         // Compute hold expiry
@@ -237,7 +228,6 @@ public class CreateApptService {
 
         // Generated Codes and UIDs
         appt.setApptCode(apptCodeService.generateApptCode());
-        appt.setApptUid(uidService.generateUID());
 
         // Appointment Timing and Status
         appt.setApptDate(slotEntity.getStartsAt().toLocalDate());

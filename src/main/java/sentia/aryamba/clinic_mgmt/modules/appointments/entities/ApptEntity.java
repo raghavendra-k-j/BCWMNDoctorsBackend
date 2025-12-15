@@ -48,9 +48,6 @@ public class ApptEntity implements AuditTrackable<ApptEntity>, Cloneable {
     @Column(name = ApptConst.COL_APPT_CODE)
     private String apptCode;
 
-    @Column(name = ApptConst.COL_APPT_UID)
-    private String apptUid;
-
     @Column(name = ApptConst.COL_APPT_DATE)
     private LocalDate apptDate;
 

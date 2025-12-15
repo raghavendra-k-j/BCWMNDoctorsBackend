@@ -30,7 +30,7 @@ public interface ApptRepo extends JpaRepository<ApptEntity, Long>, QueryApptsRep
                 t.slotStart,
                 atm.name,
                 COALESCE(p.totalAmount),
-                COALESCE(p.status, sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptPaymentStatus.INITIATED)
+                COALESCE(p.status, sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptPaymentStatus.PENDING)
             )
                 FROM ApptEntity a
                 LEFT JOIN ApptPaymentEntity p
@@ -95,39 +95,26 @@ public interface ApptRepo extends JpaRepository<ApptEntity, Long>, QueryApptsRep
     //#region Expired Tentative Appointments (for scheduler)
 
     /**
-     * Finds TENTATIVE appointments whose hold has expired.
-     * Uses holdExpiresAt which is pre-calculated at booking time based on facility config.
-     * Uses PESSIMISTIC_WRITE lock to prevent race conditions with payment webhooks.
-     * <p>
-     * This is more efficient than the old approach because:
-     * 1. No need to fetch facility config at runtime
-     * 2. Single simple comparison: holdExpiresAt < NOW
-     * 3. Supports per-facility timeout without multiple queries
+     * Finds IDs of TENTATIVE appointments whose hold has expired.
+     * Returns only IDs without lock - individual processing will acquire locks.
+     * More efficient for batch processing as it doesn't lock all rows at once.
      */
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
-            SELECT a FROM ApptEntity a
+            SELECT a.apptId FROM ApptEntity a
             WHERE a.status = 'TENTATIVE'
-            AND a.paymentStatus = 'INITIATED'
             AND a.holdExpiresAt IS NOT NULL
             AND a.holdExpiresAt < :currentTime
             ORDER BY a.holdExpiresAt ASC
             """)
-    List<ApptEntity> findExpiredTentativeAppointmentsWithLock(@Param("currentTime") LocalDateTime currentTime);
+    List<Long> findExpiredTentativeAppointmentIds(@Param("currentTime") LocalDateTime currentTime);
 
     /**
-     * @deprecated Use {@link #findExpiredTentativeAppointmentsWithLock(LocalDateTime)} instead.
-     * This method used createdAt-based calculation which required per-facility config lookup at runtime.
+     * Fetches a single appointment by ID with PESSIMISTIC_WRITE lock.
+     * Used for per-appointment processing to prevent race conditions.
      */
-    @Deprecated
-    @Query("""
-            SELECT a FROM ApptEntity a
-            WHERE a.status = 'TENTATIVE'
-            AND a.paymentStatus = 'INITIATED'
-            AND a.createdAt < :cutoffTime
-            ORDER BY a.createdAt ASC
-            """)
-    List<ApptEntity> findExpiredTentativeAppointments(@Param("cutoffTime") LocalDateTime cutoffTime);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT a FROM ApptEntity a WHERE a.apptId = :apptId")
+    Optional<ApptEntity> findByIdWithLock(@Param("apptId") Long apptId);
     //#endregion
 
 }

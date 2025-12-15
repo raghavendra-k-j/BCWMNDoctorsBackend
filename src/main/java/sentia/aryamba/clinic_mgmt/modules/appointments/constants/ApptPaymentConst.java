@@ -6,8 +6,8 @@ public class ApptPaymentConst {
 
     // Column Names
     public static final String COL_APPT_PAYMENT_ID = "appointment_payments_id";
-    public static final String COL_APPT_PAYMENT_UID = "appt_payment_uid";//TODO
     public static final String COL_APPT_ID = "appointment_id";
+    public static final String COL_APPT_PAYMENT_UID = "appt_payment_uid";
     public static final String COL_STATUS = "appy_payment_status";
     public static final String COL_TOTAL_AMOUNT = "appy_payment_amount";
     public static final String COL_PG_REF_ID = "appy_payment_reference";

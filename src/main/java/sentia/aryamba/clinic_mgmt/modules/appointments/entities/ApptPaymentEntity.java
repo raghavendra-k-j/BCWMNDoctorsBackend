@@ -31,11 +31,11 @@ public class ApptPaymentEntity implements AuditTrackable<ApptPaymentEntity>, Clo
     @Column(name = ApptPaymentConst.COL_APPT_PAYMENT_ID)
     private Long apptPaymentId;
 
-    @Column(name = ApptPaymentConst.COL_APPT_PAYMENT_UID, length = ApptPaymentConst.APPT_PAYMENT_UID_MAX_LEN)
-    private String apptPaymentUid;
-
     @Column(name = ApptPaymentConst.COL_APPT_ID)
     private Long apptId;
+
+    @Column(name = ApptPaymentConst.COL_APPT_PAYMENT_UID, length = ApptPaymentConst.APPT_PAYMENT_UID_MAX_LEN)
+    private String apptPaymentUid;
 
     @Column(name = ApptPaymentConst.COL_STATUS)
     @Convert(converter = ApptPaymentStatusConverter.class)
@@ -59,7 +59,7 @@ public class ApptPaymentEntity implements AuditTrackable<ApptPaymentEntity>, Clo
 
     @Version
     @Column(name = EntityConst.COL_VERSION, nullable = false)
-    private Integer version;
+    private Long version;
 
     @PrePersist
     protected void onCreate() {
@@ -74,7 +74,7 @@ public class ApptPaymentEntity implements AuditTrackable<ApptPaymentEntity>, Clo
 
     @PostLoad
     protected void onLoad() {
-        if (version == null) version = 0;
+        if (version == null) version = 0L;
     }
 
     @Override

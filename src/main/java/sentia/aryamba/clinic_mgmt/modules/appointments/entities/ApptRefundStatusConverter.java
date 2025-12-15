@@ -8,7 +8,7 @@ public class ApptRefundStatusConverter implements AttributeConverter<ApptRefundS
 
     @Override
     public String convertToDatabaseColumn(ApptRefundStatus status) {
-        return status != null ? status.value() : null;
+        return status != null ? status.getValue() : null;
     }
 
     @Override

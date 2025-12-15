@@ -31,6 +31,9 @@ public class DoctorSlotEntity implements AuditTrackable<DoctorSlotEntity>, Clone
     @Column(name = DoctorSlotConst.COL_SLOT_ID)
     private Long slotId;
 
+    @Column(name = DoctorSlotConst.COL_FACILITY_ID)
+    private Long facilityId;
+
     @Column(name = DoctorSlotConst.COL_DOCTOR_ID)
     private Long doctorId;
 
@@ -64,14 +67,14 @@ public class DoctorSlotEntity implements AuditTrackable<DoctorSlotEntity>, Clone
 
     @Version
     @Column(name = EntityConst.COL_VERSION)
-    private Integer version;
+    private Long version;
 
     @PrePersist
     protected void onCreate() {
         if (createdAt == null) createdAt = LocalDateTime.now();
         if (updatedAt == null) updatedAt = LocalDateTime.now();
         if (status == null) status = SlotStatus.AVAILABLE;
-        if (version == null) version = 0;
+        if (version == null) version = 0L;
     }
 
     @PreUpdate
@@ -81,7 +84,7 @@ public class DoctorSlotEntity implements AuditTrackable<DoctorSlotEntity>, Clone
 
     @PostLoad
     protected void onLoad() {
-        if (version == null) version = 0;
+        if (version == null) version = 0L;
     }
 
     @Override

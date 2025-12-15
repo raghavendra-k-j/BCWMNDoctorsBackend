@@ -8,7 +8,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.core.validations.TrimmedSize;
-import sentia.aryamba.clinic_mgmt.modules.payments.constants.PgConst;
+import sentia.aryamba.clinic_mgmt.modules.pg.constants.PgConst;
 
 import java.math.BigDecimal;
 import java.util.Map;

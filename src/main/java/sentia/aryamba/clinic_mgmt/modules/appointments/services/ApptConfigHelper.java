@@ -6,6 +6,7 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptCommonConst
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptConfigurations;
 import sentia.aryamba.clinic_mgmt.modules.configmgmt.services.ConfigService;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
@@ -85,6 +86,80 @@ public class ApptConfigHelper {
     public int getSlotHoldDurationMinutes(Long facilityId) {
         return configService.getIntegerValue(facilityId, ApptCommonConst.KEY_SLOT_HOLD_DURATION_MINUTES).orElse(15);
     }
+
+    // #region Refund Configuration
+
+    /**
+     * Minutes before appointment for full refund eligibility.
+     * Default: 1440 minutes (24 hours)
+     */
+    public int getFullRefundWindowMinutes(Long facilityId) {
+        return configService.getIntegerValue(facilityId, ApptCommonConst.KEY_FULL_REFUND_WINDOW_MINUTES).orElse(1440);
+    }
+
+    /**
+     * Fixed processing fee deducted from all refunds.
+     * Default: 0
+     */
+    public BigDecimal getRefundProcessingFee(Long facilityId) {
+        return configService.getStringValue(facilityId, ApptCommonConst.KEY_REFUND_PROCESSING_FEE)
+                .map(BigDecimal::new)
+                .orElse(BigDecimal.ZERO);
+    }
+
+    /**
+     * Partial refund percentage (0-100) when cancelled after full refund window.
+     * Default: 50%
+     */
+    public int getPartialRefundPercentage(Long facilityId) {
+        return configService.getIntegerValue(facilityId, ApptCommonConst.KEY_PARTIAL_REFUND_PERCENTAGE).orElse(50);
+    }
+
+    /**
+     * Whether staff can customize/override the computed refund amount.
+     * Default: true
+     */
+    public boolean isStaffCanEditRefund(Long facilityId) {
+        return configService.getBooleanValue(facilityId, ApptCommonConst.KEY_STAFF_CAN_EDIT_REFUND).orElse(true);
+    }
+
+    // #endregion
+
+    // #region Email Notification Configuration
+
+    /**
+     * Whether to send email notifications when appointment is created.
+     * Default: true
+     */
+    public boolean isEmailNotifyOnCreateEnabled(Long facilityId) {
+        return configService.getBooleanValue(facilityId, ApptCommonConst.KEY_EMAIL_NOTIFY_ON_CREATE).orElse(true);
+    }
+
+    /**
+     * Whether to send email notifications when appointment is confirmed.
+     * Default: true
+     */
+    public boolean isEmailNotifyOnConfirmEnabled(Long facilityId) {
+        return configService.getBooleanValue(facilityId, ApptCommonConst.KEY_EMAIL_NOTIFY_ON_CONFIRM).orElse(true);
+    }
+
+    /**
+     * Whether to send email notifications when appointment is rescheduled.
+     * Default: true
+     */
+    public boolean isEmailNotifyOnRescheduleEnabled(Long facilityId) {
+        return configService.getBooleanValue(facilityId, ApptCommonConst.KEY_EMAIL_NOTIFY_ON_RESCHEDULE).orElse(true);
+    }
+
+    /**
+     * Whether to send email notifications when appointment is cancelled.
+     * Default: true
+     */
+    public boolean isEmailNotifyOnCancelEnabled(Long facilityId) {
+        return configService.getBooleanValue(facilityId, ApptCommonConst.KEY_EMAIL_NOTIFY_ON_CANCEL).orElse(true);
+    }
+
+    // #endregion
 
     /**
      * Retrieves all appointment configurations for a facility.
