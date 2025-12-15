@@ -1,5 +1,6 @@
 package sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos;
 
+import jakarta.validation.constraints.NotNull;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -32,8 +33,9 @@ public interface StaffRepo extends JpaRepository<StaffEntity, Long>, QueryStaffs
 
     Optional<StaffEntity> findByFacilityIdAndBranchIdAndStaffId(Long facilityId, Long branchId, Long staffId);
 
-    Optional<StaffEntity> findByStaffIdAndFacilityId(Long staffId, Long facilityId);
+    Optional<StaffEntity> findByFacilityIdAndStaffId(Long facilityId, Long staffId);
 
+    boolean existsByFacilityIdAndStaffId(@NotNull Long facilityId, @NotNull Long doctorId);
     boolean existsByFacilityIdAndUsernameIgnoreCase(Long facilityId, String username);
     boolean existsByFacilityIdAndUsernameIgnoreCaseAndStaffIdNot(Long facilityId, String username, Long staffId);
     boolean existsByFacilityIdAndEmail(Long facilityId, String email);

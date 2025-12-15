@@ -39,6 +39,12 @@ public class ApptConst {
     public static final String COL_SYMPTOMS = "apts_symptoms";
     public static final String COL_NOTES = "apts_notes";
 
+    // Hold Expiry Tracking
+    public static final String COL_HOLD_EXPIRES_AT = "hold_expires_at";
+
+    // Free Appointment Flag
+    public static final String COL_IS_FREE_APPOINTMENT = "is_free_appointment";
+
     // Cancellation Tracking
     public static final String COL_CANCELLED_AT = "apts_cancelled_at";
     public static final String COL_CANCELLATION_REASON = "apts_cancellation_reason";

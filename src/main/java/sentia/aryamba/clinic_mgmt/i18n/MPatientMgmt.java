@@ -20,7 +20,8 @@ public enum MPatientMgmt implements Msg {
     upsert_patient_email_conflict_details("The email provided is already associated with another patient."),
     upsert_patient_phone_conflict_details("The phone number provided is already associated with another patient."),
     update_profile_picture_failed_title("Couldn't Update Profile Picture"),
-    remove_profile_picture_failed_title("Couldn't Remove Profile Picture");
+    remove_profile_picture_failed_title("Couldn't Remove Profile Picture"),
+    common_patient_not_active("The requested patient account is inactive.");
 
     public static final String PREFIX = "patient-mgmt.";
 

@@ -36,7 +36,11 @@ public enum MAuth implements Msg {
     session_mismatch_detail("Your session credentials don't match our records. This may indicate your session was invalidated. Please log in again for your security."),
     session_type_invalid_detail("You're logged in with the wrong type of account for this page. Please log in with the correct account."),
     session_type_expected_staff_detail("This page requires a staff account. Please log in with your staff credentials."),
-    session_type_expected_patient_detail("This page requires a user account. Please log in with your account.");
+    session_type_expected_patient_detail("This page requires a user account. Please log in with your account."),
+
+    forbidden_title("Insufficient Permissions"),
+    forbidden_detail("Your account lacks the required permissions for this operation"),
+    ;
 
     public static final String PREFIX = "auth.";
 

@@ -15,7 +15,6 @@ import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.models.DoctorSlotListItem;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.models.GenerateSlotsReq;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.models.SlotInfo;
-import sentia.aryamba.clinic_mgmt.modules.slotmgmt.services.GenerateSlotsService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.*;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.*;
 
@@ -33,7 +32,6 @@ public class StaffMgmtController {
     private final StaffsQueryService staffsQueryService;
     private final StaffUpsertService staffUpsertService;
     private final StaffMediaService staffMediaService;
-    private final GenerateSlotsService generateSlotsService;
     private final StaffPasswordService staffPasswordService;
     private final DoctorFeeService doctorFeeService;
     private final StaffDeactivateService staffDeactivateService;
@@ -122,33 +120,6 @@ public class StaffMgmtController {
         StaffDetails updated = staffPasswordService.changeStaffPassword(actor, staffId, req);
         return ResponseEntity.ok(updated);
     }
-
-    //#endregion
-
-
-    //#region Doctor Slots Management
-
-    @PostMapping("/{staffId}/generate-slots")
-    @Operation(summary = "Generate Doctor Slots")
-    public ResponseEntity<DoctorSlotListItem> generateSlots(HttpServletRequest request, @PathVariable Long staffId, @RequestBody @Valid GenerateSlotsReq req) {
-        CurrentStaff actor = currentActorService.requireFromRequest(request);
-        req.setDoctorId(staffId);
-        DoctorSlotListItem res = generateSlotsService.generateSlots(actor, req);
-        return ResponseEntity.ok(res);
-    }
-
-    @GetMapping("/{staffId}/slots")
-    @Operation(summary = "List Doctor Slots")
-    public ResponseEntity<List<SlotInfo>> listDoctorSlots(HttpServletRequest request, @PathVariable Long staffId, @RequestParam(value = "startDate", required = false) String startDateStr, @RequestParam(value = "endDate", required = false) String endDateStr) {
-        CurrentStaff actor = currentActorService.requireFromRequest(request);
-
-        LocalDate startDate = (startDateStr != null && !startDateStr.isBlank()) ? LocalDate.parse(startDateStr) : null;
-        LocalDate endDate = (endDateStr != null && !endDateStr.isBlank()) ? LocalDate.parse(endDateStr) : null;
-
-        List<SlotInfo> slots = generateSlotsService.listDoctorSlots(actor, staffId, startDate, endDate);
-        return ResponseEntity.ok(slots);
-    }
-
     //#endregion
 
 

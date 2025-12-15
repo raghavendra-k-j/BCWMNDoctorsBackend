@@ -1,5 +1,7 @@
 package sentia.aryamba.clinic_mgmt.controllers;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -21,7 +23,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/appointments")
 @RequiredArgsConstructor
-@Tag(name = "Appointments")
+@Tag(name = "Appointments", description = "Management of appointment booking, cancellations, and video consultations")
 public class AppointmentsController {
 
     private final QueryDoctorSlotsService queryDoctorSlotsService;
@@ -32,34 +34,47 @@ public class AppointmentsController {
     private final ApptDetailsService apptDetailsService;
     private final ConfirmApptService confirmApptService;
     private final ApptMeetingService apptMeetingService;
-    private final ClinicalCategoriesService clinicalCategoriesService;
-    private final ApptTypesService apptTypesService;
+    private final ApptConfigHelper apptConfigHelper;
 
-    @PostMapping("/doctor-slots/query")
-    public ResponseEntity<PagedRes<DoctorSlotListItem>> queryDoctorSlots(HttpServletRequest request, @RequestBody QueryDoctorSlotsReq req) {
-        CurrentStaff actor = currentActorService.requireFromRequest(request);
+    @Operation(summary = "Get the shared configurations related to appointments")
+    @GetMapping("/configurations")
+    public ResponseEntity<?> getApptConfigurations(HttpServletRequest servletRequest) {
+        CurrentStaff actor = currentActorService.requireStaffFromRequest(servletRequest);
+        var configurations = apptConfigHelper.getApptConfigurations(actor.getFacilityId());
+        return ResponseEntity.ok(configurations);
+    }
+
+
+    @PostMapping("/availability/search")
+    @Operation(summary = "Search available doctor slots")
+    public ResponseEntity<PagedRes<DoctorSlotListItem>> searchAvailability(HttpServletRequest request, @RequestBody QueryDoctorSlotsReq req) {
+        CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
         PagedRes<DoctorSlotListItem> result = queryDoctorSlotsService.queryDoctorSlots(actor, req);
         return ResponseEntity.ok(result);
     }
 
     @PostMapping("/create")
+    @Operation(summary = "Book a new appointment")
     public ResponseEntity<?> createAppointment(HttpServletRequest request, @Valid @RequestBody CreateApptReq req) {
-        CurrentStaff actor = currentActorService.requireFromRequest(request);
+        CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
         var res = createApptService.createAppt(actor, req);
         return ResponseEntity.ok(res);
     }
 
-
     @PostMapping("/{apptId}/cancel")
-    public ResponseEntity<?> cancelAppointment(HttpServletRequest request, @PathVariable Long apptId, @Valid @RequestBody CancelApptReq req) {
-        req.setApptId(apptId);
+    @Operation(summary = "Cancel an appointment")
+    public ResponseEntity<?> cancelAppointment(
+            HttpServletRequest request,
+            @Parameter(description = "ID of the appointment") @PathVariable Long apptId,
+            @Valid @RequestBody CancelApptReq req
+    ) {
         CurrentActor actor = currentActorService.requireFromRequest(request);
-        var res = cancelApptService.cancelAppt(actor, req);
+        var res = cancelApptService.cancelAppt(actor, apptId, req);
         return ResponseEntity.ok(res);
     }
 
-
     @PostMapping("/query")
+    @Operation(summary = "Search existing appointments")
     public ResponseEntity<PagedRes<ApptListItem>> queryAppts(HttpServletRequest request, @RequestBody QueryApptsReq req) {
         CurrentActor actor = currentActorService.requireActorFromRequest(request);
         PagedRes<ApptListItem> result = queryApptService.queryAppts(actor, req);
@@ -67,40 +82,57 @@ public class AppointmentsController {
     }
 
     @GetMapping("/{apptId}")
-    public ResponseEntity<ApptDetails> getApptDetails(HttpServletRequest request, @PathVariable Long apptId) {
-        CurrentStaff actor = currentActorService.requireFromRequest(request);
+    @Operation(summary = "Get appointment details")
+    public ResponseEntity<ApptDetails> getApptDetails(
+            HttpServletRequest request,
+            @Parameter(description = "ID of the appointment") @PathVariable Long apptId
+    ) {
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
         ApptDetails details = apptDetailsService.getApptDetailsById(actor, apptId);
         return ResponseEntity.ok(details);
     }
 
     @GetMapping("/{apptId}/payment-info")
-    public ResponseEntity<?> getPaymentInfo(HttpServletRequest request, @PathVariable Long apptId) {
+    @Operation(summary = "Get payment information")
+    public ResponseEntity<?> getPaymentInfo(
+            HttpServletRequest request,
+            @Parameter(description = "ID of the appointment") @PathVariable Long apptId
+    ) {
         CurrentStaff actor = currentActorService.requireFromRequest(request);
         var paymentInfo = apptDetailsService.getApptPaymentInfo(apptId);
         return ResponseEntity.ok(paymentInfo);
     }
 
     @PostMapping("/{apptId}/confirm")
-    public ResponseEntity<?> confirmAppt(HttpServletRequest request, @PathVariable Long apptId) {
+    @Operation(summary = "Confirm appointment")
+    public ResponseEntity<?> confirmAppt(
+            HttpServletRequest request,
+            @Parameter(description = "ID of the appointment") @PathVariable Long apptId
+    ) {
         CurrentStaff actor = currentActorService.requireFromRequest(request);
         var res = confirmApptService.confirmAppt(actor, apptId);
         return ResponseEntity.ok(res);
     }
 
-
     @GetMapping("/meeting/{link}/details")
-    public ResponseEntity<?> getMeetingDetails(HttpServletRequest request, @PathVariable String link) {
+    @Operation(summary = "Get video meeting details")
+    public ResponseEntity<?> getMeetingDetails(
+            HttpServletRequest request,
+            @Parameter(description = "Unique meeting link string") @PathVariable String link
+    ) {
         var meetingDetails = apptMeetingService.getMeetingDetailsByLink(link);
         return ResponseEntity.ok(meetingDetails);
     }
 
-
     @PostMapping("/meeting/{link}/token")
-    public ResponseEntity<?> generateMeetingToken(HttpServletRequest request, @PathVariable String link, @RequestBody(required = false) Map<String, String> payload) {
+    @Operation(summary = "Generate meeting token")
+    public ResponseEntity<?> generateMeetingToken(
+            HttpServletRequest request,
+            @Parameter(description = "Unique meeting link string") @PathVariable String link,
+            @RequestBody(required = false) Map<String, String> payload
+    ) {
         String guestUserId = payload != null ? payload.get("guestUserId") : null;
         var token = apptMeetingService.generateMeetingToken(link, guestUserId);
         return ResponseEntity.ok(token);
     }
-
 }
-

@@ -10,4 +10,5 @@ import java.util.Optional;
 @Repository
 public interface DoctorRepo extends JpaRepository<DoctorEntity, Long> {
     Optional<DoctorEntity> findByStaffId(Long staffId);
+    Optional<DoctorEntity> findByStaffIdAndFacilityId(Long doctorId, Long facilityId);
 }

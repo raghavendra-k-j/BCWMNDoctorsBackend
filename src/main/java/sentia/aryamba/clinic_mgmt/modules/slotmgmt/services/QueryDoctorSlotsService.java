@@ -2,9 +2,14 @@ package sentia.aryamba.clinic_mgmt.modules.slotmgmt.services;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
-import org.apache.commons.lang3.StringUtils;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
+import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptConfigHelper;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
@@ -15,45 +20,112 @@ import sentia.aryamba.clinic_mgmt.modules.slotmgmt.models.SlotInfo;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.projs.DoctorSlotsProj;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.repos.DoctorSlotRepo;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.specs.QueryDoctorSlotsSpecs;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.List;
 
+/**
+ * Service for querying available doctor appointment slots.
+ * Implements a rolling window approach where slots in the past or within
+ * the cutoff period are automatically filtered out.
+ */
 @Service
 @AllArgsConstructor
+@Validated
+@Slf4j
 public class QueryDoctorSlotsService {
 
     private final DoctorSlotRepo doctorSlotsRepo;
     private final StaffAccessService staffAccessService;
     private final ObjectMapper objectMapper;
+    private final ApptConfigHelper apptConfigHelper;
 
-    public PagedRes<DoctorSlotListItem> queryDoctorSlots(CurrentStaff actor, QueryDoctorSlotsReq req) {
-        // TODO: Add Permissions
-        staffAccessService.ensureAuthorized(actor);
+    /**
+     * Queries available doctor slots with rolling cutoff window applied.
+     * Effective start time is the maximum of requested start time and current time + cutoff period.
+     */
+    public PagedRes<DoctorSlotListItem> queryDoctorSlots(
+            @NotNull CurrentStaff actor,
+            @Valid QueryDoctorSlotsReq req) {
 
-        // Sanitize and normalize request parameters
-        if (req == null) {
-            req = new QueryDoctorSlotsReq();
-        }
+        // Verify permissions
+        staffAccessService.checkAnyPermission(
+                actor,
+                Permissions.ONLINE_APPOINTMENTS_CREATE,
+                Permissions.ONLINE_APPOINTMENTS_RESCHEDULE
+        );
+
+        // Normalize and set defaults
+        req = req != null ? req : new QueryDoctorSlotsReq();
+        StringTrimmer.trimAllStringsToNull(req);
         req.normalizePageParams();
-        req.setSearchQuery(StringUtils.trimToNull(req.getSearchQuery()));
-        if (req.getAppointmentDate() == null) {
-            // Default to today's date if not provided
-            req.setAppointmentDate(LocalDateTime.now().toLocalDate());
+
+        LocalDateTime now = LocalDateTime.now();
+
+        // Default start time is now if not provided
+        LocalDateTime requestedStartsAt = req.getStartsAt() != null
+                ? req.getStartsAt()
+                : now;
+
+        // Default end time is next day midnight if not provided
+        LocalDateTime requestedEndsAt = req.getEndsAt() != null
+                ? req.getEndsAt()
+                : requestedStartsAt.toLocalDate().plusDays(1).atStartOfDay();
+
+        boolean isReschedule = req.getIsReschedule() != null
+                ? req.getIsReschedule()
+                : false;
+
+        // Validate time range
+        if (!requestedStartsAt.isBefore(requestedEndsAt)) {
+            throw new IllegalArgumentException(
+                    String.format(
+                            "Start time must be before end time. Start: %s, End: %s",
+                            requestedStartsAt,
+                            requestedEndsAt
+                    )
+            );
         }
 
-        var specs = getQueryDoctorSlotsSpecs(actor, req);
+        // Apply cutoff window - slots must be at least X minutes in the future
+        int cutoffTimeInMinutes = apptConfigHelper.querySlotsCutoffTime(actor.getFacilityId(), isReschedule);
+        LocalDateTime minAllowedTime = now.plusMinutes(cutoffTimeInMinutes);
 
-        // Query the Repo
+        // Use the later of requested start or cutoff time
+        LocalDateTime effectiveStartTime = requestedStartsAt.isAfter(minAllowedTime)
+                ? requestedStartsAt
+                : minAllowedTime;
+
+        // Check if effective range is valid after cutoff
+        if (!effectiveStartTime.isBefore(requestedEndsAt)) {
+            log.debug("No slots available: effective start time {} is not before end time {}", effectiveStartTime, requestedEndsAt);
+            return new PagedRes<>(
+                    Collections.emptyList(),
+                    0L,
+                    req.getPageNumber(),
+                    req.getPageSize()
+            );
+        }
+
+        // Build query specs with effective time range
+        var specs = new QueryDoctorSlotsSpecs();
+        specs.setFacilityId(actor.getFacilityId());
+        specs.setSearchQuery(req.getSearchQuery());
+        specs.setStartsAt(effectiveStartTime);
+        specs.setEndsAt(requestedEndsAt);
+        specs.setPageNumber(req.getPageNumber());
+        specs.setPageSize(req.getPageSize());
+
+        // Query database
         var pagedDbRes = doctorSlotsRepo.queryDoctorSlots(specs);
 
-        // Convert to PagedRes<DoctorSlotListItem>
-        var items = pagedDbRes.getContent().stream()
-                .map(this::toDoctorSlotListItem)
+        // Map projections to response items, filter out nulls
+        List<DoctorSlotListItem> items = pagedDbRes.getContent().stream()
+                .map(this::mapToDoctorSlotListItem)
                 .toList();
 
-        // Return the paged response
         return new PagedRes<>(
                 items,
                 pagedDbRes.getTotalElements(),
@@ -62,29 +134,13 @@ public class QueryDoctorSlotsService {
         );
     }
 
-    private QueryDoctorSlotsSpecs getQueryDoctorSlotsSpecs(CurrentStaff actor, QueryDoctorSlotsReq req) {
-        LocalDate appointmentDate = req.getAppointmentDate();
-        LocalDateTime starts = appointmentDate.atStartOfDay();
-        LocalDateTime ends = appointmentDate.plusDays(1).atStartOfDay();
-
-        // Build Query Specs for the Repo
-        var specs = new QueryDoctorSlotsSpecs(
-                actor.getFacilityId(),
-                actor.getBranchId(),
-                req.getSearchQuery(),
-                starts,
-                ends
-        );
-        specs.setPageNumber(req.getPageNumber());
-        specs.setPageSize(req.getPageSize());
-        return specs;
-    }
-
-    // Maps DoctorSlotsProj to your DTO
-    private DoctorSlotListItem toDoctorSlotListItem(DoctorSlotsProj proj) {
+    /**
+     * Maps database projection to API response item.
+     * Returns null if mapping fails to allow filtering in stream.
+     */
+    private DoctorSlotListItem mapToDoctorSlotListItem(@NotNull DoctorSlotsProj proj) {
         DoctorSlotListItem item = new DoctorSlotListItem();
 
-        // Build the DoctorInfo
         DoctorInfo doctorInfo = new DoctorInfo();
         doctorInfo.setDoctorId(proj.getDoctorId());
         doctorInfo.setFirstName(proj.getFirstName());
@@ -95,23 +151,34 @@ public class QueryDoctorSlotsService {
         doctorInfo.setYearsOfExperience(proj.getYearsOfExperience());
         item.setDoctor(doctorInfo);
 
-        // Build the Slot Using the slotsJson
-        List<SlotInfo> slots = parseSlotsJson(proj.getSlotsJson());
-        item.setSlots(slots);
+        // Parse and attach slots
+        item.setSlots(parseSlots(proj.getSlotsJson()));
 
         return item;
     }
 
-    private List<SlotInfo> parseSlotsJson(String slotsJson) {
+    /**
+     * Parses JSON string to list of SlotInfo objects.
+     * Returns empty list on parsing failure to allow partial results.
+     */
+    private List<SlotInfo> parseSlots(String slotsJson) {
+        if (slotsJson == null || slotsJson.trim().isEmpty()) {
+            return Collections.emptyList();
+        }
         try {
-            return objectMapper.convertValue(
-                    objectMapper.readValue(slotsJson, List.class),
-                    objectMapper.getTypeFactory().constructCollectionType(List.class, SlotInfo.class)
-            );
+            // Parse JSON to generic list first
+            List<?> rawList = objectMapper.readValue(slotsJson, List.class);
+            if (rawList == null || rawList.isEmpty()) {
+                return Collections.emptyList();
+            }
+            // Convert to typed SlotInfo list
+            return objectMapper.convertValue(rawList, objectMapper.getTypeFactory().constructCollectionType(List.class, SlotInfo.class));
         } catch (JsonProcessingException e) {
-            // TODO: Add proper error handling/logging
-            throw new RuntimeException("Failed to parse slots JSON", e);
+            log.error("Failed to parse slots JSON: {}", slotsJson, e);
+            return Collections.emptyList();
+        } catch (Exception e) {
+            log.error("Unexpected error parsing slots JSON: {}", slotsJson, e);
+            return Collections.emptyList();
         }
     }
-
 }

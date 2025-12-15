@@ -61,4 +61,27 @@ public class PatientHelperService {
         return entity.get();
     }
 
+    public PatientEntity findByFacilityIdAndPatientId(Long facilityId, Long patientId) {
+        var entity = patientRepo.findByFacilityIdAndPatientId(facilityId, patientId);
+        return entity.orElse(null);
+    }
+
+    public PatientEntity findByFacilityIdAndPatientIdOrThrow(Long facilityId, Long patientId) {
+        var entity = findByFacilityIdAndPatientId(facilityId, patientId);
+        if (entity == null) {
+            HttpError error = HttpError.notFound(ms.get(MPatientMgmt.patient_not_found_title, ms.get(MPatientMgmt.patient_not_found_details)));
+            throw HttpException.fromError(error);
+        }
+        return entity;
+    }
+
+    public PatientEntity findActiveByFacilityIdAndPatientIdOrThrow(Long facilityId, Long patientId) {
+        var entity = findByFacilityIdAndPatientIdOrThrow(facilityId, patientId);
+        if (Boolean.FALSE.equals(entity.getIsActive())) {
+            HttpError error = HttpError.conflict(ms.get(MPatientMgmt.patient_inactive_title, ms.get(MPatientMgmt.patient_inactive_details)));
+            throw HttpException.fromError(error);
+        }
+        return entity;
+    }
+
 }

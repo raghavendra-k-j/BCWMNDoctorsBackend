@@ -3,7 +3,6 @@ package sentia.aryamba.clinic_mgmt.modules.appointments.services;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptMeetingEntity;
@@ -11,6 +10,7 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDetails;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptMeetingRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
+import sentia.aryamba.clinic_mgmt.modules.commons.services.AppLinkService;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.UIDService;
 import sentia.aryamba.clinic_mgmt.modules.messaging.email.EmailSender;
 import sentia.aryamba.clinic_mgmt.modules.messaging.email.EmailSenderReq;
@@ -28,9 +28,8 @@ public class ConfirmApptService {
     private final UIDService uidService;
     private final ApptDetailsService apptDetailsService;
     private final EmailSender emailSender;
+    private final AppLinkService appLinkConfig;
 
-    @Value("${app.meeting.base-url:https://meet.sentiacare.com}")
-    private String meetingBaseUrl;
 
     @Transactional
     public ApptDetails confirmAppt(CurrentStaff actor, Long apptId) {
@@ -48,7 +47,7 @@ public class ConfirmApptService {
         ApptDetails apptDetails = apptDetailsService.getApptDetailsById(actor, apptId);
 
         // Send confirmation emails to patient and doctor
-        sendConfirmationEmails(apptDetails, apptMeetingEntity);
+        sendConfirmationEmails(apptDetails, apptEntity, apptMeetingEntity);
 
         return apptDetails;
     }
@@ -67,23 +66,23 @@ public class ConfirmApptService {
     }
 
     // Send confirmation emails to patient and doctor
-    private void sendConfirmationEmails(ApptDetails apptDetails, ApptMeetingEntity meetingEntity) {
+    private void sendConfirmationEmails(ApptDetails apptDetails, ApptEntity apptEntity, ApptMeetingEntity meetingEntity) {
         // Send email to patient
         if (apptDetails.getPatientInfo() != null && apptDetails.getPatientInfo().getEmail() != null) {
-            sendPatientEmail(apptDetails, meetingEntity.getPatientLink());
+            sendPatientEmail(apptDetails, apptEntity, meetingEntity.getPatientLink());
         }
 
         // Send email to doctor
         if (apptDetails.getDoctorInfo() != null && apptDetails.getDoctorInfo().getEmail() != null) {
-            sendDoctorEmail(apptDetails, meetingEntity.getDoctorLink());
+            sendDoctorEmail(apptDetails, apptEntity, meetingEntity.getDoctorLink());
         }
     }
 
-    private void sendPatientEmail(ApptDetails apptDetails, String patientLink) {
+    private void sendPatientEmail(ApptDetails apptDetails, ApptEntity apptEntity, String patientLink) {
         String patientEmail = apptDetails.getPatientInfo().getEmail();
         String patientName = apptDetails.getPatientInfo().getName();
         String doctorName = getDoctorFullName(apptDetails);
-        String meetingUrl = meetingBaseUrl + "/" + patientLink;
+        String meetingUrl = appLinkConfig.getMeetingLinkBaseByFacilityId(apptEntity.getFacilityId()) + "/" + patientLink;
 
         String subject = "Appointment Confirmed - Aryamba Clinic";
         String body = buildPatientEmailBody(patientName, doctorName, meetingUrl, apptDetails);
@@ -103,11 +102,11 @@ public class ConfirmApptService {
         }
     }
 
-    private void sendDoctorEmail(ApptDetails apptDetails, String doctorLink) {
+    private void sendDoctorEmail(ApptDetails apptDetails, ApptEntity apptEntity, String doctorLink) {
         String doctorEmail = apptDetails.getDoctorInfo().getEmail();
         String doctorName = getDoctorFullName(apptDetails);
         String patientName = apptDetails.getPatientInfo() != null ? apptDetails.getPatientInfo().getName() : "Patient";
-        String meetingUrl = meetingBaseUrl + "/" + doctorLink;
+        String meetingUrl = appLinkConfig.getMeetingLinkBaseByFacilityId(apptEntity.getFacilityId()) + "/" + doctorLink;
 
         String subject = "New Appointment Confirmed - Aryamba Clinic";
         String body = buildDoctorEmailBody(doctorName, patientName, meetingUrl, apptDetails);
@@ -144,24 +143,24 @@ public class ConfirmApptService {
         }
 
         return """
-            <html>
-            <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
-                <h2 style="color: #2c5aa0;">Appointment Confirmed</h2>
-                <p>Dear %s,</p>
-                <p>Your appointment with <strong>Dr. %s</strong> has been confirmed.</p>
-                %s
-                <p>Please use the link below to join your consultation:</p>
-                <p style="margin: 20px 0;">
-                    <a href="%s" style="background-color: #2c5aa0; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; display: inline-block;">
-                        Join Meeting
-                    </a>
-                </p>
-                <p>Or copy this link: <a href="%s">%s</a></p>
-                <br>
-                <p>Best regards,<br>Aryamba Clinic</p>
-            </body>
-            </html>
-            """.formatted(patientName, doctorName, slotInfo, meetingUrl, meetingUrl, meetingUrl);
+                <html>
+                <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
+                    <h2 style="color: #2c5aa0;">Appointment Confirmed</h2>
+                    <p>Dear %s,</p>
+                    <p>Your appointment with <strong>Dr. %s</strong> has been confirmed.</p>
+                    %s
+                    <p>Please use the link below to join your consultation:</p>
+                    <p style="margin: 20px 0;">
+                        <a href="%s" style="background-color: #2c5aa0; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; display: inline-block;">
+                            Join Meeting
+                        </a>
+                    </p>
+                    <p>Or copy this link: <a href="%s">%s</a></p>
+                    <br>
+                    <p>Best regards,<br>Aryamba Clinic</p>
+                </body>
+                </html>
+                """.formatted(patientName, doctorName, slotInfo, meetingUrl, meetingUrl, meetingUrl);
     }
 
     private String buildDoctorEmailBody(String doctorName, String patientName, String meetingUrl, ApptDetails apptDetails) {
@@ -171,23 +170,23 @@ public class ConfirmApptService {
         }
 
         return """
-            <html>
-            <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
-                <h2 style="color: #2c5aa0;">New Appointment Confirmed</h2>
-                <p>Dear Dr. %s,</p>
-                <p>A new appointment with patient <strong>%s</strong> has been confirmed.</p>
-                %s
-                <p>Please use the link below to join the consultation:</p>
-                <p style="margin: 20px 0;">
-                    <a href="%s" style="background-color: #2c5aa0; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; display: inline-block;">
-                        Join Meeting
-                    </a>
-                </p>
-                <p>Or copy this link: <a href="%s">%s</a></p>
-                <br>
-                <p>Best regards,<br>Aryamba Clinic</p>
-            </body>
-            </html>
-            """.formatted(doctorName, patientName, slotInfo, meetingUrl, meetingUrl, meetingUrl);
+                <html>
+                <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
+                    <h2 style="color: #2c5aa0;">New Appointment Confirmed</h2>
+                    <p>Dear Dr. %s,</p>
+                    <p>A new appointment with patient <strong>%s</strong> has been confirmed.</p>
+                    %s
+                    <p>Please use the link below to join the consultation:</p>
+                    <p style="margin: 20px 0;">
+                        <a href="%s" style="background-color: #2c5aa0; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; display: inline-block;">
+                            Join Meeting
+                        </a>
+                    </p>
+                    <p>Or copy this link: <a href="%s">%s</a></p>
+                    <br>
+                    <p>Best regards,<br>Aryamba Clinic</p>
+                </body>
+                </html>
+                """.formatted(doctorName, patientName, slotInfo, meetingUrl, meetingUrl, meetingUrl);
     }
 }

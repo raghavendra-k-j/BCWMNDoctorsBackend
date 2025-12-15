@@ -22,7 +22,7 @@ public class ApptDetails {
     private ApptPaymentInfo paymentInfo;
     private ApptMeetingDetails meetingDetails;
 
-    private Integer consultationType;
+    private Long consultationType;
     private String reason;
     private String symptoms;
 }

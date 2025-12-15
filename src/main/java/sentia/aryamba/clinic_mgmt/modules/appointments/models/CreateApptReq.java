@@ -1,7 +1,10 @@
 package sentia.aryamba.clinic_mgmt.modules.appointments.models;
 
+import java.math.BigDecimal;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -22,12 +25,14 @@ public class CreateApptReq {
     @NotNull
     private Long slotId;
 
-
+    @NotNull
     private Long clinicalCategoryId;
 
+    @NotNull
     private ConsultationMode consultationMode;
 
-    private Integer apptTypeId;
+    @NotNull
+    private Long apptTypeId;
 
     @NotBlank
     @Size(max = ApptConst.REASON_MAX_LENGTH)
@@ -37,6 +42,7 @@ public class CreateApptReq {
     private String symptoms;
 
     @NotNull
-    private Integer feeAmount;
+    @PositiveOrZero
+    private BigDecimal fee;
 
 }

@@ -82,7 +82,7 @@ public class ApptEntity implements AuditTrackable<ApptEntity>, Cloneable {
     private BigDecimal totalAmount;
 
     @Column(name = ApptConst.COL_APPT_TYPE_ID)
-    private Integer apptTypeId;
+    private Long apptTypeId;
 
     @Column(name = ApptConst.COL_REASON)
     private String reason;
@@ -95,6 +95,12 @@ public class ApptEntity implements AuditTrackable<ApptEntity>, Cloneable {
 
     @Column(name = ApptConst.COL_MEETING_ID)
     private Long meetingId;
+
+    @Column(name = ApptConst.COL_HOLD_EXPIRES_AT)
+    private LocalDateTime holdExpiresAt;
+
+    @Column(name = ApptConst.COL_IS_FREE_APPOINTMENT)
+    private Boolean isFreeAppointment;
 
     @Column(name = ApptConst.COL_CANCELLED_AT)
     private LocalDateTime cancelledAt;
