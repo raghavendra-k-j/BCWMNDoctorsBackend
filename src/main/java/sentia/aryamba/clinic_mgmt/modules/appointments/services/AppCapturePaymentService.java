@@ -1,4 +1,4 @@
 package sentia.aryamba.clinic_mgmt.modules.appointments.services;
 
-public class ApptLinkService {
+public class AppCapturePaymentService {
 }

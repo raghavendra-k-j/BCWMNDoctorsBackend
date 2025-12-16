@@ -240,7 +240,7 @@ public class ApptNotificationService {
 
         // Fetch appointment type name from DB
         if (appt.getApptTypeId() != null) {
-            apptTypeRepo.findById(Math.toIntExact(appt.getApptTypeId())).ifPresent(apptType -> ctx.setAppointmentType(apptType.getName()));
+            apptTypeRepo.findById(appt.getApptTypeId()).ifPresent(apptType -> ctx.setAppointmentType(apptType.getName()));
         }
 
         // Patient info
@@ -340,7 +340,7 @@ public class ApptNotificationService {
         // Fetch payment UID from DB
         ApptPaymentEntity payment = apptPaymentRepo.findFirstByApptId(apptId).orElse(null);
         if (payment != null && payment.getApptPaymentUid() != null) {
-            return appLinkService.getApptPaymentLink(facilityId, payment.getApptPaymentUid());
+            return appLinkService.getApptPaymentLink(facilityId, String.valueOf(payment.getApptId()));
         }
         // Fallback to appointment link if no payment found
         return buildAppointmentLink(facilityId, apptId);

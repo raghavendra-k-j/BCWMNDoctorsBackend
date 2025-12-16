@@ -1,0 +1,35 @@
+package sentia.aryamba.clinic_mgmt.modules.appointments.models;
+
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffActor;
+
+import java.time.LocalDateTime;
+
+/**
+ * Full reschedule record for reschedule history list endpoint.
+ */
+@AllArgsConstructor
+@NoArgsConstructor
+@Getter
+@Setter
+public class RescheduleHistoryItem {
+
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long apptRescheduleId;
+
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long apptId;
+
+    private RescheduleSlotInfo previousSlot;
+    private RescheduleSlotInfo newSlot;
+
+    private String rescheduleReason;
+
+    private StaffActor rescheduledBy;
+    private LocalDateTime rescheduledAt;
+}

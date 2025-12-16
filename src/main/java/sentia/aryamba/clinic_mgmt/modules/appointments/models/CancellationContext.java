@@ -27,12 +27,10 @@ import java.time.LocalDateTime;
  * <pre>
  * If now < fullRefundCutoff:
  *     refundPercentage = 100%
- *     baseRefundAmount = paymentAmount × 100%
+ *     refundAmount = paymentAmount × 100%
  * Else:
  *     refundPercentage = partialRefundPercentage (from config)
- *     baseRefundAmount = paymentAmount × partialRefundPercentage%
- *
- * finalRefundAmount = baseRefundAmount - processingFee
+ *     refundAmount = paymentAmount × partialRefundPercentage%
  * </pre>
  */
 @Getter
@@ -108,13 +106,10 @@ public class CancellationContext {
     @Schema(description = "Refund percentage (100 for full, or partial percentage from config)")
     private int refundPercentage;
 
-    @Schema(description = "Refund amount before processing fee deduction")
+    @Schema(description = "Refund amount based on percentage calculation")
     private BigDecimal baseRefundAmount;
 
-    @Schema(description = "Processing fee to be deducted from refund")
-    private BigDecimal processingFee;
-
-    @Schema(description = "Final refund amount after processing fee (baseRefundAmount - processingFee)")
+    @Schema(description = "Final refund amount (same as baseRefundAmount)")
     private BigDecimal finalRefundAmount;
 
     @Schema(description = "True if finalRefundAmount > 0 (a refund will be created)")
@@ -126,9 +121,6 @@ public class CancellationContext {
 
     @Schema(description = "True if staff can override the computed refund amount")
     private boolean staffCanEditRefund;
-
-    @Schema(description = "True if staff can waive the processing fee (for hospital mistakes)")
-    private boolean staffCanWaiveProcessingFee;
 
     // #endregion
 }

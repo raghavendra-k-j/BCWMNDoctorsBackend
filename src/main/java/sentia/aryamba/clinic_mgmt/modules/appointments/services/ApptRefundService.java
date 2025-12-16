@@ -24,7 +24,7 @@ import java.util.Optional;
  * <ul>
  *   <li>Computes refund amount based on cancellation timing and configuration</li>
  *   <li>Creates pending refund records (actual PG processing handled separately)</li>
- *   <li>Supports staff override of refund amount and processing fee waiver</li>
+ *   <li>Supports staff override of refund amount</li>
  * </ul>
  *
  * <h2>Refund Calculation</h2>
@@ -33,23 +33,17 @@ import java.util.Optional;
  *    - If now < fullRefundCutoff: 100% (full refund)
  *    - Else: partialRefundPercentage from config
  *
- * 2. Calculate base refund:
- *    baseRefund = paymentAmount × percentage%
+ * 2. Calculate refund:
+ *    refundAmount = paymentAmount × percentage%
  *
- * 3. Apply processing fee:
- *    finalRefund = baseRefund - processingFee
- *    (never negative, min = 0)
- *
- * 4. Staff can override:
+ * 3. Staff can override:
  *    - customRefundAmount: Uses this instead of computed (capped at paymentAmount)
- *    - waiveProcessingFee: Sets processingFee to 0
  * </pre>
  *
  * <h2>Configuration Keys</h2>
  * <ul>
  *   <li>{@code appointments.full-refund-window-minutes} - Default: 1440 (24h)</li>
  *   <li>{@code appointments.partial-refund-percentage} - Default: 50</li>
- *   <li>{@code appointments.refund-processing-fee} - Default: 0</li>
  *   <li>{@code appointments.staff-can-edit-refund} - Default: true</li>
  * </ul>
  *
@@ -83,25 +77,17 @@ public class ApptRefundService {
     public BigDecimal computeRefundAmount(
             BigDecimal paymentAmount,
             LocalDateTime appointmentStartTime,
-            Long facilityId,
-            boolean waiveProcessingFee) {
+            Long facilityId) {
 
         int fullRefundWindowMinutes = apptConfigHelper.getFullRefundWindowMinutes(facilityId);
         LocalDateTime fullRefundCutoff = appointmentStartTime.minusMinutes(fullRefundWindowMinutes);
         boolean isFullRefund = LocalDateTime.now().isBefore(fullRefundCutoff);
 
         int percentage = isFullRefund ? 100 : apptConfigHelper.getPartialRefundPercentage(facilityId);
-        BigDecimal processingFee = waiveProcessingFee
-                ? BigDecimal.ZERO
-                : apptConfigHelper.getRefundProcessingFee(facilityId);
 
-        // Base refund (before processing fee)
-        BigDecimal baseRefund = paymentAmount
+        return paymentAmount
                 .multiply(BigDecimal.valueOf(percentage))
                 .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
-
-        // Final refund (after processing fee, never negative)
-        return baseRefund.subtract(processingFee).max(BigDecimal.ZERO);
     }
 
     /**
@@ -111,8 +97,7 @@ public class ApptRefundService {
     public ApptRefundEntity createRefundRequest(
             @NotNull Long apptId,
             @NotNull CurrentActor actor,
-            BigDecimal customRefundAmount,
-            boolean waiveProcessingFee) {
+            BigDecimal customRefundAmount) {
 
         ApptEntity appt = apptRepo.findById(apptId).orElse(null);
         if (appt == null || Boolean.TRUE.equals(appt.getIsFreeAppointment()) || appt.getPaymentId() == null) {
@@ -139,7 +124,7 @@ public class ApptRefundService {
         if (actor.getType().isStaff() && customRefundAmount != null && apptConfigHelper.isStaffCanEditRefund(facilityId)) {
             refundAmount = customRefundAmount.min(payment.getTotalAmount()).max(BigDecimal.ZERO);
         } else {
-            refundAmount = computeRefundAmount(payment.getTotalAmount(), appt.getStartsAt(), facilityId, waiveProcessingFee);
+            refundAmount = computeRefundAmount(payment.getTotalAmount(), appt.getStartsAt(), facilityId);
         }
 
         // Skip if refund = 0

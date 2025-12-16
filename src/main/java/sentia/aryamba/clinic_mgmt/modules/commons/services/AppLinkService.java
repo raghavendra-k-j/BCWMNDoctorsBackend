@@ -24,10 +24,10 @@ public class AppLinkService {
 
     /**
      * Builds payment link for appointment payment.
-     * Route: pay/:paymentUid
+     * Route: pay/:apptId
      */
-    public String getApptPaymentLink(Long facilityId, String paymentUid) {
-        return buildUrl(getBaseUrl(facilityId), "pay", paymentUid);
+    public String getApptPaymentLink(Long facilityId, String apptId) {
+        return buildUrl(getBaseUrl(facilityId), "pay-appointment", apptId);
     }
 
     public String getBaseUrl(Long facilityId) {

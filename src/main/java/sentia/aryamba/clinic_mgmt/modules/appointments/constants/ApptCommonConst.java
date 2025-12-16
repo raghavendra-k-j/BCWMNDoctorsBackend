@@ -20,7 +20,6 @@ public class ApptCommonConst {
 
     // Refund configuration
     public static final String KEY_FULL_REFUND_WINDOW_MINUTES = "appointments.full-refund-window-minutes";
-    public static final String KEY_REFUND_PROCESSING_FEE = "appointments.refund-processing-fee";
     public static final String KEY_PARTIAL_REFUND_PERCENTAGE = "appointments.partial-refund-percentage";
     public static final String KEY_STAFF_CAN_EDIT_REFUND = "appointments.staff-can-edit-refund";
 

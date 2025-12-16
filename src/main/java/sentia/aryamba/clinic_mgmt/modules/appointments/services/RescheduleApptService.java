@@ -177,11 +177,11 @@ public class RescheduleApptService {
         apptRepo.save(apptEntity);
 
         // Register post-commit event
-        final Long reschedApptId = apptEntity.getApptId();
+        final Long rescheduleApptId = apptEntity.getApptId();
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                apptRescheduledEventService.handle(reschedApptId);
+                apptRescheduledEventService.handle(rescheduleApptId);
             }
         });
 

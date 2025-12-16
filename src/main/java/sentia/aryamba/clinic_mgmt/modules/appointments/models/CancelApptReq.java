@@ -36,9 +36,4 @@ public class CancelApptReq {
     @Schema(description = "Custom refund amount (staff only)")
     private BigDecimal customRefundAmount;
 
-    /**
-     * Staff can waive processing fee for hospital mistake scenarios.
-     */
-    @Schema(description = "Waive processing fee (staff only)")
-    private Boolean waiveProcessingFee;
 }

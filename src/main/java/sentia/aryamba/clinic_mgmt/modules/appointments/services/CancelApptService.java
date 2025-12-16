@@ -43,7 +43,7 @@ import java.time.temporal.ChronoUnit;
  *   <li>Supports cancellation by both <b>staff</b> and <b>patients</b></li>
  *   <li>Configurable cancellation lead time windows per actor type</li>
  *   <li>Automatic refund calculation based on cancellation timing</li>
- *   <li>Staff can customize refund amount or waive processing fees</li>
+ *   <li>Staff can customize refund amount</li>
  *   <li>Releases booked slot back to available pool</li>
  *   <li>Triggers post-commit events for notifications</li>
  * </ul>
@@ -64,17 +64,15 @@ import java.time.temporal.ChronoUnit;
  * <h2>Refund Logic</h2>
  * <pre>
  * Full Refund Window: appointments.full-refund-window-minutes (default: 1440 / 24h)
- * Processing Fee: appointments.refund-processing-fee (default: 0)
  * Partial Refund %: appointments.partial-refund-percentage (default: 50%)
  *
  * If cancelled BEFORE fullRefundCutoff:
- *     refundAmount = paymentAmount × 100% - processingFee
+ *     refundAmount = paymentAmount × 100%
  * If cancelled AFTER fullRefundCutoff:
- *     refundAmount = paymentAmount × partialRefundPercentage% - processingFee
+ *     refundAmount = paymentAmount × partialRefundPercentage%
  *
  * Staff Options:
  *     - customRefundAmount: Override computed amount (if staff-can-edit-refund = true)
- *     - waiveProcessingFee: Skip processing fee deduction (for hospital mistakes)
  * </pre>
  *
  * <h2>Workflow</h2>
@@ -198,26 +196,21 @@ public class CancelApptService {
 
         // Staff options
         ctx.setStaffCanEditRefund(apptConfigHelper.isStaffCanEditRefund(facilityId));
-        ctx.setStaffCanWaiveProcessingFee(true);
 
         return ctx;
     }
 
     private void computeRefundDetails(CancellationContext ctx, BigDecimal paymentAmount, boolean isFullRefund, Long facilityId) {
         int percentage = isFullRefund ? 100 : apptConfigHelper.getPartialRefundPercentage(facilityId);
-        BigDecimal processingFee = apptConfigHelper.getRefundProcessingFee(facilityId);
 
-        BigDecimal baseRefund = paymentAmount
+        BigDecimal refundAmount = paymentAmount
                 .multiply(BigDecimal.valueOf(percentage))
                 .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
 
-        BigDecimal finalRefund = baseRefund.subtract(processingFee).max(BigDecimal.ZERO);
-
         ctx.setRefundPercentage(percentage);
-        ctx.setBaseRefundAmount(baseRefund);
-        ctx.setProcessingFee(processingFee);
-        ctx.setFinalRefundAmount(finalRefund);
-        ctx.setRefundApplicable(finalRefund.compareTo(BigDecimal.ZERO) > 0);
+        ctx.setBaseRefundAmount(refundAmount);
+        ctx.setFinalRefundAmount(refundAmount);
+        ctx.setRefundApplicable(refundAmount.compareTo(BigDecimal.ZERO) > 0);
     }
 
     // #endregion
@@ -287,8 +280,7 @@ public class CancelApptService {
 
         // Create refund
         BigDecimal customAmount = actor.getType().isStaff() ? req.getCustomRefundAmount() : null;
-        boolean waiveProcessingFee = actor.getType().isStaff() && Boolean.TRUE.equals(req.getWaiveProcessingFee());
-        apptRefundService.createRefundRequest(apptEntity.getApptId(), actor, customAmount, waiveProcessingFee);
+        apptRefundService.createRefundRequest(apptEntity.getApptId(), actor, customAmount);
 
         // Post-commit event for notifications
         apptCancellationHelper.registerCancellationEvent(apptEntity.getApptId());

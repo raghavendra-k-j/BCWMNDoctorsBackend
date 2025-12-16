@@ -18,6 +18,7 @@ import sentia.aryamba.clinic_mgmt.modules.slotmgmt.models.DoctorSlotListItem;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.models.QueryDoctorSlotsReq;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.services.QueryDoctorSlotsService;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -30,6 +31,8 @@ public class AppointmentsController {
     private final CurrentActorService currentActorService;
     private final CreateApptService createApptService;
     private final CancelApptService cancelApptService;
+    private final RescheduleApptService rescheduleApptService;
+    private final ApptRescheduleHistoryService apptRescheduleHistoryService;
     private final QueryApptService queryApptService;
     private final ApptDetailsService apptDetailsService;
     private final ConfirmApptService confirmApptService;
@@ -79,8 +82,20 @@ public class AppointmentsController {
             @Parameter(description = "ID of the appointment") @PathVariable Long apptId,
             @Valid @RequestBody CancelApptReq req
     ) {
-        CurrentActor actor = currentActorService.requireFromRequest(request);
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
         var res = cancelApptService.cancelAppt(actor, apptId, req);
+        return ResponseEntity.ok(res);
+    }
+
+    @PostMapping("/{apptId}/reschedule")
+    @Operation(summary = "Reschedule an appointment to a new time slot")
+    public ResponseEntity<ApptDetails> rescheduleAppointment(
+            HttpServletRequest request,
+            @Parameter(description = "ID of the appointment") @PathVariable Long apptId,
+            @Valid @RequestBody RescheduleApptReq req
+    ) {
+        CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
+        var res = rescheduleApptService.rescheduleAppt(actor, apptId, req);
         return ResponseEntity.ok(res);
     }
 
@@ -103,14 +118,25 @@ public class AppointmentsController {
         return ResponseEntity.ok(details);
     }
 
+    @GetMapping("/{apptId}/reschedule-history")
+    @Operation(summary = "Get reschedule history for an appointment")
+    public ResponseEntity<List<RescheduleHistoryItem>> getRescheduleHistory(
+            HttpServletRequest request,
+            @Parameter(description = "ID of the appointment") @PathVariable Long apptId
+    ) {
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
+        var history = apptRescheduleHistoryService.getRescheduleHistory(actor, apptId);
+        return ResponseEntity.ok(history);
+    }
+
     @GetMapping("/{apptId}/payment-info")
     @Operation(summary = "Get payment information")
     public ResponseEntity<?> getPaymentInfo(
             HttpServletRequest request,
             @Parameter(description = "ID of the appointment") @PathVariable Long apptId
     ) {
-        currentActorService.requireFromRequest(request); // Auth check
-        var paymentInfo = apptDetailsService.getApptPaymentInfo(apptId);
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
+        var paymentInfo = apptDetailsService.getApptPaymentInfo(actor, apptId);
         return ResponseEntity.ok(paymentInfo);
     }
 

@@ -6,7 +6,6 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptCommonConst
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptConfigurations;
 import sentia.aryamba.clinic_mgmt.modules.configmgmt.services.ConfigService;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
@@ -95,16 +94,6 @@ public class ApptConfigHelper {
      */
     public int getFullRefundWindowMinutes(Long facilityId) {
         return configService.getIntegerValue(facilityId, ApptCommonConst.KEY_FULL_REFUND_WINDOW_MINUTES).orElse(1440);
-    }
-
-    /**
-     * Fixed processing fee deducted from all refunds.
-     * Default: 0
-     */
-    public BigDecimal getRefundProcessingFee(Long facilityId) {
-        return configService.getStringValue(facilityId, ApptCommonConst.KEY_REFUND_PROCESSING_FEE)
-                .map(BigDecimal::new)
-                .orElse(BigDecimal.ZERO);
     }
 
     /**
