@@ -30,4 +30,6 @@ public interface PatientRepo extends JpaRepository<PatientEntity, Long>, QueryPa
 
     Optional<PatientEntity> findFirstByFacilityIdAndPhone(Long facilityId, String phone);
 
+    Optional<PatientEntity> findByFacilityIdAndPatientId(Long facilityId, Long patientId);
+
 }

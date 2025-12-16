@@ -1,5 +1,6 @@
 package sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -21,6 +22,7 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 public class DoctorTimeslot implements AuditTrackable<DoctorTimeslot>, Cloneable {
 
     @Id

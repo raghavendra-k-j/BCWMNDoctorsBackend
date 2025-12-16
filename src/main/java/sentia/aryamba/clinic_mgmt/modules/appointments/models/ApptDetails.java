@@ -5,6 +5,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ConsultationMode;
 
 @AllArgsConstructor
 @NoArgsConstructor
@@ -13,16 +14,20 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
 public class ApptDetails {
     private Long apptId;
     private String apptCode;
-    private String apptUid;
     private ApptStatus status;
 
     private ApptPatientInfo patientInfo;
     private ApptDoctorInfo doctorInfo;
     private ApptSlotInfo slotInfo;
+    private Boolean isFreeAppointment;
     private ApptPaymentInfo paymentInfo;
     private ApptMeetingDetails meetingDetails;
+    private LastRescheduleInfo lastRescheduleInfo;
 
-    private Integer consultationType;
+
+    private ConsultationMode consultationMode;
+    private ClinicalCategory clinicalCategory;
+    private ApptType apptType;
     private String reason;
     private String symptoms;
 }

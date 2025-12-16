@@ -3,8 +3,9 @@ package sentia.aryamba.clinic_mgmt.modules.slotmgmt.entity;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 import sentia.aryamba.clinic_mgmt.constants.EntityConst;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
@@ -13,13 +14,13 @@ import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.constants.DoctorSlotConst;
 
 import java.time.Duration;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
 @Entity
-@Table(name = DoctorSlotConst.TBL_DOCTOR_SLOT)
-@Data
+@Table(name = DoctorSlotConst.TABLE_NAME)
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
@@ -27,21 +28,30 @@ public class DoctorSlotEntity implements AuditTrackable<DoctorSlotEntity>, Clone
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = DoctorSlotConst.COL_SLOT_ID, nullable = false)
+    @Column(name = DoctorSlotConst.COL_SLOT_ID)
     private Long slotId;
 
-    @Column(name = DoctorSlotConst.COL_DOCTOR_ID, nullable = false)
+    @Column(name = DoctorSlotConst.COL_FACILITY_ID)
+    private Long facilityId;
+
+    @Column(name = DoctorSlotConst.COL_DOCTOR_ID)
     private Long doctorId;
 
-    @Column(name = DoctorSlotConst.COL_STARTS_AT, nullable = false)
+    @Column(name = DoctorSlotConst.COL_STARTS_AT)
     private LocalDateTime startsAt;
 
-    @Column(name = DoctorSlotConst.COL_ENDS_AT, nullable = false)
+    @Column(name = DoctorSlotConst.COL_ENDS_AT)
     private LocalDateTime endsAt;
 
     @Convert(converter = SlotStatusConverter.class)
-    @Column(name = DoctorSlotConst.COL_STATUS, nullable = false, length = DoctorSlotConst.STATUS_MAX_LEN)
+    @Column(name = DoctorSlotConst.COL_STATUS)
     private SlotStatus status;
+
+    @Column(name = DoctorSlotConst.COL_HOLD_EXPIRES_AT)
+    private LocalDateTime holdExpiresAt;
+
+    @Column(name = DoctorSlotConst.COL_APPOINTMENT_ID)
+    private Long appointmentId;
 
     @Column(name = EntityConst.COL_CREATED_BY)
     private Long createdBy;
@@ -56,20 +66,25 @@ public class DoctorSlotEntity implements AuditTrackable<DoctorSlotEntity>, Clone
     private LocalDateTime updatedAt;
 
     @Version
-    @Column(name = EntityConst.COL_VERSION, nullable = false)
-    private Integer version;
+    @Column(name = EntityConst.COL_VERSION)
+    private Long version;
 
     @PrePersist
     protected void onCreate() {
         if (createdAt == null) createdAt = LocalDateTime.now();
         if (updatedAt == null) updatedAt = LocalDateTime.now();
         if (status == null) status = SlotStatus.AVAILABLE;
-        if (version == null) version = 0;
+        if (version == null) version = 0L;
     }
 
     @PreUpdate
     protected void onUpdate() {
         updatedAt = LocalDateTime.now();
+    }
+
+    @PostLoad
+    protected void onLoad() {
+        if (version == null) version = 0L;
     }
 
     @Override
@@ -93,7 +108,7 @@ public class DoctorSlotEntity implements AuditTrackable<DoctorSlotEntity>, Clone
     @Override
     @JsonIgnore
     public String getTableName() {
-        return DoctorSlotConst.TBL_DOCTOR_SLOT;
+        return DoctorSlotConst.TABLE_NAME;
     }
 
     public Integer getDurationInMinutes() {
@@ -102,7 +117,6 @@ public class DoctorSlotEntity implements AuditTrackable<DoctorSlotEntity>, Clone
         }
         return null;
     }
-
 
     @Override
     public DoctorSlotEntity clone() {

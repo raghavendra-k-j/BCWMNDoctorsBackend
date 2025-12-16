@@ -23,7 +23,7 @@ public class QueryApptService {
     private final ApptRepo apptRepo;
     private final StaffAccessService staffAccessService;
 
-    public PagedRes<ApptListItem> queryAppts(@NotNull CurrentActor staff, QueryApptsReq req) {
+    public PagedRes<ApptListItem> queryAppts(@NotNull CurrentActor actor, QueryApptsReq req) {
         if (req == null) req = new QueryApptsReq();
 
         StringTrimmer.trimAllStringsToNull(req);
@@ -34,7 +34,7 @@ public class QueryApptService {
                 req.getPageNumber(),
                 req.getPageSize(),
                 StringUtils.trimToNull(req.getSearchQuery()),
-                staff.getFacilityId(),
+                actor.getFacilityId(),
                 null,
                 req.getDoctorId(),
                 req.getPatientId(),

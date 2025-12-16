@@ -9,4 +9,10 @@ import java.util.Optional;
 @Repository
 public interface ApptPaymentRepo extends JpaRepository<ApptPaymentEntity, Long> {
 	Optional<ApptPaymentEntity> findFirstByApptId(Long apptId);
+	
+	/**
+	 * Find the latest payment for an appointment (ordered by created date descending).
+	 * Used for refund processing.
+	 */
+	Optional<ApptPaymentEntity> findFirstByApptIdOrderByCreatedAtDesc(Long apptId);
 }

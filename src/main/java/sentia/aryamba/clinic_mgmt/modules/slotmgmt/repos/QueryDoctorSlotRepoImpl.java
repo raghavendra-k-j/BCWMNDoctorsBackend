@@ -6,8 +6,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.text.StringSubstitutor;
 import org.springframework.stereotype.Repository;
-import sentia.aryamba.clinic_mgmt.constants.DBConstants;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedDbRes;
+import sentia.aryamba.clinic_mgmt.modules.slotmgmt.constants.DoctorSlotConst;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.entity.SlotStatus;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.projs.DoctorSlotsProj;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.specs.QueryDoctorSlotsSpecs;
@@ -18,6 +18,15 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Repository implementation for querying available doctor time slots with filtering and pagination.
+ *
+ * <p>Retrieves doctors with their available time slots by joining doctor_timeslots, doctor, and staff tables.
+ * Supports filtering by time range, facility, and search criteria. Aggregates multiple slots per doctor into JSON arrays.
+ *
+ * @see QueryDoctorSlotsSpecs for available filter options
+ * @see DoctorSlotsProj for the projection structure
+ */
 @Repository
 @RequiredArgsConstructor
 @Slf4j
@@ -25,6 +34,10 @@ public class QueryDoctorSlotRepoImpl implements QueryDoctorSlotRepo {
 
     private final EntityManager em;
 
+    /**
+     * Data query template that retrieves doctor information with aggregated slots.
+     * Uses JSON_ARRAYAGG to combine multiple time slots per doctor into a single row.
+     */
     private static final String DATA_QUERY_TEMPLATE = """
             SELECT
               s.${staffId} AS doctorId,
@@ -55,6 +68,9 @@ public class QueryDoctorSlotRepoImpl implements QueryDoctorSlotRepo {
             ORDER BY s.${staffId}
             """;
 
+    /**
+     * Count query for pagination. Returns total number of distinct doctors matching the criteria.
+     */
     private static final String COUNT_QUERY_TEMPLATE = """
             SELECT COUNT(DISTINCT ds.${doctorId})
             FROM ${doctorSlotTbl} ds
@@ -66,6 +82,9 @@ public class QueryDoctorSlotRepoImpl implements QueryDoctorSlotRepo {
               ${additionalWhere}
             """;
 
+    /**
+     * Base placeholder mappings for column and table names used in query templates.
+     */
     private static final Map<String, String> BASE_PLACEHOLDERS = Map.ofEntries(
             Map.entry("staffId", StaffConst.COL_STAFF_ID),
             Map.entry("firstName", StaffConst.COL_FIRST_NAME),
@@ -73,7 +92,6 @@ public class QueryDoctorSlotRepoImpl implements QueryDoctorSlotRepo {
             Map.entry("profilePictureUrl", StaffConst.COL_PROFILE_PICTURE_URL),
             Map.entry("showProfilePicture", StaffConst.COL_SHOW_PROFILE_PICTURE),
             Map.entry("facilityId", StaffConst.COL_FACILITY_ID),
-            Map.entry("branchId", StaffConst.COL_BRANCH_ID),
             Map.entry("email", StaffConst.COL_EMAIL),
             Map.entry("phone", StaffConst.COL_PHONE),
             Map.entry("doctorTbl", DoctorConst.TBL_DOCTOR),
@@ -81,11 +99,11 @@ public class QueryDoctorSlotRepoImpl implements QueryDoctorSlotRepo {
             Map.entry("doctorId", DoctorConst.COL_DOCTOR_ID),
             Map.entry("speciality", DoctorConst.COL_SPECIALITY),
             Map.entry("yearsOfExperience", DoctorConst.COL_YEARS_OF_EXPERIENCE),
-            Map.entry("doctorSlotTbl", DBConstants.TblDoctorTimeslots.TABLE_NAME),
-            Map.entry("slotId", DBConstants.TblDoctorTimeslots.SLOT_ID),
-            Map.entry("startsAt", DBConstants.TblDoctorTimeslots.SLOT_START),
-            Map.entry("endsAt", DBConstants.TblDoctorTimeslots.SLOT_END),
-            Map.entry("status", DBConstants.TblDoctorTimeslots.STATUS)
+            Map.entry("doctorSlotTbl", DoctorSlotConst.TABLE_NAME),
+            Map.entry("slotId", DoctorSlotConst.COL_SLOT_ID),
+            Map.entry("startsAt", DoctorSlotConst.COL_STARTS_AT),
+            Map.entry("endsAt", DoctorSlotConst.COL_ENDS_AT),
+            Map.entry("status", DoctorSlotConst.COL_STATUS)
     );
 
     private static final String SEARCH_FRAGMENT = """
@@ -97,19 +115,23 @@ public class QueryDoctorSlotRepoImpl implements QueryDoctorSlotRepo {
             )
             """;
 
-    private static final String FACILITY_FRAGMENT = " AND ds.${facilityId} = :facilityId";
-    private static final String BRANCH_FRAGMENT = " AND ds.${branchId} = :branchId";
+    private static final String FACILITY_FRAGMENT = " AND s.${facilityId} = :facilityId";
 
+    /**
+     * Queries available doctor slots with optional filters and pagination.
+     *
+     * @param specs query specifications including filters, time range, and pagination params
+     * @return paginated result containing doctors with their available slots
+     */
     @Override
     public PagedDbRes<DoctorSlotsProj> queryDoctorSlots(QueryDoctorSlotsSpecs specs) {
         specs.normalizePageParams();
 
         boolean needsSearch = specs.getSearchQuery() != null && !specs.getSearchQuery().isBlank();
         boolean hasFacilityId = specs.getFacilityId() != null;
-        boolean hasBranchId = specs.getBranchId() != null && hasFacilityId;
 
-        Map<String, String> placeholders = buildPlaceholders(needsSearch, hasFacilityId, hasBranchId);
-        Map<String, Object> queryParams = buildQueryParams(specs, needsSearch, hasFacilityId, hasBranchId);
+        Map<String, String> placeholders = buildPlaceholders(needsSearch, hasFacilityId);
+        Map<String, Object> queryParams = buildQueryParams(specs, needsSearch, hasFacilityId);
 
         String dataQuery = StringSubstitutor.replace(DATA_QUERY_TEMPLATE, placeholders);
         String countQuery = StringSubstitutor.replace(COUNT_QUERY_TEMPLATE, placeholders);
@@ -120,34 +142,35 @@ public class QueryDoctorSlotRepoImpl implements QueryDoctorSlotRepo {
         return new PagedDbRes<>(results, total);
     }
 
-    private Map<String, String> buildPlaceholders(boolean needsSearch, boolean hasFacilityId, boolean hasBranchId) {
+    /**
+     * Builds placeholder map with dynamic WHERE clause fragments based on active filters.
+     */
+    private Map<String, String> buildPlaceholders(boolean needsSearch, boolean hasFacilityId) {
         Map<String, String> placeholders = new HashMap<>(BASE_PLACEHOLDERS);
-        StringBuilder sb = new StringBuilder();
+        StringBuilder additionalWhere = new StringBuilder();
+
         if (hasFacilityId) {
-            sb.append(StringSubstitutor.replace(FACILITY_FRAGMENT, BASE_PLACEHOLDERS));
-        }
-        if (hasBranchId) {
-            sb.append(StringSubstitutor.replace(BRANCH_FRAGMENT, BASE_PLACEHOLDERS));
+            additionalWhere.append(StringSubstitutor.replace(FACILITY_FRAGMENT, BASE_PLACEHOLDERS));
         }
         if (needsSearch) {
-            sb.append(StringSubstitutor.replace(SEARCH_FRAGMENT, BASE_PLACEHOLDERS));
+            additionalWhere.append(StringSubstitutor.replace(SEARCH_FRAGMENT, BASE_PLACEHOLDERS));
         }
-        placeholders.put("additionalWhere", sb.toString());
+
+        placeholders.put("additionalWhere", additionalWhere.toString());
         return placeholders;
     }
 
-    private Map<String, Object> buildQueryParams(QueryDoctorSlotsSpecs specs, boolean needsSearch,
-                                                 boolean hasFacilityId, boolean hasBranchId) {
+    /**
+     * Builds query parameter map from specifications.
+     */
+    private Map<String, Object> buildQueryParams(QueryDoctorSlotsSpecs specs, boolean needsSearch, boolean hasFacilityId) {
         Map<String, Object> params = new HashMap<>();
-        params.put("status", SlotStatus.AVAILABLE.getLabel());
+        params.put("status", SlotStatus.AVAILABLE.getValue());
         params.put("startsAt", specs.getStartsAt());
         params.put("endsAt", specs.getEndsAt());
 
         if (hasFacilityId) {
             params.put("facilityId", specs.getFacilityId());
-        }
-        if (hasBranchId) {
-            params.put("branchId", specs.getBranchId());
         }
         if (needsSearch) {
             params.put("searchLike", "%" + specs.getSearchQuery().toLowerCase() + "%");
@@ -156,41 +179,37 @@ public class QueryDoctorSlotRepoImpl implements QueryDoctorSlotRepo {
         return params;
     }
 
+    /**
+     * Executes data query with pagination and maps results to projection objects.
+     */
     private List<DoctorSlotsProj> executeDataQuery(String sql, Map<String, Object> params,
                                                    QueryDoctorSlotsSpecs specs) {
         Query query = em.createNativeQuery(sql);
-        setQueryParams(query, params);
+        params.forEach(query::setParameter);
         query.setFirstResult(specs.getPageNumber() * specs.getPageSize());
         query.setMaxResults(specs.getPageSize());
 
-        log.debug("Executing Doctor Slots Data Query: {}", sql);
-        log.debug("Query Parameters: {}", params);
-
-        @SuppressWarnings("unchecked") List<Object[]> rows = query.getResultList();
+        @SuppressWarnings("unchecked")
+        List<Object[]> rows = query.getResultList();
 
         return rows.stream().map(row -> new DoctorSlotsProj(
-                ((Number) row[0]).longValue(),
-                (String) row[1],
-                (String) row[2],
-                (String) row[3],
-                (Boolean) row[4],
-                (String) row[5],
-                (Integer) row[6],
-                (String) row[7])
+                ((Number) row[0]).longValue(), //doctorId
+                (String) row[1], //firstName
+                (String) row[2], //lastName
+                (String) row[3], //profilePictureUrl
+                (Boolean) row[4], //showProfilePicture
+                (String) row[5], //specialization
+                (Integer) row[6], //yearsOfExperience
+                (String) row[7]) //slotsJson
         ).toList();
     }
 
+    /**
+     * Executes count query for pagination total.
+     */
     private Long executeCountQuery(String sql, Map<String, Object> params) {
         Query query = em.createNativeQuery(sql);
-        setQueryParams(query, params);
-
-        log.debug("Executing Doctor Slots Count Query: {}", sql);
-        log.debug("Query Parameters for count query: {}", params);
-
-        return ((Number) query.getSingleResult()).longValue();
-    }
-
-    private void setQueryParams(Query query, Map<String, Object> params) {
         params.forEach(query::setParameter);
+        return ((Number) query.getSingleResult()).longValue();
     }
 }

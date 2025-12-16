@@ -4,7 +4,11 @@ import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
+import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
+import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
+import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
+import sentia.aryamba.clinic_mgmt.i18n.MStaffMgmt;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedDbRes;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
@@ -22,9 +26,9 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 public class StaffsQueryService {
 
     private final StaffRepo staffRepo;
-    private final StaffHelperService staffHelperService;
     private final StaffDetailsHelper staffDetailsHelper;
     private final StaffAccessService staffAccessService;
+    private final AppMessageSource ms;
 
     //#region Query Staffs
     public PagedRes<StaffListItem> queryStaffs(@NotNull CurrentStaff actor, QueryStaffsReq req) {
@@ -60,7 +64,11 @@ public class StaffsQueryService {
         }
 
         // Fetch Staff Entity
-        StaffEntity staffEntity = staffHelperService.findByIdInScopeOrThrow(actor, staffId);
+        StaffEntity staffEntity = staffRepo.findByFacilityIdAndStaffId(actor.getFacilityId(), staffId).orElse(null);
+        if (staffEntity == null) {
+            HttpError error = HttpError.notFound(ms.get(MStaffMgmt.staff_not_found_title, ms.get(MStaffMgmt.staff_not_found_details)));
+            throw HttpException.fromError(error);
+        }
 
         // Build Staff Details
         return staffDetailsHelper.buildStaffDetailsFromEntity(staffEntity);

@@ -12,7 +12,7 @@ public interface FrontDeskDashboardRepo extends JpaRepository<ApptEntity, Long> 
     long countTodaysAppointments();
 
     // Pending confirmations - FIXED ENUM NAME
-    @Query("SELECT COUNT(a) FROM ApptEntity a WHERE a.status = sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus.PENDINGCONFIRMATION")
+    @Query("SELECT COUNT(a) FROM ApptEntity a WHERE a.status = sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus.TENTATIVE")
     long countPendingConfirmation();
 
     // Checked-in patients (if needed)

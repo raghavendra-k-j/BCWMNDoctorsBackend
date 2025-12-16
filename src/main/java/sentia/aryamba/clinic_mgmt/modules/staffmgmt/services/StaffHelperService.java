@@ -10,7 +10,6 @@ import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 
-
 /**
  * Helper class
  * Responsibilities:
@@ -24,15 +23,17 @@ public class StaffHelperService {
     private final AppMessageSource ms;
 
     /**
-     * Find staff by staffId within the scope of the current actor or return null if not found.
+     * Find staff by staffId within the scope of the current actor or return null if
+     * not found.
      */
     public StaffEntity findByIdInScope(CurrentStaff actor, Long staffId) {
-        var entity = staffRepo.findByStaffIdAndFacilityId(staffId, actor.getFacilityId());
+        var entity = staffRepo.findByFacilityIdAndStaffId(actor.getFacilityId(), staffId);
         return entity.orElse(null);
     }
 
     /**
-     * Find staff by staffId within the scope of the current actor or throw HttpException if not found.
+     * Find staff by staffId within the scope of the current actor or throw
+     * HttpException if not found.
      */
     public StaffEntity findByIdInScopeOrThrow(CurrentStaff actor, Long staffId) {
         var entity = findByIdInScope(actor, staffId);
@@ -44,7 +45,8 @@ public class StaffHelperService {
     }
 
     /**
-     * Find active staff by staffId within the scope of the current actor or throw HttpException if not found or inactive.
+     * Find active staff by staffId within the scope of the current actor or throw
+     * HttpException if not found or inactive.
      */
     public StaffEntity findActiveByIdInScopeOrThrow(CurrentStaff actor, Long staffId) {
         var entity = findByIdInScopeOrThrow(actor, staffId);
