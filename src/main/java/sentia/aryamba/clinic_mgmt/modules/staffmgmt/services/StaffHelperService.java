@@ -27,7 +27,7 @@ public class StaffHelperService {
      * not found.
      */
     public StaffEntity findByIdInScope(CurrentStaff actor, Long staffId) {
-        var entity = staffRepo.findByFacilityIdAndStaffId(staffId, actor.getFacilityId());
+        var entity = staffRepo.findByFacilityIdAndStaffId(actor.getFacilityId(), staffId);
         return entity.orElse(null);
     }
 

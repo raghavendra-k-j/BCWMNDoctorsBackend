@@ -43,6 +43,18 @@ public enum MApptMgmt implements Msg {
     cancel_appt_not_own_appointment_detail("You can only cancel appointments that belong to you."),
     //#endregion
 
+
+    //#region Capture Payment Errors
+    capture_payment_failed_title("Failed to capture payment status"),
+    capture_payment_not_found_detail("The appointment was not found."),
+    capture_payment_free_appointment_detail("This is a free appointment with no payment to capture."),
+    capture_payment_no_payment_entity_detail("No payment record found for this appointment."),
+    capture_payment_no_pg_ref_detail("Payment order reference is missing. Please contact support."),
+    capture_payment_already_processed_detail("Payment has already been processed for this appointment."),
+    capture_payment_pg_error_detail("Unable to verify payment status. Please try again."),
+    capture_payment_pending_detail("Payment is still pending. Please complete the payment to confirm your appointment."),
+    //#endregion
+
     ;
 
     public static final String PREFIX = "appt-mgmt.";

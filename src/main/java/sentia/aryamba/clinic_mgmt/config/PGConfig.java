@@ -23,6 +23,9 @@ public class PGConfig {
     @Value("${razorpay.key-secret:VdRFDOWBJYg9PhgNlDEAlPrz}")
     private String keySecret;
 
+    @Value("${razorpay.webhook-secret:}")
+    private String webhookSecret;
+
     @PostConstruct
     public void init() {
         keyId = StringUtils.trimToNull(keyId);

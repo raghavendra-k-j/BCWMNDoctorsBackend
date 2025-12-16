@@ -38,6 +38,9 @@ public class AppointmentsController {
     private final ConfirmApptService confirmApptService;
     private final ApptMeetingService apptMeetingService;
     private final ApptConfigHelper apptConfigHelper;
+    private final ApptCapturePaymentService apptCapturePaymentService;
+    private final sentia.aryamba.clinic_mgmt.modules.pg.services.RazorpayWebhookService razorpayWebhookService;
+
 
     @Operation(summary = "Get the shared configurations related to appointments")
     @GetMapping("/configurations")
@@ -139,6 +142,32 @@ public class AppointmentsController {
         var paymentInfo = apptDetailsService.getApptPaymentInfo(actor, apptId);
         return ResponseEntity.ok(paymentInfo);
     }
+
+    @PostMapping("/{apptId}/capture-payment")
+    @Operation(summary = "Capture payment status from payment gateway and confirm appointment if paid")
+    public ResponseEntity<ApptDetails> capturePayment(
+            HttpServletRequest request,
+            @Parameter(description = "ID of the appointment") @PathVariable Long apptId
+    ) {
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
+        var res = apptCapturePaymentService.capturePayment(actor, apptId);
+        return ResponseEntity.ok(res);
+    }
+
+    @PostMapping("/capture-payment-webhook")
+    @Operation(summary = "Razorpay webhook endpoint for payment events (no authentication required)")
+    public ResponseEntity<String> capturePaymentWebhook(
+            @RequestBody String payload,
+            @RequestHeader(value = "X-Razorpay-Signature", required = false) String signature
+    ) {
+        boolean success = razorpayWebhookService.processWebhook(payload, signature);
+        if (success) {
+            return ResponseEntity.ok("OK");
+        } else {
+            return ResponseEntity.badRequest().body("Failed to process webhook");
+        }
+    }
+
 
     @PostMapping("/{apptId}/confirm")
     @Operation(summary = "Confirm appointment")
