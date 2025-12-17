@@ -83,7 +83,7 @@ public final class Permissions {
     // patient report upload
     public static final String REPORT_CREATE = "report_create";
     public static final String REPORT_EDIT = "report_edit";
-    public static final String REPORT_DEACTIVATE = "report_deactivate";
+    public static final String REPORT_DEACTIVATE = "report_delete";
 
     // Notification channel
     public static final String NOTIFICATION_CHANNEL_CREATE = "notification_channel_create";

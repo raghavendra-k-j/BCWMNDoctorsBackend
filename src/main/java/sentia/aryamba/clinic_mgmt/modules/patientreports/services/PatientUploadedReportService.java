@@ -5,6 +5,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import sentia.aryamba.clinic_mgmt.config.StorageProperties;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.entity.PatientUploadedReport;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.models.PatientUploadedReportDTO;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.repository.PatientUploadedReportRepository;
@@ -29,6 +30,7 @@ public class PatientUploadedReportService {
     private final PatientUploadedReportRepository patientUploadedReport;
     @Autowired
     private StorageProperties storageProperties;
+    private final PatientRepo patientRepo;
 
     public List<PatientUploadedReportDTO> getPatientReportByAppointmentId(Long appointmentId) {
 
@@ -54,7 +56,7 @@ public class PatientUploadedReportService {
 
     }
 
-    public Map<String, String> uploadFile(MultipartFile file,String hospitalNo) throws IOException {
+    public Map<String, String> uploadFile(MultipartFile file,Long patientid) throws IOException {
 
         // Base upload directory on server
 //        String uploadDir = "C:\\Sentiacare";  // CHANGE as needed
@@ -75,6 +77,12 @@ public class PatientUploadedReportService {
 
 //        String generatedFileName = UUID.randomUUID().toString() + extension;
 
+
+        String hospitalNo = patientRepo.findHospitalNoByPatientId(patientid);
+
+        if(hospitalNo == null || hospitalNo.isBlank())
+            hospitalNo  = patientid.toString();
+
         String generatedFileName = hospitalNo + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss_SSS"));
 
 
@@ -93,7 +101,7 @@ public class PatientUploadedReportService {
     }
 
     public List<PatientUploadedReportDTO> getPatientReportByPatientId(Long patientId) {
-        List<PatientUploadedReport> reports = patientUploadedReport.findByPatientId(patientId);
+        List<PatientUploadedReport> reports = patientUploadedReport.findByPatientIdAndIsActiveTrue(patientId);
         return reports.stream().map(r -> {
             PatientUploadedReportDTO dto = new PatientUploadedReportDTO();
             dto.setId(r.getPatientUploadedReportId());
@@ -102,6 +110,8 @@ public class PatientUploadedReportService {
             dto.setFileUrl("/api/reports/files/" + r.getReportUrl());
             dto.setFacilityName(r.getReportDoneFacilityName());
             dto.setDescription(r.getDescription());
+            dto.setReportType(r.getReportType());
+            dto.setReportDoneLocation(r.getReportDoneLocation());
             return dto;
         }).toList();
     }

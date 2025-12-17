@@ -2,6 +2,7 @@ package sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 
@@ -32,4 +33,6 @@ public interface PatientRepo extends JpaRepository<PatientEntity, Long>, QueryPa
 
     Optional<PatientEntity> findByFacilityIdAndPatientId(Long facilityId, Long patientId);
 
+    @Query("select p.hospitalNo from PatientEntity p where p.id = :patientId")
+    String findHospitalNoByPatientId(@Param("patientId") Long patientId);
 }

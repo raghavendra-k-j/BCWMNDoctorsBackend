@@ -56,7 +56,7 @@ public class StaffAccessService {
 
         if (permission == null || permission.trim().isEmpty()) {
             throw new IllegalArgumentException("Permission must be provided");
-        }
+    }
 
         if (!staffHasPermission(actor, permission)) {
             throw HttpException.forbidden(ms.get(MAuth.forbidden_title), ms.get(MAuth.forbidden_detail));

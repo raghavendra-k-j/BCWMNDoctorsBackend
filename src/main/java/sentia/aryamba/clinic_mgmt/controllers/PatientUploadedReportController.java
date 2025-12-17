@@ -24,6 +24,7 @@ import sentia.aryamba.clinic_mgmt.modules.patientreports.repository.PatientUploa
 import sentia.aryamba.clinic_mgmt.modules.patientreports.services.PatientUploadedReportService;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.services.PatientUploadedReportUpsertServices;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentPatient;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 
@@ -63,10 +64,12 @@ public class PatientUploadedReportController {
             HttpServletRequest request,
             @Valid @RequestBody List<PatientUploadedReportReq> reqList) {
 
-        CurrentActor actor = currentActorService.requireActorFromRequest(request);
+//        CurrentActor actor = currentActorService.requireActorFromRequest(request);
+        CurrentPatient currentPatient =  currentActorService.patientFromRequest(request);
+
 
         List<PatientUploadedReportDetails> details =
-                patientUploadedReportUpsertServices.upsertPatientUploadedReport(actor, reqList);
+                patientUploadedReportUpsertServices.upsertPatientUploadedReport(currentPatient, reqList);
 
         return ResponseEntity.ok(details);
     }
@@ -75,22 +78,24 @@ public class PatientUploadedReportController {
     @PostMapping("/{id}/update")
     @Operation(summary = "Update Patient Uploaded Report", description = "Update an existing patient  Uploaded Report record by ID")
     public ResponseEntity<PatientUploadedReportDetails> updatePatientUploadedReport(HttpServletRequest request, @PathVariable("id") Long id, @Valid @RequestBody PatientUploadedReportReq req) {
-        CurrentStaff staff = currentActorService.requireFromRequest(request);
+//        CurrentPatient staff = currentActorService.requirePatientFromRequest(request);
+        CurrentPatient currentPatient =  currentActorService.patientFromRequest(request);
         req.setPatientUploadedReportId(id);
-        PatientUploadedReportDetails patientUploadedReportDetails = patientUploadedReportUpsertServices.upsertPatientUploadedReport(staff, req);
+        PatientUploadedReportDetails patientUploadedReportDetails = patientUploadedReportUpsertServices.upsertPatientUploadedReport(currentPatient, req);
         return ResponseEntity.ok(patientUploadedReportDetails);
     }
 
     @Operation(summary = "delete patient report")
     @PostMapping("/{id}/delete")
     public ResponseEntity<PatientUploadedReportDetails> deletePatientReport(HttpServletRequest request, @PathVariable("id") Long id, @RequestBody(required = false) DeactivateEntityRequestPatientReport req) {
-        CurrentStaff staff = currentActorService.requireFromRequest(request);
-        PatientUploadedReportDetails res = patientUploadedReportUpsertServices.deactivatePatientReport(staff, id, req);
+//        CurrentStaff staff = currentActorService.requireFromRequest(request);
+        CurrentPatient currentPatient =  currentActorService.patientFromRequest(request);
+        PatientUploadedReportDetails res = patientUploadedReportUpsertServices.deactivatePatientReport(currentPatient, id, req);
         return ResponseEntity.ok(res);
     }
 
 
-    @PostMapping(value = "/upload/{hospitalNo}",
+    @PostMapping(value = "/upload/{patientId}",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "Upload a patient report file")
     public ResponseEntity<Map<String, String>> uploadReportFile(
@@ -98,13 +103,13 @@ public class PatientUploadedReportController {
                     description = "File to upload",
                     required = true,
                     content = @Content(mediaType = MediaType.MULTIPART_FORM_DATA_VALUE, schema = @Schema(type = "string", format = "binary")
-                    )) @RequestParam("file") MultipartFile file , @PathVariable("hospitalNo") String hospitalNo) throws IOException {
+                    )) @RequestParam("file") MultipartFile file , @PathVariable("patientId") Long patientId) throws IOException {
 
         if (file.isEmpty()) {
             throw new RuntimeException("Empty file uploaded");
         }
 
-        Map<String, String> response = patientUploadedReportService.uploadFile(file,hospitalNo);
+        Map<String, String> response = patientUploadedReportService.uploadFile(file,patientId);
 
         return ResponseEntity.ok(response);
     }

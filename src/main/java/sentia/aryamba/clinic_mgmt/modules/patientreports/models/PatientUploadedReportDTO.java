@@ -12,4 +12,6 @@ public class PatientUploadedReportDTO {
     private String fileUrl; // <-- URL here
     private String facilityName;
     private String description;
+    private String reportType;
+    private String reportDoneLocation;
 }

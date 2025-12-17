@@ -8,7 +8,8 @@ import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MPatientMgmt;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.entity.PatientUploadedReport;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.repository.PatientUploadedReportRepository;
-import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentPatient;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentPatient;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffActorService;
 
 @Service
@@ -23,14 +24,14 @@ public class PatientUploadedReportHelperService {
     /**
      * Find patient by patientId within the scope of the current staff or return null if not found.
      */
-    public PatientUploadedReport findByIdInScope(CurrentStaff currentStaff, Long Id) {
+    public PatientUploadedReport findByIdInScope(CurrentPatient CurrentPatient, Long Id) {
         // TODO: validate currentStaff scope when branch logic is confirmed
         var entity = patientUploadedReportRepository.findById(Id);
         return entity.orElse(null);
     }
 
-    public PatientUploadedReport findByIdInScopeOrThrow(CurrentStaff currentStaff, Long Id) {
-        var entity = findByIdInScope(currentStaff, Id);
+    public PatientUploadedReport findByIdInScopeOrThrow(CurrentPatient CurrentPatient, Long Id) {
+        var entity = findByIdInScope(CurrentPatient, Id);
         if (entity == null) {
             HttpError error = HttpError.notFound(ms.get(MPatientMgmt.patient_not_found_title, ms.get(MPatientMgmt.patient_not_found_details)));
             throw HttpException.fromError(error);
@@ -38,8 +39,8 @@ public class PatientUploadedReportHelperService {
         return entity;
     }
 
-    public PatientUploadedReport findActiveByIdInScopeOrThrow(CurrentStaff currentStaff, Long Id) {
-        var entity = findByIdInScopeOrThrow(currentStaff, Id);
+    public PatientUploadedReport findActiveByIdInScopeOrThrow(CurrentPatient CurrentPatient, Long Id) {
+        var entity = findByIdInScopeOrThrow(CurrentPatient, Id);
        /* if (Boolean.FALSE.equals(entity.getIsActive())) {
             HttpError error = HttpError.conflict(ms.get(MPatientMgmt.patient_inactive_title, ms.get(MPatientMgmt.patient_inactive_details)));
             throw HttpException.fromError(error);

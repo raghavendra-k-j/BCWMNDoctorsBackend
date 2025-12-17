@@ -43,7 +43,7 @@ public class CurrentActorService {
     /** @deprecated Use {@link #requireStaffFromRequest(HttpServletRequest)} instead. */
     @Deprecated
     public CurrentStaff requireFromRequest(HttpServletRequest request) {
-        return requireStaffFromRequest(request);
+                return requireStaffFromRequest(request);
     }
 
     /** @deprecated Use {@link #staffFromRequest(HttpServletRequest)} instead. */
