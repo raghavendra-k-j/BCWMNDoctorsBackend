@@ -14,7 +14,11 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import sentia.aryamba.clinic_mgmt.core.pagination.PageResponse;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.DeactivateEntityReq;
+import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.dto.NotificationChannelDTO;
+import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.dto.NotificationChannelResponseDto;
+import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.dto.NotificationChannelSearchRequest;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.entity.PatientUploadedReport;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.models.DeactivateEntityRequestPatientReport;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.models.PatientUploadedReportDTO;
@@ -139,10 +143,27 @@ public class PatientUploadedReportController {
     }
 
 
-    @Operation(summary = "Get Report based on PatientId")
+   /* @Operation(summary = "Get Report based on PatientId")
     @GetMapping("/{id}")
     public ResponseEntity<List<PatientUploadedReportDTO>> getPatientReportByPatientId(HttpServletRequest request, @PathVariable("id") Long patientId) {
         List<PatientUploadedReportDTO> visitList = patientUploadedReportService.getPatientReportByPatientId(patientId);
         return ResponseEntity.ok(visitList);
+    }*/
+
+    @Operation(summary = "Search reports with filters")
+    @PostMapping("/search/{patientId}")
+    public ResponseEntity<PageResponse<PatientUploadedReportDTO>> getPatientReportByPatientId(HttpServletRequest request,NotificationChannelSearchRequest searchRequest, @PathVariable("patientId") Long patientId) {
+        var result = patientUploadedReportService.searchNotificationChannels(searchRequest,patientId);
+
+        var response = new PageResponse<>(
+                result.getContent().stream().map(PatientUploadedReportDTO::toDTO).toList(),
+                result.getNumber(),
+                result.getSize(),
+                result.getTotalElements(),
+                result.getTotalPages(),
+                result.isLast()
+        );
+
+        return ResponseEntity.ok(response);
     }
 }

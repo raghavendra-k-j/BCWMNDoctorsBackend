@@ -1,14 +1,24 @@
 package sentia.aryamba.clinic_mgmt.modules.patientreports.services;
 
+import jakarta.persistence.criteria.Predicate;
 import lombok.AllArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import sentia.aryamba.clinic_mgmt.config.StorageProperties;
+import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.config.NotificationChannelSearchFields;
+import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.dto.NotificationChannelSearchRequest;
+import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.entity.NotificationChannel;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.entity.PatientUploadedReport;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.models.PatientUploadedReportDTO;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.repository.PatientUploadedReportRepository;
+import sentia.aryamba.clinic_mgmt.utils.PredicateBuilder;
 
 import java.io.File;
 import java.io.IOException;
@@ -22,6 +32,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @AllArgsConstructor
@@ -44,7 +55,7 @@ public class PatientUploadedReportService {
             dto.setId(r.getPatientUploadedReportId());
             dto.setFileName(r.getReportName());
 //            dto.setFileType(r.getFileType());
-            dto.setUploadDate(r.getCreatedAt().toString());
+            dto.setUploadDate(r.getReportDoneAt());
 
             // Build file download URL
             dto.setFileUrl("/api/reports/files/" + r.getReportUrl());
@@ -106,7 +117,7 @@ public class PatientUploadedReportService {
             PatientUploadedReportDTO dto = new PatientUploadedReportDTO();
             dto.setId(r.getPatientUploadedReportId());
             dto.setFileName(r.getReportName());
-            dto.setUploadDate(r.getCreatedAt().toString());
+            dto.setUploadDate(r.getReportDoneAt());
             dto.setFileUrl("/api/reports/files/" + r.getReportUrl());
             dto.setFacilityName(r.getReportDoneFacilityName());
             dto.setDescription(r.getDescription());
@@ -114,5 +125,36 @@ public class PatientUploadedReportService {
             dto.setReportDoneLocation(r.getReportDoneLocation());
             return dto;
         }).toList();
+    }
+
+    public Page<PatientUploadedReport> searchNotificationChannels(NotificationChannelSearchRequest request,Long patientId) {
+
+        // Sorting
+        List<Sort.Order> sortOrders = request.getSortFields() != null && !request.getSortFields().isEmpty()
+                ? request.getSortFields().entrySet().stream()
+                .filter(e -> NotificationChannelSearchFields.ALLOWED_SORT_FIELDS.contains(e.getKey()))
+                .map(e -> new Sort.Order(
+                        e.getValue().equalsIgnoreCase("asc") ? Sort.Direction.ASC : Sort.Direction.DESC,
+                        e.getKey()))
+                .collect(Collectors.toList())
+                : List.of(new Sort.Order(Sort.Direction.ASC, NotificationChannelSearchFields.DEFAULT_SORT_FIELD));
+
+        // Pagination
+        Pageable pageable = PageRequest.of(request.getPage(), request.getSize(), Sort.by(sortOrders));
+
+        Specification<PatientUploadedReport> spec = (root, query, cb) -> {
+            List<Predicate> predicates = PredicateBuilder.buildPredicates(
+                    root, cb,
+                    request.getFilters(),
+                    request.getOperators(),
+                    NotificationChannelSearchFields.ALLOWED_SEARCH_FIELDS
+            );
+            // Add active = true
+            predicates.add(cb.equal(root.get("isActive"), true));
+            predicates.add(cb.equal(root.get("patientId"),patientId));
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+
+        return patientUploadedReport.findAll(spec, pageable);
     }
 }

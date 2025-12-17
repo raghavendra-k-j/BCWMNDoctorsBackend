@@ -218,6 +218,7 @@ public class PatientUploadedReportUpsertServices {
 
         // Deactivate the role
         patientUploadedReportEntity.setIsActive(false);
+        if(req != null)
         patientUploadedReportEntity.setInactivatedReason(req.getReason());
         patientUploadedReportEntity.setInactivatedAt(LocalDateTime.now());
         patientUploadedReportEntity.setUpdatedBy(patient.getId());
