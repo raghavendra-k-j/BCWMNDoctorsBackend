@@ -15,7 +15,6 @@ import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.FacilityLogoServ
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.FacilityUpsertService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
-import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 
 @RestController
 @RequestMapping("/v2/facilities")
@@ -24,7 +23,6 @@ import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 public class FacilityMgmtController {
 
     private final CurrentActorService currentActorService;
-    private final StaffAccessService staffAccessService;
     private final FacilityDetailsService facilityDetailsService;
     private final FacilityUpsertService facilityUpsertService;
     private final FacilityLogoService facilityLogoService;
@@ -34,7 +32,7 @@ public class FacilityMgmtController {
     @GetMapping("/{facilityId}")
     @Operation(summary = "Get facility details")
     public ResponseEntity<FacilityDetails> getFacilityDetails(HttpServletRequest request, @PathVariable("facilityId") Long facilityId) {
-        CurrentStaff actor = currentActorService.requireFromRequest(request);
+        CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
         FacilityDetails details = facilityDetailsService.buildFacilityDetailsFromId(actor, facilityId);
         return ResponseEntity.ok(details);
     }
@@ -47,8 +45,7 @@ public class FacilityMgmtController {
     @PutMapping("/{facilityId}")
     @Operation(summary = "Update facility details")
     public ResponseEntity<FacilityDetails> updateFacility(HttpServletRequest request, @PathVariable("facilityId") Long facilityId, @Valid @RequestBody FacilityUpdateReq req) {
-        CurrentStaff actor = currentActorService.requireFromRequest(request);
-        staffAccessService.ensureAuthorized(actor);
+        CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
         FacilityDetails updated = facilityUpsertService.updateFacility(actor, facilityId, req);
         return ResponseEntity.ok(updated);
     }
@@ -56,8 +53,7 @@ public class FacilityMgmtController {
     @PostMapping("/{facilityId}/logo")
     @Operation(summary = "Update Facility Logo")
     public ResponseEntity<FacilityDetails> updateLogo(HttpServletRequest request, @PathVariable("facilityId") Long facilityId, @RequestParam(value = "file", required = false) MultipartFile file) {
-        CurrentStaff actor = currentActorService.requireFromRequest(request);
-        staffAccessService.ensureAuthorized(actor);
+        CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
         var updated = facilityLogoService.updateLogo(actor, facilityId, file);
         return ResponseEntity.ok(updated);
     }
