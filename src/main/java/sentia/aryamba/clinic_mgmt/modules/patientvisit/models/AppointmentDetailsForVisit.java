@@ -22,6 +22,7 @@ public class AppointmentDetailsForVisit {
     private LocalDateTime startTime;
     private String consultationType;
     private ApptStatus status;
+    private String reason;
     private BigDecimal amount;
     private ApptPaymentStatus paymentStatus;
 
@@ -30,6 +31,7 @@ public class AppointmentDetailsForVisit {
             Long patientId,
             LocalDate aptDate,
             ApptStatus status,
+            String reason,
             LocalDateTime startTime,
             String consultationType,
             BigDecimal amount,
@@ -39,6 +41,7 @@ public class AppointmentDetailsForVisit {
         this.patientId = patientId;
         this.aptDate = aptDate;
         this.status  = status;
+        this.reason = reason;
         this.startTime = startTime;
         this.consultationType = consultationType;
         this.amount = amount;
