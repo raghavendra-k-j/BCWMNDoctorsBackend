@@ -9,6 +9,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -20,10 +21,7 @@ import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.dto
 import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.dto.NotificationChannelResponseDto;
 import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.dto.NotificationChannelSearchRequest;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.entity.PatientUploadedReport;
-import sentia.aryamba.clinic_mgmt.modules.patientreports.models.DeactivateEntityRequestPatientReport;
-import sentia.aryamba.clinic_mgmt.modules.patientreports.models.PatientUploadedReportDTO;
-import sentia.aryamba.clinic_mgmt.modules.patientreports.models.PatientUploadedReportDetails;
-import sentia.aryamba.clinic_mgmt.modules.patientreports.models.PatientUploadedReportReq;
+import sentia.aryamba.clinic_mgmt.modules.patientreports.models.*;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.repository.PatientUploadedReportRepository;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.services.PatientUploadedReportService;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.services.PatientUploadedReportUpsertServices;
@@ -150,7 +148,7 @@ public class PatientUploadedReportController {
         return ResponseEntity.ok(visitList);
     }*/
 
-    @Operation(summary = "Search reports with filters")
+   /* @Operation(summary = "Search reports with filters")
     @PostMapping("/search/{patientId}")
     public ResponseEntity<PageResponse<PatientUploadedReportDTO>> getPatientReportByPatientId(HttpServletRequest request,NotificationChannelSearchRequest searchRequest, @PathVariable("patientId") Long patientId) {
         var result = patientUploadedReportService.searchNotificationChannels(searchRequest,patientId);
@@ -165,5 +163,33 @@ public class PatientUploadedReportController {
         );
 
         return ResponseEntity.ok(response);
+    }*/
+
+    @Operation(summary = "Fetch patient uploaded reports with search & filters")
+    @PostMapping("/patients/{patientId}/uploaded-reports/search")
+    public ResponseEntity<PageResponse<PatientUploadedReportDTO>>
+    getPatientUploadedReports(
+            @PathVariable Long patientId,
+            @RequestBody PatientUploadedReportSearchRequest request
+    ) {
+
+        Page<PatientUploadedReport> page =
+                patientUploadedReportService.searchReports(patientId, request);
+
+        PageResponse<PatientUploadedReportDTO> response =
+                new PageResponse<>(
+                        page.getContent()
+                                .stream()
+                                .map(PatientUploadedReportDTO::toDTO)
+                                .toList(),
+                        page.getNumber(),
+                        page.getSize(),
+                        page.getTotalElements(),
+                        page.getTotalPages(),
+                        page.isLast()
+                );
+
+        return ResponseEntity.ok(response);
     }
+
 }

@@ -27,6 +27,7 @@ public interface ApptRepo extends JpaRepository<ApptEntity, Long>, QueryApptsRep
                 a.patientId,
                 a.apptDate as aptDate,
                 a.status,
+                a.reason,
                 t.slotStart,
                 atm.name,
                 COALESCE(p.totalAmount),

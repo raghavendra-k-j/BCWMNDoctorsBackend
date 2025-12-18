@@ -12,7 +12,7 @@ public interface PatientUploadedReportRepository  extends
         JpaRepository<PatientUploadedReport, Long>,
         JpaSpecificationExecutor<PatientUploadedReport> {
 
-    List<PatientUploadedReport> findByAppointmentId(Long appointmentId);
+    List<PatientUploadedReport> findByAppointmentIdAndIsActiveTrue(Long appointmentId);
 
     List<PatientUploadedReport> findByPatientIdAndIsActiveTrue(Long patientId);
 

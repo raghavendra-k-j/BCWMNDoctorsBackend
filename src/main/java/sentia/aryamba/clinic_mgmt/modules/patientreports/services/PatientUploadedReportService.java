@@ -17,7 +17,10 @@ import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.ent
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.entity.PatientUploadedReport;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.models.PatientUploadedReportDTO;
+import sentia.aryamba.clinic_mgmt.modules.patientreports.models.PatientUploadedReportSearchFields;
+import sentia.aryamba.clinic_mgmt.modules.patientreports.models.PatientUploadedReportSearchRequest;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.repository.PatientUploadedReportRepository;
+import sentia.aryamba.clinic_mgmt.modules.patientreports.specification.PatientUploadedReportSpecification;
 import sentia.aryamba.clinic_mgmt.utils.PredicateBuilder;
 
 import java.io.File;
@@ -47,7 +50,7 @@ public class PatientUploadedReportService {
 
 //        return patientUploadedReport.findByAppointmentId(appointmentId);
 
-        List<PatientUploadedReport> reports = patientUploadedReport.findByAppointmentId(appointmentId);
+        List<PatientUploadedReport> reports = patientUploadedReport.findByAppointmentIdAndIsActiveTrue(appointmentId);
 
         return reports.stream().map(r -> {
             PatientUploadedReportDTO dto = new PatientUploadedReportDTO();
@@ -94,7 +97,7 @@ public class PatientUploadedReportService {
         if(hospitalNo == null || hospitalNo.isBlank())
             hospitalNo  = patientid.toString();
 
-        String generatedFileName = hospitalNo + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss_SSS"));
+        String generatedFileName = hospitalNo + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss_SSS"))+extension;
 
 
         // Full path
@@ -129,15 +132,24 @@ public class PatientUploadedReportService {
 
     public Page<PatientUploadedReport> searchNotificationChannels(NotificationChannelSearchRequest request,Long patientId) {
 
+
+        if (request.getFilters() != null) {
+            request.getFilters().remove("patient");
+        }
+
+        if (request.getSortFields() != null) {
+            request.getSortFields().remove("patient");
+        }
+
         // Sorting
         List<Sort.Order> sortOrders = request.getSortFields() != null && !request.getSortFields().isEmpty()
                 ? request.getSortFields().entrySet().stream()
-                .filter(e -> NotificationChannelSearchFields.ALLOWED_SORT_FIELDS.contains(e.getKey()))
+                .filter(e -> PatientUploadedReportSearchFields.ALLOWED_SORT_FIELDS.contains(e.getKey()))
                 .map(e -> new Sort.Order(
                         e.getValue().equalsIgnoreCase("asc") ? Sort.Direction.ASC : Sort.Direction.DESC,
                         e.getKey()))
                 .collect(Collectors.toList())
-                : List.of(new Sort.Order(Sort.Direction.ASC, NotificationChannelSearchFields.DEFAULT_SORT_FIELD));
+                : List.of(new Sort.Order(Sort.Direction.ASC, PatientUploadedReportSearchFields.DEFAULT_SORT_FIELD));
 
         // Pagination
         Pageable pageable = PageRequest.of(request.getPage(), request.getSize(), Sort.by(sortOrders));
@@ -147,7 +159,7 @@ public class PatientUploadedReportService {
                     root, cb,
                     request.getFilters(),
                     request.getOperators(),
-                    NotificationChannelSearchFields.ALLOWED_SEARCH_FIELDS
+                    PatientUploadedReportSearchFields.ALLOWED_SEARCH_FIELDS
             );
             // Add active = true
             predicates.add(cb.equal(root.get("isActive"), true));
@@ -157,4 +169,30 @@ public class PatientUploadedReportService {
 
         return patientUploadedReport.findAll(spec, pageable);
     }
+
+
+    public Page<PatientUploadedReport> searchReports(
+            Long patientId,
+            PatientUploadedReportSearchRequest request
+    ) {
+
+        Sort sort = Sort.by(
+                request.getSortDirection().equalsIgnoreCase("ASC")
+                        ? Sort.Direction.ASC
+                        : Sort.Direction.DESC,
+                request.getSortBy()
+        );
+
+        Pageable pageable = PageRequest.of(
+                request.getPage(),
+                request.getSize(),
+                sort
+        );
+
+        Specification<PatientUploadedReport> spec =
+                PatientUploadedReportSpecification.build(patientId, request);
+
+        return patientUploadedReport.findAll(spec, pageable);
+    }
+
 }

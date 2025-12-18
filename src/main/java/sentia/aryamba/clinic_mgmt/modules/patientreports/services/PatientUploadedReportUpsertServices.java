@@ -115,6 +115,7 @@ public class PatientUploadedReportUpsertServices {
         if (ctx.isUpdate()) {
             PatientUploadedReport existingPatientReport = patientUploadedReportHelperService.findActiveByIdInScopeOrThrow(patient, req.getPatientUploadedReportId());
             ctx.setExistingPatientUploadedReport(existingPatientReport);
+            ctx.setCurrentPatient(patient);
         }
 
         // Do Update
