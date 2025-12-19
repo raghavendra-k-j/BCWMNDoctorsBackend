@@ -140,6 +140,33 @@ public class PatientUploadedReportController {
                 .body(resource);
     }
 
+    @GetMapping("/viewreport/{reportId}")
+    public ResponseEntity<Resource> viewReport(@PathVariable Long reportId) throws Exception {
+
+        PatientUploadedReport report = patientUploadedReportRepository.findById(reportId)
+                .orElseThrow(() -> new RuntimeException("Report not found"));
+
+        Path path = Paths.get(report.getReportUrl());
+        Resource resource = new UrlResource(path.toUri());
+
+        if (!resource.exists()) {
+            throw new RuntimeException("File not found");
+        }
+
+        // 🔥 Detect content type
+        String contentType = Files.probeContentType(path);
+        if (contentType == null) {
+            contentType = "application/octet-stream";
+        }
+
+        return ResponseEntity.ok()
+//                .contentType(MediaType.parseMediaType(report.getFileType()))
+                .contentType(MediaType.parseMediaType(contentType))
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "inline; filename=\"" + report.getReportName() + "\"")
+                .body(resource);
+    }
+
 
    /* @Operation(summary = "Get Report based on PatientId")
     @GetMapping("/{id}")

@@ -74,6 +74,9 @@ public class PatientUploadedReport extends AuditableActivatableEntity implements
     @Column(name = PatientUploadedReportConstants.COL_DOCTOR_COMMENTS)
     private String  doctorComments;
 
+    @Column(name = PatientUploadedReportConstants.COL_REPORT_ORIGINAL_NAME)
+    private String  reportOriginalName;
+
 
     @Override
     public List<AuditValue> getAuditData(PatientUploadedReport oldEntity) {

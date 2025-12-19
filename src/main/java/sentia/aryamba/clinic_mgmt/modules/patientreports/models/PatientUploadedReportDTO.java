@@ -19,6 +19,8 @@ public class PatientUploadedReportDTO {
     private String description;
     private String reportType;
     private String reportDoneLocation;
+    private String reportOriginalName;
+
 
     // Entity → DTO
     public static PatientUploadedReportDTO toDTO(PatientUploadedReport entity) {
@@ -34,6 +36,7 @@ public class PatientUploadedReportDTO {
         dto.setFileType(entity.getReportType());
         dto.setUploadDate(entity.getReportDoneAt());
         dto.setFacilityName(entity.getReportDoneFacilityName());
+        dto.setReportOriginalName(entity.getReportOriginalName());
         return dto;
     }
 

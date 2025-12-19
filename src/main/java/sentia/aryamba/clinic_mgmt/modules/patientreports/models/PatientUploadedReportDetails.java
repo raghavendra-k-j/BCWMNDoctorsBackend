@@ -36,6 +36,8 @@ public class PatientUploadedReportDetails {
     private LocalDateTime reviewedAt;
     private String description;
     private String doctorComments;
+    private String reportOriginalName;
+
 
     private Boolean isActive;
     private LocalDateTime inactivatedAt;

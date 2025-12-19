@@ -119,10 +119,19 @@ public class VisitHistoryUpsertService {
                 auditHelperService.auditUpdates(prescriptionDetailsEntity, oldPrescriptionDetailsEntity, actor);
             }
 
-            for(InvestigationHistoryEntity investigationDetailsEntity : invList) {
-                InvestigationHistoryEntity oldPrescriptionDetailsEntity = invRepo.findByInvestigationId(investigationDetailsEntity.getInvestigationId());
+            if(invList!= null && invList.size()>0) {
+                for (InvestigationHistoryEntity investigationDetailsEntity : invList) {
+                    InvestigationHistoryEntity oldPrescriptionDetailsEntity = invRepo.findByInvestigationId(investigationDetailsEntity.getInvestigationId());
 //                InvestigationHistoryEntity oldPrescriptionDetailsEntity = ctx.isUpdate() ? ctx.getInvestigationHistoryEntity().clone() : null;
-                auditHelperService.auditUpdates(investigationDetailsEntity, oldPrescriptionDetailsEntity, actor);
+                    auditHelperService.auditUpdates(investigationDetailsEntity, oldPrescriptionDetailsEntity, actor);
+                }
+            }else {
+                // 🔥 User cleared all
+                if (invList.isEmpty()) {
+                    invRepo.clearInvestigationFields(
+                            visit.getVisitId()
+                    );
+                }
             }
 
         }

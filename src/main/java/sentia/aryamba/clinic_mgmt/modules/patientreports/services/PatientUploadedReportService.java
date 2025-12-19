@@ -64,6 +64,7 @@ public class PatientUploadedReportService {
             dto.setFileUrl("/api/reports/files/" + r.getReportUrl());
             dto.setFacilityName(r.getReportDoneFacilityName());
             dto.setDescription(r.getDescription());
+            dto.setReportOriginalName(r.getReportOriginalName());
             return dto;
         }).toList();
 
@@ -108,9 +109,10 @@ public class PatientUploadedReportService {
 
         // Return file info
         Map<String, String> response = new HashMap<>();
+        response.put("originalFileName",originalName);
         response.put("fileName", generatedFileName);
         response.put("filePath", destination.toString());
-        response.put("url", "/api/reports/download/" + generatedFileName);
+        response.put("url", "/patient-uploaded-report-controller/viewReport" + generatedFileName);
         return response;
     }
 

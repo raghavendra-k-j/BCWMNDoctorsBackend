@@ -29,4 +29,6 @@ public class PatientUploadedReportReq {
     private LocalDateTime reviewedAt;
     private String description;
     private String doctorComments;
+    private String reportOriginalName;
+
 }

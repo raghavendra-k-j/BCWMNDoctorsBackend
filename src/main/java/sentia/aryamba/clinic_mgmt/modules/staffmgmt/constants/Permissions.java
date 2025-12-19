@@ -61,8 +61,8 @@ public final class Permissions {
 
 
     // Doctor non workingdays
-    public static final String DOCTOR_NONWORKING_DAYS_CREATE = "doctor_nonworking_days_create";
-    public static final String DOCTOR_NONWORKING_DAYS_EDIT = "doctor_nonworking_days_edit";
+    public static final String DOCTOR_NONWORKING_DAYS_CREATE = "doctor_unavailability_create";
+    public static final String DOCTOR_NONWORKING_DAYS_EDIT = "doctor_unavailability_edit";
     public static final String DOCTOR_NONWORKING_DAYS_DELETE = "doctor_nonworking_days_delete";
 
     // Facility Holiday

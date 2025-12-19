@@ -29,6 +29,6 @@ public class PatientUploadedReportConstants {
     public static final String COL_REVIEWED_BY_DOCTOR_ID = "doctor_id";
     public static final String COL_REVIEWED_AT = "purp_reviewed_at";
     public static final String COL_DOCTOR_COMMENTS ="purp_doctor_comments";
-
+    public static final String COL_REPORT_ORIGINAL_NAME ="purp_report_original_name";
 
 }

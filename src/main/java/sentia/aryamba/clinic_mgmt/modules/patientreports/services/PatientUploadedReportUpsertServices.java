@@ -307,6 +307,7 @@ public class PatientUploadedReportUpsertServices {
             entity.setReviewedAt(req.getReviewedAt());
             entity.setDoctorComments(req.getDoctorComments());
             entity.setReportDoneLocation(req.getReportDoneLocation());
+            entity.setReportOriginalName(req.getReportOriginalName());
 
             entities.add(entity);
         }
