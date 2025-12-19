@@ -6,6 +6,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.exception.DataInConsistentException;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
@@ -19,6 +21,7 @@ import sentia.aryamba.clinic_mgmt.modules.commons.services.PasswordService;
 import sentia.aryamba.clinic_mgmt.modules.commons.utils.DateFns;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
+import sentia.aryamba.clinic_mgmt.modules.session.services.StaffCreatedEventService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.DoctorEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RoleEntity;
@@ -48,6 +51,7 @@ public class StaffUpsertService {
     private final PasswordService passwordService;
     private final RoleHelperService roleHelperService;
     private final StaffHelperService staffHelperService;
+    private final StaffCreatedEventService staffCreatedEventService;
 
     //#region Create Staff
 
@@ -76,6 +80,14 @@ public class StaffUpsertService {
 
         // Return staff details
         StaffEntity staffEntity = resEither.getValue();
+
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                staffCreatedEventService.handle(staffEntity.getStaffId());
+            }
+        });
+
         return staffDetailsHelper.buildStaffDetailsFromId(staffEntity.getStaffId());
     }
 
@@ -109,9 +121,6 @@ public class StaffUpsertService {
 
         // Prepare and persist entities
         staffEntity = prepareAndPersist(req, ctx);
-
-        log.info("Staff created successfully: staffId={}, roleId={}, actorId={}",
-                staffEntity.getStaffId(), roleEntity.getRoleId(), actor.getId());
 
         return ResEither.value(staffEntity);
     }
@@ -320,9 +329,7 @@ public class StaffUpsertService {
                 doctorEntity.setCareerStartDate(doctorDetails.getCareerStartDate());
 
                 // Calculate years of experience from career start date
-                Integer years = doctorDetails.getCareerStartDate() != null
-                        ? DateFns.years(doctorDetails.getCareerStartDate())
-                        : null;
+                Integer years = doctorDetails.getCareerStartDate() != null ? DateFns.years(doctorDetails.getCareerStartDate()) : null;
                 doctorEntity.setYearsOfExperience(years);
             }
 

@@ -8,6 +8,8 @@ import lombok.SneakyThrows;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
@@ -24,6 +26,7 @@ import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientUpsertContex
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
+import sentia.aryamba.clinic_mgmt.modules.session.services.PatientCreatedEventService;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
 
@@ -47,9 +50,11 @@ public class PatientUpsertService {
     private final PatientDetailHelper patientDetailHelper;
     private final PatientRepo patientRepo;
     private final FacilityRepository facilityRepository;
+    private final PatientCreatedEventService patientCreatedEventService;
 
     //#region Upsert Patient
     @SneakyThrows
+    @Transactional
     public PatientDetails upsertPatient(@NotNull CurrentStaff actor, @Valid PatientUpsertReq req) {
         // Trim All String Fields
         StringTrimmer.trimAllStringsToNull(req);
@@ -79,8 +84,20 @@ public class PatientUpsertService {
             throw HttpException.fromError(title, upsertEither.getError());
         }
 
+
         // Build and Return patient Detail
         PatientEntity savedEntity = upsertEither.getValue();
+
+
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                if (!ctx.isUpdate()) {
+                    patientCreatedEventService.handle(savedEntity.getPatientId());
+                }
+            }
+        });
+
         return patientDetailHelper.buildPatientDetailsFromEntity(savedEntity);
     }
 
