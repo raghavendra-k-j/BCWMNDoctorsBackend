@@ -25,7 +25,10 @@ import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientDetails;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientUpsertContext;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
+import sentia.aryamba.clinic_mgmt.modules.session.entities.AccountSetupEntity;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
+import sentia.aryamba.clinic_mgmt.modules.session.repos.AccountSetupRepo;
+import sentia.aryamba.clinic_mgmt.modules.session.services.OnboardingHelperService;
 import sentia.aryamba.clinic_mgmt.modules.session.services.PatientCreatedEventService;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
@@ -51,6 +54,8 @@ public class PatientUpsertService {
     private final PatientRepo patientRepo;
     private final FacilityRepository facilityRepository;
     private final PatientCreatedEventService patientCreatedEventService;
+    private final OnboardingHelperService onboardingHelperService;
+    private final AccountSetupRepo accountSetupRepo;
 
     //#region Upsert Patient
     @SneakyThrows
@@ -88,15 +93,18 @@ public class PatientUpsertService {
         // Build and Return patient Detail
         PatientEntity savedEntity = upsertEither.getValue();
 
+        // Create and save onboarding token within the same transaction (only for new patients)
+        if (!ctx.isUpdate()) {
+            AccountSetupEntity onboardingToken = onboardingHelperService.createToken(null, savedEntity.getPatientId(), actor.getFacilityId());
+            AccountSetupEntity savedToken = accountSetupRepo.save(onboardingToken);
 
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                if (!ctx.isUpdate()) {
-                    patientCreatedEventService.handle(savedEntity.getPatientId());
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    patientCreatedEventService.handle(savedEntity, savedToken);
                 }
-            }
-        });
+            });
+        }
 
         return patientDetailHelper.buildPatientDetailsFromEntity(savedEntity);
     }

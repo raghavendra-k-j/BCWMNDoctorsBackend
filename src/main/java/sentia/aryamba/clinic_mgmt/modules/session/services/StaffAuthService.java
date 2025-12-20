@@ -1,6 +1,5 @@
 package sentia.aryamba.clinic_mgmt.modules.session.services;
 
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
@@ -43,11 +42,11 @@ public class StaffAuthService {
      * Handles staff sign-in, optionally logs out all prior sessions,
      * creates a new session, and returns token + user snapshot.
      *
-     * @param request the HTTP servlet request (for capturing IP/User-Agent)
-     * @param req     the login request containing credentials
+     * @param metadata request metadata (IP, User-Agent)
+     * @param req      the login request containing credentials
      */
     @Transactional
-    public StaffLoginRes login(HttpServletRequest request, @NotNull @Valid StaffLoginReq req) {
+    public StaffLoginRes login(RequestMetadata metadata, @NotNull @Valid StaffLoginReq req) {
         // Trim all string fields
         StringTrimmer.trimAllStringsToNull(req);
 
@@ -92,7 +91,7 @@ public class StaffAuthService {
         }
 
         // Create and persist a new login session
-        LoginSessionEntity session = createSession(request, req, staff);
+        LoginSessionEntity session = createSession(metadata, req, staff);
 
         // Generate a bearer access token bound to the session
         AuthToken token = authTokenService.generateTokenForStaff(staff, session);
@@ -108,20 +107,20 @@ public class StaffAuthService {
     }
 
     /**
-     * Ends the current session using the Authorization header.
+     * Ends the current session using the token details.
      */
     @Transactional
-    public void logout(HttpServletRequest request) {
-        authHelper.logoutCurrentSession(request, UserType.STAFF);
+    public void logout(AccessTokenDetails details) {
+        LoginSessionEntity session = authHelper.getActiveSessionOrThrow(details, UserType.STAFF);
+        authHelper.logoutSession(session, LogoutReason.USER_LOGOUT);
     }
 
     /**
-     * Returns the current session's user snapshot from Authorization header.
+     * Returns the current session's user snapshot from token details.
      */
     @Transactional(readOnly = true)
-    public StaffSessionUser getSessionDetails(HttpServletRequest request) {
-        // Decode token and validate session using AuthHelper
-        AccessTokenDetails details = authHelper.decodeFromAuthHeader(request);
+    public StaffSessionUser getSessionDetails(AccessTokenDetails details) {
+        // Fetch session from token details
         LoginSessionEntity session = authHelper.getActiveSessionOrThrow(details, UserType.STAFF);
 
         // Fetch staff and ensure active
@@ -175,13 +174,13 @@ public class StaffAuthService {
      * Creates a new session row for the staff member.
      * Uses AuthHelper for common session fields (secretKey, timestamps, IP, User-Agent).
      *
-     * @param request the HTTP servlet request for metadata extraction
-     * @param req     the login request
-     * @param staff   the staff entity
+     * @param metadata request metadata
+     * @param req      the login request
+     * @param staff    the staff entity
      */
-    private LoginSessionEntity createSession(HttpServletRequest request, StaffLoginReq req, StaffEntity staff) {
+    private LoginSessionEntity createSession(RequestMetadata metadata, StaffLoginReq req, StaffEntity staff) {
         // Create base session with common fields
-        LoginSessionEntity session = authHelper.createBaseSession(request, staffConfig.getSessionTtl());
+        LoginSessionEntity session = authHelper.createBaseSession(metadata, staffConfig.getSessionTtl());
 
         // Set staff-specific fields
         session.setUserType(UserType.STAFF);

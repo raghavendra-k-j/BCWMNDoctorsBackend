@@ -10,9 +10,10 @@ import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MAuth;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.PasswordService;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.UIDService;
-import sentia.aryamba.clinic_mgmt.modules.session.constants.LogoutReason;
+import sentia.aryamba.clinic_mgmt.modules.session.models.LogoutReason;
 import sentia.aryamba.clinic_mgmt.modules.session.entities.LoginSessionEntity;
 import sentia.aryamba.clinic_mgmt.modules.session.models.AccessTokenDetails;
+import sentia.aryamba.clinic_mgmt.modules.session.models.RequestMetadata;
 import sentia.aryamba.clinic_mgmt.modules.session.repos.LoginSessionRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 
@@ -292,11 +293,11 @@ public class AuthHelper {
      * The caller is responsible for setting user-type specific fields:
      * - userType, staffId, patientId, identifier
      *
-     * @param request    the HTTP servlet request for extracting IP and User-Agent
+     * @param metadata    the request metadata for IP and User-Agent
      * @param sessionTtl the session time-to-live duration (uses DEFAULT_SESSION_TTL if null)
      * @return a new LoginSessionEntity with common fields populated
      */
-    public LoginSessionEntity createBaseSession(HttpServletRequest request, Duration sessionTtl) {
+    public LoginSessionEntity createBaseSession(RequestMetadata metadata, Duration sessionTtl) {
         LocalDateTime now = LocalDateTime.now();
 
         // Use default TTL if not provided (security: sessions should always expire)
@@ -307,8 +308,10 @@ public class AuthHelper {
         session.setLoginAt(now);
         session.setExpiresAt(now.plus(effectiveTtl));
         session.setLogoutAt(null);
-        session.setIpAddress(getClientIpAddress(request));
-        session.setUserAgent(getUserAgentTruncated(request));
+        if (metadata != null) {
+            session.setIpAddress(metadata.getIpAddress());
+            session.setUserAgent(metadata.getUserAgent());
+        }
         session.setIsActive(true);
 
         return session;

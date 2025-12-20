@@ -23,7 +23,7 @@ import java.util.List;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-public class StaffEntity implements AuditTrackable<StaffEntity>, Cloneable {
+public class StaffEntity implements AuditTrackable<StaffEntity>, Cloneable, UserEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -67,8 +67,23 @@ public class StaffEntity implements AuditTrackable<StaffEntity>, Cloneable {
     @Column(name = StaffConst.COL_ROLE_ID)
     private Long roleId;
 
+    @Column(name = StaffConst.COL_INIT_PASSWORD_CHANGED)
+    private Boolean isInitPasswordChanged;
+
+    @Column(name = StaffConst.COL_EMAIL_VERIFIED)
+    private Boolean isEmailVerified;
+
+    @Column(name = StaffConst.COL_EMAIL_VERIFIED_AT)
+    private LocalDateTime emailVerifiedAt;
+
+    @Column(name = StaffConst.COL_PHONE_VERIFIED)
+    private Boolean isPhoneVerified;
+
+    @Column(name = StaffConst.COL_PHONE_VERIFIED_AT)
+    private LocalDateTime phoneVerifiedAt;
+
     @Column(name = EntityConst.COL_TAC_ACCEPTED)
-    private Boolean tacAccept;
+    private Boolean tacAccepted;
 
     @Column(name = EntityConst.COL_TAC_ACCEPTED_AT)
     private LocalDateTime tacAcceptedAt;
@@ -97,7 +112,7 @@ public class StaffEntity implements AuditTrackable<StaffEntity>, Cloneable {
     @PrePersist
     protected void onCreate() {
         if (isActive == null) isActive = Boolean.TRUE;
-        if (tacAccept == null) tacAccept = Boolean.FALSE;
+        if (tacAccepted == null) tacAccepted = Boolean.FALSE;
         if (createdAt == null) createdAt = LocalDateTime.now();
         if (updatedAt == null) updatedAt = LocalDateTime.now();
     }

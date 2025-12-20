@@ -1,6 +1,5 @@
 package sentia.aryamba.clinic_mgmt.modules.session.services;
 
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
@@ -39,11 +38,11 @@ public class PatientAuthService {
      * Handles patient sign-in, optionally logs out all prior sessions,
      * creates a new session, and returns token + user snapshot.
      *
-     * @param request the HTTP servlet request (for capturing IP/User-Agent)
-     * @param req     the login request containing credentials
+     * @param metadata request metadata (IP, User-Agent)
+     * @param req      the login request containing credentials
      */
     @Transactional
-    public PatientLoginRes login(HttpServletRequest request, @NotNull @Valid PatientLoginReq req) {
+    public PatientLoginRes login(RequestMetadata metadata, @NotNull @Valid PatientLoginReq req) {
         // Trim all string fields
         StringTrimmer.trimAllStringsToNull(req);
 
@@ -79,7 +78,7 @@ public class PatientAuthService {
         }
 
         // Create and persist a new login session
-        LoginSessionEntity session = createSession(request, req, patient);
+        LoginSessionEntity session = createSession(metadata, req, patient);
 
         // Generate a bearer access token bound to the session
         AuthToken token = authTokenService.generateTokenForPatient(patient, session);
@@ -95,20 +94,20 @@ public class PatientAuthService {
     }
 
     /**
-     * Ends the current session using the Authorization header.
+     * Ends the current session using the token details.
      */
     @Transactional
-    public void logout(HttpServletRequest request) {
-        authHelper.logoutCurrentSession(request, UserType.PATIENT);
+    public void logout(AccessTokenDetails details) {
+        LoginSessionEntity session = authHelper.getActiveSessionOrThrow(details, UserType.PATIENT);
+        authHelper.logoutSession(session, LogoutReason.USER_LOGOUT);
     }
 
     /**
-     * Returns the current session's user snapshot from Authorization header.
+     * Returns the current session's user snapshot from token details.
      */
     @Transactional(readOnly = true)
-    public PatientSessionUser getSessionDetails(HttpServletRequest request) {
-        // Decode token and validate session using AuthHelper
-        AccessTokenDetails details = authHelper.decodeFromAuthHeader(request);
+    public PatientSessionUser getSessionDetails(AccessTokenDetails details) {
+        // Fetch session from token details
         LoginSessionEntity session = authHelper.getActiveSessionOrThrow(details, UserType.PATIENT);
 
         // Fetch patient and ensure active
@@ -174,13 +173,13 @@ public class PatientAuthService {
      * Creates a new session row for the patient.
      * Uses AuthHelper for common session fields (secretKey, timestamps, IP, User-Agent).
      *
-     * @param request the HTTP servlet request for metadata extraction
-     * @param req     the login request
+     * @param metadata request metadata
+     * @param req      the login request
      * @param patient the patient entity
      */
-    private LoginSessionEntity createSession(HttpServletRequest request, PatientLoginReq req, PatientEntity patient) {
+    private LoginSessionEntity createSession(RequestMetadata metadata, PatientLoginReq req, PatientEntity patient) {
         // Create base session with common fields
-        LoginSessionEntity session = authHelper.createBaseSession(request, settings.getSessionTtl());
+        LoginSessionEntity session = authHelper.createBaseSession(metadata, settings.getSessionTtl());
 
         // Set patient-specific fields
         session.setUserType(UserType.PATIENT);

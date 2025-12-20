@@ -1,5 +1,6 @@
 package sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos;
 
+import jakarta.validation.constraints.NotNull;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
@@ -32,4 +33,5 @@ public interface PatientRepo extends JpaRepository<PatientEntity, Long>, QueryPa
 
     Optional<PatientEntity> findByFacilityIdAndPatientId(Long facilityId, Long patientId);
 
+    Optional<PatientEntity> findByFacilityIdAndPatientIdAndIsActiveTrue(@NotNull Long facilityId, @NotNull Long patientId);
 }

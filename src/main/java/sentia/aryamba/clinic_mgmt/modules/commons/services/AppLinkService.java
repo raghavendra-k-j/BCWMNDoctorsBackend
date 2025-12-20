@@ -30,6 +30,14 @@ public class AppLinkService {
         return buildUrl(getBaseUrl(facilityId), "pay-appointment", apptId);
     }
 
+    /**
+     * Builds onboarding link for staff/patient setup.
+     * Route: auth/setup?token=TOKEN_HERE
+     */
+    public String getOnboardingLink(Long facilityId, String token) {
+        return buildUrl(getBaseUrl(facilityId), "auth/setup") + "?token=" + token;
+    }
+
     public String getBaseUrl(Long facilityId) {
         // TODO: Replace with multi tenant logic
         return normalizeBaseUrl(webappBaseUrl);

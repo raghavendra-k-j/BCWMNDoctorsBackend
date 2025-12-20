@@ -1,4 +1,4 @@
-package sentia.aryamba.clinic_mgmt.modules.session.constants;
+package sentia.aryamba.clinic_mgmt.modules.session.models;
 
 import lombok.Getter;
 

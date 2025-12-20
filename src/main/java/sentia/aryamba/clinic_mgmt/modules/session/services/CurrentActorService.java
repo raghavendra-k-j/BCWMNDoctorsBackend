@@ -12,7 +12,7 @@ import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MAuth;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
-import sentia.aryamba.clinic_mgmt.modules.session.constants.LogoutReason;
+import sentia.aryamba.clinic_mgmt.modules.session.models.LogoutReason;
 import sentia.aryamba.clinic_mgmt.modules.session.entities.LoginSessionEntity;
 import sentia.aryamba.clinic_mgmt.modules.session.models.AccessTokenDetails;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;

@@ -14,6 +14,8 @@ import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
 import sentia.aryamba.clinic_mgmt.modules.commons.entities.*;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.constants.PatientConst;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.UserEntity;
+
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -25,7 +27,7 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
-public class PatientEntity implements AuditTrackable<PatientEntity>, Cloneable {
+public class PatientEntity implements AuditTrackable<PatientEntity>, Cloneable, UserEntity {
 
     @Id
     @Column(name = PatientConst.COL_PATIENT_ID, nullable = false)
@@ -156,6 +158,18 @@ public class PatientEntity implements AuditTrackable<PatientEntity>, Cloneable {
 
     @Column(name = PatientConst.COL_IS_INIT_PASSWORD_CHANGED)
     private Boolean isInitPasswordChanged;
+
+    @Column(name = PatientConst.COL_PHONE_VERIFIED)
+    private Boolean isPhoneVerified;
+
+    @Column(name = PatientConst.COL_PHONE_VERIFIED_AT)
+    private LocalDateTime phoneVerifiedAt;
+
+    @Column(name = PatientConst.COL_EMAIL_VERIFIED)
+    private Boolean isEmailVerified;
+
+    @Column(name = PatientConst.COL_EMAIL_VERIFIED_AT)
+    private LocalDateTime emailVerifiedAt;
 
     @Column(name = EntityConst.COL_TAC_ACCEPTED)
     private Boolean tacAccepted;
