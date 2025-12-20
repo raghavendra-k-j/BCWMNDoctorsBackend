@@ -32,7 +32,6 @@ public class SessionUserService {
      * Builds the {@link StaffSessionUser} DTO for the login response.
      * Fetches the role from the database.
      */
-    @SuppressWarnings("ExtractMethodRecommender")
     public StaffSessionUser buildStaffSessionUser(StaffEntity staff) {
         RoleEntity role = roleRepo.findById(staff.getRoleId())
                 .orElseThrow(() -> new DataInConsistentException("Role id " + staff.getRoleId() + " not found for staff id " + staff.getStaffId()));
@@ -43,6 +42,7 @@ public class SessionUserService {
      * Builds the {@link StaffSessionUser} DTO for the login response.
      * Uses the provided role to avoid an extra database query.
      */
+    @SuppressWarnings("ExtractMethodRecommender")
     public StaffSessionUser buildStaffSessionUser(StaffEntity staff, RoleEntity role) {
         RoleBase roleBase = new RoleBase(role.getRoleId(), role.getType(), role.getIsDefault(), role.getName());
 
@@ -61,6 +61,8 @@ public class SessionUserService {
         user.setPhone(staff.getPhone());
         user.setProfilePictureUrl(staff.getProfilePictureUrl());
         user.setSessionRole(staffSessionRole);
+        user.setIsEmailVerified(staff.getIsEmailVerified());
+        user.setIsPhoneVerified(staff.getIsPhoneVerified());
         return user;
     }
 
@@ -75,6 +77,8 @@ public class SessionUserService {
         user.setEmail(patient.getEmail());
         user.setPhone(patient.getPhone());
         user.setProfilePictureUrl(patient.getProfilePictureUrl());
+        user.setIsEmailVerified(patient.getIsEmailVerified());
+        user.setIsPhoneVerified(patient.getIsPhoneVerified());
         return user;
     }
 

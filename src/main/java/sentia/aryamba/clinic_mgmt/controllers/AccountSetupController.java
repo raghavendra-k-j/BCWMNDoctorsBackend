@@ -23,30 +23,30 @@ public class AccountSetupController {
     private final RequestMetaDataHelper requestMetaDataHelper;
 
     @Operation(
-        summary = "Get Account Setup Token Details",
-        description = "Retrieves account setup information for a given token, including user type, masked contact details, setup completion status, and token expiration"
+            summary = "Get Account Setup Token Details",
+            description = "Retrieves account setup information for a given token, including user type, masked contact details, setup completion status, and token expiration"
     )
     @GetMapping("/tokens/{token}")
     public ResponseEntity<AccountSetupData> getTokenDetails(
-        @PathVariable String token,
-        @RequestParam Long facilityId
+            @PathVariable String token,
+            @RequestParam Long facilityId
     ) {
         AccountSetupToken setupToken = new AccountSetupToken();
         setupToken.setToken(token);
         setupToken.setFacilityId(facilityId);
-        
+
         AccountSetupData setupData = accountSetupService.getAccountSetupData(setupToken);
         return ResponseEntity.ok(setupData);
     }
 
     @Operation(
-        summary = "Complete Account Setup",
-        description = "Completes the account setup by setting the initial password, accepting terms and conditions, and creating an authenticated session. Returns login credentials with auth token."
+            summary = "Complete Account Setup",
+            description = "Completes the account setup by setting the initial password, accepting terms and conditions, and creating an authenticated session. Returns login credentials with auth token."
     )
     @PostMapping("/complete")
     public ResponseEntity<AccountSetupRes> completeSetup(
-        HttpServletRequest request,
-        @Valid @RequestBody AccountSetupReq req
+            HttpServletRequest request,
+            @Valid @RequestBody AccountSetupReq req
     ) {
         RequestMetadata metadata = requestMetaDataHelper.getRequestMetaData(request);
         AccountSetupRes response = accountSetupService.completeAccountSetup(metadata, req);

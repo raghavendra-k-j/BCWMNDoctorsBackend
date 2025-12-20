@@ -19,7 +19,7 @@ public class AccountSetupEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = AccountSetupConst.COL_ACCOUNT_SETUP_TOKEN_ID)
+    @Column(name = AccountSetupConst.ACCOUNT_SETUP_ID)
     private Long accountSetupId;
 
     @Column(name = AccountSetupConst.COL_FACILITY_ID)

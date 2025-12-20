@@ -134,6 +134,14 @@ public class StaffAuthService {
         return sessionUserService.buildStaffSessionUser(staff);
     }
 
+    /**
+     * Checks if a staff member exists with the given identifier within a facility.
+     */
+    @Transactional(readOnly = true)
+    public boolean doesIdentifierExist(Long facilityId, String identifier) {
+        return findStaff(facilityId, identifier).isPresent();
+    }
+
     // ========================================
     // Private Helper Methods
     // ========================================

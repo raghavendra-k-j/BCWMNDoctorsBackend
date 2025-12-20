@@ -8,10 +8,16 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.RequestMetaDataHelper;
+import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
+import sentia.aryamba.clinic_mgmt.i18n.MAuth;
 import sentia.aryamba.clinic_mgmt.modules.session.models.*;
 import sentia.aryamba.clinic_mgmt.modules.session.services.AuthHelper;
 import sentia.aryamba.clinic_mgmt.modules.session.services.PatientAuthService;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAuthService;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
+
+import java.util.Collections;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/auth")
@@ -80,5 +86,16 @@ public class AuthenticationController {
 
     //#endregion
 
+    @Operation(summary = "Check Identifier", description = "Check if an identifier exists for a given user type")
+    @PostMapping("/check-identifier")
+    public ResponseEntity<Map<String, Boolean>> checkIdentifier(@Valid @RequestBody CheckIdentifierReq req) {
+        boolean exists = false;
+        if (req.getUserType() == UserType.STAFF) {
+            exists = staffAuthService.doesIdentifierExist(req.getFacilityId(), req.getIdentifier());
+        } else if (req.getUserType() == UserType.PATIENT) {
+            exists = patientAuthService.doesIdentifierExist(req.getFacilityId(), req.getIdentifier());
+        }
 
+        return ResponseEntity.ok(Collections.singletonMap("exists", exists));
+    }
 }

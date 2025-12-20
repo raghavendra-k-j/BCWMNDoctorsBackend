@@ -23,4 +23,6 @@ public class StaffSessionUser {
     private String phone;
     private String profilePictureUrl;
     private StaffSessionRole sessionRole;
+    private Boolean isPhoneVerified;
+    private Boolean isEmailVerified;
 }

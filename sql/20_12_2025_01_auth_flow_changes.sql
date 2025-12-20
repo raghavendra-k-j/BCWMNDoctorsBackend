@@ -164,7 +164,17 @@ CHANGE COLUMN `facility_id` `facility_id` BIGINT NULL DEFAULT NULL ,
 CHANGE COLUMN `branch_id` `branch_id` BIGINT NULL DEFAULT NULL ;
 
 
+-- Rename onboarding_tokens table to account_setup
+-- 1. Rename the table
+ALTER TABLE onboarding_tokens RENAME TO account_setup;
 
+-- 2. Modify columns and add facility_id
+ALTER TABLE account_setup
+    CHANGE COLUMN onboarding_token_id account_setup_id bigint NOT NULL AUTO_INCREMENT,
+    CHANGE COLUMN parent_token_id parent_setup_id bigint DEFAULT NULL,
+    ADD COLUMN facility_id bigint DEFAULT NULL AFTER account_setup_id;
 
+-- 3. Optional: Rename Indexes to match new table name for better maintainability
+ALTER TABLE account_setup RENAME INDEX idx_token TO idx_account_setup_token;
 
 

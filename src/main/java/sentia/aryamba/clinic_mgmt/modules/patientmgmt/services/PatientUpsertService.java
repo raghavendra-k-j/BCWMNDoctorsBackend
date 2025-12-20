@@ -28,7 +28,7 @@ import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.session.entities.AccountSetupEntity;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.repos.AccountSetupRepo;
-import sentia.aryamba.clinic_mgmt.modules.session.services.OnboardingHelperService;
+import sentia.aryamba.clinic_mgmt.modules.session.services.AccountSetupHelper;
 import sentia.aryamba.clinic_mgmt.modules.session.services.PatientCreatedEventService;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
@@ -54,7 +54,7 @@ public class PatientUpsertService {
     private final PatientRepo patientRepo;
     private final FacilityRepository facilityRepository;
     private final PatientCreatedEventService patientCreatedEventService;
-    private final OnboardingHelperService onboardingHelperService;
+    private final AccountSetupHelper accountSetupHelper;
     private final AccountSetupRepo accountSetupRepo;
 
     //#region Upsert Patient
@@ -95,8 +95,8 @@ public class PatientUpsertService {
 
         // Create and save onboarding token within the same transaction (only for new patients)
         if (!ctx.isUpdate()) {
-            AccountSetupEntity onboardingToken = onboardingHelperService.createToken(null, savedEntity.getPatientId(), actor.getFacilityId());
-            AccountSetupEntity savedToken = accountSetupRepo.save(onboardingToken);
+            AccountSetupEntity accountSetupEntity = accountSetupHelper.createToken(null, savedEntity.getPatientId(), actor.getFacilityId());
+            AccountSetupEntity savedToken = accountSetupRepo.save(accountSetupEntity);
 
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override

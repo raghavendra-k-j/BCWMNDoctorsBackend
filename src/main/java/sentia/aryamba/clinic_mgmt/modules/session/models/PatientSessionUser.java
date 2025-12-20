@@ -22,4 +22,6 @@ public class PatientSessionUser {
     private String email;
     private String phone;
     private String profilePictureUrl;
+    private Boolean isPhoneVerified;
+    private Boolean isEmailVerified;
 }

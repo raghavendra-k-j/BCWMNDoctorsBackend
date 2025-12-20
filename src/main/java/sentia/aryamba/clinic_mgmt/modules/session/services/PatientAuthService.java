@@ -128,6 +128,14 @@ public class PatientAuthService {
         return sessionUserService.buildPatientSessionUser(patient);
     }
 
+    /**
+     * Checks if a patient exists with the given identifier within a facility.
+     */
+    @Transactional(readOnly = true)
+    public boolean doesIdentifierExist(Long facilityId, String identifier) {
+        return findPatient(facilityId, identifier).isPresent();
+    }
+
     // ========================================
     // Private Helper Methods
     // ========================================

@@ -178,6 +178,7 @@ public class AccountSetupService {
                 setupData.setMaskedEmail(IdentityMaskUtil.maskEmail(staffEntity.getEmail()));
             }
             setupData.setName(staffEntity.getFullName());
+            setupData.setStaffId(staffEntity.getStaffId());
         } else {
             if (patientEntity.getPhone() != null) {
                 setupData.setMaskedPhone(IdentityMaskUtil.maskPhone(patientEntity.getPhone()));
@@ -189,6 +190,7 @@ public class AccountSetupService {
                 setupData.setMaskedWhatsApp(IdentityMaskUtil.maskPhone(patientEntity.getWhatsappNo()));
             }
             setupData.setName(patientEntity.getName());
+            setupData.setPatientId(patientEntity.getPatientId());
         }
     }
 
