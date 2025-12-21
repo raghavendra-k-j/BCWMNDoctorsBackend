@@ -43,8 +43,8 @@ public class EntityConst {
     // Identity / Auth (common)
     public static final int UID_LEN = 32; // UUID (hex) without hyphens
     public static final int PASSWORD_HASH_MAX_LEN = 255;
-    public static final int USERNAME_MIN_LEN = 5;
-    public static final int USERNAME_MAX_LEN = 150;
+    public static final int USERNAME_MIN_LEN = 2;
+    public static final int USERNAME_MAX_LEN = 40;
 
     // Common Audit Column Names
     public static final String COL_CREATED_BY = "created_by";

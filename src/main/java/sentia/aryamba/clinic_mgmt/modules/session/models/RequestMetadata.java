@@ -6,6 +6,11 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+/**
+ * DTO for storing the request metadata information.
+ * Includes IP address and User-Agent details.
+ */
+
 @Getter
 @Setter
 @NoArgsConstructor
