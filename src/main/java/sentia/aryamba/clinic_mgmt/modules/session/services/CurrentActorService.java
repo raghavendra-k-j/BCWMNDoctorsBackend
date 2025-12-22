@@ -9,7 +9,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
-import sentia.aryamba.clinic_mgmt.i18n.MAuth;
+import sentia.aryamba.clinic_mgmt.i18n.MIdentityAccess;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.session.models.LogoutReason;
@@ -57,7 +57,7 @@ public class CurrentActorService {
     public CurrentStaff requireFromToken(String token) {
         CurrentActor actor = requireActorFromToken(token);
         if (!(actor instanceof CurrentStaff)) {
-            throw HttpException.unauthorized(ms.get(MAuth.access_denied_title), ms.get(MAuth.staff_auth_required_detail));
+            throw HttpException.unauthorized(ms.get(MIdentityAccess.access_denied_title), ms.get(MIdentityAccess.staff_auth_required_detail));
         }
         return (CurrentStaff) actor;
     }
@@ -73,7 +73,7 @@ public class CurrentActorService {
     public CurrentStaff requireStaffFromRequest(HttpServletRequest request) {
         CurrentStaff cs = staffFromRequest(request);
         if (cs == null) {
-            throw HttpException.unauthorized(ms.get(MAuth.access_denied_title), ms.get(MAuth.staff_auth_required_detail));
+            throw HttpException.unauthorized(ms.get(MIdentityAccess.access_denied_title), ms.get(MIdentityAccess.staff_auth_required_detail));
         }
         return cs;
     }
@@ -88,7 +88,7 @@ public class CurrentActorService {
     public CurrentPatient requirePatientFromRequest(HttpServletRequest request) {
         CurrentPatient cp = patientFromRequest(request);
         if (cp == null) {
-            throw HttpException.unauthorized(ms.get(MAuth.access_denied_title), ms.get(MAuth.patient_auth_required_detail));
+            throw HttpException.unauthorized(ms.get(MIdentityAccess.access_denied_title), ms.get(MIdentityAccess.patient_auth_required_detail));
         }
         return cp;
     }
@@ -103,7 +103,7 @@ public class CurrentActorService {
     public CurrentActor requireActorFromRequest(HttpServletRequest request) {
         CurrentActor actor = actorFromRequest(request);
         if (actor == null) {
-            throw HttpException.unauthorized(ms.get(MAuth.access_denied_title), ms.get(MAuth.auth_required_detail));
+            throw HttpException.unauthorized(ms.get(MIdentityAccess.access_denied_title), ms.get(MIdentityAccess.auth_required_detail));
         }
         return actor;
     }
@@ -133,7 +133,7 @@ public class CurrentActorService {
     public CurrentActor requireActorFromToken(String token) {
         CurrentActor actor = actorFromToken(token);
         if (actor == null) {
-            throw HttpException.unauthorized(ms.get(MAuth.access_denied_title), ms.get(MAuth.token_invalid_detail));
+            throw HttpException.unauthorized(ms.get(MIdentityAccess.access_denied_title), ms.get(MIdentityAccess.token_invalid_detail));
         }
         return actor;
     }
@@ -160,26 +160,26 @@ public class CurrentActorService {
         }
 
         if (tokenDetails.getSessionId() == null) {
-            throw HttpException.unauthorized(ms.get(MAuth.session_invalid_title), ms.get(MAuth.session_not_found_detail));
+            throw HttpException.unauthorized(ms.get(MIdentityAccess.session_invalid_title), ms.get(MIdentityAccess.session_not_found_detail));
         }
 
         LoginSessionEntity session = sessionRepo.findById(tokenDetails.getSessionId())
-                .orElseThrow(() -> HttpException.unauthorized(ms.get(MAuth.session_invalid_title), ms.get(MAuth.session_not_found_detail)));
+                .orElseThrow(() -> HttpException.unauthorized(ms.get(MIdentityAccess.session_invalid_title), ms.get(MIdentityAccess.session_not_found_detail)));
 
         if (Boolean.FALSE.equals(session.getIsActive()) || session.getLogoutAt() != null) {
             // Provide specific message based on logout reason
             String detailMessage = getLogoutReasonMessage(session.getLogoutReason());
-            throw HttpException.unauthorized(ms.get(MAuth.session_expired_title), detailMessage);
+            throw HttpException.unauthorized(ms.get(MIdentityAccess.session_expired_title), detailMessage);
         }
 
         LocalDateTime now = LocalDateTime.now();
         if (session.getExpiresAt() != null && !session.getExpiresAt().isAfter(now)) {
-            throw HttpException.unauthorized(ms.get(MAuth.session_expired_title), ms.get(MAuth.session_expired_detail));
+            throw HttpException.unauthorized(ms.get(MIdentityAccess.session_expired_title), ms.get(MIdentityAccess.session_expired_detail));
         }
 
         if (StringUtils.isNotBlank(tokenDetails.getSessionSecretKey())
                 && !StringUtils.equals(tokenDetails.getSessionSecretKey(), session.getSecretKey())) {
-            throw HttpException.unauthorized(ms.get(MAuth.session_invalid_title), ms.get(MAuth.session_mismatch_detail));
+            throw HttpException.unauthorized(ms.get(MIdentityAccess.session_invalid_title), ms.get(MIdentityAccess.session_mismatch_detail));
         }
 
         if (tokenDetails.isStaff()) {
@@ -199,38 +199,38 @@ public class CurrentActorService {
      */
     private String getLogoutReasonMessage(LogoutReason reason) {
         if (reason == null) {
-            return ms.get(MAuth.session_inactive_detail);
+            return ms.get(MIdentityAccess.session_inactive_detail);
         }
         return switch (reason) {
-            case LOGGED_IN_ELSEWHERE -> ms.get(MAuth.session_logged_out_elsewhere_detail);
-            case ADMIN_TERMINATED -> ms.get(MAuth.session_inactive_detail);
-            case SECURITY_INVALIDATION -> ms.get(MAuth.session_mismatch_detail);
-            case USER_LOGOUT, SESSION_EXPIRED -> ms.get(MAuth.session_inactive_detail);
+            case LOGGED_IN_ELSEWHERE -> ms.get(MIdentityAccess.session_logged_out_elsewhere_detail);
+            case ADMIN_TERMINATED -> ms.get(MIdentityAccess.session_inactive_detail);
+            case SECURITY_INVALIDATION -> ms.get(MIdentityAccess.session_mismatch_detail);
+            case USER_LOGOUT, SESSION_EXPIRED -> ms.get(MIdentityAccess.session_inactive_detail);
         };
     }
 
     private CurrentStaff buildCurrentStaff(AccessTokenDetails tokenDetails, LoginSessionEntity session) {
         if (!session.isStaffSession()) {
-            throw HttpException.unauthorized(ms.get(MAuth.session_invalid_title), ms.get(MAuth.session_type_expected_staff_detail));
+            throw HttpException.unauthorized(ms.get(MIdentityAccess.session_invalid_title), ms.get(MIdentityAccess.session_type_expected_staff_detail));
         }
 
         StaffEntity staff = staffRepo.findById(tokenDetails.getUserId())
-                .orElseThrow(() -> HttpException.unauthorized(ms.get(MAuth.login_failed_title), ms.get(MAuth.staff_not_found_detail)));
+                .orElseThrow(() -> HttpException.unauthorized(ms.get(MIdentityAccess.login_failed_title), ms.get(MIdentityAccess.staff_not_found_detail)));
 
         if (Boolean.FALSE.equals(staff.getIsActive())) {
-            throw HttpException.unauthorized(ms.get(MAuth.login_failed_title), ms.get(MAuth.staff_inactive_detail));
+            throw HttpException.unauthorized(ms.get(MIdentityAccess.login_failed_title), ms.get(MIdentityAccess.staff_inactive_detail));
         }
 
         // Verify role is active
         RoleEntity role = roleRepo.findById(staff.getRoleId())
-                .orElseThrow(() -> HttpException.unauthorized(ms.get(MAuth.login_failed_title), ms.get(MAuth.role_inactive_detail)));
+                .orElseThrow(() -> HttpException.unauthorized(ms.get(MIdentityAccess.login_failed_title), ms.get(MIdentityAccess.role_inactive_detail)));
         if (Boolean.FALSE.equals(role.getIsActive())) {
-            throw HttpException.unauthorized(ms.get(MAuth.login_failed_title), ms.get(MAuth.role_inactive_detail));
+            throw HttpException.unauthorized(ms.get(MIdentityAccess.login_failed_title), ms.get(MIdentityAccess.role_inactive_detail));
         }
 
         if (tokenDetails.getFacilityId() != null
                 && !tokenDetails.getFacilityId().equals(staff.getFacilityId())) {
-            throw HttpException.unauthorized(ms.get(MAuth.access_denied_title), ms.get(MAuth.facility_mismatch_detail));
+            throw HttpException.unauthorized(ms.get(MIdentityAccess.access_denied_title), ms.get(MIdentityAccess.facility_mismatch_detail));
         }
 
         return sessionUserService.buildCurrentStaff(staff);
@@ -238,19 +238,19 @@ public class CurrentActorService {
 
     private CurrentPatient buildCurrentPatient(AccessTokenDetails tokenDetails, LoginSessionEntity session) {
         if (!session.isPatientSession()) {
-            throw HttpException.unauthorized(ms.get(MAuth.session_invalid_title), ms.get(MAuth.session_type_expected_patient_detail));
+            throw HttpException.unauthorized(ms.get(MIdentityAccess.session_invalid_title), ms.get(MIdentityAccess.session_type_expected_patient_detail));
         }
 
         PatientEntity patient = patientRepo.findById(tokenDetails.getUserId())
-                .orElseThrow(() -> HttpException.unauthorized(ms.get(MAuth.login_failed_title), ms.get(MAuth.patient_not_found_detail)));
+                .orElseThrow(() -> HttpException.unauthorized(ms.get(MIdentityAccess.login_failed_title), ms.get(MIdentityAccess.patient_not_found_detail)));
 
         if (Boolean.FALSE.equals(patient.getIsActive())) {
-            throw HttpException.unauthorized(ms.get(MAuth.login_failed_title), ms.get(MAuth.patient_inactive_detail));
+            throw HttpException.unauthorized(ms.get(MIdentityAccess.login_failed_title), ms.get(MIdentityAccess.patient_inactive_detail));
         }
 
         if (tokenDetails.getFacilityId() != null
                 && !tokenDetails.getFacilityId().equals(patient.getFacilityId())) {
-            throw HttpException.unauthorized(ms.get(MAuth.access_denied_title), ms.get(MAuth.facility_mismatch_detail));
+            throw HttpException.unauthorized(ms.get(MIdentityAccess.access_denied_title), ms.get(MIdentityAccess.facility_mismatch_detail));
         }
 
         return sessionUserService.buildCurrentPatient(patient);

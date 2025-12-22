@@ -26,6 +26,9 @@ public enum MPatientMgmt implements Msg {
     //#region Common Patient Errors
     common_patient_not_found_details("The requested patient could not be found."),
     common_patient_not_active_detail("The requested patient account is inactive."),
+
+    common_self_patient_not_found_details("Your patient account could not be found."),
+    common_self_patient_not_active_detail("Your patient account is inactive."),
     //#endregion
     ;
 

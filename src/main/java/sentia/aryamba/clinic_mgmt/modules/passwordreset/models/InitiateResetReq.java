@@ -7,7 +7,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.modules.verification.models.IdentifierType;
-import sentia.aryamba.clinic_mgmt.modules.verification.models.OtpChannel;
+import sentia.aryamba.clinic_mgmt.modules.verification.models.PhoneOtpChannel;
 
 /**
  * Request to initiate a password reset flow.
@@ -35,7 +35,7 @@ public class InitiateResetReq {
      * Channel for sending OTP (applicable for phone numbers).
      * Defaults to SMS if not specified for phone identifiers.
      */
-    private OtpChannel otpChannel;
+    private PhoneOtpChannel phoneOtpChannel;
 
     /**
      * Gets the identifier type based on which field is populated.

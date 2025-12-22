@@ -31,7 +31,7 @@ public class InitiateVerificationReq {
     private String phone;
 
     @NotNull
-    private OtpChannel otpChannel;
+    private PhoneOtpChannel phoneOtpChannel;
 
     @NotNull
     private VerificationIntent verificationIntent;

@@ -178,3 +178,59 @@ ALTER TABLE account_setup
 ALTER TABLE account_setup RENAME INDEX idx_token TO idx_account_setup_token;
 
 
+
+-- Create verification_code table for managing OTPs and verification codes
+CREATE TABLE `verification_code` (
+  `verification_id` BIGINT NOT NULL AUTO_INCREMENT,
+  `facility_id` BIGINT NOT NULL,
+  `email` VARCHAR(60) DEFAULT NULL,
+  `phone` VARCHAR(15) DEFAULT NULL,
+  `otp_channel` VARCHAR(20) NOT NULL,
+  `verification_intent` VARCHAR(50) NOT NULL,
+  `code` VARCHAR(255) NOT NULL,
+  `expires_at` DATETIME NOT NULL,
+  `status` VARCHAR(20) NOT NULL,
+  `ip_address` VARCHAR(45) DEFAULT NULL,
+  `user_agent` TEXT DEFAULT NULL,
+  `attempts` INT,
+  `created_at` DATETIME,
+  `updated_at` DATETIME,
+  PRIMARY KEY (`verification_id`),
+  KEY `idx_verification_email` (`email`),
+  KEY `idx_verification_phone` (`phone`),
+  KEY `idx_verification_facility` (`facility_id`),
+  KEY `idx_verification_expires_status` (`expires_at`, `status`)
+);
+
+ALTER TABLE `verification_code`
+CHANGE COLUMN `otp_channel` `phone_otp_channel` VARCHAR(20) NOT NULL;
+
+CREATE TABLE `password_reset` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `facility_id` BIGINT NOT NULL,
+  `staff_id` BIGINT,
+  `patient_id` BIGINT,
+  `email` VARCHAR(60),
+  `phone` VARCHAR(15),
+  `phone_otp_channel` VARCHAR(20),
+  `code_hash` VARCHAR(255) NOT NULL,
+  `expires_at` DATETIME NOT NULL,
+  `status` VARCHAR(20) NOT NULL,
+  `attempts` INT NOT NULL,
+  `ip_address` VARCHAR(45),
+  `user_agent` VARCHAR(500),
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id`),
+  CONSTRAINT chk_password_reset_owner CHECK (
+    (staff_id IS NOT NULL AND patient_id IS NULL) OR
+    (staff_id IS NULL AND patient_id IS NOT NULL)
+  ),
+  KEY `idx_password_reset_facility` (`facility_id`),
+  KEY `idx_password_reset_staff` (`staff_id`),
+  KEY `idx_password_reset_patient` (`patient_id`),
+  KEY `idx_password_reset_email` (`email`),
+  KEY `idx_password_reset_phone` (`phone`),
+  KEY `idx_password_reset_status` (`status`),
+  KEY `idx_password_reset_ip_created` (`ip_address`, `created_at`)
+);

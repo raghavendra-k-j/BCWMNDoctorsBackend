@@ -8,9 +8,11 @@ public class VerificationConst {
     // Column Names
     public static final String COL_VERIFICATION_ID = "verification_id";
     public static final String COL_FACILITY_ID = "facility_id";
+    public static final String COL_PATIENT_ID = "patient_id";
+    public static final String COL_STAFF_ID = "staff_id";
     public static final String COL_EMAIL = "email";
     public static final String COL_PHONE = "phone";
-    public static final String COL_OTP_CHANNEL = "otp_channel";
+    public static final String COL_PHONE_OTP_CHANNEL = "phone_otp_channel";
     public static final String COL_VERIFICATION_INTENT = "verification_intent";
     public static final String COL_CODE = "code";
     public static final String COL_EXPIRES_AT = "expires_at";

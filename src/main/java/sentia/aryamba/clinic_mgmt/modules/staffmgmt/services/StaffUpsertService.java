@@ -87,7 +87,7 @@ public class StaffUpsertService {
         StaffEntity staffEntity = resEither.getValue();
 
         // Create and save onboarding token within the same transaction
-        AccountSetupEntity accountSetupEntity = accountSetupHelper.createToken(staffEntity.getStaffId(), null, actor.getFacilityId());
+        AccountSetupEntity accountSetupEntity = accountSetupHelper.createToken(actor.getFacilityId(), staffEntity.getStaffId(), null);
         AccountSetupEntity savedToken = accountSetupRepo.save(accountSetupEntity);
 
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {

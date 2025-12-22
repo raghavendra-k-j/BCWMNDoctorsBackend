@@ -2,7 +2,7 @@ package sentia.aryamba.clinic_mgmt.i18n;
 
 import lombok.Getter;
 
-public enum MAuth implements Msg {
+public enum MIdentityAccess implements Msg {
 
     // Titles
     login_failed_title("Unable to Log In"),
@@ -40,6 +40,9 @@ public enum MAuth implements Msg {
 
     forbidden_title("Insufficient Permissions"),
     forbidden_detail("Your account lacks the required permissions for this operation"),
+
+    //#region Onboarding
+    get_onboarding_status_failed_title("Unable to Retrieve Onboarding Status"),
     ;
 
     public static final String PREFIX = "auth.";
@@ -47,7 +50,7 @@ public enum MAuth implements Msg {
     @Getter
     private final String value;
 
-    MAuth(String value) {
+    MIdentityAccess(String value) {
         this.value = value;
     }
 

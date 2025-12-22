@@ -6,8 +6,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.modules.verification.constants.VerificationConst;
-import sentia.aryamba.clinic_mgmt.modules.verification.models.IdentifierType;
-import sentia.aryamba.clinic_mgmt.modules.verification.models.OtpChannel;
+import sentia.aryamba.clinic_mgmt.modules.verification.models.PhoneOtpChannel;
 import sentia.aryamba.clinic_mgmt.modules.verification.models.VerificationIntent;
 import sentia.aryamba.clinic_mgmt.modules.verification.models.VerificationStatus;
 
@@ -19,8 +18,6 @@ import java.time.LocalDateTime;
  * Stores OTP codes (hashed), their status, expiration, and metadata for
  * security auditing (IP address, user agent, attempt count).
  * <p>
- * Uses separate email and phone columns instead of a generic identifier
- * for better indexing and query performance.
  */
 @Entity
 @Table(name = VerificationConst.TBL_NAME)
@@ -38,17 +35,21 @@ public class VerificationEntity {
     @Column(name = VerificationConst.COL_FACILITY_ID)
     private Long facilityId;
 
-    /** Email address (nullable - either email or phone must be set) */
+    @Column(name = VerificationConst.COL_PATIENT_ID)
+    private Long patientId;
+
+    @Column(name = VerificationConst.COL_STAFF_ID)
+    private Long staffId;
+
     @Column(name = VerificationConst.COL_EMAIL)
     private String email;
 
-    /** Phone number (nullable - either email or phone must be set) */
     @Column(name = VerificationConst.COL_PHONE)
     private String phone;
 
-    @Column(name = VerificationConst.COL_OTP_CHANNEL)
+    @Column(name = VerificationConst.COL_PHONE_OTP_CHANNEL)
     @Enumerated(EnumType.STRING)
-    private OtpChannel otpChannel;
+    private PhoneOtpChannel phoneOtpChannel;
 
     @Column(name = VerificationConst.COL_VERIFICATION_INTENT)
     @Enumerated(EnumType.STRING)
@@ -78,26 +79,6 @@ public class VerificationEntity {
 
     @Column(name = VerificationConst.COL_UPDATED_AT)
     private LocalDateTime updatedAt;
-
-    /**
-     * Gets the identifier type based on which field is populated.
-     */
-    public IdentifierType getIdentifierType() {
-        if (email != null && !email.isEmpty()) {
-            return IdentifierType.EMAIL;
-        }
-        return IdentifierType.PHONE;
-    }
-
-    /**
-     * Gets the identifier value (email or phone, whichever is set).
-     */
-    public String getIdentifier() {
-        if (email != null && !email.isEmpty()) {
-            return email;
-        }
-        return phone;
-    }
 
     public boolean isExpired() {
         return LocalDateTime.now().isAfter(expiresAt);

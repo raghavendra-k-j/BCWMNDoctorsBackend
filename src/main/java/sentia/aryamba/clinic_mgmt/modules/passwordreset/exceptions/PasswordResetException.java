@@ -15,16 +15,18 @@ public class PasswordResetException extends RuntimeException {
         USER_NOT_FOUND,
         /** Password reset via the requested channel is disabled */
         CHANNEL_DISABLED,
-        /** Verification session not found */
+        /** Reset session not found */
         VERIFICATION_NOT_FOUND,
-        /** Verification not completed */
+        /** OTP verification not completed before attempting password change */
         VERIFICATION_NOT_CONFIRMED,
-        /** Verification was for a different purpose */
-        INVALID_VERIFICATION_INTENT,
-        /** Identifier in request doesn't match verification */
-        IDENTIFIER_MISMATCH,
-        /** The verification has already been consumed */
-        VERIFICATION_CONSUMED
+        /** OTP has already been verified */
+        ALREADY_VERIFIED,
+        /** Invalid OTP code entered */
+        INVALID_CODE,
+        /** OTP has expired */
+        OTP_EXPIRED,
+        /** Maximum OTP input attempts exceeded */
+        MAX_ATTEMPTS_EXCEEDED
     }
 
     public PasswordResetException(String message, Reason reason) {

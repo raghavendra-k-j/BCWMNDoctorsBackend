@@ -1,0 +1,1 @@
+Hello {{user.name}}, your patient account has been created at {{facility.name}}. Complete your setup here: {{onboarding.link}}

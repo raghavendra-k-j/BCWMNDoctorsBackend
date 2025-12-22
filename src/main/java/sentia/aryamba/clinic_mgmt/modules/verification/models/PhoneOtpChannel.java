@@ -1,7 +1,9 @@
 package sentia.aryamba.clinic_mgmt.modules.verification.models;
 
-public enum OtpChannel {
-    EMAIL,
+/**
+ * OTP delivery channel for phone verification.
+ */
+public enum PhoneOtpChannel {
     SMS,
     WHATSAPP
 }

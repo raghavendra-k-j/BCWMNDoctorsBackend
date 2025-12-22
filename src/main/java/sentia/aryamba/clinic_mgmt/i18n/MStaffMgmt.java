@@ -45,6 +45,9 @@ public enum MStaffMgmt implements Msg {
     //#region Common Staff Errors
     common_staff_not_found_details("The requested staff could not be found."),
     common_staff_not_active_detail("The requested staff account is inactive."),
+
+    common_self_account_not_found_details("Your staff account could not be found."),
+    common_self_account_not_active_detail("Your staff account is inactive."),
     //#endregion
     ;
 

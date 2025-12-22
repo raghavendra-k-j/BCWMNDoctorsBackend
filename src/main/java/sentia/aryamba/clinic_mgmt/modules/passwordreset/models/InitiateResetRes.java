@@ -15,9 +15,9 @@ import lombok.Setter;
 public class InitiateResetRes {
 
     /**
-     * The verification ID to use for OTP verification and password reset.
+     * The reset ID to use for OTP verification and password reset.
      */
-    private Long verificationId;
+    private Long resetId;
 
     /**
      * The masked identifier (e.g., "j***@e***le.com" or "****1234").

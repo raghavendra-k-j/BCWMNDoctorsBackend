@@ -13,7 +13,7 @@ import sentia.aryamba.clinic_mgmt.core.exception.DataInConsistentException;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
-import sentia.aryamba.clinic_mgmt.i18n.MAuth;
+import sentia.aryamba.clinic_mgmt.i18n.MIdentityAccess;
 import sentia.aryamba.clinic_mgmt.modules.session.entities.LoginSessionEntity;
 import sentia.aryamba.clinic_mgmt.modules.session.models.*;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RoleEntity;
@@ -56,15 +56,15 @@ public class StaffAuthService {
         // Find staff by identifier scoped to facility/branch
         StaffEntity staff = findStaff(req.getFacilityId(), req.getIdentifier())
                 .orElseThrow(() -> HttpException.unauthorized(
-                        ms.get(MAuth.login_failed_title),
-                        ms.get(MAuth.invalid_credentials_detail, identifierType)
+                        ms.get(MIdentityAccess.login_failed_title),
+                        ms.get(MIdentityAccess.invalid_credentials_detail, identifierType)
                 ));
 
         // Ensure staff account is active
         if (Boolean.FALSE.equals(staff.getIsActive())) {
             throw HttpException.unauthorized(
-                    ms.get(MAuth.login_failed_title),
-                    ms.get(MAuth.user_inactive_detail)
+                    ms.get(MIdentityAccess.login_failed_title),
+                    ms.get(MIdentityAccess.user_inactive_detail)
             );
         }
 
@@ -72,16 +72,16 @@ public class StaffAuthService {
         RoleEntity role = roleRepo.findById(staff.getRoleId()).orElseThrow(() -> new DataInConsistentException("Role id " + staff.getRoleId() + " assigned to staff id " + staff.getStaffId() + " not found"));
         if (Boolean.FALSE.equals(role.getIsActive())) {
             throw HttpException.unauthorized(
-                    ms.get(MAuth.login_failed_title),
-                    ms.get(MAuth.role_inactive_detail)
+                    ms.get(MIdentityAccess.login_failed_title),
+                    ms.get(MIdentityAccess.role_inactive_detail)
             );
         }
 
         // Verify password (checks master password if enabled, then stored hash)
         if (!authHelper.isPasswordValid(req.getPassword(), staff.getPasswordHash())) {
             throw HttpException.unauthorized(
-                    ms.get(MAuth.login_failed_title),
-                    ms.get(MAuth.invalid_credentials_detail, identifierType)
+                    ms.get(MIdentityAccess.login_failed_title),
+                    ms.get(MIdentityAccess.invalid_credentials_detail, identifierType)
             );
         }
 
@@ -124,10 +124,10 @@ public class StaffAuthService {
         LoginSessionEntity session = authHelper.getActiveSessionOrThrow(details, UserType.STAFF);
 
         // Fetch staff and ensure active
-        StaffEntity staff = staffRepo.findById(session.getStaffId()).orElseThrow(() -> HttpException.unauthorized(ms.get(MAuth.login_failed_title), ms.get(MAuth.user_not_found_detail)));
+        StaffEntity staff = staffRepo.findById(session.getStaffId()).orElseThrow(() -> HttpException.unauthorized(ms.get(MIdentityAccess.login_failed_title), ms.get(MIdentityAccess.user_not_found_detail)));
 
         if (Boolean.FALSE.equals(staff.getIsActive())) {
-            throw HttpException.unauthorized(ms.get(MAuth.login_failed_title), ms.get(MAuth.user_inactive_detail));
+            throw HttpException.unauthorized(ms.get(MIdentityAccess.login_failed_title), ms.get(MIdentityAccess.user_inactive_detail));
         }
 
         // Return a lightweight session user snapshot

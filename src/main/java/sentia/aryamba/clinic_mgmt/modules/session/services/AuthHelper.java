@@ -7,7 +7,7 @@ import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.config.AuthConfig;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
-import sentia.aryamba.clinic_mgmt.i18n.MAuth;
+import sentia.aryamba.clinic_mgmt.i18n.MIdentityAccess;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.PasswordService;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.UIDService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.LogoutReason;
@@ -202,12 +202,12 @@ public class AuthHelper {
      */
     public AccessTokenDetails decodeFromAuthHeader(HttpServletRequest request) {
         if (request == null) {
-            throw HttpException.unauthorized(ms.get(MAuth.access_denied_title), ms.get(MAuth.auth_required_detail));
+            throw HttpException.unauthorized(ms.get(MIdentityAccess.access_denied_title), ms.get(MIdentityAccess.auth_required_detail));
         }
 
         String authHeader = request.getHeader("Authorization");
         if (StringUtils.isBlank(authHeader)) {
-            throw HttpException.unauthorized(ms.get(MAuth.access_denied_title), ms.get(MAuth.auth_required_detail));
+            throw HttpException.unauthorized(ms.get(MIdentityAccess.access_denied_title), ms.get(MIdentityAccess.auth_required_detail));
         }
 
         return authTokenService.decodeFromAuthHeader(authHeader);
@@ -235,38 +235,38 @@ public class AuthHelper {
     public LoginSessionEntity getActiveSessionOrThrow(AccessTokenDetails details, UserType expectedUserType) {
         // Token must carry a session ID (DB session primary key)
         if (details == null || details.getSessionId() == null) {
-            throw HttpException.unauthorized(ms.get(MAuth.session_invalid_title), ms.get(MAuth.session_not_found_detail));
+            throw HttpException.unauthorized(ms.get(MIdentityAccess.session_invalid_title), ms.get(MIdentityAccess.session_not_found_detail));
         }
 
         // Verify user type matches expected
         if (!isUserTypeMatch(details, expectedUserType)) {
-            throw HttpException.unauthorized(ms.get(MAuth.session_invalid_title), ms.get(MAuth.session_type_invalid_detail));
+            throw HttpException.unauthorized(ms.get(MIdentityAccess.session_invalid_title), ms.get(MIdentityAccess.session_type_invalid_detail));
         }
 
         // Fetch session row
-        LoginSessionEntity session = sessionRepo.findById(details.getSessionId()).orElseThrow(() -> HttpException.unauthorized(ms.get(MAuth.session_invalid_title), ms.get(MAuth.session_not_found_detail)));
+        LoginSessionEntity session = sessionRepo.findById(details.getSessionId()).orElseThrow(() -> HttpException.unauthorized(ms.get(MIdentityAccess.session_invalid_title), ms.get(MIdentityAccess.session_not_found_detail)));
 
         // Verify session user type matches expected
         if (!expectedUserType.equals(session.getUserType())) {
-            throw HttpException.unauthorized(ms.get(MAuth.session_invalid_title), ms.get(MAuth.session_type_invalid_detail));
+            throw HttpException.unauthorized(ms.get(MIdentityAccess.session_invalid_title), ms.get(MIdentityAccess.session_type_invalid_detail));
         }
 
         // Must be active and not already logged out
         if (Boolean.FALSE.equals(session.getIsActive()) || session.getLogoutAt() != null) {
             // Provide specific message based on logout reason
             String detailMessage = getLogoutReasonMessage(session.getLogoutReason());
-            throw HttpException.unauthorized(ms.get(MAuth.session_expired_title), detailMessage);
+            throw HttpException.unauthorized(ms.get(MIdentityAccess.session_expired_title), detailMessage);
         }
 
         // Verify expiry if TTL is set
         LocalDateTime now = LocalDateTime.now();
         if (session.getExpiresAt() != null && !session.getExpiresAt().isAfter(now)) {
-            throw HttpException.unauthorized(ms.get(MAuth.session_expired_title), ms.get(MAuth.session_expired_detail));
+            throw HttpException.unauthorized(ms.get(MIdentityAccess.session_expired_title), ms.get(MIdentityAccess.session_expired_detail));
         }
 
         // Confirm token session secret matches DB secret_key if present
         if (StringUtils.isNotBlank(details.getSessionSecretKey()) && !StringUtils.equals(details.getSessionSecretKey(), session.getSecretKey())) {
-            throw HttpException.unauthorized(ms.get(MAuth.session_invalid_title), ms.get(MAuth.session_mismatch_detail));
+            throw HttpException.unauthorized(ms.get(MIdentityAccess.session_invalid_title), ms.get(MIdentityAccess.session_mismatch_detail));
         }
 
         return session;
@@ -388,12 +388,12 @@ public class AuthHelper {
      */
     private String getLogoutReasonMessage(LogoutReason reason) {
         if (reason == null) {
-            return ms.get(MAuth.session_inactive_detail);
+            return ms.get(MIdentityAccess.session_inactive_detail);
         }
         return switch (reason) {
-            case LOGGED_IN_ELSEWHERE -> ms.get(MAuth.session_logged_out_elsewhere_detail);
-            case ADMIN_TERMINATED, USER_LOGOUT, SESSION_EXPIRED -> ms.get(MAuth.session_inactive_detail);
-            case SECURITY_INVALIDATION -> ms.get(MAuth.session_mismatch_detail);
+            case LOGGED_IN_ELSEWHERE -> ms.get(MIdentityAccess.session_logged_out_elsewhere_detail);
+            case ADMIN_TERMINATED, USER_LOGOUT, SESSION_EXPIRED -> ms.get(MIdentityAccess.session_inactive_detail);
+            case SECURITY_INVALIDATION -> ms.get(MIdentityAccess.session_mismatch_detail);
         };
     }
 }

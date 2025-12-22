@@ -95,7 +95,7 @@ public class PatientUpsertService {
 
         // Create and save onboarding token within the same transaction (only for new patients)
         if (!ctx.isUpdate()) {
-            AccountSetupEntity accountSetupEntity = accountSetupHelper.createToken(null, savedEntity.getPatientId(), actor.getFacilityId());
+            AccountSetupEntity accountSetupEntity = accountSetupHelper.createToken(actor.getFacilityId(), null, savedEntity.getPatientId());
             AccountSetupEntity savedToken = accountSetupRepo.save(accountSetupEntity);
 
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {

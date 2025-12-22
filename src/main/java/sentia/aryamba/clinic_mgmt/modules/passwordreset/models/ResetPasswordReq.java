@@ -20,8 +20,8 @@ public class ResetPasswordReq {
     @NotNull(message = "Facility ID is required")
     private Long facilityId;
 
-    @NotNull(message = "Verification ID is required")
-    private Long verificationId;
+    @NotNull(message = "Reset ID is required")
+    private Long resetId;
 
     @NotBlank(message = "New password is required")
     @Size(min = 8, message = "Password must be at least 8 characters long")

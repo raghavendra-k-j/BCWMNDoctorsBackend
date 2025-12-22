@@ -312,13 +312,11 @@ public class ApptNotificationService {
      */
     private void sendEmail(String to, String subject, String body) {
         try {
-            EmailSenderReq req = EmailSenderReq.builder()
-                    .to(to)
-                    .subject(subject)
-                    .body(body)
-                    .type(EmailType.HTML)
-                    .build();
-
+            EmailSenderReq req = new EmailSenderReq();
+            req.setTo(to);
+            req.setSubject(subject);
+            req.setBody(body);
+            req.setType(EmailType.HTML);
             var result = emailSender.sendEmail(req);
             if (!result.isSuccess()) {
                 log.warn("Email to {} failed: {}", to, result.getMessage());

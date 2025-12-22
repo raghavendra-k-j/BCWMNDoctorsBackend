@@ -9,25 +9,26 @@ import java.time.LocalDateTime;
 
 /**
  * Responsible for
- * - Creating account setup tokens for new staff members and patients.
+ * - Creating account setup entity for new staff members and patients.
  */
 @Service
 @RequiredArgsConstructor
 public class AccountSetupHelper {
 
     private final UIDService uidService;
-    private final AuthConfigHelper authConfigHelper;
+    private final IdentityAccessConfigHelper identityAccessConfigHelper;
 
-    public AccountSetupEntity createToken(Long staffId, Long patientId, Long facilityId) {
-        int expiryMinutes = authConfigHelper.getOnboardingTokenExpiryMinutes(facilityId);
+    public AccountSetupEntity createToken(Long facilityId, Long staffId, Long patientId) {
+        int expiryMinutes = identityAccessConfigHelper.getAccountSetupTokenExpiryMinutes(facilityId);
+        LocalDateTime now = LocalDateTime.now();
         AccountSetupEntity accountSetupEntity = new AccountSetupEntity();
         accountSetupEntity.setFacilityId(facilityId);
         accountSetupEntity.setStaffId(staffId);
         accountSetupEntity.setPatientId(patientId);
         accountSetupEntity.setToken(uidService.generateUID());
         accountSetupEntity.setEmailToken(uidService.generateUID());
-        accountSetupEntity.setExpiresAt(LocalDateTime.now().plusMinutes(expiryMinutes));
-        accountSetupEntity.setCreatedAt(LocalDateTime.now());
+        accountSetupEntity.setExpiresAt(now.plusMinutes(expiryMinutes));
+        accountSetupEntity.setCreatedAt(now);
         accountSetupEntity.setIsUsed(false);
         return accountSetupEntity;
     }

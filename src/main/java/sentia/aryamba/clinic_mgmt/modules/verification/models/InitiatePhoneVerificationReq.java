@@ -26,5 +26,5 @@ public class InitiatePhoneVerificationReq {
     private Long userId;
 
     @NotNull(message = "OTP channel is required")
-    private OtpChannel channel;
+    private PhoneOtpChannel channel;
 }

@@ -94,7 +94,7 @@ public class VerificationService {
         entity.setFacilityId(req.getFacilityId());
         entity.setEmail(req.getEmail());
         entity.setPhone(req.getPhone());
-        entity.setOtpChannel(req.getOtpChannel());
+        entity.setPhoneOtpChannel(req.getPhoneOtpChannel());
         entity.setVerificationIntent(req.getVerificationIntent());
         entity.setCode(hashedOtp);
         entity.setExpiresAt(LocalDateTime.now().plusMinutes(req.getExpiryMinutes()));
@@ -113,7 +113,7 @@ public class VerificationService {
             public void afterCommit() {
                 // Create a temporary entity copy with plain OTP for sending
                 VerificationEntity sendEntity = new VerificationEntity();
-                sendEntity.setOtpChannel(entity.getOtpChannel());
+                sendEntity.setPhoneOtpChannel(entity.getPhoneOtpChannel());
                 sendEntity.setEmail(entity.getEmail());
                 sendEntity.setPhone(entity.getPhone());
                 sendEntity.setCode(plainOtp); // Use plain OTP for sending

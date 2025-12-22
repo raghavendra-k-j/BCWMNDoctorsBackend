@@ -13,7 +13,7 @@ import sentia.aryamba.clinic_mgmt.modules.messaging.sms.SmsSenderReq;
 import sentia.aryamba.clinic_mgmt.modules.messaging.whatsapp.WhatsAppSender;
 import sentia.aryamba.clinic_mgmt.modules.messaging.whatsapp.WhatsAppSenderReq;
 import sentia.aryamba.clinic_mgmt.modules.verification.entities.VerificationEntity;
-import sentia.aryamba.clinic_mgmt.modules.verification.models.OtpChannel;
+import sentia.aryamba.clinic_mgmt.modules.verification.models.PhoneOtpChannel;
 
 /**
  * Service responsible for sending verification codes via different channels.
@@ -37,7 +37,7 @@ public class VerificationSenderService {
      * @throws RuntimeException if message sending fails
      */
     public void sendMessage(@NotNull VerificationEntity entity, int expiryMinutes) {
-        OtpChannel channel = entity.getOtpChannel();
+        PhoneOtpChannel channel = entity.getPhoneOtpChannel();
         try {
             switch (channel) {
                 case EMAIL:
@@ -50,10 +50,10 @@ public class VerificationSenderService {
                     sendWhatsApp(entity, expiryMinutes);
                     break;
                 default:
-                    log.warn("Unsupported channel: {}", entity.getOtpChannel());
+                    log.warn("Unsupported channel: {}", entity.getPhoneOtpChannel());
             }
         } catch (Exception e) {
-            log.error("Failed to send verification message via {}: {}", entity.getOtpChannel(), e.getMessage(), e);
+            log.error("Failed to send verification message via {}: {}", entity.getPhoneOtpChannel(), e.getMessage(), e);
             throw new RuntimeException("Failed to send verification message. Please try again later.");
         }
     }

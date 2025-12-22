@@ -87,12 +87,11 @@ public class ConfirmApptService {
         String subject = "Appointment Confirmed - Aryamba Clinic";
         String body = buildPatientEmailBody(patientName, doctorName, meetingUrl, apptDetails);
 
-        EmailSenderReq request = EmailSenderReq.builder()
-                .to(patientEmail)
-                .subject(subject)
-                .body(body)
-                .type(EmailType.HTML)
-                .build();
+        EmailSenderReq request = new EmailSenderReq();
+        request.setTo(patientEmail);
+        request.setSubject(subject);
+        request.setBody(body);
+        request.setType(EmailType.HTML);
 
         var result = emailSender.sendEmail(request);
         if (result.isSuccess()) {
@@ -111,12 +110,11 @@ public class ConfirmApptService {
         String subject = "New Appointment Confirmed - Aryamba Clinic";
         String body = buildDoctorEmailBody(doctorName, patientName, meetingUrl, apptDetails);
 
-        EmailSenderReq request = EmailSenderReq.builder()
-                .to(doctorEmail)
-                .subject(subject)
-                .body(body)
-                .type(EmailType.HTML)
-                .build();
+        EmailSenderReq request = new EmailSenderReq();
+        request.setTo(doctorEmail);
+        request.setSubject(subject);
+        request.setBody(body);
+        request.setType(EmailType.HTML);
 
         var result = emailSender.sendEmail(request);
         if (result.isSuccess()) {

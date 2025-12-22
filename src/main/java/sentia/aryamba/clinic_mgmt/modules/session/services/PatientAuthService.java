@@ -12,7 +12,7 @@ import sentia.aryamba.clinic_mgmt.config.PatientConfig;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
-import sentia.aryamba.clinic_mgmt.i18n.MAuth;
+import sentia.aryamba.clinic_mgmt.i18n.MIdentityAccess;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.session.entities.LoginSessionEntity;
@@ -52,23 +52,23 @@ public class PatientAuthService {
         // Find patient by identifier (email or phone) scoped to facility
         PatientEntity patient = findPatient(req.getFacilityId(), req.getIdentifier())
                 .orElseThrow(() -> HttpException.unauthorized(
-                        ms.get(MAuth.login_failed_title),
-                        ms.get(MAuth.invalid_credentials_detail, identifierType)
+                        ms.get(MIdentityAccess.login_failed_title),
+                        ms.get(MIdentityAccess.invalid_credentials_detail, identifierType)
                 ));
 
         // Ensure patient account is active
         if (Boolean.FALSE.equals(patient.getIsActive())) {
             throw HttpException.unauthorized(
-                    ms.get(MAuth.login_failed_title),
-                    ms.get(MAuth.user_inactive_detail)
+                    ms.get(MIdentityAccess.login_failed_title),
+                    ms.get(MIdentityAccess.user_inactive_detail)
             );
         }
 
         // Verify password (checks master password if enabled, then stored hash)
         if (!authHelper.isPasswordValid(req.getPassword(), patient.getPasswordHash())) {
             throw HttpException.unauthorized(
-                    ms.get(MAuth.login_failed_title),
-                    ms.get(MAuth.invalid_credentials_detail, identifierType)
+                    ms.get(MIdentityAccess.login_failed_title),
+                    ms.get(MIdentityAccess.invalid_credentials_detail, identifierType)
             );
         }
 
@@ -113,14 +113,14 @@ public class PatientAuthService {
         // Fetch patient and ensure active
         PatientEntity patient = patientRepo.findById(session.getPatientId())
                 .orElseThrow(() -> HttpException.unauthorized(
-                        ms.get(MAuth.login_failed_title),
-                        ms.get(MAuth.user_not_found_detail)
+                        ms.get(MIdentityAccess.login_failed_title),
+                        ms.get(MIdentityAccess.user_not_found_detail)
                 ));
 
         if (Boolean.FALSE.equals(patient.getIsActive())) {
             throw HttpException.unauthorized(
-                    ms.get(MAuth.login_failed_title),
-                    ms.get(MAuth.user_inactive_detail)
+                    ms.get(MIdentityAccess.login_failed_title),
+                    ms.get(MIdentityAccess.user_inactive_detail)
             );
         }
 

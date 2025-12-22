@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.UserOnboardingStatus;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.RequestMetaDataHelper;
 import sentia.aryamba.clinic_mgmt.modules.session.models.RequestMetadata;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
@@ -63,11 +64,11 @@ public class IdentityVerificationController {
 
     @Operation(summary = "Get onboarding status")
     @GetMapping("/status")
-    public ResponseEntity<OnboardingStatusRes> getOnboardingStatus(
+    public ResponseEntity<UserOnboardingStatus> getOnboardingStatus(
             @RequestParam Long facilityId,
             @RequestParam UserType userType,
             @RequestParam Long userId) {
-        OnboardingStatusRes status = identityVerificationService.getOnboardingStatus(userType, userId, facilityId);
+        UserOnboardingStatus status = identityVerificationService.getOnboardingStatus(userType, userId, facilityId);
         return ResponseEntity.ok(status);
     }
 }

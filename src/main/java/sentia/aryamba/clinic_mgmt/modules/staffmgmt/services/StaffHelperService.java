@@ -4,8 +4,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
+import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MStaffMgmt;
+import sentia.aryamba.clinic_mgmt.i18n.Msg;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
@@ -55,6 +57,46 @@ public class StaffHelperService {
             throw HttpException.fromError(error);
         }
         return entity;
+    }
+
+    /**
+     * Retrieves a staff member's record and verifies it is active.
+     * Use for administrative tasks when managing other staff records.
+     * * @param facilityId The facility identifier
+     *
+     * @param staffId The target staff identifier
+     * @return A {@link ResEither} with the entity or an objective "Staff not found" error
+     */
+    public ResEither<HttpError, StaffEntity> findActiveEither(Long facilityId, Long staffId) {
+        return findActiveInternal(facilityId, staffId,
+                MStaffMgmt.common_staff_not_found_details,
+                MStaffMgmt.common_staff_not_active_detail);
+    }
+
+    /**
+     * Retrieves the current user's own record and verifies it is active.
+     * Use for self-service or security context validation for the logged-in user.
+     * * @param facilityId The facility identifier
+     *
+     * @param staffId The user's own staff identifier
+     * @return A {@link ResEither} with the entity or a personalized "Your account" error
+     */
+    public ResEither<HttpError, StaffEntity> findActiveSelfEither(Long facilityId, Long staffId) {
+        return findActiveInternal(facilityId, staffId,
+                MStaffMgmt.common_self_account_not_found_details,
+                MStaffMgmt.common_self_account_not_active_detail);
+    }
+
+    /**
+     * Shared logic to find staff by facility/ID and validate active status.
+     */
+    private ResEither<HttpError, StaffEntity> findActiveInternal(Long facilityId, Long staffId, Msg notFoundKey, Msg inactiveKey) {
+        return staffRepo.findByFacilityIdAndStaffId(facilityId, staffId).map(entity -> {
+            if (Boolean.FALSE.equals(entity.getIsActive())) {
+                return ResEither.<HttpError, StaffEntity>error(HttpError.conflict(ms.get(inactiveKey)));
+            }
+            return ResEither.<HttpError, StaffEntity>value(entity);
+        }).orElseGet(() -> ResEither.error(HttpError.notFound(ms.get(notFoundKey))));
     }
 
 }

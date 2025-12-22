@@ -18,19 +18,34 @@ public class StaticResourcesConfig {
     @Value("${file-storage.email-templates-dir-name:email-templates}")
     private String emailTemplatesDirName;
 
+    @Value("${file-storage.sms-templates-dir-name:sms-templates}")
+    private String smsTemplatesDirName;
+
+    @Value("${file-storage.whatsapp-templates-dir-name:whatsapp-templates}")
+    private String whatsappTemplatesDirName;
+
     private String emailTemplatesDirPath;
+    private String smsTemplatesDirPath;
+    private String whatsappTemplatesDirPath;
 
     @PostConstruct
     public void init() {
-        emailTemplatesDirPath = fileStorageConfig.getStaticDirPath() + File.separator + emailTemplatesDirName;
+        String staticPath = fileStorageConfig.getStaticDirPath();
+        emailTemplatesDirPath = staticPath + File.separator + emailTemplatesDirName;
+        smsTemplatesDirPath = staticPath + File.separator + smsTemplatesDirName;
+        whatsappTemplatesDirPath = staticPath + File.separator + whatsappTemplatesDirName;
     }
 
-    /**
-     * Get the absolute path for an email template file.
-     * @param fileName The name of the template file (e.g., "staff-created.html")
-     * @return The absolute path to the file.
-     */
     public String getEmailTemplatePath(String fileName) {
         return emailTemplatesDirPath + File.separator + fileName;
     }
+
+    public String getSmsTemplatePath(String fileName) {
+        return smsTemplatesDirPath + File.separator + fileName;
+    }
+
+    public String getWhatsappTemplatePath(String fileName) {
+        return whatsappTemplatesDirPath + File.separator + fileName;
+    }
 }
+

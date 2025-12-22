@@ -15,9 +15,9 @@ import lombok.Setter;
 public class VerifyOtpRes {
 
     /**
-     * The verification ID to use for the final password reset step.
+     * The reset ID to use for the final password reset step.
      */
-    private Long verificationId;
+    private Long resetId;
 
     /**
      * Indicates the verification was successful.
