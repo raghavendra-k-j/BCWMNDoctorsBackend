@@ -10,6 +10,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import sentia.aryamba.clinic_mgmt.config.StorageProperties;
 import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.config.NotificationChannelSearchFields;
 import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.dto.NotificationChannelSearchRequest;
@@ -65,19 +66,22 @@ public class PatientUploadedReportService {
             dto.setFacilityName(r.getReportDoneFacilityName());
             dto.setDescription(r.getDescription());
             dto.setReportOriginalName(r.getReportOriginalName());
+            dto.setReportType(r.getReportType());
             return dto;
         }).toList();
 
 
     }
 
-    public Map<String, String> uploadFile(MultipartFile file,Long patientid) throws IOException {
+    public Map<String, String> uploadFile(MultipartFile file,Long patientid, String reportType) throws IOException {
 
         // Base upload directory on server
 //        String uploadDir = "C:\\Sentiacare";  // CHANGE as needed
 
         // Ensure folder exists
-        File directory = new File(storageProperties.getUploadPath());
+        String strDirectory  = storageProperties.getUploadPath()+"\\"+reportType;
+
+        File directory = new File(strDirectory);
         if (!directory.exists()) {
             directory.mkdirs();
         }
@@ -93,19 +97,29 @@ public class PatientUploadedReportService {
 //        String generatedFileName = UUID.randomUUID().toString() + extension;
 
 
-        String hospitalNo = patientRepo.findHospitalNoByPatientId(patientid);
-
+//        String hospitalNo = patientRepo.findHospitalNoByPatientId(patientid);
+/*
         if(hospitalNo == null || hospitalNo.isBlank())
-            hospitalNo  = patientid.toString();
+            hospitalNo  = patientid.toString();*/
 
-        String generatedFileName = hospitalNo + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss_SSS"))+extension;
+        String generatedFileName = patientid.toString() + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss_SSS"))+extension;
 
 
         // Full path
-        Path destination = Paths.get(storageProperties.getUploadPath() +"\\"+ generatedFileName);
+        Path destination = Paths.get(strDirectory +"\\"+ generatedFileName);
 
         // Save file to server
         Files.copy(file.getInputStream(), destination, StandardCopyOption.REPLACE_EXISTING);
+
+        // 🔗 PUBLIC URL (STATIC RESOURCE)
+        String fileUrl = ServletUriComponentsBuilder
+                .fromCurrentContextPath()
+                .path("/files/"+reportType+"/")
+                .path(generatedFileName)
+                .toUriString();
+
+        String accessUrl = new  SignedUrlService().generateUrl(generatedFileName);
+
 
         // Return file info
         Map<String, String> response = new HashMap<>();
@@ -113,6 +127,8 @@ public class PatientUploadedReportService {
         response.put("fileName", generatedFileName);
         response.put("filePath", destination.toString());
         response.put("url", "/patient-uploaded-report-controller/viewReport" + generatedFileName);
+        response.put("urlForView", fileUrl);
+        response.put("accessurl", accessUrl);
         return response;
     }
 

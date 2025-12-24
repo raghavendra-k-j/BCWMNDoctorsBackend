@@ -21,6 +21,18 @@ public class PatientUploadedReportDTO {
     private String reportDoneLocation;
     private String reportOriginalName;
 
+    /*public PatientUploadedReportDTO()
+    {
+
+    }
+
+    public PatientUploadedReportDTO(Long patientUploadedReportId, String reportOriginalName, String s) {
+
+        this.id = patientUploadedReportId;
+        this.reportOriginalName = reportOriginalName;
+        this.fileName = s;
+    }
+*/
 
     // Entity → DTO
     public static PatientUploadedReportDTO toDTO(PatientUploadedReport entity) {

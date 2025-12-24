@@ -32,6 +32,7 @@ import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 
 import java.io.File;
 import java.io.IOException;
+import java.net.MalformedURLException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -97,7 +98,7 @@ public class PatientUploadedReportController {
     }
 
 
-    @PostMapping(value = "/upload/{patientId}",
+    @PostMapping(value = "/upload/{patientId}/{reportType}",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "Upload a patient report file")
     public ResponseEntity<Map<String, String>> uploadReportFile(
@@ -105,13 +106,13 @@ public class PatientUploadedReportController {
                     description = "File to upload",
                     required = true,
                     content = @Content(mediaType = MediaType.MULTIPART_FORM_DATA_VALUE, schema = @Schema(type = "string", format = "binary")
-                    )) @RequestParam("file") MultipartFile file , @PathVariable("patientId") Long patientId) throws IOException {
+                    )) @RequestParam("file") MultipartFile file , @PathVariable("patientId") Long patientId, @PathVariable("reportType") String reportType) throws IOException {
 
         if (file.isEmpty()) {
             throw new RuntimeException("Empty file uploaded");
         }
 
-        Map<String, String> response = patientUploadedReportService.uploadFile(file,patientId);
+        Map<String, String> response = patientUploadedReportService.uploadFile(file,patientId,reportType);
 
         return ResponseEntity.ok(response);
     }
@@ -219,4 +220,24 @@ public class PatientUploadedReportController {
         return ResponseEntity.ok(response);
     }
 
+    /*@GetMapping("/reports/{reportId}")
+    public ResponseEntity<Resource> getReport(@PathVariable Long reportId) throws MalformedURLException {
+        // 1. Load the file (from File System, DB, or Cloud Storage)
+
+        PatientUploadedReport report = patientUploadedReportRepository.findById(reportId)
+                .orElseThrow(() -> new RuntimeException("Report not found"));
+
+        Path path = Paths.get(report.getReportUrl());
+
+        Resource resource = new UrlResource(path.toUri());
+
+        // 2. Determine the content type (PDF, PNG, JPG, etc.)
+        String contentType = "application/JPEG"; // Or dynamically via Files.probeContentType(path)
+
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(contentType))
+                // "inline" tells the browser to try and display it, not download it
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + resource.getFilename() + "\"")
+                .body(resource);
+    }*/
 }
