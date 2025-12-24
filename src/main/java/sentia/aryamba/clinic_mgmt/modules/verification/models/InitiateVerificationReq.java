@@ -8,6 +8,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import sentia.aryamba.clinic_mgmt.modules.commons.models.IdentifierType;
 
 /**
  * Request object for initiating a verification (OTP) flow.

@@ -8,7 +8,7 @@ import sentia.aryamba.clinic_mgmt.config.AuthConfig;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MIdentityAccess;
-import sentia.aryamba.clinic_mgmt.modules.commons.services.PasswordService;
+import sentia.aryamba.clinic_mgmt.modules.security.services.PasswordService;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.UIDService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.LogoutReason;
 import sentia.aryamba.clinic_mgmt.modules.session.entities.LoginSessionEntity;
@@ -83,34 +83,6 @@ public class AuthHelper {
         return masterPassword.equals(password);
     }
 
-    // ========================================
-    // Identifier Type Detection
-    // ========================================
-
-    /**
-     * Checks if the given identifier looks like an email address.
-     *
-     * @param identifier the identifier to check
-     * @return true if the identifier contains '@' symbol
-     */
-    public boolean looksLikeEmail(String identifier) {
-        return StringUtils.isNotBlank(identifier) && identifier.contains("@");
-    }
-
-    /**
-     * Checks if the given identifier looks like a phone number.
-     * Strips common phone formatting characters before checking if remaining is numeric.
-     *
-     * @param identifier the identifier to check
-     * @return true if the identifier appears to be a phone number
-     */
-    public boolean looksLikePhone(String identifier) {
-        if (StringUtils.isBlank(identifier)) {
-            return false;
-        }
-        String stripped = StringUtils.replaceEach(identifier, new String[]{"+", " ", "-", "(", ")"}, new String[]{"", "", "", "", ""});
-        return StringUtils.isNumeric(stripped);
-    }
 
     // ========================================
     // Request Metadata Extraction

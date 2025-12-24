@@ -1,12 +1,15 @@
 package sentia.aryamba.clinic_mgmt.modules.passwordreset.models;
 
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import sentia.aryamba.clinic_mgmt.modules.verification.models.PhoneOtpChannel;
 
 /**
- * Response after initiating a password reset flow.
+ * Response after initiating a password reset.
  */
 @Getter
 @Setter
@@ -14,19 +17,15 @@ import lombok.Setter;
 @AllArgsConstructor
 public class InitiateResetRes {
 
-    /**
-     * The reset ID to use for OTP verification and password reset.
-     */
-    private Long resetId;
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long passwordResetId;
 
-    /**
-     * The masked identifier (e.g., "j***@e***le.com" or "****1234").
-     * Used to display to the user without revealing the full identifier.
-     */
-    private String maskedIdentifier;
+    /** Masked email (e.g., jo***e@example.com) - set if email reset */
+    private String maskedEmail;
 
-    /**
-     * The channel through which the OTP was sent.
-     */
-    private String channel;
+    /** Masked phone (e.g., +91***3210) - set if phone reset */
+    private String maskedPhone;
+
+    /** Channel used for phone OTP (SMS/WHATSAPP) - null for email reset */
+    private PhoneOtpChannel phoneOtpChannel;
 }

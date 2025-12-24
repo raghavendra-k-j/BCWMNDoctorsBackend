@@ -37,51 +37,52 @@ public class VerificationSenderService {
      * @throws RuntimeException if message sending fails
      */
     public void sendMessage(@NotNull VerificationEntity entity, int expiryMinutes) {
-        PhoneOtpChannel channel = entity.getPhoneOtpChannel();
-        try {
-            switch (channel) {
-                case EMAIL:
-                    sendEmail(entity, expiryMinutes);
-                    break;
-                case SMS:
-                    sendSms(entity, expiryMinutes);
-                    break;
-                case WHATSAPP:
-                    sendWhatsApp(entity, expiryMinutes);
-                    break;
-                default:
-                    log.warn("Unsupported channel: {}", entity.getPhoneOtpChannel());
-            }
-        } catch (Exception e) {
-            log.error("Failed to send verification message via {}: {}", entity.getPhoneOtpChannel(), e.getMessage(), e);
-            throw new RuntimeException("Failed to send verification message. Please try again later.");
-        }
+        log.debug("Sending message");
+//        PhoneOtpChannel channel = entity.getPhoneOtpChannel();
+//        try {
+//            switch (entity.getEmail() != null) {
+//                case EMAIL:
+//                    sendEmail(entity, expiryMinutes);
+//                    break;
+//                case SMS:
+//                    sendSms(entity, expiryMinutes);
+//                    break;
+//                case WHATSAPP:
+//                    sendWhatsApp(entity, expiryMinutes);
+//                    break;
+//                default:
+//                    log.warn("Unsupported channel: {}", entity.getPhoneOtpChannel());
+//            }
+//        } catch (Exception e) {
+//            log.error("Failed to send verification message via {}: {}", entity.getPhoneOtpChannel(), e.getMessage(), e);
+//            throw new RuntimeException("Failed to send verification message. Please try again later.");
+//        }
     }
 
-    private void sendEmail(VerificationEntity entity, int expiryMinutes) {
-        String subject = "Your Verification Code";
-        String body = "Your verification code is: " + entity.getCode() + ". Valid for " + expiryMinutes + " minutes.";
-        EmailSenderReq req = new EmailSenderReq();
-        req.setTo(entity.getIdentifier());
-        req.setSubject(subject);
-        req.setBody(body);
-        req.setType(EmailType.HTML);
-        emailSender.sendEmail(req);
-    }
-
-    private void sendSms(VerificationEntity entity, int expiryMinutes) {
-        String message = "Your verification code is: " + entity.getCode() + ". Valid for " + expiryMinutes + " minutes.";
-        SmsSenderReq req = new SmsSenderReq();
-        req.setTo(entity.getIdentifier());
-        req.setMessage(message);
-        smsSender.sendSms(req);
-    }
-
-    private void sendWhatsApp(VerificationEntity entity, int expiryMinutes) {
-        String message = "Your verification code is: " + entity.getCode() + ". Valid for " + expiryMinutes + " minutes.";
-        WhatsAppSenderReq req = new WhatsAppSenderReq();
-        req.setTo(entity.getIdentifier());
-        req.setMessage(message);
-        whatsAppSender.sendWhatsApp(req);
-    }
+//    private void sendEmail(VerificationEntity entity, int expiryMinutes) {
+//        String subject = "Your Verification Code";
+//        String body = "Your verification code is: " + entity.getCode() + ". Valid for " + expiryMinutes + " minutes.";
+//        EmailSenderReq req = new EmailSenderReq();
+//        req.setTo(entity.getIdentifier());
+//        req.setSubject(subject);
+//        req.setBody(body);
+//        req.setType(EmailType.HTML);
+//        emailSender.sendEmail(req);
+//    }
+//
+//    private void sendSms(VerificationEntity entity, int expiryMinutes) {
+//        String message = "Your verification code is: " + entity.getCode() + ". Valid for " + expiryMinutes + " minutes.";
+//        SmsSenderReq req = new SmsSenderReq();
+//        req.setTo(entity.getIdentifier());
+//        req.setMessage(message);
+//        smsSender.sendSms(req);
+//    }
+//
+//    private void sendWhatsApp(VerificationEntity entity, int expiryMinutes) {
+//        String message = "Your verification code is: " + entity.getCode() + ". Valid for " + expiryMinutes + " minutes.";
+//        WhatsAppSenderReq req = new WhatsAppSenderReq();
+//        req.setTo(entity.getIdentifier());
+//        req.setMessage(message);
+//        whatsAppSender.sendWhatsApp(req);
+//    }
 }

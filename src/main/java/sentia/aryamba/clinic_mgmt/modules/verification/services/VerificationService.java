@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.validation.annotation.Validated;
+import sentia.aryamba.clinic_mgmt.modules.commons.models.IdentifierType;
 import sentia.aryamba.clinic_mgmt.modules.verification.entities.VerificationEntity;
 import sentia.aryamba.clinic_mgmt.modules.verification.exceptions.VerificationFailedException;
 import sentia.aryamba.clinic_mgmt.modules.verification.exceptions.VerificationRateLimitException;

@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.config.PatientConfig;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
+import sentia.aryamba.clinic_mgmt.core.utils.IdentifierUtil;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MIdentityAccess;
@@ -146,13 +147,12 @@ public class PatientAuthService {
     private Optional<PatientEntity> findPatient(Long facilityId, String identifier) {
         String id = StringUtils.trimToEmpty(identifier);
 
-        // Try to find by email first if it looks like an email
-        if (authHelper.looksLikeEmail(id)) {
+        if (IdentifierUtil.looksLikeEmail(id)) {
             return patientRepo.findFirstByFacilityIdAndEmailIgnoreCase(facilityId, id);
         }
 
         // Try to find by phone if it looks like a phone number
-        if (authHelper.looksLikePhone(id)) {
+        if (IdentifierUtil.looksLikePhone(id)) {
             return patientRepo.findFirstByFacilityIdAndPhone(facilityId, id);
         }
 
@@ -170,7 +170,7 @@ public class PatientAuthService {
      */
     private String getIdentifierType(String identifier) {
         String id = StringUtils.trimToEmpty(identifier);
-        if (authHelper.looksLikeEmail(id)) {
+        if (IdentifierUtil.looksLikeEmail(id)) {
             return "email";
         }
         // Default to phone for patients (they don't have usernames)

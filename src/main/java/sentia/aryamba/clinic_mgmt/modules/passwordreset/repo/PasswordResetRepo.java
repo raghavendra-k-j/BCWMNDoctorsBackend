@@ -15,10 +15,10 @@ import java.util.Optional;
  */
 public interface PasswordResetRepo extends JpaRepository<PasswordResetEntity, Long> {
 
-    /**
-     * Finds a password reset by facility ID and reset ID.
-     */
-    Optional<PasswordResetEntity> findByFacilityIdAndId(Long facilityId, Long id);
+    Optional<PasswordResetEntity> findByFacilityIdAndPasswordResetId(Long facilityId, Long passwordResetId);
+
+    Optional<PasswordResetEntity> findByPasswordResetId(Long passwordResetId);
+
 
     /**
      * Counts reset attempts from a specific IP address after a given time.
@@ -43,27 +43,6 @@ public interface PasswordResetRepo extends JpaRepository<PasswordResetEntity, Lo
     long countAttemptsByIdentifier(@Param("identifier") String identifier, @Param("since") LocalDateTime since);
 
     /**
-     * Expires all pending password reset requests for a user.
-     * Called when a new reset is initiated.
-     */
-    @Modifying
-    @Query("""
-            UPDATE PasswordResetEntity p
-            SET p.status = :newStatus, p.updatedAt = :now
-            WHERE p.facilityId = :facilityId
-            AND (p.email = :email OR p.phone = :phone)
-            AND p.status = :oldStatus
-            """)
-    void expirePendingRequests(
-            @Param("facilityId") Long facilityId,
-            @Param("email") String email,
-            @Param("phone") String phone,
-            @Param("oldStatus") PasswordResetStatus oldStatus,
-            @Param("newStatus") PasswordResetStatus newStatus,
-            @Param("now") LocalDateTime now
-    );
-
-    /**
      * Expires all pending password reset requests for a specific staff member.
      */
     @Modifying
@@ -74,13 +53,11 @@ public interface PasswordResetRepo extends JpaRepository<PasswordResetEntity, Lo
             AND p.staffId = :staffId
             AND p.status = :oldStatus
             """)
-    void expirePendingRequestsForStaff(
-            @Param("facilityId") Long facilityId,
-            @Param("staffId") Long staffId,
-            @Param("oldStatus") PasswordResetStatus oldStatus,
-            @Param("newStatus") PasswordResetStatus newStatus,
-            @Param("now") LocalDateTime now
-    );
+    void expirePendingRequestsForStaff(@Param("facilityId") Long facilityId,
+                                       @Param("staffId") Long staffId,
+                                       @Param("oldStatus") PasswordResetStatus oldStatus,
+                                       @Param("newStatus") PasswordResetStatus newStatus,
+                                       @Param("now") LocalDateTime now);
 
     /**
      * Expires all pending password reset requests for a specific patient.
@@ -93,11 +70,9 @@ public interface PasswordResetRepo extends JpaRepository<PasswordResetEntity, Lo
             AND p.patientId = :patientId
             AND p.status = :oldStatus
             """)
-    void expirePendingRequestsForPatient(
-            @Param("facilityId") Long facilityId,
-            @Param("patientId") Long patientId,
-            @Param("oldStatus") PasswordResetStatus oldStatus,
-            @Param("newStatus") PasswordResetStatus newStatus,
-            @Param("now") LocalDateTime now
-    );
+    void expirePendingRequestsForPatient(@Param("facilityId") Long facilityId,
+                                         @Param("patientId") Long patientId,
+                                         @Param("oldStatus") PasswordResetStatus oldStatus,
+                                         @Param("newStatus") PasswordResetStatus newStatus,
+                                         @Param("now") LocalDateTime now);
 }

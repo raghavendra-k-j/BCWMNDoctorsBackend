@@ -4,6 +4,10 @@ import lombok.Getter;
 
 public enum MIdentityAccess implements Msg {
 
+    //#region Common Errors
+    user_inactive_detail("This account is currently inactive."),
+    //#endregion
+
     // Titles
     login_failed_title("Unable to Log In"),
     access_denied_title("Access Not Allowed"),
@@ -13,7 +17,6 @@ public enum MIdentityAccess implements Msg {
 
     // Details - Credentials & User Status
     invalid_credentials_detail("The {0} or password you entered is incorrect. Please check your information and try again."),
-    user_inactive_detail("Your account is currently inactive. Please contact support for help reactivating it."),
     user_not_found_detail("We couldn't find an account matching the information you provided. Please check your details and try again."),
     staff_not_found_detail("We couldn't find your staff account. Please contact your administrator for assistance."),
     staff_inactive_detail("Your staff account is currently inactive. Please contact your administrator for help."),
@@ -41,8 +44,27 @@ public enum MIdentityAccess implements Msg {
     forbidden_title("Insufficient Permissions"),
     forbidden_detail("Your account lacks the required permissions for this operation"),
 
-    //#region Onboarding
+    // Onboarding
     get_onboarding_status_failed_title("Unable to Retrieve Onboarding Status"),
+    user_not_found_title("User Not Found"),
+
+    //#region Password Reset
+    password_reset_initiate_failed_title("Unable to Send OTP"),
+    password_reset_resend_failed_title("Unable to Resend OTP"),
+    password_reset_verify_failed_title("OTP Verification Failed"),
+    password_reset_change_failed_title("Unable to Update Password"),
+
+    password_reset_invalid_identifier_detail("The mobile number or email address you entered is not in the correct format. Please double-check and try again."),
+    password_reset_user_not_found_detail("An account with these details could not be found. Please check if the mobile number or email entered is correct."),
+    password_reset_channel_disabled_detail("OTP delivery via {0} is temporarily unavailable. Please try using a different method."),
+    password_reset_session_not_found_detail("This session has timed out for security reasons. Please start the process again."),
+    password_reset_already_verified_detail("This OTP has already been used. If the process was not completed, please request a new code."),
+    password_reset_max_attempts_detail("The maximum number of attempts has been exceeded. For security, this session is now closed. Please start over to get a new code."),
+    password_reset_otp_expired_detail("The OTP has expired. Please request a new code to continue."),
+    password_reset_invalid_code_detail("The OTP you entered is incorrect. Please double-check the code sent to you and try again."),
+    password_reset_not_verified_detail("The OTP must be verified before the password can be updated. Please enter the code sent to your mobile or email first."),
+    password_reset_update_failed_detail("There was a technical problem while saving your new password. The old password has not been changed. Please try again in a few minutes."),
+    //#endregion
     ;
 
     public static final String PREFIX = "auth.";

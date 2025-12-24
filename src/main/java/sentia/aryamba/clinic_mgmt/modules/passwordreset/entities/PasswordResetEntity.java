@@ -1,5 +1,6 @@
 package sentia.aryamba.clinic_mgmt.modules.passwordreset.entities;
 
+import io.micrometer.common.util.StringUtils;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -11,15 +12,7 @@ import sentia.aryamba.clinic_mgmt.modules.verification.models.PhoneOtpChannel;
 
 import java.time.LocalDateTime;
 
-import ch.qos.logback.core.util.StringUtil;
-import io.micrometer.common.util.StringUtils;
 
-/**
- * Entity representing a password reset request.
- * <p>
- * Fully owned by the password reset module. Stores the OTP hash, user reference
- * (either staffId or patientId), and tracking information.
- */
 @Entity
 @Table(name = PasswordResetConst.TBL_NAME)
 @Getter
@@ -30,8 +23,8 @@ public class PasswordResetEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = PasswordResetConst.COL_ID)
-    private Long id;
+    @Column(name = PasswordResetConst.COL_PASSWORD_RESET_ID)
+    private Long passwordResetId;
 
     @Column(name = PasswordResetConst.COL_FACILITY_ID)
     private Long facilityId;
@@ -96,6 +89,17 @@ public class PasswordResetEntity {
 
     public boolean isPhoneReset() {
         return StringUtils.isNotBlank(phone);
+    }
+
+
+    public String getIdentifier() {
+        if (isEmailReset()) {
+            return email;
+        } else if (isPhoneReset()) {
+            return phone;
+        } else {
+            throw new IllegalStateException("Password reset request has no valid identifier.");
+        }
     }
 
 

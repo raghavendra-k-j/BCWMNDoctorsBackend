@@ -28,47 +28,47 @@ public class IdentityVerificationController {
     private final IdentityVerificationService identityVerificationService;
     private final RequestMetaDataHelper requestMetaDataHelper;
 
-    @Operation(summary = "Initiate email verification")
-    @PostMapping("/email/initiate")
-    public ResponseEntity<InitiateVerificationRes> initiateEmailVerification(
-            HttpServletRequest request,
-            @Valid @RequestBody InitiateEmailVerificationReq req) {
-        RequestMetadata metadata = requestMetaDataHelper.getRequestMetaData(request);
-        InitiateVerificationRes res = identityVerificationService.initiateEmailVerification(metadata, req);
-        return ResponseEntity.ok(res);
-    }
-
-    @Operation(summary = "Confirm email verification")
-    @PostMapping("/email/confirm")
-    public ResponseEntity<VerifyCodeRes> confirmEmailVerification(@Valid @RequestBody VerifyIdentityReq req) {
-        VerifyCodeRes res = identityVerificationService.completeEmailVerification(req);
-        return ResponseEntity.ok(res);
-    }
-
-    @Operation(summary = "Initiate phone verification")
-    @PostMapping("/phone/initiate")
-    public ResponseEntity<InitiateVerificationRes> initiatePhoneVerification(
-            HttpServletRequest request,
-            @Valid @RequestBody InitiatePhoneVerificationReq req) {
-        RequestMetadata metadata = requestMetaDataHelper.getRequestMetaData(request);
-        InitiateVerificationRes res = identityVerificationService.initiatePhoneVerification(metadata, req);
-        return ResponseEntity.ok(res);
-    }
-
-    @Operation(summary = "Confirm phone verification")
-    @PostMapping("/phone/confirm")
-    public ResponseEntity<VerifyCodeRes> confirmPhoneVerification(@Valid @RequestBody VerifyIdentityReq req) {
-        VerifyCodeRes res = identityVerificationService.completePhoneVerification(req);
-        return ResponseEntity.ok(res);
-    }
-
-    @Operation(summary = "Get onboarding status")
-    @GetMapping("/status")
-    public ResponseEntity<UserOnboardingStatus> getOnboardingStatus(
-            @RequestParam Long facilityId,
-            @RequestParam UserType userType,
-            @RequestParam Long userId) {
-        UserOnboardingStatus status = identityVerificationService.getOnboardingStatus(userType, userId, facilityId);
-        return ResponseEntity.ok(status);
-    }
+//    @Operation(summary = "Initiate email verification")
+//    @PostMapping("/email/initiate")
+//    public ResponseEntity<InitiateVerificationRes> initiateEmailVerification(
+//            HttpServletRequest request,
+//            @Valid @RequestBody InitiateEmailVerificationReq req) {
+//        RequestMetadata metadata = requestMetaDataHelper.getRequestMetaData(request);
+//        InitiateVerificationRes res = identityVerificationService.initiateEmailVerification(metadata, req);
+//        return ResponseEntity.ok(res);
+//    }
+//
+//    @Operation(summary = "Confirm email verification")
+//    @PostMapping("/email/confirm")
+//    public ResponseEntity<VerifyCodeRes> confirmEmailVerification(@Valid @RequestBody VerifyIdentityReq req) {
+//        VerifyCodeRes res = identityVerificationService.completeEmailVerification(req);
+//        return ResponseEntity.ok(res);
+//    }
+//
+//    @Operation(summary = "Initiate phone verification")
+//    @PostMapping("/phone/initiate")
+//    public ResponseEntity<InitiateVerificationRes> initiatePhoneVerification(
+//            HttpServletRequest request,
+//            @Valid @RequestBody InitiatePhoneVerificationReq req) {
+//        RequestMetadata metadata = requestMetaDataHelper.getRequestMetaData(request);
+//        InitiateVerificationRes res = identityVerificationService.initiatePhoneVerification(metadata, req);
+//        return ResponseEntity.ok(res);
+//    }
+//
+//    @Operation(summary = "Confirm phone verification")
+//    @PostMapping("/phone/confirm")
+//    public ResponseEntity<VerifyCodeRes> confirmPhoneVerification(@Valid @RequestBody VerifyIdentityReq req) {
+//        VerifyCodeRes res = identityVerificationService.completePhoneVerification(req);
+//        return ResponseEntity.ok(res);
+//    }
+//
+//    @Operation(summary = "Get onboarding status")
+//    @GetMapping("/status")
+//    public ResponseEntity<UserOnboardingStatus> getOnboardingStatus(
+//            @RequestParam Long facilityId,
+//            @RequestParam UserType userType,
+//            @RequestParam Long userId) {
+//        UserOnboardingStatus status = identityVerificationService.getOnboardingStatus(userType, userId, facilityId);
+//        return ResponseEntity.ok(status);
+//    }
 }

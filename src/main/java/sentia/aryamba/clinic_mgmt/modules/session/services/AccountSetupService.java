@@ -11,11 +11,11 @@ import sentia.aryamba.clinic_mgmt.config.StaffConfig;
 import sentia.aryamba.clinic_mgmt.core.exception.DataInConsistentException;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
-import sentia.aryamba.clinic_mgmt.core.utils.IdentityMaskUtil;
+import sentia.aryamba.clinic_mgmt.core.utils.IdentifierUtil;
 import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MAccountSetup;
-import sentia.aryamba.clinic_mgmt.modules.commons.services.PasswordService;
+import sentia.aryamba.clinic_mgmt.modules.security.services.PasswordService;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.session.entities.AccountSetupEntity;
@@ -172,22 +172,22 @@ public class AccountSetupService {
     private void updateMaskedContactData(AccountSetupData setupData, UserType userType, StaffEntity staffEntity, PatientEntity patientEntity) {
         if (userType == UserType.STAFF) {
             if (staffEntity.getPhone() != null) {
-                setupData.setMaskedPhone(IdentityMaskUtil.maskPhone(staffEntity.getPhone()));
+                setupData.setMaskedPhone(IdentifierUtil.maskPhone(staffEntity.getPhone()));
             }
             if (staffEntity.getEmail() != null) {
-                setupData.setMaskedEmail(IdentityMaskUtil.maskEmail(staffEntity.getEmail()));
+                setupData.setMaskedEmail(IdentifierUtil.maskEmail(staffEntity.getEmail()));
             }
             setupData.setName(staffEntity.getFullName());
             setupData.setStaffId(staffEntity.getStaffId());
-        } else {
+        } else { // UserType.PATIENT
             if (patientEntity.getPhone() != null) {
-                setupData.setMaskedPhone(IdentityMaskUtil.maskPhone(patientEntity.getPhone()));
+                setupData.setMaskedPhone(IdentifierUtil.maskPhone(patientEntity.getPhone()));
             }
             if (patientEntity.getEmail() != null) {
-                setupData.setMaskedEmail(IdentityMaskUtil.maskEmail(patientEntity.getEmail()));
+                setupData.setMaskedEmail(IdentifierUtil.maskEmail(patientEntity.getEmail()));
             }
             if (patientEntity.getWhatsappNo() != null) {
-                setupData.setMaskedWhatsApp(IdentityMaskUtil.maskPhone(patientEntity.getWhatsappNo()));
+                setupData.setMaskedWhatsApp(IdentifierUtil.maskPhone(patientEntity.getWhatsappNo()));
             }
             setupData.setName(patientEntity.getName());
             setupData.setPatientId(patientEntity.getPatientId());

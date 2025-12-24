@@ -16,12 +16,9 @@ import lombok.Setter;
 @AllArgsConstructor
 public class VerifyOtpReq {
 
-    @NotNull(message = "Facility ID is required")
-    private Long facilityId;
+    @NotNull
+    private Long passwordResetId;
 
-    @NotNull(message = "Reset ID is required")
-    private Long resetId;
-
-    @NotBlank(message = "OTP code is required")
+    @NotBlank
     private String code;
 }

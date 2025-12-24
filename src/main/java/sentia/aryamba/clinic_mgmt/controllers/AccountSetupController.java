@@ -14,7 +14,7 @@ import sentia.aryamba.clinic_mgmt.modules.session.services.AccountSetupService;
 import sentia.aryamba.clinic_mgmt.modules.session.services.AuthHelper;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.UserOnboardingStatus;
-import sentia.aryamba.clinic_mgmt.modules.verification.services.UserOnboardingStatusService;
+import sentia.aryamba.clinic_mgmt.modules.accountsetup.services.UserOnboardingStatusService;
 
 @RestController
 @RequiredArgsConstructor

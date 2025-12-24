@@ -1,4 +1,4 @@
-package sentia.aryamba.clinic_mgmt.modules.verification.services;
+package sentia.aryamba.clinic_mgmt.modules.security.services;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -14,7 +14,7 @@ import java.security.SecureRandom;
  */
 @Service
 @RequiredArgsConstructor
-public class OtpService {
+public class OtpEncoder {
 
     private final PasswordEncoder passwordEncoder;
 

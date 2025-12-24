@@ -1,8 +1,5 @@
 package sentia.aryamba.clinic_mgmt.modules.passwordreset.constants;
 
-/**
- * Database constants for the password reset module.
- */
 public final class PasswordResetConst {
 
     private PasswordResetConst() {
@@ -12,7 +9,7 @@ public final class PasswordResetConst {
     public static final String TBL_NAME = "password_reset";
 
     // Column names
-    public static final String COL_ID = "id";
+    public static final String COL_PASSWORD_RESET_ID = "password_reset_id";
     public static final String COL_FACILITY_ID = "facility_id";
     public static final String COL_STAFF_ID = "staff_id";
     public static final String COL_PATIENT_ID = "patient_id";

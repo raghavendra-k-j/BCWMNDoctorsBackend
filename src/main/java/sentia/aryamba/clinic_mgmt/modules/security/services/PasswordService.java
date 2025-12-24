@@ -1,4 +1,4 @@
-package sentia.aryamba.clinic_mgmt.modules.commons.services;
+package sentia.aryamba.clinic_mgmt.modules.security.services;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;

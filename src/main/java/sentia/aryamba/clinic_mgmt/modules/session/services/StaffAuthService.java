@@ -11,6 +11,7 @@ import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.config.StaffConfig;
 import sentia.aryamba.clinic_mgmt.core.exception.DataInConsistentException;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
+import sentia.aryamba.clinic_mgmt.core.utils.IdentifierUtil;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MIdentityAccess;
@@ -152,10 +153,10 @@ public class StaffAuthService {
     private Optional<StaffEntity> findStaff(Long facilityId, String identifier) {
         String id = StringUtils.trimToEmpty(identifier);
 
-        if (authHelper.looksLikeEmail(id)) {
+        if (IdentifierUtil.looksLikeEmail(id)) {
             return staffRepo.findFirstByFacilityIdAndEmailIgnoreCase(facilityId, id);
         }
-        if (authHelper.looksLikePhone(id)) {
+        if (IdentifierUtil.looksLikePhone(id)) {
             return staffRepo.findFirstByFacilityIdAndPhone(facilityId, id);
         }
         // Default: treat as username
@@ -169,10 +170,10 @@ public class StaffAuthService {
      */
     private String getIdentifierType(String identifier) {
         String id = StringUtils.trimToEmpty(identifier);
-        if (authHelper.looksLikeEmail(id)) {
+        if (IdentifierUtil.looksLikeEmail(id)) {
             return "email";
         }
-        if (authHelper.looksLikePhone(id)) {
+        if (IdentifierUtil.looksLikePhone(id)) {
             return "phone";
         }
         return "username";

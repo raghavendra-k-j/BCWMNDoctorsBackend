@@ -7,6 +7,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import sentia.aryamba.clinic_mgmt.constants.EntityConst;
 
 /**
  * Request to reset the password after OTP verification.
@@ -17,13 +18,10 @@ import lombok.Setter;
 @AllArgsConstructor
 public class ResetPasswordReq {
 
-    @NotNull(message = "Facility ID is required")
-    private Long facilityId;
+    @NotNull
+    private Long passwordResetId;
 
-    @NotNull(message = "Reset ID is required")
-    private Long resetId;
-
-    @NotBlank(message = "New password is required")
-    @Size(min = 8, message = "Password must be at least 8 characters long")
+    @NotBlank
+    @Size(min = EntityConst.PASSWORD_MIN_LEN, max = EntityConst.PASSWORD_MAX_LEN)
     private String newPassword;
 }
