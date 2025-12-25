@@ -12,10 +12,13 @@ import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.ObstetricHistoryE
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.ObstetricHistoryDetails;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.ObstetricHistoryReq;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.ObstetricHistoryRepo;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 
+import java.time.LocalDate;
+import java.time.Year;
 import java.util.List;
 
 @Service
@@ -26,6 +29,7 @@ public class ObstetricHistoryService {
     private final ObstetricHistoryHelper obstetricHistoryHelper;
     private final ObstetricHistoryRepo obstetricHistoryRepo;
     private final AppMessageSource ms;
+    private final PatientRepo patientRepo;
 
     public ObstetricHistoryDetails createObstetricHistory(CurrentStaff actor, ObstetricHistoryReq req) {
         staffAccessService.ensureAuthorized(actor);
@@ -56,6 +60,18 @@ public class ObstetricHistoryService {
         if (existsByHospitalNo) {
             var error = HttpError.conflict(ms.get(MObstetricHistory.upsert_patientObstetrichistory_hospital_no_conflict_details));
             return ResEither.error(error);
+        }
+
+        LocalDate dob = patientRepo.findDobByPatientId(req.getPatientId());
+
+//        validatePregnancyYear(req.getPregnancyYear(),dob);
+
+        // ✅ USE validation result
+        ResEither<HttpError, Object> validation =
+                validatePregnancyYear(req.getPregnancyYear(), dob);
+
+        if (validation != null && validation.isError()) {
+            return ResEither.error(validation.getError());
         }
 
         // Create obstetric history
@@ -102,6 +118,34 @@ public class ObstetricHistoryService {
 
 
         return entity;
+    }
+
+
+    public ResEither<HttpError, Object> validatePregnancyYear(Year pregnancyYear,
+                                                              LocalDate dob) {
+
+        if (pregnancyYear == null || dob == null) {
+            return null;
+        }
+
+        int dobYear = dob.getYear();
+
+        if (pregnancyYear.getValue() < dobYear) {
+
+            var error = HttpError.conflict(ms.get(MObstetricHistory.patientpregnancyyear_bf_dob_details));
+            return ResEither.error(error);
+
+//            throw HttpException.badRequest(ms.get(MObstetricHistory.patientpregnancyyear_bf_dob_title));
+
+
+         /*   throw HttpException.notFound(
+                    ms.get(MObstetricHistory.patientpregnancyyear_bf_dob_title),
+                    ms.get(MObstetricHistory.patientpregnancyyear_bf_dob_details)
+            );*/
+
+        }
+
+        return null;
     }
 
 }

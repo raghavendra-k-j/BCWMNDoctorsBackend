@@ -10,11 +10,14 @@ import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
+import sentia.aryamba.clinic_mgmt.i18n.MDoctorAvailability;
 import sentia.aryamba.clinic_mgmt.i18n.MDoctorNonWorkingDays;
 import sentia.aryamba.clinic_mgmt.i18n.MPatientMgmt;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.commons.utils.DateFns;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.DoctorNonWorkingDay;
+import sentia.aryamba.clinic_mgmt.modules.doctor_availability.models.DoctorAvailabilityUpsertReq;
+import sentia.aryamba.clinic_mgmt.modules.doctor_availability.models.DoctorUpsertContext;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.service.TimeSlotGenerationService;
 import sentia.aryamba.clinic_mgmt.modules.doctor_nonworking_days.models.DoctorNonWorkingDaysUpsertContext;
 import sentia.aryamba.clinic_mgmt.modules.doctor_nonworking_days.models.DoctorNonWorkingDaysUpsertReq;
@@ -96,10 +99,10 @@ public class DoctorNonWorkingDaysUpsertService {
     @Transactional
     private ResEither<HttpError, DoctorNonWorkingDay> doUpdateDocNonWorkingDays(CurrentStaff actor, DoctorNonWorkingDaysUpsertReq req, DoctorNonWorkingDaysUpsertContext ctx) {
         // Perform Db Uniqueness Validation
-       /* var validationError = performUniquenessValidation(req, ctx);
+        var validationError = performUniquenessValidation(req);
         if (validationError != null) {
             return ResEither.error(validationError);
-        }*/
+        }
 
         // Build the Patient Entity
         DoctorNonWorkingDay oldDocNonWorkingDaysEntity = ctx.isUpdate() ? ctx.getExistingDoctorNonWorkingDays().clone() : null;
@@ -157,5 +160,18 @@ public class DoctorNonWorkingDaysUpsertService {
         Long maxPregNo = doctorNonWorkingDayRepository.findMaxBatchId(doctorId);
 
         return maxPregNo+1;
+    }
+
+    private HttpError performUniquenessValidation(DoctorNonWorkingDaysUpsertReq req) {
+
+        boolean exists = doctorNonWorkingDayRepository
+                .existsOverlappingDoctorNonWorkingDays(req.getDoctorId(), req.getLeaveFromDate(), req.getLeaveToDate());
+
+        if (exists) {
+            return HttpError.conflict(ms.get(MDoctorNonWorkingDays.doctorunavailability_exists_for_selecteddates_details));
+
+        }
+
+        return null;
     }
 }

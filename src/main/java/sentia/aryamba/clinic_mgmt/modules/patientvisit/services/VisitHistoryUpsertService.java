@@ -171,9 +171,9 @@ public class VisitHistoryUpsertService {
             inv.setUpdatedBy(visit.getUpdatedBy());
             ///  To update the Existing Records, I should be saved to the Entity from the Request.
             /// If ID is not found its considered as new Record
-            if (req.getId()!=null) {
+            /*if (req.getId()!=null) {
                 inv.setInvestigationId(req.getId());
-            }
+            }*/
             return inv;
         }).toList();
     }
@@ -197,14 +197,15 @@ public class VisitHistoryUpsertService {
             p.setDuration(req.getDuration());
             p.setInstructions(req.getInstructions());
             p.setMeanTime(req.getMealTime());
+            p.setUrl(req.getUrl());
 
             p.setCreatedBy(visit.getCreatedBy());
             p.setUpdatedBy(visit.getUpdatedBy());
             /// To update the Existing Records, I should be saved to the Entity from the Request.
             /// If ID is not found its considered as new Record
-            if (req.getId()!=null) {
+           /* if (req.getId()!=null) {
                 p.setPresscriptionId(req.getId());
-            }
+            }*/
             return p;
         }).toList();
     }

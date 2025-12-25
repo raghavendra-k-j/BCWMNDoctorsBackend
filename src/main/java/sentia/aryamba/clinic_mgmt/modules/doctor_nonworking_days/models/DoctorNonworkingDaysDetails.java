@@ -15,7 +15,7 @@ public class DoctorNonworkingDaysDetails {
     private Long leaveId;
     private Long branchId;
     private Long batchId;
-    private Long doctorNonworkingDaysId;
+//    private Long doctorNonworkingDaysId;
     private Long doctorId;
     private LocalDate leaveDate;
     private LocalTime fromTime;

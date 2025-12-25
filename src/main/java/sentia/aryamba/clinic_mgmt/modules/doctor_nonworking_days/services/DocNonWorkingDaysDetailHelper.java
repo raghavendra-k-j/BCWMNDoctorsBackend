@@ -169,7 +169,7 @@ public class DocNonWorkingDaysDetailHelper {
             range.setBranchId(group.get(0).getBranchId());
             range.setBatchId(group.get(0).getBatchId());
 
-            if(range.getFromDate() == null && range.getToTime() == null)
+            if(range.getFromTime() == null && range.getToTime() == null)
                 range.setFullDay(true);
             else
                 range.setFullDay(false);
@@ -263,6 +263,18 @@ public class DocNonWorkingDaysDetailHelper {
 */
 
 
+    public List<DoctorNonworkingDaysDetails> buildScopedNonWorkingDaysDetailsById(Long branchId, Long doctorId,Long batchId) {
+        if (  doctorId == null) {
+            return null;
+        }
+        List<DoctorNonWorkingDay> currentNonWorkingOpt =
+                doctorNonWorkingDayRepository.findByBranchIdAndDoctorIdAndBatchIdAndIsActiveTrue(branchId,doctorId,batchId);
 
+        return mergeLeaveDays(currentNonWorkingOpt);
+       /* return currentNonWorkingOpt.stream()
+                .map(this::mapToNonWorkingDetails)
+                .collect(Collectors.toList());*/
+
+    }
 
 }

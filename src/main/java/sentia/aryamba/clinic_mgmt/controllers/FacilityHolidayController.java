@@ -4,12 +4,21 @@ import io.swagger.v3.oas.annotations.Operation;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import sentia.aryamba.clinic_mgmt.core.pagination.PageResponse;
+import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.FacilityHoliday;
+import sentia.aryamba.clinic_mgmt.modules.doctor_availability.models.DoctorAvailabilityDetails;
+import sentia.aryamba.clinic_mgmt.modules.doctor_availability.models.DoctorAvailabilityUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.facility_holiday.models.FacilityHolidayDetails;
+import sentia.aryamba.clinic_mgmt.modules.facility_holiday.models.FacilityHolidaySearchRequest;
 import sentia.aryamba.clinic_mgmt.modules.facility_holiday.models.FacilityHolidayUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.facility_holiday.services.FacilityHolidayServices;
 import sentia.aryamba.clinic_mgmt.modules.facility_holiday.services.FacilityHolidayUpsertService;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.VisitHistoryEntity;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.VisitListItemDTO;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.VisitSearchRequest;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 
@@ -61,4 +70,55 @@ public class FacilityHolidayController {
         List<FacilityHolidayDetails> facilityHolidayDetails = facilityHolidayServices.getFacilityHolidayById(actor, facilityId);
         return ResponseEntity.ok(facilityHolidayDetails);
     }
+
+    @Operation(summary = "get facility holidays by doctorId with search")
+    @PostMapping("/{facilityId}")
+    public ResponseEntity<PageResponse<FacilityHolidayDetails>> getFacilityHolidays(
+            HttpServletRequest httpRequest,
+            @PathVariable Long facilityId,
+            @RequestBody FacilityHolidaySearchRequest request
+    ) {
+
+        CurrentStaff actor = currentStaffService.requireFromRequest(httpRequest);
+
+        Page<FacilityHoliday> page =
+                facilityHolidayServices.searchReports(facilityId, request);
+
+        PageResponse<FacilityHolidayDetails> response =
+                new PageResponse<>(
+                        page.getContent()
+                                .stream()
+                                .map(FacilityHolidayDetails::toDTO)
+                                .toList(),
+                        page.getNumber(),
+                        page.getSize(),
+                        page.getTotalElements(),
+                        page.getTotalPages(),
+                        page.isLast()
+                );
+
+        return ResponseEntity.ok(response);
+    }
+
+
+    @Operation(summary = "get facility holiday details by facility id and holiday id")
+    @GetMapping("/{facilityId}/{transId}")
+    public ResponseEntity<List<FacilityHolidayDetails>> getVisitDetail(HttpServletRequest request, @PathVariable Long facilityId, @PathVariable Integer transId) {
+        CurrentStaff actor = currentStaffService.requireFromRequest(request);
+        List<FacilityHolidayDetails> completeVisitDetailsDTO =  facilityHolidayServices.getFacilityHolidayDetailsById(actor,facilityId,transId);
+        return ResponseEntity.ok(completeVisitDetailsDTO);
+    }
+
+   /*
+
+
+    // Update an existing availability
+    @PostMapping("/{doctorId}/{availabilityId}/update")
+    public ResponseEntity<DoctorAvailabilityDetails> update(HttpServletRequest request, @PathVariable("patientId") Long doctorId, @PathVariable Long availabilityId, @RequestBody DoctorAvailabilityUpsertReq req) {
+        CurrentStaff staff = currentActorService.requireStaffFromRequest(request);
+        req.setDoctorId(doctorId);
+        req.setDoctorAvailabilityId(availabilityId);
+        DoctorAvailabilityDetails res = doctorAvailabilityUpsertService.upsertDocAvailability(staff, req);
+        return ResponseEntity.ok(res);
+    }*/
 }

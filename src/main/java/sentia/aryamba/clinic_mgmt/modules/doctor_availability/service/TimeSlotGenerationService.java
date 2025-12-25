@@ -90,9 +90,21 @@ public class TimeSlotGenerationService {
                 // Convert leaves into time intervals
                 List<LocalDateTime[]> leaveIntervals = new ArrayList<>();
                 for (DoctorNonWorkingDay leave : leavesToday) {
+                    LocalDateTime fromDateTime,toDateTime;
+
+                    if(leave.getFromDateTime()!=null)
+                    fromDateTime = leave.getLeaveDate().atTime(leave.getFromDateTime());
+                    else
+                        fromDateTime = leave.getLeaveDate().atStartOfDay();
+
+                    if(leave.getToDateTime() != null)
+                    toDateTime = leave.getLeaveDate().atTime(leave.getToDateTime());
+                    else
+                        toDateTime = leave.getLeaveDate().atStartOfDay();
+
                     leaveIntervals.add(new LocalDateTime[]{
-                            leave.getLeaveDate().atTime(leave.getFromDateTime()),
-                            leave.getLeaveDate().atTime(leave.getToDateTime())
+                           fromDateTime,
+                            toDateTime
                     });
                 }
 
@@ -205,6 +217,7 @@ public class TimeSlotGenerationService {
             List<BreakSlotDTO> breakSlots,
             DoctorAvailability.DayOfWeek targetDay,LocalDate slotDate
     ) {
+        LocalDateTime startDateTime = null,endDateTime = null;
         if (breakSlots == null || breakSlots.isEmpty()) {
             return Collections.emptyList();
         }
@@ -215,11 +228,14 @@ public class TimeSlotGenerationService {
 
             String startTime = slot.getStart();
             String endTime = slot.getEnd();
-            LocalDateTime startDateTime = slotDate.atTime(LocalTime.parse(startTime));
-            LocalDateTime endDateTime = slotDate.atTime(LocalTime.parse(endTime));
+
+            if(startTime != null && !startTime.isBlank())
+             startDateTime = slotDate.atTime(LocalTime.parse(startTime));
+            if(endTime != null && !endTime.isBlank())
+             endDateTime = slotDate.atTime(LocalTime.parse(endTime));
 
 
-            if (slot.getDay().equalsIgnoreCase(targetDay.name())) {
+            if (slot.getDay().equalsIgnoreCase(targetDay.name()) && startDateTime!=null && endDateTime != null) {
                 breaks.add(new LocalDateTime[]{
                         startDateTime,
                         endDateTime

@@ -9,6 +9,7 @@ import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
 import sentia.aryamba.clinic_mgmt.modules.commons.entities.AuditableEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.constants.VisitHistoryConstants;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -63,6 +64,10 @@ public class VisitHistoryEntity extends AuditableEntity
 
     @Transient
     private String doctorName;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "doctor_id", insertable = false, updatable = false)
+    private StaffEntity doctor;
 
 
     @Lob

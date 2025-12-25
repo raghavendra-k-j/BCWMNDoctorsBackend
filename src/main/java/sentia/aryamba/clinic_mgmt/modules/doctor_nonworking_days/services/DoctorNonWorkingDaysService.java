@@ -98,4 +98,25 @@ public class DoctorNonWorkingDaysService {
         return doctorNonWorkingDayListUpdated;
 
     }
+
+    public List<DoctorNonworkingDaysDetails> getNonWorkingDaysByDoctorIdAndId(CurrentStaff staff, Long doctorId,Long batchId) {
+        staffAccessService.ensureAuthorized(staff);
+        if (doctorId == null) {
+            throw HttpException.badRequest(ms.get(MDoctorNonWorkingDays.doctor_id_required));
+        }
+
+        List<DoctorNonworkingDaysDetails> doctorNonworkingDaysDetailsList = docNonWorkingDaysDetailHelper.buildScopedNonWorkingDaysDetailsById(
+
+                staff.getBranchId(),doctorId,batchId
+        );
+
+        if (doctorNonworkingDaysDetailsList == null) {
+            throw HttpException.notFound(
+                    ms.get(MDoctorNonWorkingDays.get_doctor_details_failed_title),
+                    ms.get(MDoctorNonWorkingDays.get_doctor_details_failed_details)
+            );
+        }
+
+        return doctorNonworkingDaysDetailsList;
+    }
 }

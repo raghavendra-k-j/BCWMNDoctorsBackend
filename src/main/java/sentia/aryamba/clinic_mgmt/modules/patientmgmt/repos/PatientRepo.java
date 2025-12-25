@@ -6,6 +6,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 
+import java.time.LocalDate;
 import java.util.Optional;
 
 @Repository
@@ -35,4 +36,7 @@ public interface PatientRepo extends JpaRepository<PatientEntity, Long>, QueryPa
 
     @Query("select p.hospitalNo from PatientEntity p where p.id = :patientId")
     String findHospitalNoByPatientId(@Param("patientId") Long patientId);
+
+    @Query("select p.dob from PatientEntity p where p.patientId = :patientId")
+    LocalDate findDobByPatientId(@Param("patientId") Long patientId);
 }

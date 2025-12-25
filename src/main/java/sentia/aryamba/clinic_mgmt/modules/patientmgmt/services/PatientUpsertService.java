@@ -304,25 +304,54 @@ public class PatientUpsertService {
 //
 //        return newPatientId;
 //    }
+//    @Transactional
+//    private synchronized Long generateNewPatientId(Long branchId, Long facilityId) {
+//        Long maxPatientId = patientRepo.findMaxPatientId(branchId);
+//
+//        int nextSequence = 1;
+//        if (maxPatientId != null) {
+//            String strMax = maxPatientId.toString();
+//            String datePrefix = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE);
+//            String prefix = facilityId + datePrefix;
+//
+//            if (strMax.startsWith(prefix) && strMax.length() > prefix.length()) {
+//                String seqPart = strMax.substring(prefix.length());
+//                nextSequence = Integer.parseInt(seqPart) + 1;
+//            }
+//        }
+//
+//        String newIdStr = facilityId + LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE) + nextSequence;
+//        return Long.parseLong(newIdStr);
+//    }
+
+
+
+
+
     @Transactional
     private synchronized Long generateNewPatientId(Long branchId, Long facilityId) {
+
+        String datePrefix = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE);
+        String prefix = facilityId + datePrefix;
+
         Long maxPatientId = patientRepo.findMaxPatientId(branchId);
 
         int nextSequence = 1;
+
         if (maxPatientId != null) {
             String strMax = maxPatientId.toString();
-            String datePrefix = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE);
-            String prefix = facilityId + datePrefix;
 
-            if (strMax.startsWith(prefix) && strMax.length() > prefix.length()) {
+            if (strMax.startsWith(prefix)) {
                 String seqPart = strMax.substring(prefix.length());
                 nextSequence = Integer.parseInt(seqPart) + 1;
             }
         }
 
-        String newIdStr = facilityId + LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE) + nextSequence;
+        // FIX: zero-pad sequence (4 digits)
+        String newIdStr = prefix + String.format("%04d", nextSequence);
         return Long.parseLong(newIdStr);
     }
+
 
 
 }

@@ -76,4 +76,14 @@ public class DoctorAvailHelperService {
         entity.setUpdater(updatedById != null ? actors.get(updatedById) : null);
         return entity;
     }
+
+    public DoctorAvailabilityDetails buildScopedDoctorAvailabilityDetailsById(Long patientId,Integer availabilityId) {
+        if (  patientId == null) {
+            return null;
+        }
+        DoctorAvailability doctorAvailabilityOpt =
+                doctorAvailabilityRepository.findByDoctorIdAndAvailabilityId(patientId,availabilityId);
+        return mapToDoctorAvailabilityDetails(doctorAvailabilityOpt);
+
+    }
 }

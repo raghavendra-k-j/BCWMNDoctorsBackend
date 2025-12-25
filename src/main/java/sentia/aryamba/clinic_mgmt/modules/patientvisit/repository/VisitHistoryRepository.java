@@ -1,6 +1,7 @@
 package sentia.aryamba.clinic_mgmt.modules.patientvisit.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -11,7 +12,8 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
-public interface VisitHistoryRepository  extends JpaRepository<VisitHistoryEntity, Integer> {
+public interface VisitHistoryRepository  extends JpaRepository<VisitHistoryEntity, Integer>,
+        JpaSpecificationExecutor<VisitHistoryEntity> {
 
     @Query(value = "SELECT COALESCE(MAX(vhis_visit_id),0) FROM visit_history WHERE patient_id = :patientId FOR UPDATE", nativeQuery = true)
     int lockAndGetMaxVisitId(@Param("patientId") Long patientId);

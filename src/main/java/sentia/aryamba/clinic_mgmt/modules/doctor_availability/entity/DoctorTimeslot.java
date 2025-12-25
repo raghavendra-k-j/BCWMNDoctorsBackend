@@ -90,10 +90,15 @@ public class DoctorTimeslot implements AuditTrackable<DoctorTimeslot>, Cloneable
         LocalDateTime now = LocalDateTime.now();
         createdAt = now;
         updatedAt = now;
+        if (isActive == null) isActive = Boolean.TRUE;
+
     }
+
 
     @PreUpdate
     protected void onUpdate() {
+        if (isActive == null) isActive = Boolean.TRUE;
+
         updatedAt = LocalDateTime.now();
     }
 

@@ -11,6 +11,8 @@ import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MDoctorNonWorkingDays;
+import sentia.aryamba.clinic_mgmt.i18n.MFacilityHoliday;
+import sentia.aryamba.clinic_mgmt.i18n.MPatientMgmt;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.commons.utils.DateFns;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.FacilityHoliday;
@@ -102,10 +104,10 @@ public class FacilityHolidayUpsertService {
     @Transactional
     private ResEither<HttpError, FacilityHoliday> doUpdatePatient(CurrentStaff actor, FacilityHolidayUpsertReq req, FacilityHolidayUpsertContext ctx) {
         // Perform Db Uniqueness Validation
-       /* var validationError = performUniquenessValidation(req, ctx);
+        var validationError = performUniquenessValidation(req);
         if (validationError != null) {
             return ResEither.error(validationError);
-        }*/
+        }
 
         // Build the Patient Entity
         FacilityHoliday oldPatientEntity = ctx.isUpdate() ? ctx.getExistingFacilityHoliday().clone() : null;
@@ -128,6 +130,19 @@ public class FacilityHolidayUpsertService {
         }
 
         return ResEither.value(patientEntity);
+    }
+
+    private HttpError performUniquenessValidation(FacilityHolidayUpsertReq req) {
+
+        boolean exists = facilityHolidayRepository
+                .existsOverlappingHoliday(req.getFacilityId(), req.getFromDate(), req.getToDate());
+
+        if (exists) {
+            return HttpError.conflict(ms.get(MFacilityHoliday.faciityholiday_exists_for_selecteddates_details));
+
+        }
+
+        return null;
     }
 
     // Build Patient Entity from Request and Context

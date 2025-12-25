@@ -1,20 +1,30 @@
 package sentia.aryamba.clinic_mgmt.modules.patientvisit.services;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.core.exception.DataInConsistentException;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MVisitHistory;
+import sentia.aryamba.clinic_mgmt.modules.patientreports.entity.PatientUploadedReport;
+import sentia.aryamba.clinic_mgmt.modules.patientreports.models.PatientUploadedReportSearchRequest;
+import sentia.aryamba.clinic_mgmt.modules.patientreports.specification.PatientUploadedReportSpecification;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.InvestigationHistoryEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.PrescriptionDetailsEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.VisitHistoryEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.CompleteVisitDetailsDTO;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.VisitHistoryDetails;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.VisitListItemDTO;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.VisitSearchRequest;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.InvestigationHistoryRepository;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.PrescriptionDetailsRepository;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.VisitHistoryRepository;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.specs.VisitsSpecification;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffActor;
@@ -214,5 +224,30 @@ public class VisitHistoryService {
             return visitHistoryRepository.getVisitList(patientId);
 
 
+    }
+
+
+    public Page<VisitHistoryEntity> searchReports(
+            Long patientId,
+            VisitSearchRequest request
+    ) {
+
+        Sort sort = Sort.by(
+                request.getSortDirection().equalsIgnoreCase("ASC")
+                        ? Sort.Direction.ASC
+                        : Sort.Direction.DESC,
+                request.getSortBy()
+        );
+
+        Pageable pageable = PageRequest.of(
+                request.getPage(),
+                request.getSize(),
+                sort
+        );
+
+        Specification<VisitHistoryEntity> spec =
+                VisitsSpecification.build(patientId, request);
+
+        return visitHistoryRepository.findAll(spec, pageable);
     }
 }

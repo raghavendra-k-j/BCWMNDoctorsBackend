@@ -6,6 +6,8 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import sentia.aryamba.clinic_mgmt.modules.doctor_availability.models.DoctorAvailabilityDetails;
+import sentia.aryamba.clinic_mgmt.modules.doctor_availability.models.DoctorAvailabilityUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.doctor_nonworking_days.models.DoctorNonWorkingDaysUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.doctor_nonworking_days.models.DoctorNonworkingDaysDetails;
 import sentia.aryamba.clinic_mgmt.modules.doctor_nonworking_days.services.DoctorNonWorkingDaysService;
@@ -57,5 +59,24 @@ public class DoctorNonWorkingDaysController {
         var nonworkingDaysDetails = doctorNonWorkingDaysService.cancelDoctorNonWorkingDay(actor, doctorId, batchId);
         return ResponseEntity.ok(nonworkingDaysDetails);
     }
+
+    @Operation(summary = "get availability details by doctor id and leave id")
+    @GetMapping("/{doctorId}/{batchId}")
+    public ResponseEntity<List<DoctorNonworkingDaysDetails>> getVisitDetail(HttpServletRequest request, @PathVariable Long doctorId, @PathVariable Long batchId) {
+        CurrentStaff actor = currentActorService.requireFromRequest(request);
+        List<DoctorNonworkingDaysDetails> completeVisitDetailsDTO =  doctorNonWorkingDaysService.getNonWorkingDaysByDoctorIdAndId(actor,doctorId,batchId);
+        return ResponseEntity.ok(completeVisitDetailsDTO);
+    }
+
+
+   /* // Update an existing availability
+    @PostMapping("/{doctorId}/{leaveId}/update")
+    public ResponseEntity<List<DoctorNonworkingDaysDetails>> update(HttpServletRequest request, @PathVariable("patientId") Long doctorId, @PathVariable Long availabilityId, @RequestBody DoctorNonWorkingDaysUpsertReq req) {
+        CurrentStaff staff = currentActorService.requireStaffFromRequest(request);
+        req.setDoctorId(doctorId);
+        req.setDoctorNonworkingDaysId(availabilityId);
+        List<DoctorNonworkingDaysDetails> res = doctorNonWorkingDaysUpsertService.upsertDocNonWorkingDays(staff, req);
+        return ResponseEntity.ok(res);
+    }*/
 
 }

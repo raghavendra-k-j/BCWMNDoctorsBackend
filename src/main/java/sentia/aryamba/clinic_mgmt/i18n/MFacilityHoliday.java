@@ -4,7 +4,10 @@ import lombok.Getter;
 
 public enum MFacilityHoliday implements Msg {
     get_faciityholiday_failed_title("Facility Holiday Not Found"),
-    get_faciityholiday_failed_details("The Facility Holiday details you are looking for could not be found.");
+    get_faciityholiday_failed_details("The Facility Holiday details you are looking for could not be found."),
+
+    faciityholiday_exists_for_selecteddates_details("The Facility Holiday exists for selected dates");
+
 
     public static final String PREFIX = "current_pregnancy.";
 

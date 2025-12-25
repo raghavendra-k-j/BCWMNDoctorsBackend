@@ -44,12 +44,13 @@ public class CurrentPregnancyService {
         // TODO: Validate req fields, once confirmed by the team
 
 
-     /*   // Step 1: Fetch max pregnancy no for this patient
-        Integer maxPatientPregId = currentPregnancyRepo.findMaxPatientPregId(actor.getBranchId(), req.getPatientId());
+        // Step 1: Fetch max pregnancy no for this patient
+        Integer maxPatientPregId = currentPregnancyRepo.findPatientMaxPregId( req.getPatientId());
+
 
         // Step 2: Assign next pregnancy number
         Integer patientPregId = maxPatientPregId + 1;
-        req.setPatientPregId(patientPregId);*/
+        req.setPatientPregId(patientPregId);
 
 
         // Check for hospital no conflict
@@ -58,6 +59,8 @@ public class CurrentPregnancyService {
             var error = HttpError.conflict(ms.get(MCurrentPregnancy.upsert_patientpregnancy_hospital_no_conflict_details));
             return ResEither.error(error);
         }
+
+
 
         // Create current pregnancy
         CurrentPregnancyEntity CurrentPregnancyEntity = buildCurrentPregnancyEntity(actor, req);

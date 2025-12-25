@@ -2,9 +2,12 @@ package sentia.aryamba.clinic_mgmt.modules.doctor_availability.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.DoctorAvailability;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @Repository
@@ -12,5 +15,21 @@ public interface DoctorAvailabilityRepository extends
         JpaRepository<DoctorAvailability, Long>,
         JpaSpecificationExecutor<DoctorAvailability> {
     List<DoctorAvailability> findByDoctorId(Long patientId);
+
+    DoctorAvailability findByDoctorIdAndAvailabilityId(Long patientId, Integer availabilityId);
     // JpaSpecificationExecutor allows dynamic filtering (used in search method)
+
+    @Query("""
+    SELECT CASE WHEN COUNT(a) > 0 THEN true ELSE false END
+    FROM DoctorAvailability a
+    WHERE a.doctorId = :doctorId
+      AND a.isActive = true
+       AND :startDate <= a.effectiveTo
+      AND :endDate >= a.effectiveFrom
+     """)
+    boolean existsOverlappingDoctorAvailability(
+            @Param("doctorId") Long doctorId,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate
+    );
 }

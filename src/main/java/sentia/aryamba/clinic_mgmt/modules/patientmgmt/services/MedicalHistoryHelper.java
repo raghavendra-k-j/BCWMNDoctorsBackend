@@ -112,6 +112,7 @@ public class MedicalHistoryHelper {
         detail.setFamilyHistory(updatedPatient.getFamilyHistory());
         detail.setAllergies(updatedPatient.getAllergies());
         detail.setSurgicalHistory(updatedPatient.getSurgicalHistory());
+        detail.setPresentMedication(updatedPatient.getPresentMedication());
 
 
 

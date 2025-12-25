@@ -10,6 +10,9 @@ import sentia.aryamba.clinic_mgmt.modules.doctor_availability.models.DoctorAvail
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.models.DoctorAvailabilityUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.service.DoctorAvailabilityUpsertService;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.service.AvailabilityService;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.CompleteVisitDetailsDTO;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.VisitHistoryUpsertReq;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 
@@ -40,4 +43,22 @@ public class DoctorAvailabilityController {
         return ResponseEntity.ok(pregnancyDetails);
     }
 
+    @Operation(summary = "get availability details by doctor id and availability id")
+    @GetMapping("/{doctorId}/{availabilityId}")
+    public ResponseEntity<DoctorAvailabilityDetails> getVisitDetail(HttpServletRequest request, @PathVariable Long doctorId, @PathVariable Integer availabilityId) {
+        CurrentStaff actor = currentActorService.requireFromRequest(request);
+        DoctorAvailabilityDetails completeVisitDetailsDTO =  doctorAvailService.getDoctorAvailabilityByAvailabilityId(actor,doctorId,availabilityId);
+        return ResponseEntity.ok(completeVisitDetailsDTO);
+    }
+
+
+    // Update an existing availability
+    @PostMapping("/{doctorId}/{availabilityId}/update")
+    public ResponseEntity<DoctorAvailabilityDetails> update(HttpServletRequest request, @PathVariable("doctorId") Long doctorId, @PathVariable Long availabilityId, @RequestBody DoctorAvailabilityUpsertReq req) {
+        CurrentStaff staff = currentActorService.requireStaffFromRequest(request);
+        req.setDoctorId(doctorId);
+        req.setDoctorAvailabilityId(availabilityId);
+        DoctorAvailabilityDetails res = doctorAvailabilityUpsertService.upsertDocAvailability(staff, req);
+        return ResponseEntity.ok(res);
+    }
 }

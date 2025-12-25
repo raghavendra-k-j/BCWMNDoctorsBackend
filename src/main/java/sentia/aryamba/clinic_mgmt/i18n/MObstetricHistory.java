@@ -13,6 +13,10 @@ public enum MObstetricHistory implements Msg{
 
     patientObstetrichistory_not_found_title("Patient  Obstetric History Not Found"),
     patientObstetrichistory_not_found_details("The requested patient  Obstetric History could not be found."),
+
+    patientpregnancyyear_bf_dob_title("Pregnancy Year can't be before DOB"),
+    patientpregnancyyear_bf_dob_details("Patient's Pregnancy Year can't be before DOB."),
+
     upsert_patientObstetrichistory_hospital_no_conflict_details("Patient Obstetric History already exits!"),;
 
     public static final String PREFIX = "Obstetrichistory-mgmt.";

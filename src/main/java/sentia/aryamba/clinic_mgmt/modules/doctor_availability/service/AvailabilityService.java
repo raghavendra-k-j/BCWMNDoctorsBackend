@@ -35,8 +35,30 @@ public class AvailabilityService {
 
         if (doctorAvailabilityDetails == null) {
             throw HttpException.notFound(
-                    ms.get(MDoctorAvailability.get_patient_details_failed_title),
-                    ms.get(MDoctorAvailability.get_patient_details_failed_details)
+                    ms.get(MDoctorAvailability.get_doctor_availability_failed_title),
+                    ms.get(MDoctorAvailability.get_doctor_availability_failed_details)
+            );
+        }
+
+        return doctorAvailabilityDetails;
+    }
+
+
+    public DoctorAvailabilityDetails getDoctorAvailabilityByAvailabilityId(CurrentStaff staff, Long doctorId,Integer availabilityId) {
+        staffAccessService.ensureAuthorized(staff);
+        if (doctorId == null) {
+            throw HttpException.badRequest(ms.get(MDoctorAvailability.doctorid_required));
+        }
+
+        DoctorAvailabilityDetails doctorAvailabilityDetails = doctorAvailHelperService.buildScopedDoctorAvailabilityDetailsById(
+
+                doctorId,availabilityId
+        );
+
+        if (doctorAvailabilityDetails == null) {
+            throw HttpException.notFound(
+                    ms.get(MDoctorAvailability.get_doctor_availability_failed_title),
+                    ms.get(MDoctorAvailability.get_doctor_availability_failed_details)
             );
         }
 

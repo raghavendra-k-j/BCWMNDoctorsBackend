@@ -27,7 +27,7 @@ public class DocAvailDetailHelper {
         DoctorAvailabilityDetails details = new DoctorAvailabilityDetails();
 
         // IDs
-        details.setId(details.getId());
+        details.setId(entity.getAvailabilityId());
         details.setFacilityId(entity.getFacilityId());
         details.setBranchId(entity.getBranchId());
 

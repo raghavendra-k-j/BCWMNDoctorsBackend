@@ -197,6 +197,7 @@ public class PatientEntity implements AuditTrackable<PatientEntity>, Cloneable {
 
     @PreUpdate
     protected void onUpdate() {
+        if (isActive == null) isActive = Boolean.TRUE;
         updatedAt = LocalDateTime.now();
     }
 

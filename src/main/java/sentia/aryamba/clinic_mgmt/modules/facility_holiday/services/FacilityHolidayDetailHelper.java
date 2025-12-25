@@ -112,7 +112,7 @@ public class FacilityHolidayDetailHelper {
             range.setDescription(group.get(0).getDescription());
             range.setReason(group.get(0).getReason());
 
-            if(range.getFromDate() == null && range.getToTime() == null)
+            if(range.getFromTime() == null && range.getToTime() == null)
                 range.setFullDay(true);
             else
                 range.setFullDay(false);
@@ -126,5 +126,18 @@ public class FacilityHolidayDetailHelper {
         return results;
     }
 
+    public List<FacilityHolidayDetails> buildScopedFacilityHolidayDetailsById(Long facilityId, Integer transId) {
+        if (  facilityId == null) {
+            return null;
+        }
+        List<FacilityHoliday> currentFacilityHolidayOpt =
+                facilityHolidayRepository.findByFacilityIdAndTransIdAndIsActiveTrue(facilityId,transId);
+
+        return mergeLeaveDays(currentFacilityHolidayOpt);
+       /* return currentNonWorkingOpt.stream()
+                .map(this::mapToNonWorkingDetails)
+                .collect(Collectors.toList());*/
+
+    }
 
 }

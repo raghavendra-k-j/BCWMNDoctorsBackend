@@ -3,8 +3,10 @@ package sentia.aryamba.clinic_mgmt.i18n;
 import lombok.Getter;
 
 public enum MDoctorAvailability  implements Msg {
-    get_patient_details_failed_title("Patient Not Found"),
-    get_patient_details_failed_details("The pregnancy details you are looking for could not be found.");
+    doctorid_required("Doctor Id is required"),
+    get_doctor_availability_failed_title("Availablity Not Found"),
+    doctoravailability_exists_for_selecteddates_details("The Doctor Availability exists for selected dates"),
+    get_doctor_availability_failed_details("The availability details you are looking for could not be found.");
 
     public static final String PREFIX = "current_pregnancy.";
 

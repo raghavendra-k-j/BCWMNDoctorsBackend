@@ -10,6 +10,8 @@ import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
+import sentia.aryamba.clinic_mgmt.i18n.MDoctorAvailability;
+import sentia.aryamba.clinic_mgmt.i18n.MFacilityHoliday;
 import sentia.aryamba.clinic_mgmt.i18n.MPatientMgmt;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.DoctorAvailability;
@@ -17,6 +19,8 @@ import sentia.aryamba.clinic_mgmt.modules.doctor_availability.models.DoctorAvail
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.models.DoctorAvailabilityUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.models.DoctorUpsertContext;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.repository.DoctorAvailabilityRepository;
+import sentia.aryamba.clinic_mgmt.modules.facility_holiday.context.FacilityHolidayUpsertContext;
+import sentia.aryamba.clinic_mgmt.modules.facility_holiday.models.FacilityHolidayUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
@@ -77,10 +81,10 @@ public class DoctorAvailabilityUpsertService {
     @Transactional
     private ResEither<HttpError, DoctorAvailability> doUpdatePatient(CurrentStaff actor, DoctorAvailabilityUpsertReq req, DoctorUpsertContext ctx) {
         // Perform Db Uniqueness Validation
-       /* var validationError = performUniquenessValidation(req, ctx);
+        var validationError = performUniquenessValidation(req);
         if (validationError != null) {
             return ResEither.error(validationError);
-        }*/
+        }
 
         // Build the Patient Entity
         DoctorAvailability oldPatientEntity = ctx.isUpdate() ? ctx.getExistingDoctorAvailability().clone() : null;
@@ -138,5 +142,18 @@ public class DoctorAvailabilityUpsertService {
         entity.setIsRecurring(req.getIsRecurring());
 
         return entity;
+    }
+
+    private HttpError performUniquenessValidation(DoctorAvailabilityUpsertReq req) {
+
+        boolean exists = patientRepo
+                .existsOverlappingDoctorAvailability(req.getDoctorId(), req.getEffectiveFrom(), req.getEffectiveTo());
+
+        if (exists) {
+            return HttpError.conflict(ms.get(MDoctorAvailability.doctoravailability_exists_for_selecteddates_details));
+
+        }
+
+        return null;
     }
 }
