@@ -8,8 +8,6 @@ import lombok.SneakyThrows;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
@@ -17,6 +15,8 @@ import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MPatientMgmt;
+import sentia.aryamba.clinic_mgmt.modules.accountsetup.services.AccountSetupHelper;
+import sentia.aryamba.clinic_mgmt.modules.accountsetup.services.AccountSetupLinkNotificationService;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.commons.utils.DateFns;
 import sentia.aryamba.clinic_mgmt.modules.facility.repository.FacilityRepository;
@@ -25,13 +25,14 @@ import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientDetails;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientUpsertContext;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
-import sentia.aryamba.clinic_mgmt.modules.session.entities.AccountSetupEntity;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.repos.AccountSetupRepo;
-import sentia.aryamba.clinic_mgmt.modules.session.services.AccountSetupHelper;
-import sentia.aryamba.clinic_mgmt.modules.session.services.PatientCreatedEventService;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
+import sentia.aryamba.clinic_mgmt.modules.userpassword.UserPasswordEntity;
+import sentia.aryamba.clinic_mgmt.modules.userpassword.UserPasswordHelper;
+import sentia.aryamba.clinic_mgmt.modules.userpassword.UserPasswordRepo;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -53,9 +54,11 @@ public class PatientUpsertService {
     private final PatientDetailHelper patientDetailHelper;
     private final PatientRepo patientRepo;
     private final FacilityRepository facilityRepository;
-    private final PatientCreatedEventService patientCreatedEventService;
+    private final AccountSetupLinkNotificationService accountSetupLinkNotificationService;
     private final AccountSetupHelper accountSetupHelper;
     private final AccountSetupRepo accountSetupRepo;
+    private final UserPasswordHelper userPasswordHelper;
+    private final UserPasswordRepo userPasswordRepo;
 
     //#region Upsert Patient
     @SneakyThrows
@@ -95,15 +98,16 @@ public class PatientUpsertService {
 
         // Create and save onboarding token within the same transaction (only for new patients)
         if (!ctx.isUpdate()) {
-            AccountSetupEntity accountSetupEntity = accountSetupHelper.createToken(actor.getFacilityId(), null, savedEntity.getPatientId());
-            AccountSetupEntity savedToken = accountSetupRepo.save(accountSetupEntity);
+            // Create Token for Account Setup
+            UserPasswordEntity userPasswordEntity = userPasswordHelper.createToken(UserType.PATIENT, savedEntity.getFacilityId(), null, savedEntity.getPatientId());
+            userPasswordRepo.save(userPasswordEntity);
 
-            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                @Override
-                public void afterCommit() {
-                    patientCreatedEventService.handle(savedEntity, savedToken);
-                }
-            });
+//            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+//                @Override
+//                public void afterCommit() {
+//                    accountSetupLinkNotificationService.sendToPatient(savedEntity, savedToken);
+//                }
+//            });
         }
 
         return patientDetailHelper.buildPatientDetailsFromEntity(savedEntity);
@@ -251,12 +255,6 @@ public class PatientUpsertService {
         entity.setEmergencyContactName(req.getEmergencyContactName());
         entity.setEmergencyContactRelationship(req.getEmergencyContactRelationship());
         entity.setEmergencyContactPhone(req.getEmergencyContactPhone());
-
-
-        // Credentials
-        if (!ctx.isUpdate()) {
-            entity.setIsInitPasswordChanged(false);
-        }
 
         return entity;
     }

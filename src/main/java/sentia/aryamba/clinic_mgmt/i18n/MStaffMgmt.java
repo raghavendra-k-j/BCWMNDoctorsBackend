@@ -42,6 +42,9 @@ public enum MStaffMgmt implements Msg {
     change_password_failed_title("Failed to Change Password"),
     change_password_current_password_incorrect_details("The current password provided is incorrect."),
 
+    update_doctor_profile_failed_title("Failed to Update Doctor Profile"),
+    update_doctor_profile_not_a_doctor_details("The staff member is not registered as a doctor."),
+
     //#region Common Staff Errors
     common_staff_not_found_details("The requested staff could not be found."),
     common_staff_not_active_detail("The requested staff account is inactive."),

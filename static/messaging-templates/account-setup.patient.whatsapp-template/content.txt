@@ -1,0 +1,6 @@
+Hello [(${patientName})]! 
+
+Welcome to our healthcare services. Please complete your account setup:
+[(${accountSetupLink})]
+
+Link expires: [(${expiresAt})]

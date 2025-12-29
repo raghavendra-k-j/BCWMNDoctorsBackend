@@ -10,6 +10,11 @@ public final class IdentityAccessKeys {
     private IdentityAccessKeys() {
     }
 
+
+    //#region First Time Password Configuration
+    public static final String KEY_FIRST_TIME_PASSWORD_EXPIRY_MINUTES = "first-time-password.expiry-minutes";
+    //#endregion
+
     //#region Verification Templates
     public static final String KEY_EMAIL_VERIFICATION_TEMPLATE = "email-verification.template";
     public static final String KEY_SMS_VERIFICATION_TEMPLATE = "phone-verification.template";
@@ -21,6 +26,7 @@ public final class IdentityAccessKeys {
     public static final String KEY_STAFF_EMAIL_VERIFICATION_REQUIRED = "staff.email-verification.required";
     public static final String KEY_STAFF_PHONE_VERIFICATION_ENABLED = "staff.phone-verification.enabled";
     public static final String KEY_STAFF_PHONE_VERIFICATION_REQUIRED = "staff.phone-verification.required";
+    public static final String KEY_STAFF_PHONE_VERIFICATION_DEFAULT_OTP_CHANNEL = "staff.phone-verification.default-otp-channel";
     public static final String KEY_STAFF_PHONE_VERIFICATION_OTP_CHANNELS = "staff.phone-verification.otp-channels";
     //#endregion
 
@@ -29,6 +35,7 @@ public final class IdentityAccessKeys {
     public static final String KEY_PATIENT_EMAIL_VERIFICATION_REQUIRED = "patient.email-verification.required";
     public static final String KEY_PATIENT_PHONE_VERIFICATION_ENABLED = "patient.phone-verification.enabled";
     public static final String KEY_PATIENT_PHONE_VERIFICATION_REQUIRED = "patient.phone-verification.required";
+    public static final String KEY_PATIENT_PHONE_VERIFICATION_DEFAULT_OTP_CHANNEL = "patient.phone-verification.default-otp-channel";
     public static final String KEY_PATIENT_PHONE_VERIFICATION_OTP_CHANNELS = "patient.phone-verification.otp-channels";
     //#endregion
 
@@ -39,11 +46,16 @@ public final class IdentityAccessKeys {
 
     //#region Account Setup Configuration
     public static final String KEY_ACCOUNT_SETUP_TOKEN_EXPIRY_MINUTES = "account-setup.token-expiry-minutes";
-    public static final String KEY_ACCOUNT_SETUP_STAFF_DELIVERY_CHANNELS = "account-setup.staff.delivery-channels";
-    public static final String KEY_ACCOUNT_SETUP_PATIENT_DELIVERY_CHANNELS = "account-setup.patient.delivery-channels";
-    public static final String KEY_ACCOUNT_SETUP_EMAIL_TEMPLATE = "account-setup.email-template";
-    public static final String KEY_ACCOUNT_SETUP_SMS_TEMPLATE = "account-setup.sms-template";
-    public static final String KEY_ACCOUNT_SETUP_WHATSAPP_TEMPLATE = "account-setup.whatsapp-template";
+    public static final String KEY_ACCOUNT_SETUP_STAFF_SUPPORTED_CHANNELS = "account-setup.staff.supported-channels";
+    public static final String KEY_ACCOUNT_SETUP_STAFF_DEFAULT_CHANNELS = "account-setup.staff.default-channels";
+    public static final String KEY_ACCOUNT_SETUP_PATIENT_SUPPORTED_CHANNELS = "account-setup.patient.delivery-channels";
+    public static final String KEY_ACCOUNT_SETUP_PATIENT_DEFAULT_CHANNELS = "account-setup.patient.delivery-channels";
+    public static final String KEY_ACCOUNT_SETUP_STAFF_EMAIL_TEMPLATE = "account-setup.staff.email-template";
+    public static final String KEY_ACCOUNT_SETUP_STAFF_SMS_TEMPLATE = "account-setup.staff.sms-template";
+    public static final String KEY_ACCOUNT_SETUP_STAFF_WHATSAPP_TEMPLATE = "account-setup.staff.whatsapp-template";
+    public static final String KEY_ACCOUNT_SETUP_PATIENT_EMAIL_TEMPLATE = "account-setup.patient.email-template";
+    public static final String KEY_ACCOUNT_SETUP_PATIENT_SMS_TEMPLATE = "account-setup.patient.sms-template";
+    public static final String KEY_ACCOUNT_SETUP_PATIENT_WHATSAPP_TEMPLATE = "account-setup.patient.whatsapp-template";
     //#endregion
 
 

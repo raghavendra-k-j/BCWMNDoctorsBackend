@@ -8,8 +8,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.RequestMetaDataHelper;
+import sentia.aryamba.clinic_mgmt.modules.passwordreset.models.ChangePasswordReq;
+import sentia.aryamba.clinic_mgmt.modules.passwordreset.services.ChangePasswordService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.*;
 import sentia.aryamba.clinic_mgmt.modules.session.services.AuthHelper;
+import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 import sentia.aryamba.clinic_mgmt.modules.session.services.PatientAuthService;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAuthService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
@@ -27,6 +30,8 @@ public class AuthenticationController {
     private final PatientAuthService patientAuthService;
     private final AuthHelper authHelper;
     private final RequestMetaDataHelper requestMetaDataHelper;
+    private final ChangePasswordService changePasswordService;
+    private final CurrentActorService currentActorService;
 
     //#region Staff Authentication
 
@@ -52,6 +57,14 @@ public class AuthenticationController {
         AccessTokenDetails details = authHelper.decodeFromAuthHeader(request);
         StaffSessionUser user = staffAuthService.getSessionDetails(details);
         return ResponseEntity.ok(user);
+    }
+
+    @Operation(summary = "Change Staff Password", description = "Change password for the currently logged-in staff member")
+    @PostMapping("/staff/change-password")
+    public ResponseEntity<Void> changeStaffPassword(HttpServletRequest request, @Valid @RequestBody ChangePasswordReq req) {
+        CurrentStaff currentStaff = currentActorService.requireStaffFromRequest(request);
+        changePasswordService.changePasswordForStaff(currentStaff, req);
+        return ResponseEntity.noContent().build();
     }
 
     //#endregion
@@ -80,6 +93,14 @@ public class AuthenticationController {
         AccessTokenDetails details = authHelper.decodeFromAuthHeader(request);
         PatientSessionUser user = patientAuthService.getSessionDetails(details);
         return ResponseEntity.ok(user);
+    }
+
+    @Operation(summary = "Change Patient Password", description = "Change password for the currently logged-in patient")
+    @PostMapping("/patient/change-password")
+    public ResponseEntity<Void> changePatientPassword(HttpServletRequest request, @Valid @RequestBody ChangePasswordReq req) {
+        CurrentPatient currentPatient = currentActorService.requirePatientFromRequest(request);
+        changePasswordService.changePasswordForPatient(currentPatient, req);
+        return ResponseEntity.noContent().build();
     }
 
     //#endregion

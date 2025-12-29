@@ -1,0 +1,9 @@
+<html>
+<body>
+    <p>Hello [(${staffName})],</p>
+    <p>Welcome to our team! Please complete your account setup by clicking the link below:</p>
+    <p><a href="[(${accountSetupLink})]">Complete Account Setup</a></p>
+    <p>This link will expire on [(${expiresAt})].</p>
+    <p>Best regards,<br>The Team</p>
+</body>
+</html>

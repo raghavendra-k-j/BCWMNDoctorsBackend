@@ -3,11 +3,15 @@ package sentia.aryamba.clinic_mgmt.modules.session.services;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.core.exception.DataInConsistentException;
+import sentia.aryamba.clinic_mgmt.modules.legaldocs.services.ConsentAcceptanceHelperService;
+import sentia.aryamba.clinic_mgmt.modules.passwordreset.services.PasswordChangeRequirementService;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.session.models.*;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RoleEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RolePermissionEntity;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RoleType;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.DoctorRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.RoleBase;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.RolePermissionRepo;
@@ -26,15 +30,19 @@ public class SessionUserService {
 
     private final RoleRepo roleRepo;
     private final RolePermissionRepo rolePermissionRepo;
+    private final DoctorRepo doctorRepo;
+    private final ConsentAcceptanceHelperService consentAcceptanceHelperService;
+    private final PasswordChangeRequirementService passwordChangeRequirementService;
 
+
+    //#region Session User Builders
 
     /**
      * Builds the {@link StaffSessionUser} DTO for the login response.
      * Fetches the role from the database.
      */
     public StaffSessionUser buildStaffSessionUser(StaffEntity staff) {
-        RoleEntity role = roleRepo.findById(staff.getRoleId())
-                .orElseThrow(() -> new DataInConsistentException("Role id " + staff.getRoleId() + " not found for staff id " + staff.getStaffId()));
+        RoleEntity role = roleRepo.findById(staff.getRoleId()).orElseThrow(() -> new DataInConsistentException("Role id " + staff.getRoleId() + " not found for staff id " + staff.getStaffId()));
         return buildStaffSessionUser(staff, role);
     }
 
@@ -42,7 +50,6 @@ public class SessionUserService {
      * Builds the {@link StaffSessionUser} DTO for the login response.
      * Uses the provided role to avoid an extra database query.
      */
-    @SuppressWarnings("ExtractMethodRecommender")
     public StaffSessionUser buildStaffSessionUser(StaffEntity staff, RoleEntity role) {
         RoleBase roleBase = new RoleBase(role.getRoleId(), role.getType(), role.getIsDefault(), role.getName());
 
@@ -53,16 +60,37 @@ public class SessionUserService {
         // Build session user
         StaffSessionRole staffSessionRole = new StaffSessionRole(roleBase, permIds);
         StaffSessionUser user = new StaffSessionUser();
-        user.setId(staff.getStaffId());
+        user.setStaffId(staff.getStaffId());
         user.setUserType(UserType.STAFF);
         user.setFirstName(staff.getFirstName());
         user.setLastName(staff.getLastName());
         user.setEmail(staff.getEmail());
         user.setPhone(staff.getPhone());
         user.setProfilePictureUrl(staff.getProfilePictureUrl());
+
+        // Fetch consent acceptance details
+        ConsentAcceptance consentAcceptance = consentAcceptanceHelperService.getConsentAcceptanceForStaff(staff.getStaffId());
+        user.setConsentAcceptance(consentAcceptance);
+
+        // Update Password Change Requirement
+        PasswordChangeRequirement passwordChangeRequirement = passwordChangeRequirementService.getPasswordChangeRequirementForStaff(staff.getStaffId());
+        user.setPasswordChangeRequirement(passwordChangeRequirement);
+        
+        // Check if doctor and set doctor profile completion status
+        if (RoleType.DOCTOR.equals(role.getType())) {
+            Boolean doctorProfileCompleted = doctorRepo.findByStaffId(staff.getStaffId())
+                    .map(doctor -> Boolean.TRUE.equals(doctor.getDoctorProfileCompleted()))
+                    .orElseThrow(() -> new DataInConsistentException("Doctor entity not found for staff id: " + staff.getStaffId()));
+            user.setDoctorProfileCompleted(doctorProfileCompleted);
+        }
+
+        // Safely convert Boolean to primitive/non-null boolean using Boolean.TRUE.equals()
+        user.setIsEmailVerified(Boolean.TRUE.equals(staff.getIsEmailVerified()));
+        user.setIsPhoneVerified(Boolean.TRUE.equals(staff.getIsPhoneVerified()));
+        user.setAccountSetupCompleted(Boolean.TRUE.equals(staff.getAccountSetupCompleted()));
+        user.setOnboardingCompleted(Boolean.TRUE.equals(staff.getOnboardingCompleted()));
+
         user.setSessionRole(staffSessionRole);
-        user.setIsEmailVerified(staff.getIsEmailVerified());
-        user.setIsPhoneVerified(staff.getIsPhoneVerified());
         return user;
     }
 
@@ -71,16 +99,34 @@ public class SessionUserService {
      */
     public PatientSessionUser buildPatientSessionUser(PatientEntity patient) {
         PatientSessionUser user = new PatientSessionUser();
-        user.setId(patient.getPatientId());
+        user.setPatientId(patient.getPatientId());
         user.setUserType(UserType.PATIENT);
         user.setName(patient.getName());
         user.setEmail(patient.getEmail());
         user.setPhone(patient.getPhone());
+
         user.setProfilePictureUrl(patient.getProfilePictureUrl());
-        user.setIsEmailVerified(patient.getIsEmailVerified());
-        user.setIsPhoneVerified(patient.getIsPhoneVerified());
+
+        // Fetch consent acceptance details
+        ConsentAcceptance consentAcceptance = consentAcceptanceHelperService.getConsentAcceptanceForPatient(patient.getPatientId());
+        user.setConsentAcceptance(consentAcceptance);
+
+        // Update Password Change Requirement
+        PasswordChangeRequirement passwordChangeRequirement = passwordChangeRequirementService.getPasswordChangeRequirementForPatient(patient.getPatientId());
+        user.setPasswordChangeRequirement(passwordChangeRequirement);
+
+        // Safely convert Boolean to primitive/non-null boolean using Boolean.TRUE.equals()
+        user.setIsPhoneVerified(Boolean.TRUE.equals(patient.getIsPhoneVerified()));
+        user.setIsEmailVerified(Boolean.TRUE.equals(patient.getIsEmailVerified()));
+        user.setAccountSetupCompleted(Boolean.TRUE.equals(patient.getAccountSetupCompleted()));
+        user.setOnboardingCompleted(Boolean.TRUE.equals(patient.getOnboardingCompleted()));
+
         return user;
     }
+    //#endregion
+
+
+    //#region Current Actor Builders
 
     /**
      * Builds the {@link CurrentStaff} actor for the current request.
@@ -112,4 +158,7 @@ public class SessionUserService {
         cp.setEmail(patient.getEmail());
         return cp;
     }
+    //#endregion
+
+
 }

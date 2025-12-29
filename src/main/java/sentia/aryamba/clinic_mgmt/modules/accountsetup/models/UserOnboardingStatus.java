@@ -11,7 +11,8 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-public class UserOnboardingStatus {
+public abstract class UserOnboardingStatus {
     private UserType userType;
     private ContactVerificationStatus contactVerificationStatus;
+    private Boolean onboardingCompleted;
 }

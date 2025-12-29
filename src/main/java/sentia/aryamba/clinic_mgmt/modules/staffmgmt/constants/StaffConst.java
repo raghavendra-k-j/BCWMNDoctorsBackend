@@ -19,11 +19,10 @@ public final class StaffConst {
     public static final String COL_PHONE = "fstf_mobile_no";
     public static final String COL_GENDER = "fstf_gender";
     public static final String COL_PASSWORD_HASH = "fstf_password";
+    public static final String COL_INIT_PASSWORD_CHANGED = "fstf_init_password_changed";
     public static final String COL_PROFILE_PICTURE_URL = "fstf_profile_picture_url";
     public static final String COL_SHOW_PROFILE_PICTURE = "fstf_show_profile_picture";
     public static final String COL_ROLE_ID = "staff_role_id";
-
-    public static final String COL_INIT_PASSWORD_CHANGED = "is_init_password_changed";
 
     public static final String COL_EMAIL_VERIFIED = "fstf_is_email_verified";
     public static final String COL_EMAIL_VERIFIED_AT = "fstf_email_verified_at";

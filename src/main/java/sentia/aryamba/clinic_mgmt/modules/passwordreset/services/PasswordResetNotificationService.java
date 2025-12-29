@@ -15,7 +15,7 @@ import sentia.aryamba.clinic_mgmt.modules.messaging.whatsapp.WhatsAppSender;
 import sentia.aryamba.clinic_mgmt.modules.messaging.whatsapp.WhatsAppSenderReq;
 import sentia.aryamba.clinic_mgmt.modules.messaging.whatsapp.WhatsAppTemplateHelper;
 import sentia.aryamba.clinic_mgmt.modules.passwordreset.entities.PasswordResetEntity;
-import sentia.aryamba.clinic_mgmt.modules.verification.models.PhoneOtpChannel;
+import sentia.aryamba.clinic_mgmt.modules.commons.models.PhoneOtpChannel;
 
 import java.util.HashMap;
 import java.util.Map;

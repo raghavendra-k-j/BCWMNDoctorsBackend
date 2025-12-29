@@ -1,28 +1,23 @@
 package sentia.aryamba.clinic_mgmt.modules.session.services;
 
-import java.time.LocalDateTime;
-
-import org.apache.commons.lang3.StringUtils;
-import org.springframework.stereotype.Service;
-
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MIdentityAccess;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
-import sentia.aryamba.clinic_mgmt.modules.session.models.LogoutReason;
 import sentia.aryamba.clinic_mgmt.modules.session.entities.LoginSessionEntity;
-import sentia.aryamba.clinic_mgmt.modules.session.models.AccessTokenDetails;
-import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
-import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentPatient;
-import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
+import sentia.aryamba.clinic_mgmt.modules.session.models.*;
 import sentia.aryamba.clinic_mgmt.modules.session.repos.LoginSessionRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RoleEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.RoleRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
+
+import java.time.LocalDateTime;
 
 /**
  * Resolves the current authenticated actor (Staff or Patient) from HTTP requests or JWT tokens.
@@ -40,19 +35,25 @@ public class CurrentActorService {
     private final SessionUserService sessionUserService;
     private final AppMessageSource ms;
 
-    /** @deprecated Use {@link #requireStaffFromRequest(HttpServletRequest)} instead. */
+    /**
+     * @deprecated Use {@link #requireStaffFromRequest(HttpServletRequest)} instead.
+     */
     @Deprecated
     public CurrentStaff requireFromRequest(HttpServletRequest request) {
         return requireStaffFromRequest(request);
     }
 
-    /** @deprecated Use {@link #staffFromRequest(HttpServletRequest)} instead. */
+    /**
+     * @deprecated Use {@link #staffFromRequest(HttpServletRequest)} instead.
+     */
     @Deprecated
     public CurrentStaff fromRequest(HttpServletRequest request) {
         return staffFromRequest(request);
     }
 
-    /** @deprecated Use {@link #requireActorFromToken(String)} and cast to CurrentStaff instead. */
+    /**
+     * @deprecated Use {@link #requireActorFromToken(String)} and cast to CurrentStaff instead.
+     */
     @Deprecated
     public CurrentStaff requireFromToken(String token) {
         CurrentActor actor = requireActorFromToken(token);
@@ -62,14 +63,18 @@ public class CurrentActorService {
         return (CurrentStaff) actor;
     }
 
-    /** @deprecated Use {@link #actorFromToken(String)} and instanceof check instead. */
+    /**
+     * @deprecated Use {@link #actorFromToken(String)} and instanceof check instead.
+     */
     @Deprecated
     public CurrentStaff fromToken(String token) {
         CurrentActor actor = actorFromToken(token);
         return (actor instanceof CurrentStaff) ? (CurrentStaff) actor : null;
     }
 
-    /** Returns authenticated staff from request, throws if not authenticated or not staff. */
+    /**
+     * Returns authenticated staff from request, throws if not authenticated or not staff.
+     */
     public CurrentStaff requireStaffFromRequest(HttpServletRequest request) {
         CurrentStaff cs = staffFromRequest(request);
         if (cs == null) {
@@ -78,13 +83,17 @@ public class CurrentActorService {
         return cs;
     }
 
-    /** Returns authenticated staff from request, or null if not authenticated/not staff. */
+    /**
+     * Returns authenticated staff from request, or null if not authenticated/not staff.
+     */
     public CurrentStaff staffFromRequest(HttpServletRequest request) {
         CurrentActor actor = actorFromRequest(request);
         return (actor instanceof CurrentStaff) ? (CurrentStaff) actor : null;
     }
 
-    /** Returns authenticated patient from request, throws if not authenticated or not patient. */
+    /**
+     * Returns authenticated patient from request, throws if not authenticated or not patient.
+     */
     public CurrentPatient requirePatientFromRequest(HttpServletRequest request) {
         CurrentPatient cp = patientFromRequest(request);
         if (cp == null) {
@@ -93,13 +102,17 @@ public class CurrentActorService {
         return cp;
     }
 
-    /** Returns authenticated patient from request, or null if not authenticated/not patient. */
+    /**
+     * Returns authenticated patient from request, or null if not authenticated/not patient.
+     */
     public CurrentPatient patientFromRequest(HttpServletRequest request) {
         CurrentActor actor = actorFromRequest(request);
         return (actor instanceof CurrentPatient) ? (CurrentPatient) actor : null;
     }
 
-    /** Returns authenticated actor from request, throws if not authenticated. */
+    /**
+     * Returns authenticated actor from request, throws if not authenticated.
+     */
     public CurrentActor requireActorFromRequest(HttpServletRequest request) {
         CurrentActor actor = actorFromRequest(request);
         if (actor == null) {
@@ -108,7 +121,9 @@ public class CurrentActorService {
         return actor;
     }
 
-    /** Returns authenticated actor from request, or null if not authenticated. */
+    /**
+     * Returns authenticated actor from request, or null if not authenticated.
+     */
     public CurrentActor actorFromRequest(HttpServletRequest request) {
         if (request == null) {
             return null;
@@ -129,7 +144,9 @@ public class CurrentActorService {
         return validateAndBuild(details);
     }
 
-    /** Returns authenticated actor from token, throws if invalid. */
+    /**
+     * Returns authenticated actor from token, throws if invalid.
+     */
     public CurrentActor requireActorFromToken(String token) {
         CurrentActor actor = actorFromToken(token);
         if (actor == null) {
@@ -138,7 +155,9 @@ public class CurrentActorService {
         return actor;
     }
 
-    /** Returns authenticated actor from token, or null if invalid. */
+    /**
+     * Returns authenticated actor from token, or null if invalid.
+     */
     public CurrentActor actorFromToken(String token) {
         if (StringUtils.isBlank(token)) {
             return null;
@@ -163,8 +182,7 @@ public class CurrentActorService {
             throw HttpException.unauthorized(ms.get(MIdentityAccess.session_invalid_title), ms.get(MIdentityAccess.session_not_found_detail));
         }
 
-        LoginSessionEntity session = sessionRepo.findById(tokenDetails.getSessionId())
-                .orElseThrow(() -> HttpException.unauthorized(ms.get(MIdentityAccess.session_invalid_title), ms.get(MIdentityAccess.session_not_found_detail)));
+        LoginSessionEntity session = sessionRepo.findById(tokenDetails.getSessionId()).orElseThrow(() -> HttpException.unauthorized(ms.get(MIdentityAccess.session_invalid_title), ms.get(MIdentityAccess.session_not_found_detail)));
 
         if (Boolean.FALSE.equals(session.getIsActive()) || session.getLogoutAt() != null) {
             // Provide specific message based on logout reason
@@ -177,8 +195,7 @@ public class CurrentActorService {
             throw HttpException.unauthorized(ms.get(MIdentityAccess.session_expired_title), ms.get(MIdentityAccess.session_expired_detail));
         }
 
-        if (StringUtils.isNotBlank(tokenDetails.getSessionSecretKey())
-                && !StringUtils.equals(tokenDetails.getSessionSecretKey(), session.getSecretKey())) {
+        if (StringUtils.isNotBlank(tokenDetails.getSessionSecretKey()) && !StringUtils.equals(tokenDetails.getSessionSecretKey(), session.getSecretKey())) {
             throw HttpException.unauthorized(ms.get(MIdentityAccess.session_invalid_title), ms.get(MIdentityAccess.session_mismatch_detail));
         }
 
@@ -214,22 +231,19 @@ public class CurrentActorService {
             throw HttpException.unauthorized(ms.get(MIdentityAccess.session_invalid_title), ms.get(MIdentityAccess.session_type_expected_staff_detail));
         }
 
-        StaffEntity staff = staffRepo.findById(tokenDetails.getUserId())
-                .orElseThrow(() -> HttpException.unauthorized(ms.get(MIdentityAccess.login_failed_title), ms.get(MIdentityAccess.staff_not_found_detail)));
+        StaffEntity staff = staffRepo.findById(tokenDetails.getUserId()).orElseThrow(() -> HttpException.unauthorized(ms.get(MIdentityAccess.login_failed_title), ms.get(MIdentityAccess.staff_not_found_detail)));
 
         if (Boolean.FALSE.equals(staff.getIsActive())) {
             throw HttpException.unauthorized(ms.get(MIdentityAccess.login_failed_title), ms.get(MIdentityAccess.staff_inactive_detail));
         }
 
         // Verify role is active
-        RoleEntity role = roleRepo.findById(staff.getRoleId())
-                .orElseThrow(() -> HttpException.unauthorized(ms.get(MIdentityAccess.login_failed_title), ms.get(MIdentityAccess.role_inactive_detail)));
+        RoleEntity role = roleRepo.findById(staff.getRoleId()).orElseThrow(() -> HttpException.unauthorized(ms.get(MIdentityAccess.login_failed_title), ms.get(MIdentityAccess.role_inactive_detail)));
         if (Boolean.FALSE.equals(role.getIsActive())) {
             throw HttpException.unauthorized(ms.get(MIdentityAccess.login_failed_title), ms.get(MIdentityAccess.role_inactive_detail));
         }
 
-        if (tokenDetails.getFacilityId() != null
-                && !tokenDetails.getFacilityId().equals(staff.getFacilityId())) {
+        if (tokenDetails.getFacilityId() != null && !tokenDetails.getFacilityId().equals(staff.getFacilityId())) {
             throw HttpException.unauthorized(ms.get(MIdentityAccess.access_denied_title), ms.get(MIdentityAccess.facility_mismatch_detail));
         }
 
@@ -241,15 +255,13 @@ public class CurrentActorService {
             throw HttpException.unauthorized(ms.get(MIdentityAccess.session_invalid_title), ms.get(MIdentityAccess.session_type_expected_patient_detail));
         }
 
-        PatientEntity patient = patientRepo.findById(tokenDetails.getUserId())
-                .orElseThrow(() -> HttpException.unauthorized(ms.get(MIdentityAccess.login_failed_title), ms.get(MIdentityAccess.patient_not_found_detail)));
+        PatientEntity patient = patientRepo.findById(tokenDetails.getUserId()).orElseThrow(() -> HttpException.unauthorized(ms.get(MIdentityAccess.login_failed_title), ms.get(MIdentityAccess.patient_not_found_detail)));
 
         if (Boolean.FALSE.equals(patient.getIsActive())) {
             throw HttpException.unauthorized(ms.get(MIdentityAccess.login_failed_title), ms.get(MIdentityAccess.patient_inactive_detail));
         }
 
-        if (tokenDetails.getFacilityId() != null
-                && !tokenDetails.getFacilityId().equals(patient.getFacilityId())) {
+        if (tokenDetails.getFacilityId() != null && !tokenDetails.getFacilityId().equals(patient.getFacilityId())) {
             throw HttpException.unauthorized(ms.get(MIdentityAccess.access_denied_title), ms.get(MIdentityAccess.facility_mismatch_detail));
         }
 

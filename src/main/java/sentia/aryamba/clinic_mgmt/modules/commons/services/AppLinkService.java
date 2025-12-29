@@ -1,78 +1,41 @@
 package sentia.aryamba.clinic_mgmt.modules.commons.services;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import sentia.aryamba.clinic_mgmt.core.utils.URLUtils;
 
-import lombok.Getter;
-import lombok.RequiredArgsConstructor;
+import java.util.Map;
 
 @Service
-@Getter
 @RequiredArgsConstructor
 public class AppLinkService {
 
     @Value("${app.webapp-base-url}")
     private String webappBaseUrl;
 
-    public String getMeetingLinkBaseByFacilityId(Long facilityId) {
-        return buildUrl(getBaseUrl(facilityId), "meeting");
-    }
-
-    public String getApptLinkBaseByFacilityId(Long facilityId) {
-        return buildUrl(getBaseUrl(facilityId), "appointments");
-    }
-
-    /**
-     * Builds payment link for appointment payment.
-     * Route: pay/:apptId
-     */
-    public String getApptPaymentLink(Long facilityId, String apptId) {
-        return buildUrl(getBaseUrl(facilityId), "pay-appointment", apptId);
-    }
-
-    /**
-     * Builds onboarding link for staff/patient setup.
-     * Route: auth/setup?token=TOKEN_HERE
-     */
-    public String getOnboardingLink(Long facilityId, String token) {
-        return buildUrl(getBaseUrl(facilityId), "auth/setup") + "?token=" + token;
-    }
-
     public String getBaseUrl(Long facilityId) {
-        // TODO: Replace with multi tenant logic
-        return normalizeBaseUrl(webappBaseUrl);
+        // TODO: Replace with multi-tenant logic
+        return URLUtils.normalizeBaseUrl(webappBaseUrl);
     }
 
-    /**
-     * Normalizes the base URL by removing trailing slashes
-     */
-    private String normalizeBaseUrl(String url) {
-        if (url == null || url.isEmpty()) {
-            return url;
-        }
-        return url.replaceAll("/+$", "");
+    public String getTokenLoginUrl(Long facilityId, String token) {
+        return URLUtils.buildUrl(getBaseUrl(facilityId), "/auth/token", Map.of("token", token));
     }
 
-    /**
-     * Builds a URL by properly joining base URL and path segments
-     * Handles leading/trailing slashes in both base and path
-     */
-    private String buildUrl(String base, String... pathSegments) {
-        if (base == null || base.isEmpty()) {
-            return base;
-        }
+    public String getAccountSetupUrl(Long facilityId, String token) {
+        return URLUtils.buildUrl(getBaseUrl(facilityId), "/account-setup", Map.of("token", token));
+    }
 
-        StringBuilder urlBuilder = new StringBuilder(normalizeBaseUrl(base));
+    public String getAppointmentMeetingUrl(Long facilityId) {
+        return URLUtils.buildUrl(getBaseUrl(facilityId), "/meeting", null);
+    }
 
-        for (String segment : pathSegments) {
-            if (segment != null && !segment.isEmpty()) {
-                String normalizedSegment = segment.replaceAll("^/+|/+$", "");
-                if (!normalizedSegment.isEmpty()) {
-                    urlBuilder.append("/").append(normalizedSegment);
-                }
-            }
-        }
+    public String getAppointmentUrl(Long facilityId) {
+        return URLUtils.buildUrl(getBaseUrl(facilityId), "/appointments", null);
+    }
 
-        return urlBuilder.toString();
+    public String getAppointmentPaymentUrl(Long facilityId, String apptId) {
+        return URLUtils.buildUrl(getBaseUrl(facilityId), "/pay-appointment/" + apptId, null);
     }
 }

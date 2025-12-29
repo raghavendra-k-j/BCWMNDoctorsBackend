@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import sentia.aryamba.clinic_mgmt.constants.EntityConst;
 import sentia.aryamba.clinic_mgmt.modules.session.constants.AccountSetupConst;
 
 import java.time.LocalDateTime;
@@ -37,29 +38,30 @@ public class AccountSetupEntity {
     @Column(name = AccountSetupConst.COL_TOKEN)
     private String token;
 
-    @Column(name = AccountSetupConst.COL_EMAIL_TOKEN)
-    private String emailToken;
-
     @Column(name = AccountSetupConst.COL_EXPIRES_AT)
     private LocalDateTime expiresAt;
 
-    @Column(name = AccountSetupConst.COL_CREATED_AT)
+    @Column(name = AccountSetupConst.COL_IS_INVALIDATED)
+    private Boolean isInvalidated;
+
+    @Column(name = EntityConst.COL_CREATED_BY)
+    private Long createdBy;
+
+    @Column(name = EntityConst.COL_CREATED_AT)
     private LocalDateTime createdAt;
 
-    @Column(name = AccountSetupConst.COL_IS_USED)
-    private Boolean isUsed;
+    @Column(name = EntityConst.COL_UPDATED_BY)
+    private Long updatedBy;
 
-    @Column(name = AccountSetupConst.COL_UPDATED_AT)
+    @Column(name = EntityConst.COL_UPDATED_AT)
     private LocalDateTime updatedAt;
 
     @PrePersist
     protected void onCreate() {
+        if (isInvalidated == null) isInvalidated = Boolean.FALSE;
         LocalDateTime now = LocalDateTime.now();
         createdAt = now;
         updatedAt = now;
-        if (isUsed == null) {
-            isUsed = false;
-        }
     }
 
     @PreUpdate

@@ -6,8 +6,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.exception.DataInConsistentException;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
@@ -16,24 +14,22 @@ import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MStaffMgmt;
+import sentia.aryamba.clinic_mgmt.modules.accountsetup.services.AccountSetupLinkNotificationService;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
-import sentia.aryamba.clinic_mgmt.modules.security.services.PasswordService;
 import sentia.aryamba.clinic_mgmt.modules.commons.utils.DateFns;
-import sentia.aryamba.clinic_mgmt.modules.session.entities.AccountSetupEntity;
+import sentia.aryamba.clinic_mgmt.modules.security.services.PasswordService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
-import sentia.aryamba.clinic_mgmt.modules.session.repos.AccountSetupRepo;
-import sentia.aryamba.clinic_mgmt.modules.session.services.AccountSetupHelper;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
-import sentia.aryamba.clinic_mgmt.modules.session.services.StaffCreatedEventService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.DoctorEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RoleEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffDetails;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffUpsertContext;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffUpsertReq;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.*;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.DoctorRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
+import sentia.aryamba.clinic_mgmt.modules.userpassword.UserPasswordEntity;
+import sentia.aryamba.clinic_mgmt.modules.userpassword.UserPasswordHelper;
+import sentia.aryamba.clinic_mgmt.modules.userpassword.UserPasswordRepo;
 
 /**
  * Service for creating and updating staff members.
@@ -54,9 +50,9 @@ public class StaffUpsertService {
     private final PasswordService passwordService;
     private final RoleHelperService roleHelperService;
     private final StaffHelperService staffHelperService;
-    private final StaffCreatedEventService staffCreatedEventService;
-    private final AccountSetupHelper accountSetupHelper;
-    private final AccountSetupRepo accountSetupRepo;
+    private final AccountSetupLinkNotificationService accountSetupLinkNotificationService;
+    private final UserPasswordHelper userPasswordHelper;
+    private final UserPasswordRepo userPasswordRepo;
 
     //#region Create Staff
 
@@ -86,16 +82,16 @@ public class StaffUpsertService {
         // Return staff details
         StaffEntity staffEntity = resEither.getValue();
 
-        // Create and save onboarding token within the same transaction
-        AccountSetupEntity accountSetupEntity = accountSetupHelper.createToken(actor.getFacilityId(), staffEntity.getStaffId(), null);
-        AccountSetupEntity savedToken = accountSetupRepo.save(accountSetupEntity);
+        // Create UserPassword token for account setup
+        UserPasswordEntity savedToken = userPasswordHelper.createToken(UserType.STAFF, staffEntity.getFacilityId(), staffEntity.getStaffId(), null);
+        userPasswordRepo.save(savedToken);
 
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                staffCreatedEventService.handle(staffEntity, savedToken);
-            }
-        });
+//        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+//            @Override
+//            public void afterCommit() {
+//                accountSetupLinkNotificationService.sendToStaff(staffEntity, savedToken);
+//            }
+//        });
 
         return staffDetailsHelper.buildStaffDetailsFromId(staffEntity.getStaffId());
     }
@@ -224,6 +220,108 @@ public class StaffUpsertService {
         log.info("Staff updated successfully: staffId={}, actorId={}", staffEntity.getStaffId(), actor.getId());
 
         return ResEither.value(staffEntity);
+    }
+
+    //#endregion
+
+
+    //#region Update Doctor Profile
+
+    /**
+     * Updates a doctor's profile with the provided information.
+     * Staff can only update their own doctor profile.
+     *
+     * @param actor   The current user performing the action
+     * @param staffId The staff ID to update (null to update own profile)
+     * @param req     Doctor profile update request
+     * @return Updated doctor profile details
+     * @throws HttpException if update fails
+     */
+    @Transactional
+    public DoctorProfileDetails updateDoctorProfile(@NotNull CurrentStaff actor, @NotNull Long staffId, @NotNull @Valid DoctorProfileUpdateReq req) {
+        // Trim all string fields to null
+        StringTrimmer.trimAllStringsToNull(req);
+
+        // Perform the update operation
+        var resEither = doUpdateDoctorProfile(actor, staffId, req);
+        if (resEither.isError()) {
+            throw HttpException.fromError(ms.get(MStaffMgmt.update_doctor_profile_failed_title), resEither.getError());
+        }
+
+        return resEither.getValue();
+    }
+
+    /**
+     * Core logic for updating doctor profile.
+     */
+    private ResEither<HttpError, DoctorProfileDetails> doUpdateDoctorProfile(CurrentStaff actor, Long targetStaffId, DoctorProfileUpdateReq req) {
+        Long facilityId = actor.getFacilityId();
+
+        // Determine if updating self or another staff member
+        Long staffId = targetStaffId != null ? targetStaffId : actor.getId();
+        boolean isSelfUpdate = staffId.equals(actor.getId());
+
+        // Fetch active staff entity
+        ResEither<HttpError, StaffEntity> staffEither;
+        if (isSelfUpdate) {
+            staffEither = staffHelperService.findActiveSelfEither(facilityId, staffId);
+        } else {
+            // Check permission for editing other staff members
+            staffAccessService.checkPermission(actor, Permissions.STAFF_EDIT);
+            staffEither = staffHelperService.findActiveEither(facilityId, staffId);
+        }
+
+        if (staffEither.isError()) {
+            return ResEither.error(staffEither.getError());
+        }
+        StaffEntity staff = staffEither.getValue();
+
+        // Fetch role and check if staff is a doctor
+        RoleEntity roleEntity = roleHelperService.findInScopeByIdOrThrow(actor, staff.getRoleId());
+        if (!roleEntity.getType().isDoctor()) {
+            return ResEither.error(HttpError.badRequest(ms.get(MStaffMgmt.update_doctor_profile_not_a_doctor_details)));
+        }
+
+        // Fetch doctor entity
+        DoctorEntity doctorEntity = doctorRepo.findById(staffId).orElse(null);
+        if (doctorEntity == null) {
+            throw new DataInConsistentException("Doctor entity not found for staffId: " + staffId + " with doctor role id: " + roleEntity.getRoleId());
+        }
+
+        // Clone for audit trail
+        DoctorEntity oldDoctorEntity = doctorEntity.clone();
+
+        // Update doctor profile fields
+        doctorEntity.setQualification(req.getQualification());
+        doctorEntity.setSpeciality(req.getSpeciality());
+        doctorEntity.setRegistrationNo(req.getRegistrationNo());
+        doctorEntity.setCareerStartDate(req.getCareerStartDate());
+
+        // Calculate years of experience from career start date
+        Integer years = req.getCareerStartDate() != null ? DateFns.years(req.getCareerStartDate()) : null;
+        doctorEntity.setYearsOfExperience(years);
+
+        // Set updated by
+        doctorEntity.setUpdatedBy(actor.getId());
+
+        // Persist doctor entity
+        doctorEntity = doctorRepo.save(doctorEntity);
+
+        // Audit doctor changes
+        auditHelperService.auditUpdates(doctorEntity, oldDoctorEntity, actor);
+
+        log.info("Doctor profile updated successfully: staffId={}", staffId);
+
+        // Build response
+        DoctorProfileDetails response = new DoctorProfileDetails();
+        response.setQualification(doctorEntity.getQualification());
+        response.setSpeciality(doctorEntity.getSpeciality());
+        response.setRegistrationNo(doctorEntity.getRegistrationNo());
+        response.setCareerStartDate(doctorEntity.getCareerStartDate());
+        response.setRegistrationCertificateUrl(doctorEntity.getRegistrationCertificateUrl());
+        response.setDigitalSignatureUrl(doctorEntity.getDigitalSignatureUrl());
+
+        return ResEither.value(response);
     }
 
     //#endregion

@@ -8,7 +8,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.modules.passwordreset.constants.PasswordResetConst;
 import sentia.aryamba.clinic_mgmt.modules.passwordreset.models.PasswordResetStatus;
-import sentia.aryamba.clinic_mgmt.modules.verification.models.PhoneOtpChannel;
+import sentia.aryamba.clinic_mgmt.modules.commons.models.PhoneOtpChannel;
 
 import java.time.LocalDateTime;
 

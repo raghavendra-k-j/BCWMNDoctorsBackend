@@ -16,25 +16,12 @@ import java.util.Optional;
  */
 public interface VerificationRepo extends JpaRepository<VerificationEntity, Long> {
 
-    /**
-     * Finds a verification entity by facility ID and verification ID.
-     *
-     * @param facilityId     the facility ID
-     * @param verificationId the verification ID
-     * @return the verification entity, or empty if not found
-     */
-    @Query("SELECT v FROM VerificationEntity v WHERE v.facilityId = :facilityId AND v.verificationId = :verificationId")
-    Optional<VerificationEntity> findByFacilityIdAndVerificationId(
-            @Param("facilityId") Long facilityId,
-            @Param("verificationId") Long verificationId);
+    Optional<VerificationEntity> findByVerificationId(Long verificationId);
+
 
     /**
      * Counts verification attempts from a specific IP address after a given time.
-     * Used for rate limiting to prevent brute force attacks.
-     *
-     * @param ipAddress client IP address
-     * @param since     start time for counting (e.g., last 15 minutes)
-     * @return number of attempts from this IP since the specified time
+     * Used for rate limiting.
      */
     @Query("""
             SELECT COUNT(v) FROM VerificationEntity v
@@ -45,52 +32,50 @@ public interface VerificationRepo extends JpaRepository<VerificationEntity, Long
 
     /**
      * Counts verification attempts for a specific email or phone after a given time.
-     * Used for rate limiting to prevent OTP spam for a single user.
-     *
-     * @param identifier email or phone number
-     * @param since      start time for counting (e.g., last 15 minutes)
-     * @return number of attempts for this identifier since the specified time
+     * Used for rate limiting.
      */
     @Query("""
             SELECT COUNT(v) FROM VerificationEntity v
             WHERE (v.email = :identifier OR v.phone = :identifier)
             AND v.createdAt > :since
             """)
-    long countAttemptsByEmailOrPhone(@Param("identifier") String identifier, @Param("since") LocalDateTime since);
+    long countAttemptsByIdentifier(@Param("identifier") String identifier, @Param("since") LocalDateTime since);
 
     /**
-     * Updates status for all pending email verifications with the given intent.
-     * Used to invalidate previous OTPs when a new one is requested.
+     * Expires all pending verification requests for a specific staff member and intent.
      */
     @Modifying
     @Query("""
-            UPDATE VerificationEntity v 
-            SET v.status = :newStatus 
-            WHERE v.email = :email 
-            AND v.verificationIntent = :intent 
+            UPDATE VerificationEntity v
+            SET v.status = :newStatus, v.updatedAt = :now
+            WHERE v.facilityId = :facilityId
+            AND v.staffId = :staffId
+            AND v.intent = :intent
             AND v.status = :oldStatus
             """)
-    void updateStatusForPendingVerificationsByEmail(
-            @Param("email") String email,
-            @Param("intent") VerificationIntent intent,
-            @Param("oldStatus") VerificationStatus oldStatus,
-            @Param("newStatus") VerificationStatus newStatus);
+    void expirePendingRequestsForStaff(@Param("facilityId") Long facilityId,
+                                       @Param("staffId") Long staffId,
+                                       @Param("intent") VerificationIntent intent,
+                                       @Param("oldStatus") VerificationStatus oldStatus,
+                                       @Param("newStatus") VerificationStatus newStatus,
+                                       @Param("now") LocalDateTime now);
 
     /**
-     * Updates status for all pending phone verifications with the given intent.
-     * Used to invalidate previous OTPs when a new one is requested.
+     * Expires all pending verification requests for a specific patient and intent.
      */
     @Modifying
     @Query("""
-            UPDATE VerificationEntity v 
-            SET v.status = :newStatus 
-            WHERE v.phone = :phone 
-            AND v.verificationIntent = :intent 
+            UPDATE VerificationEntity v
+            SET v.status = :newStatus, v.updatedAt = :now
+            WHERE v.facilityId = :facilityId
+            AND v.patientId = :patientId
+            AND v.intent = :intent
             AND v.status = :oldStatus
             """)
-    void updateStatusForPendingVerificationsByPhone(
-            @Param("phone") String phone,
-            @Param("intent") VerificationIntent intent,
-            @Param("oldStatus") VerificationStatus oldStatus,
-            @Param("newStatus") VerificationStatus newStatus);
+    void expirePendingRequestsForPatient(@Param("facilityId") Long facilityId,
+                                         @Param("patientId") Long patientId,
+                                         @Param("intent") VerificationIntent intent,
+                                         @Param("oldStatus") VerificationStatus oldStatus,
+                                         @Param("newStatus") VerificationStatus newStatus,
+                                         @Param("now") LocalDateTime now);
 }

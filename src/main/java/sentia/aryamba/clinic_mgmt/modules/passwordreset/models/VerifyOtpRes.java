@@ -18,9 +18,5 @@ public class VerifyOtpRes {
      * The reset ID to use for the final password reset step.
      */
     private Long passwordResetId;
-
-    /**
-     * Indicates the verification was successful.
-     */
-    private Boolean success;
 }
+

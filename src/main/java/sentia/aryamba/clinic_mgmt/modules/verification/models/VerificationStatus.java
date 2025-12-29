@@ -4,12 +4,24 @@ package sentia.aryamba.clinic_mgmt.modules.verification.models;
  * Status of a verification request.
  */
 public enum VerificationStatus {
-    /** Awaiting user to verify the code */
+
+    /**
+     * OTP has been sent and awaiting verification.
+     */
     PENDING,
-    /** Code verified successfully */
+
+    /**
+     * OTP verified successfully.
+     */
     VERIFIED,
-    /** Code expired due to timeout */
+
+    /**
+     * Request expired (OTP validity period passed or superseded by new request).
+     */
     EXPIRED,
-    /** Code failed due to max attempts exceeded or other failure */
-    FAILED,
+
+    /**
+     * Request failed (max attempts exceeded).
+     */
+    FAILED
 }

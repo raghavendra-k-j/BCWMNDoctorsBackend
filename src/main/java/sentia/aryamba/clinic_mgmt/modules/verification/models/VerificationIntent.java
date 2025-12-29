@@ -1,19 +1,27 @@
 package sentia.aryamba.clinic_mgmt.modules.verification.models;
 
 /**
- * The purpose/intent of a verification request.
+ * Intent/purpose of a verification request.
  */
 public enum VerificationIntent {
+
     /**
-     * Password reset verification
+     * Verifying existing email address of the user
      */
-    PASSWORD_RESET,
+    EXISTING_EMAIL_VERIFICATION,
+
     /**
-     * Email address verification
+     * Verifying new email address of the user
      */
-    EMAIL_VERIFICATION,
+    NEW_EMAIL_VERIFICATION,
+
     /**
-     * Phone number verification
+     * Verifying existing phone number of the user
      */
-    PHONE_VERIFICATION
+    EXISTING_PHONE_VERIFICATION,
+
+    /**
+     * Verifying new phone number of the user
+     */
+    NEW_PHONE_VERIFICATION,
 }

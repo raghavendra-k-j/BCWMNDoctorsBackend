@@ -15,7 +15,7 @@ import sentia.aryamba.clinic_mgmt.core.validations.TrimmedSize;
 public class AccountSetupReq {
 
     @NotNull
-    private AccountSetupToken accountSetupToken;
+    private AccountSetupDataReq accountSetupDataReq;
 
     @NotNull
     @TrimmedSize(min = EntityConst.PASSWORD_MIN_LEN, max = EntityConst.PASSWORD_MAX_LEN)

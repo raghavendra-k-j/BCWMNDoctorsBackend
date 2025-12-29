@@ -12,7 +12,7 @@ import lombok.Setter;
 public class StaffOnboardingStatus extends UserOnboardingStatus {
 
     // Doctor profile (null if not doctor)
-    private Boolean doctorProfileEnabled;
-    private Boolean doctorProfileRequired;
-    private Boolean doctorProfileComplete;
+    private Boolean doctorProfileSetupEnabled;
+    private Boolean doctorProfileSetupRequired;
+    private Boolean doctorProfileSetupComplete;
 }

@@ -28,9 +28,8 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.UserEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
-import sentia.aryamba.clinic_mgmt.modules.verification.models.PhoneOtpChannel;
-import sentia.aryamba.clinic_mgmt.modules.verification.models.RateLimitConfig;
-import sentia.aryamba.clinic_mgmt.modules.verification.services.RateLimitService;
+import sentia.aryamba.clinic_mgmt.modules.commons.models.PhoneOtpChannel;
+import sentia.aryamba.clinic_mgmt.modules.commons.models.RateLimitConfig;
 
 import java.time.LocalDateTime;
 
@@ -48,7 +47,7 @@ public class PasswordResetService {
     private final PasswordService passwordService;
     private final IdentityAccessConfigHelper identityAccessConfigHelper;
     private final OtpEncoder otpEncoder;
-    private final RateLimitService rateLimitService;
+    private final PasswordResetRateLimitService rateLimitService;
     private final PasswordResetNotificationService notificationService;
     private final AppMessageSource ms;
 
@@ -194,7 +193,6 @@ public class PasswordResetService {
 
             VerifyOtpRes response = new VerifyOtpRes();
             response.setPasswordResetId(entity.getPasswordResetId());
-            response.setSuccess(true);
             return response;
         }
 
@@ -263,7 +261,7 @@ public class PasswordResetService {
 
     private RateLimitConfig checkRateLimit(Long facilityId, String identifier, RequestMetadata metadata) {
         RateLimitConfig config = identityAccessConfigHelper.getPasswordResetRateLimitConfig(facilityId);
-        LocalDateTime windowStart = rateLimitService.getWindowStart(config.getWindowMinutes());
+        LocalDateTime windowStart = LocalDateTime.now().minusMinutes(config.getWindowMinutes());
         long ipCount = passwordResetRepo.countAttemptsByIp(metadata.getIpAddress(), windowStart);
         long idCount = passwordResetRepo.countAttemptsByIdentifier(identifier, windowStart);
         rateLimitService.checkRateLimit(identifier, metadata.getIpAddress(), config, ipCount, idCount);

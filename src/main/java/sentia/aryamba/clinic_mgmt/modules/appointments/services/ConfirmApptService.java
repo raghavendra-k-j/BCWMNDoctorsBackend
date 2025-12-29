@@ -82,7 +82,7 @@ public class ConfirmApptService {
         String patientEmail = apptDetails.getPatientInfo().getEmail();
         String patientName = apptDetails.getPatientInfo().getName();
         String doctorName = getDoctorFullName(apptDetails);
-        String meetingUrl = appLinkConfig.getMeetingLinkBaseByFacilityId(apptEntity.getFacilityId()) + "/" + patientLink;
+        String meetingUrl = appLinkConfig.getAppointmentMeetingUrl(apptEntity.getFacilityId()) + "/" + patientLink;
 
         String subject = "Appointment Confirmed - Aryamba Clinic";
         String body = buildPatientEmailBody(patientName, doctorName, meetingUrl, apptDetails);
@@ -105,7 +105,7 @@ public class ConfirmApptService {
         String doctorEmail = apptDetails.getDoctorInfo().getEmail();
         String doctorName = getDoctorFullName(apptDetails);
         String patientName = apptDetails.getPatientInfo() != null ? apptDetails.getPatientInfo().getName() : "Patient";
-        String meetingUrl = appLinkConfig.getMeetingLinkBaseByFacilityId(apptEntity.getFacilityId()) + "/" + doctorLink;
+        String meetingUrl = appLinkConfig.getAppointmentMeetingUrl(apptEntity.getFacilityId()) + "/" + doctorLink;
 
         String subject = "New Appointment Confirmed - Aryamba Clinic";
         String body = buildDoctorEmailBody(doctorName, patientName, meetingUrl, apptDetails);

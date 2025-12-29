@@ -2,10 +2,11 @@ package sentia.aryamba.clinic_mgmt.modules.session.services;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import sentia.aryamba.clinic_mgmt.modules.commons.models.PhoneOtpChannel;
+import sentia.aryamba.clinic_mgmt.modules.commons.models.RateLimitConfig;
 import sentia.aryamba.clinic_mgmt.modules.configmgmt.services.ConfigService;
 import sentia.aryamba.clinic_mgmt.modules.messaging.core.models.Channels;
 import sentia.aryamba.clinic_mgmt.modules.session.constants.IdentityAccessKeys;
-import sentia.aryamba.clinic_mgmt.modules.verification.models.PhoneOtpChannel;
 
 import java.util.List;
 import java.util.Objects;
@@ -19,6 +20,19 @@ import java.util.stream.Collectors;
 public class IdentityAccessConfigHelper {
 
     private final ConfigService configService;
+
+
+    //#region First Time Password
+
+    /**
+     * Expiry duration for first-time passwords in minutes.
+     * Defaults to 1440 minutes (24 hours) if not set.
+     */
+    public int getFirstTimePasswordExpiryMinutes(Long facilityId) {
+        return configService.getIntegerValue(facilityId, IdentityAccessKeys.KEY_FIRST_TIME_PASSWORD_EXPIRY_MINUTES).orElse(1440);
+    }
+    //#endregion
+
 
     //#region Staff Verification
 
@@ -49,6 +63,17 @@ public class IdentityAccessConfigHelper {
     public boolean getStaffPhoneVerificationRequired(Long facilityId) {
         return configService.getBooleanValue(facilityId, IdentityAccessKeys.KEY_STAFF_PHONE_VERIFICATION_REQUIRED).orElse(true);
     }
+
+    /**
+     * Default OTP delivery channel for staff phone verification.
+     * If null, User selected channel or is used.
+     */
+    public PhoneOtpChannel getStaffPhoneVerificationDefaultOtpChannel(Long facilityId) {
+        return configService.getStringValue(facilityId, IdentityAccessKeys.KEY_STAFF_PHONE_VERIFICATION_DEFAULT_OTP_CHANNEL)
+                .map(PhoneOtpChannel::valueOf)
+                .orElse(null);
+    }
+
 
     /**
      * Allowed OTP delivery channels for staff phone verification.
@@ -98,6 +123,17 @@ public class IdentityAccessConfigHelper {
                 .map(list -> list.stream().map(Object::toString).map(PhoneOtpChannel::valueOf).collect(Collectors.toList()))
                 .orElse(List.of(PhoneOtpChannel.SMS, PhoneOtpChannel.WHATSAPP));
     }
+
+    /**
+     * Default OTP delivery channel for patient phone verification.
+     * If null, User selected channel is used.
+     */
+    public PhoneOtpChannel getPatientPhoneVerificationDefaultOtpChannel(Long facilityId) {
+        return configService.getStringValue(facilityId, IdentityAccessKeys.KEY_PATIENT_PHONE_VERIFICATION_DEFAULT_OTP_CHANNEL)
+                .map(PhoneOtpChannel::valueOf)
+                .orElse(null);
+    }
+
     //#endregion
 
     //#region Staff Doctor Profile
@@ -129,18 +165,35 @@ public class IdentityAccessConfigHelper {
     /**
      * Notification channels for staff setup.
      */
-    public List<Channels> getStaffAccountSetupDeliveryChannels(Long facilityId) {
-        return configService.getList(facilityId, IdentityAccessKeys.KEY_ACCOUNT_SETUP_STAFF_DELIVERY_CHANNELS)
+    public List<Channels> getStaffAccountSetupDefaultChannels(Long facilityId) {
+        return configService.getList(facilityId, IdentityAccessKeys.KEY_ACCOUNT_SETUP_STAFF_DEFAULT_CHANNELS)
                 .map(this::mapToChannels).orElse(List.of(Channels.EMAIL));
+    }
+
+    /**
+     * Notification channels supported for staff account setup.
+     */
+    public List<Channels> getStaffAccountSetupSupportedChannels(Long facilityId) {
+        return configService.getList(facilityId, IdentityAccessKeys.KEY_ACCOUNT_SETUP_STAFF_SUPPORTED_CHANNELS)
+                .map(this::mapToChannels).orElse(List.of(Channels.EMAIL, Channels.SMS, Channels.WHATSAPP));
     }
 
     /**
      * Notification channels for patient setup.
      */
-    public List<Channels> getPatientAccountSetupDeliveryChannels(Long facilityId) {
-        return configService.getList(facilityId, IdentityAccessKeys.KEY_ACCOUNT_SETUP_PATIENT_DELIVERY_CHANNELS)
+    public List<Channels> getPatientAccountSetupDefaultChannels(Long facilityId) {
+        return configService.getList(facilityId, IdentityAccessKeys.KEY_ACCOUNT_SETUP_PATIENT_DEFAULT_CHANNELS)
                 .map(this::mapToChannels).orElse(List.of(Channels.EMAIL));
     }
+
+    /**
+     * Notification channels supported for patient account setup.
+     */
+    public List<Channels> getPatientAccountSetupSupportedChannels(Long facilityId) {
+        return configService.getList(facilityId, IdentityAccessKeys.KEY_ACCOUNT_SETUP_PATIENT_SUPPORTED_CHANNELS)
+                .map(this::mapToChannels).orElse(List.of(Channels.EMAIL, Channels.SMS, Channels.WHATSAPP));
+    }
+
     //#endregion
 
     //#region Verification Templates
@@ -166,32 +219,6 @@ public class IdentityAccessConfigHelper {
         return configService.getStringValue(facilityId, IdentityAccessKeys.KEY_WHATSAPP_VERIFICATION_TEMPLATE).orElse("verification-otp");
     }
     //#endregion
-
-    //#region Account Setup Templates
-
-    /**
-     * Email template for account setup.
-     */
-    public String getAccountSetupEmailTemplate(Long facilityId) {
-        return configService.getStringValue(facilityId, IdentityAccessKeys.KEY_ACCOUNT_SETUP_EMAIL_TEMPLATE).orElse("account-setup");
-    }
-
-    /**
-     * SMS template for account setup.
-     */
-    public String getAccountSetupSmsTemplate(Long facilityId) {
-        return configService.getStringValue(facilityId, IdentityAccessKeys.KEY_ACCOUNT_SETUP_SMS_TEMPLATE).orElse("account-setup");
-    }
-
-    /**
-     * WhatsApp template for account setup.
-     */
-    public String getAccountSetupWhatsappTemplate(Long facilityId) {
-        return configService.getStringValue(facilityId, IdentityAccessKeys.KEY_ACCOUNT_SETUP_WHATSAPP_TEMPLATE).orElse("account-setup");
-    }
-    //#endregion
-
-    //#region Password Reset Templates
 
     /**
      * Email template for password reset.
@@ -244,6 +271,40 @@ public class IdentityAccessConfigHelper {
     public int getIdentityVerificationOtpExpiryMinutes(Long facilityId) {
         return configService.getIntegerValue(facilityId, IdentityAccessKeys.KEY_IDENTITY_VERIFICATION_OTP_EXPIRY_MINUTES).orElse(10);
     }
+
+    /**
+     * Builds a RateLimitConfig for identity verification intent.
+     */
+    public RateLimitConfig getVerificationRateLimitConfig(Long facilityId) {
+        var config = new RateLimitConfig();
+        config.setWindowMinutes(getIdentityVerificationRateLimitWindowMinutes(facilityId));
+        config.setMaxRequests(getIdentityVerificationRateLimitMaxRequests(facilityId));
+        config.setOtpExpiryMinutes(getIdentityVerificationOtpExpiryMinutes(facilityId));
+        config.setMaxInputAttempts(getIdentityVerificationOtpMaxInputAttempts(facilityId));
+        return config;
+    }
+
+    /**
+     * Checks if a specific channel is enabled for identity verification.
+     */
+    public boolean isVerificationChannelEnabled(Long facilityId, Channels channel) {
+        // Email is always enabled if email verification is enabled
+        if (Channels.EMAIL.equals(channel)) {
+            return getStaffEmailVerificationEnabled(facilityId) || getPatientEmailVerificationEnabled(facilityId);
+        }
+        // For SMS/WhatsApp, check phone verification is enabled
+        if (getStaffPhoneVerificationEnabled(facilityId)) {
+            List<PhoneOtpChannel> staffChannels = getStaffPhoneVerificationOtpChannels(facilityId);
+            if (Channels.SMS.equals(channel) && staffChannels.contains(PhoneOtpChannel.SMS)) return true;
+            if (Channels.WHATSAPP.equals(channel) && staffChannels.contains(PhoneOtpChannel.WHATSAPP)) return true;
+        }
+        if (getPatientPhoneVerificationEnabled(facilityId)) {
+            List<PhoneOtpChannel> patientChannels = getPatientPhoneVerificationOtpChannels(facilityId);
+            if (Channels.SMS.equals(channel) && patientChannels.contains(PhoneOtpChannel.SMS)) return true;
+            if (Channels.WHATSAPP.equals(channel) && patientChannels.contains(PhoneOtpChannel.WHATSAPP)) return true;
+        }
+        return false;
+    }
     //#endregion
 
     //#region Password Reset Configuration & Limits
@@ -287,8 +348,8 @@ public class IdentityAccessConfigHelper {
     /**
      * Builds a RateLimitConfig for password reset intent.
      */
-    public sentia.aryamba.clinic_mgmt.modules.verification.models.RateLimitConfig getPasswordResetRateLimitConfig(Long facilityId) {
-        var config = new sentia.aryamba.clinic_mgmt.modules.verification.models.RateLimitConfig();
+    public RateLimitConfig getPasswordResetRateLimitConfig(Long facilityId) {
+        var config = new RateLimitConfig();
         config.setWindowMinutes(getPasswordResetRateLimitWindowMinutes(facilityId));
         config.setMaxRequests(getPasswordResetRateLimitMaxRequests(facilityId));
         config.setOtpExpiryMinutes(getPasswordResetOtpExpiryMinutes(facilityId));
@@ -311,6 +372,10 @@ public class IdentityAccessConfigHelper {
                 .map(Channels::fromValue)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toList());
+    }
+
+    public Integer getOtpLength(Long facilityId) {
+        return 6;
     }
     //#endregion
 }

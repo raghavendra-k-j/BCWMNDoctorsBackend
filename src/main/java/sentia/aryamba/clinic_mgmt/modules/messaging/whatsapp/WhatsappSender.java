@@ -11,5 +11,7 @@ public interface WhatsAppSender {
      * @param request the WhatsApp request containing recipient number and message
      * @return WhatsAppSenderRes indicating success or failure
      */
-    WhatsAppSenderRes sendWhatsApp(WhatsAppSenderReq request);
+    @SuppressWarnings("UnusedReturnValue")
+    WhatsAppSenderRes sendWhatsApp(
+            WhatsAppSenderReq request);
 }

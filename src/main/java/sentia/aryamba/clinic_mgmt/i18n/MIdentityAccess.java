@@ -44,8 +44,12 @@ public enum MIdentityAccess implements Msg {
     forbidden_title("Insufficient Permissions"),
     forbidden_detail("Your account lacks the required permissions for this operation"),
 
-    // Onboarding
+
+    //#region Onboarding
     get_onboarding_status_failed_title("Unable to Retrieve Onboarding Status"),
+    //#endregion
+
+    // Onboarding
     user_not_found_title("User Not Found"),
 
     //#region Password Reset
@@ -64,6 +68,34 @@ public enum MIdentityAccess implements Msg {
     password_reset_invalid_code_detail("The OTP you entered is incorrect. Please double-check the code sent to you and try again."),
     password_reset_not_verified_detail("The OTP must be verified before the password can be updated. Please enter the code sent to your mobile or email first."),
     password_reset_update_failed_detail("There was a technical problem while saving your new password. The old password has not been changed. Please try again in a few minutes."),
+    password_reset_rate_limit_ip_detail("Too many password reset attempts from your device. Please wait {0} minutes before trying again."),
+    password_reset_rate_limit_identifier_detail("Too many password reset attempts for this account. Please wait {0} minutes before trying again."),
+    //#endregion
+
+    //#region Verification
+    verification_initiate_failed_title("Unable to Send Verification Code"),
+    verification_resend_failed_title("Unable to Resend Verification Code"),
+    verification_verify_failed_title("Verification Failed"),
+
+    verification_invalid_email_detail("The phone number format is invalid."),
+    verification_invalid_phone_detail("The email address format is invalid."),
+    verification_channel_disabled_detail("Verification via {0} is temporarily unavailable."),
+    verification_session_not_found_detail("This verification session has expired. Please start again."),
+    verification_already_verified_detail("This email or phone is already verified."),
+    verification_max_attempts_detail("Too many incorrect attempts. Please request a new code."),
+    verification_otp_expired_detail("The verification code has expired. Please request a new one."),
+    verification_invalid_code_detail("The code you entered is incorrect. Please try again."),
+    verification_update_failed_detail("Could not update verification status. Please try again."),
+    verification_rate_limit_ip_detail("Too many verification attempts. Please wait {0} minutes."),
+    verification_rate_limit_identifier_detail("Too many verification attempts for this account. Please wait {0} minutes."),
+    //#endregion
+
+    //#region Change Password
+    change_password_failed_title("Unable to Change Password"),
+    change_password_incorrect_current_detail("The current password you entered is incorrect. Please try again."),
+    change_password_same_as_current_detail("Your new password cannot be the same as your current password."),
+    change_password_update_failed_detail("Unable to update your password. Please try again later."),
+    change_password_success_detail("Your password has been changed successfully."),
     //#endregion
     ;
 

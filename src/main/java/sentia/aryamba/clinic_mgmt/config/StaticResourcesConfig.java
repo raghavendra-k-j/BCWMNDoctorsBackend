@@ -24,9 +24,17 @@ public class StaticResourcesConfig {
     @Value("${file-storage.whatsapp-templates-dir-name:whatsapp-templates}")
     private String whatsappTemplatesDirName;
 
+    @Value("${file-storage.messaging-templates-dir-name:messaging-templates}")
+    private String messagingTemplatesDirName;
+
+    @Value("${file-storage.webpages-dir-name:webpages}")
+    private String webpagesDirName;
+
     private String emailTemplatesDirPath;
     private String smsTemplatesDirPath;
     private String whatsappTemplatesDirPath;
+    private String messagingTemplatesDirPath;
+    private String webpagesDirPath;
 
     @PostConstruct
     public void init() {
@@ -34,6 +42,8 @@ public class StaticResourcesConfig {
         emailTemplatesDirPath = staticPath + File.separator + emailTemplatesDirName;
         smsTemplatesDirPath = staticPath + File.separator + smsTemplatesDirName;
         whatsappTemplatesDirPath = staticPath + File.separator + whatsappTemplatesDirName;
+        messagingTemplatesDirPath = staticPath + File.separator + messagingTemplatesDirName;
+        webpagesDirPath = staticPath + File.separator + webpagesDirName;
     }
 
     public String getEmailTemplatePath(String fileName) {
@@ -47,5 +57,12 @@ public class StaticResourcesConfig {
     public String getWhatsappTemplatePath(String fileName) {
         return whatsappTemplatesDirPath + File.separator + fileName;
     }
-}
 
+    public String getMessagingTemplatesBasePath() {
+        return messagingTemplatesDirPath;
+    }
+
+    public String getWebpagesBasePath() {
+        return webpagesDirPath;
+    }
+}

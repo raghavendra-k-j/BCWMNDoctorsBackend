@@ -7,7 +7,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
-import sentia.aryamba.clinic_mgmt.modules.verification.models.PhoneOtpChannel;
+import sentia.aryamba.clinic_mgmt.modules.commons.models.PhoneOtpChannel;
 
 /**
  * Request to initiate a password reset. Provide either email or phone.

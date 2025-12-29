@@ -15,14 +15,22 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 @AllArgsConstructor
 @NoArgsConstructor
 public class StaffSessionUser {
-    private Long id;
+
+    private Long staffId;
     private UserType userType = UserType.STAFF;
     private String firstName;
     private String lastName;
     private String email;
     private String phone;
     private String profilePictureUrl;
-    private StaffSessionRole sessionRole;
+
+    private ConsentAcceptance consentAcceptance;
+    private PasswordChangeRequirement passwordChangeRequirement;
+    private Boolean doctorProfileCompleted;
+
     private Boolean isPhoneVerified;
     private Boolean isEmailVerified;
+    private Boolean accountSetupCompleted;
+    private Boolean onboardingCompleted;
+    private StaffSessionRole sessionRole;
 }

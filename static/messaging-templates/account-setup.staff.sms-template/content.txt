@@ -1,0 +1,1 @@
+Hi [(${staffName})], welcome to the team! Set up your account: [(${accountSetupLink})] - Expires: [(${expiresAt})]
