@@ -13,8 +13,8 @@
     </parent>
 
     <groupId>sentia.aryamba</groupId>
-    <artifactId>clinicMgmt</artifactId>
-    <version>0.0.1</version>
+    <artifactId>wmn</artifactId>
+    <version>29.12.2025</version>
     <name>clinic_mgmt</name>
     <description>Backend for the Aryamba Clinic Management Project</description>
 
