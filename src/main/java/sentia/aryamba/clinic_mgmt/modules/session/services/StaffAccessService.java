@@ -5,7 +5,7 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
-import sentia.aryamba.clinic_mgmt.i18n.MAuth;
+import sentia.aryamba.clinic_mgmt.i18n.MIdentityAccess;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RolePermissionEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.RolePermissionRepo;
@@ -59,7 +59,7 @@ public class StaffAccessService {
     }
 
         if (!staffHasPermission(actor, permission)) {
-            throw HttpException.forbidden(ms.get(MAuth.forbidden_title), ms.get(MAuth.forbidden_detail));
+            throw HttpException.forbidden(ms.get(MIdentityAccess.forbidden_title), ms.get(MIdentityAccess.forbidden_detail));
         }
     }
 
@@ -82,7 +82,7 @@ public class StaffAccessService {
         }
 
         if (actor.getRoleId() == null) {
-            throw HttpException.forbidden(ms.get(MAuth.forbidden_title), ms.get(MAuth.forbidden_detail));
+            throw HttpException.forbidden(ms.get(MIdentityAccess.forbidden_title), ms.get(MIdentityAccess.forbidden_detail));
         }
 
         Set<String> rolePermissions = getRolePermissions(actor.getRoleId());
@@ -91,7 +91,7 @@ public class StaffAccessService {
         boolean hasAnyPermission = !Collections.disjoint(rolePermissions, requestedPermissions);
 
         if (!hasAnyPermission) {
-            throw HttpException.forbidden(ms.get(MAuth.forbidden_title), ms.get(MAuth.forbidden_detail));
+            throw HttpException.forbidden(ms.get(MIdentityAccess.forbidden_title), ms.get(MIdentityAccess.forbidden_detail));
         }
     }
 
@@ -113,7 +113,7 @@ public class StaffAccessService {
         }
 
         if (actor.getRoleId() == null) {
-            throw HttpException.forbidden(ms.get(MAuth.forbidden_title), ms.get(MAuth.forbidden_detail));
+            throw HttpException.forbidden(ms.get(MIdentityAccess.forbidden_title), ms.get(MIdentityAccess.forbidden_detail));
         }
 
         Set<String> rolePermissions = getRolePermissions(actor.getRoleId());
@@ -122,7 +122,7 @@ public class StaffAccessService {
                 .allMatch(rolePermissions::contains);
 
         if (!hasAllPermissions) {
-            throw HttpException.forbidden(ms.get(MAuth.forbidden_title), ms.get(MAuth.forbidden_detail));
+            throw HttpException.forbidden(ms.get(MIdentityAccess.forbidden_title), ms.get(MIdentityAccess.forbidden_detail));
         }
     }
 

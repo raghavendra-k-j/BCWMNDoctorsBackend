@@ -24,19 +24,22 @@ public class WebPageEntity implements AuditTrackable<WebPageEntity>, Cloneable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = WebPageConst.COL_WEBPAGE_ID, nullable = false)
+    @Column(name = WebPageConst.COL_WEBPAGE_ID)
     private Long webpageId;
 
-    @Column(name = WebPageConst.COL_FACILITY_ID, nullable = false)
+    @Column(name = WebPageConst.COL_FACILITY_ID)
     private Long facilityId;
 
-    @Column(name = WebPageConst.COL_WEBPAGE_SLUG, nullable = false, length = WebPageConst.SLUG_MAX_LEN)
+    @Column(name = WebPageConst.COL_WEBPAGE_SLUG)
     private String webpageSlug;
 
-    @Column(name = WebPageConst.COL_TITLE, nullable = false, length = WebPageConst.TITLE_MAX_LEN)
+    @Column(name = WebPageConst.COL_PAGE_VERSION)
+    private Integer pageVersion;
+
+    @Column(name = WebPageConst.COL_TITLE)
     private String title;
 
-    @Column(name = WebPageConst.COL_SUBTITLE, length = WebPageConst.SUBTITLE_MAX_LEN)
+    @Column(name = WebPageConst.COL_SUBTITLE)
     private String subtitle;
 
     @Lob
@@ -59,6 +62,7 @@ public class WebPageEntity implements AuditTrackable<WebPageEntity>, Cloneable {
     protected void onCreate() {
         if (createdAt == null) createdAt = LocalDateTime.now();
         if (updatedAt == null) updatedAt = LocalDateTime.now();
+        if (pageVersion == null) pageVersion = 1;
     }
 
     @PreUpdate

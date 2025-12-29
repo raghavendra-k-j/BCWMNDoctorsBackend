@@ -9,6 +9,7 @@ public final class WebPageConst {
     public static final String COL_WEBPAGE_ID = "webpage_id";
     public static final String COL_FACILITY_ID = "facility_id";
     public static final String COL_WEBPAGE_SLUG = "webpage_slug";
+    public static final String COL_PAGE_VERSION = "page_version";
     public static final String COL_TITLE = "title";
     public static final String COL_SUBTITLE = "subtitle";
     public static final String COL_CONTENT = "content";

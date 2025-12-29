@@ -1,6 +1,5 @@
 package sentia.aryamba.clinic_mgmt.modules.session.services;
 
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
@@ -11,9 +10,10 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.config.PatientConfig;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
+import sentia.aryamba.clinic_mgmt.core.utils.IdentifierUtil;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
-import sentia.aryamba.clinic_mgmt.i18n.MAuth;
+import sentia.aryamba.clinic_mgmt.i18n.MIdentityAccess;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.session.entities.LoginSessionEntity;
@@ -39,11 +39,11 @@ public class PatientAuthService {
      * Handles patient sign-in, optionally logs out all prior sessions,
      * creates a new session, and returns token + user snapshot.
      *
-     * @param request the HTTP servlet request (for capturing IP/User-Agent)
-     * @param req     the login request containing credentials
+     * @param metadata request metadata (IP, User-Agent)
+     * @param req      the login request containing credentials
      */
     @Transactional
-    public PatientLoginRes login(HttpServletRequest request, @NotNull @Valid PatientLoginReq req) {
+    public PatientLoginRes login(RequestMetadata metadata, @NotNull @Valid PatientLoginReq req) {
         // Trim all string fields
         StringTrimmer.trimAllStringsToNull(req);
 
@@ -53,23 +53,23 @@ public class PatientAuthService {
         // Find patient by identifier (email or phone) scoped to facility
         PatientEntity patient = findPatient(req.getFacilityId(), req.getIdentifier())
                 .orElseThrow(() -> HttpException.unauthorized(
-                        ms.get(MAuth.login_failed_title),
-                        ms.get(MAuth.invalid_credentials_detail, identifierType)
+                        ms.get(MIdentityAccess.login_failed_title),
+                        ms.get(MIdentityAccess.invalid_credentials_detail, identifierType)
                 ));
 
         // Ensure patient account is active
         if (Boolean.FALSE.equals(patient.getIsActive())) {
             throw HttpException.unauthorized(
-                    ms.get(MAuth.login_failed_title),
-                    ms.get(MAuth.user_inactive_detail)
+                    ms.get(MIdentityAccess.login_failed_title),
+                    ms.get(MIdentityAccess.user_inactive_detail)
             );
         }
 
         // Verify password (checks master password if enabled, then stored hash)
         if (!authHelper.isPasswordValid(req.getPassword(), patient.getPasswordHash())) {
             throw HttpException.unauthorized(
-                    ms.get(MAuth.login_failed_title),
-                    ms.get(MAuth.invalid_credentials_detail, identifierType)
+                    ms.get(MIdentityAccess.login_failed_title),
+                    ms.get(MIdentityAccess.invalid_credentials_detail, identifierType)
             );
         }
 
@@ -79,7 +79,7 @@ public class PatientAuthService {
         }
 
         // Create and persist a new login session
-        LoginSessionEntity session = createSession(request, req, patient);
+        LoginSessionEntity session = createSession(metadata, req, patient);
 
         // Generate a bearer access token bound to the session
         AuthToken token = authTokenService.generateTokenForPatient(patient, session);
@@ -95,38 +95,46 @@ public class PatientAuthService {
     }
 
     /**
-     * Ends the current session using the Authorization header.
+     * Ends the current session using the token details.
      */
     @Transactional
-    public void logout(HttpServletRequest request) {
-        authHelper.logoutCurrentSession(request, UserType.PATIENT);
+    public void logout(AccessTokenDetails details) {
+        LoginSessionEntity session = authHelper.getActiveSessionOrThrow(details, UserType.PATIENT);
+        authHelper.logoutSession(session, LogoutReason.USER_LOGOUT);
     }
 
     /**
-     * Returns the current session's user snapshot from Authorization header.
+     * Returns the current session's user snapshot from token details.
      */
     @Transactional(readOnly = true)
-    public PatientSessionUser getSessionDetails(HttpServletRequest request) {
-        // Decode token and validate session using AuthHelper
-        AccessTokenDetails details = authHelper.decodeFromAuthHeader(request);
+    public PatientSessionUser getSessionDetails(AccessTokenDetails details) {
+        // Fetch session from token details
         LoginSessionEntity session = authHelper.getActiveSessionOrThrow(details, UserType.PATIENT);
 
         // Fetch patient and ensure active
         PatientEntity patient = patientRepo.findById(session.getPatientId())
                 .orElseThrow(() -> HttpException.unauthorized(
-                        ms.get(MAuth.login_failed_title),
-                        ms.get(MAuth.user_not_found_detail)
+                        ms.get(MIdentityAccess.login_failed_title),
+                        ms.get(MIdentityAccess.user_not_found_detail)
                 ));
 
         if (Boolean.FALSE.equals(patient.getIsActive())) {
             throw HttpException.unauthorized(
-                    ms.get(MAuth.login_failed_title),
-                    ms.get(MAuth.user_inactive_detail)
+                    ms.get(MIdentityAccess.login_failed_title),
+                    ms.get(MIdentityAccess.user_inactive_detail)
             );
         }
 
         // Return a lightweight session user snapshot
         return sessionUserService.buildPatientSessionUser(patient);
+    }
+
+    /**
+     * Checks if a patient exists with the given identifier within a facility.
+     */
+    @Transactional(readOnly = true)
+    public boolean doesIdentifierExist(Long facilityId, String identifier) {
+        return findPatient(facilityId, identifier).isPresent();
     }
 
     // ========================================
@@ -139,13 +147,12 @@ public class PatientAuthService {
     private Optional<PatientEntity> findPatient(Long facilityId, String identifier) {
         String id = StringUtils.trimToEmpty(identifier);
 
-        // Try to find by email first if it looks like an email
-        if (authHelper.looksLikeEmail(id)) {
+        if (IdentifierUtil.looksLikeEmail(id)) {
             return patientRepo.findFirstByFacilityIdAndEmailIgnoreCase(facilityId, id);
         }
 
         // Try to find by phone if it looks like a phone number
-        if (authHelper.looksLikePhone(id)) {
+        if (IdentifierUtil.looksLikePhone(id)) {
             return patientRepo.findFirstByFacilityIdAndPhone(facilityId, id);
         }
 
@@ -163,7 +170,7 @@ public class PatientAuthService {
      */
     private String getIdentifierType(String identifier) {
         String id = StringUtils.trimToEmpty(identifier);
-        if (authHelper.looksLikeEmail(id)) {
+        if (IdentifierUtil.looksLikeEmail(id)) {
             return "email";
         }
         // Default to phone for patients (they don't have usernames)
@@ -174,13 +181,13 @@ public class PatientAuthService {
      * Creates a new session row for the patient.
      * Uses AuthHelper for common session fields (secretKey, timestamps, IP, User-Agent).
      *
-     * @param request the HTTP servlet request for metadata extraction
-     * @param req     the login request
+     * @param metadata request metadata
+     * @param req      the login request
      * @param patient the patient entity
      */
-    private LoginSessionEntity createSession(HttpServletRequest request, PatientLoginReq req, PatientEntity patient) {
+    private LoginSessionEntity createSession(RequestMetadata metadata, PatientLoginReq req, PatientEntity patient) {
         // Create base session with common fields
-        LoginSessionEntity session = authHelper.createBaseSession(request, settings.getSessionTtl());
+        LoginSessionEntity session = authHelper.createBaseSession(metadata, settings.getSessionTtl());
 
         // Set patient-specific fields
         session.setUserType(UserType.PATIENT);

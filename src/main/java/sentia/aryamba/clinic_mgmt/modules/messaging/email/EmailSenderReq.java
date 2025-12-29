@@ -4,43 +4,42 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 /**
  * Request object for sending an email.
  */
-@Data
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
+@Setter
+@Getter
 public class EmailSenderReq {
 
     /**
      * Recipient email address.
      */
-    @NotBlank(message = "Recipient email address is required")
-    @Email(message = "Invalid email address format")
+    @NotBlank
+    @Email
     private String to;
 
     /**
      * Email subject line.
      */
-    @NotBlank(message = "Email subject is required")
+    @NotBlank
     private String subject;
 
     /**
      * Email body content (can be HTML or plain text based on type).
      */
-    @NotBlank(message = "Email body is required")
+    @NotBlank
     private String body;
 
     /**
      * Type of email content (HTML or TEXT).
      * Defaults to HTML if not specified.
      */
-    @NotNull(message = "Email type is required")
-    @Builder.Default
+    @NotNull
     private EmailType type = EmailType.HTML;
 }

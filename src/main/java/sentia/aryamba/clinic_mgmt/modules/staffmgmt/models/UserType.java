@@ -2,7 +2,6 @@ package sentia.aryamba.clinic_mgmt.modules.staffmgmt.models;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
-
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
@@ -27,6 +26,12 @@ public enum UserType {
     public static UserType fromValue(String value) {
         if (value == null || value.isBlank()) return null;
         return BY_VALUE.get(value);
+    }
+
+    public static UserType requireFromValue(String value) {
+        UserType g = fromValue(value);
+        if (g == null) throw new IllegalArgumentException("Invalid user type value: " + value);
+        return g;
     }
 
     public static UserType fromLabel(String label) {

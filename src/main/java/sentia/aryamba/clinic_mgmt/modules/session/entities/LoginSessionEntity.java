@@ -5,8 +5,8 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import sentia.aryamba.clinic_mgmt.modules.session.constants.LoginSessionConst;
-import sentia.aryamba.clinic_mgmt.modules.session.constants.LogoutReason;
-import sentia.aryamba.clinic_mgmt.modules.session.constants.LogoutReasonConverter;
+import sentia.aryamba.clinic_mgmt.modules.session.models.LogoutReason;
+import sentia.aryamba.clinic_mgmt.modules.session.models.LogoutReasonConverter;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserTypeConverter;
 

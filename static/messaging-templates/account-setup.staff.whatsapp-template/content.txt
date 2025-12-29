@@ -1,0 +1,6 @@
+Hello [(${staffName})]! 👋
+
+Welcome to our team! Please complete your account setup:
+[(${accountSetupLink})]
+
+Link expires: [(${expiresAt})]

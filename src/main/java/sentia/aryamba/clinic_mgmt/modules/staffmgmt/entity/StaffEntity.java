@@ -12,6 +12,7 @@ import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
 import sentia.aryamba.clinic_mgmt.modules.commons.entities.Gender;
 import sentia.aryamba.clinic_mgmt.modules.commons.entities.GenderConverter;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.constants.PatientConst;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.StaffConst;
 
 import java.time.LocalDateTime;
@@ -23,7 +24,7 @@ import java.util.List;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-public class StaffEntity implements AuditTrackable<StaffEntity>, Cloneable {
+public class StaffEntity implements AuditTrackable<StaffEntity>, Cloneable, UserEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -36,29 +37,32 @@ public class StaffEntity implements AuditTrackable<StaffEntity>, Cloneable {
     @Column(name = StaffConst.COL_BRANCH_ID)
     private Long branchId;
 
-    @Column(name = StaffConst.COL_USERNAME, length = EntityConst.USERNAME_MAX_LEN)
+    @Column(name = StaffConst.COL_USERNAME)
     private String username;
 
-    @Column(name = StaffConst.COL_FIRST_NAME, length = EntityConst.PERSON_NAME_PART_MAX_LEN)
+    @Column(name = StaffConst.COL_FIRST_NAME)
     private String firstName;
 
-    @Column(name = StaffConst.COL_LAST_NAME, length = EntityConst.PERSON_NAME_PART_MAX_LEN)
+    @Column(name = StaffConst.COL_LAST_NAME)
     private String lastName;
 
-    @Column(name = StaffConst.COL_EMAIL, length = EntityConst.EMAIL_MAX_LEN)
+    @Column(name = StaffConst.COL_EMAIL)
     private String email;
 
-    @Column(name = StaffConst.COL_PHONE, length = EntityConst.PHONE_MAX_LEN)
+    @Column(name = StaffConst.COL_PHONE)
     private String phone;
 
     @Column(name = StaffConst.COL_GENDER)
     @Convert(converter = GenderConverter.class)
     private Gender gender;
 
-    @Column(name = StaffConst.COL_PASSWORD_HASH, length = EntityConst.PASSWORD_HASH_MAX_LEN)
+    @Column(name = StaffConst.COL_PASSWORD_HASH)
     private String passwordHash;
 
-    @Column(name = StaffConst.COL_PROFILE_PICTURE_URL, length = EntityConst.FILE_URL_MAX_LEN)
+    @Column(name = StaffConst.COL_INIT_PASSWORD_CHANGED)
+    private Boolean initPasswordChanged;
+
+    @Column(name = StaffConst.COL_PROFILE_PICTURE_URL)
     private String profilePictureUrl;
 
     @Column(name = StaffConst.COL_SHOW_PROFILE_PICTURE)
@@ -67,11 +71,35 @@ public class StaffEntity implements AuditTrackable<StaffEntity>, Cloneable {
     @Column(name = StaffConst.COL_ROLE_ID)
     private Long roleId;
 
+    @Column(name = StaffConst.COL_EMAIL_VERIFIED)
+    private Boolean isEmailVerified;
+
+    @Column(name = StaffConst.COL_EMAIL_VERIFIED_AT)
+    private LocalDateTime emailVerifiedAt;
+
+    @Column(name = StaffConst.COL_PHONE_VERIFIED)
+    private Boolean isPhoneVerified;
+
+    @Column(name = StaffConst.COL_PHONE_VERIFIED_AT)
+    private LocalDateTime phoneVerifiedAt;
+
+    @Column(name = EntityConst.COL_CONSENT_ACCEPTED_VERSION)
+    private Integer consentAcceptedVersion;
+
+    @Column(name = EntityConst.COL_CONSENT_ACCEPTED_AT)
+    private LocalDateTime consentAcceptedAt;
+
     @Column(name = EntityConst.COL_TAC_ACCEPTED)
-    private Boolean tacAccept;
+    private Boolean tacAccepted;
 
     @Column(name = EntityConst.COL_TAC_ACCEPTED_AT)
     private LocalDateTime tacAcceptedAt;
+
+    @Column(name = PatientConst.COL_ACCOUNT_SETUP_COMPLETED)
+    private Boolean accountSetupCompleted;
+
+    @Column(name = PatientConst.COL_ONBOARDING_COMPLETED)
+    private Boolean onboardingCompleted;
 
     @Column(name = EntityConst.COL_IS_ACTIVE)
     private Boolean isActive;
@@ -79,7 +107,7 @@ public class StaffEntity implements AuditTrackable<StaffEntity>, Cloneable {
     @Column(name = EntityConst.COL_INACTIVATED_AT)
     private LocalDateTime inactivatedAt;
 
-    @Column(name = EntityConst.COL_INACTIVATED_REASON, length = EntityConst.INACTIVE_REASON_MAX_LEN)
+    @Column(name = EntityConst.COL_INACTIVATED_REASON)
     private String inactivatedReason;
 
     @Column(name = EntityConst.COL_CREATED_BY)
@@ -96,8 +124,11 @@ public class StaffEntity implements AuditTrackable<StaffEntity>, Cloneable {
 
     @PrePersist
     protected void onCreate() {
+        if (initPasswordChanged == null) initPasswordChanged = Boolean.FALSE;
+        if (accountSetupCompleted == null) accountSetupCompleted = Boolean.FALSE;
+        if (onboardingCompleted == null) onboardingCompleted = Boolean.FALSE;
         if (isActive == null) isActive = Boolean.TRUE;
-        if (tacAccept == null) tacAccept = Boolean.FALSE;
+        if (tacAccepted == null) tacAccepted = Boolean.FALSE;
         if (createdAt == null) createdAt = LocalDateTime.now();
         if (updatedAt == null) updatedAt = LocalDateTime.now();
     }

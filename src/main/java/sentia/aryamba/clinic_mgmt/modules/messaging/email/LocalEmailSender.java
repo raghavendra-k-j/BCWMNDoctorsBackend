@@ -33,7 +33,7 @@ public class LocalEmailSender implements EmailSender {
     @Override
     public EmailSenderRes sendEmail(EmailSenderReq request) {
         try {
-            log.info("Attempting to send email to: {}", request.getTo());
+            log.debug("Attempting to send email to: {}", request.getTo());
 
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
@@ -59,7 +59,7 @@ public class LocalEmailSender implements EmailSender {
             // Send the email
             mailSender.send(message);
 
-            log.info("Email sent successfully to: {}", request.getTo());
+            log.debug("Email sent successfully to: {}", request.getTo());
             return EmailSenderRes.success();
 
         } catch (MessagingException e) {

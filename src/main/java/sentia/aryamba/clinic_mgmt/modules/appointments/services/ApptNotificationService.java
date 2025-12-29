@@ -312,13 +312,11 @@ public class ApptNotificationService {
      */
     private void sendEmail(String to, String subject, String body) {
         try {
-            EmailSenderReq req = EmailSenderReq.builder()
-                    .to(to)
-                    .subject(subject)
-                    .body(body)
-                    .type(EmailType.HTML)
-                    .build();
-
+            EmailSenderReq req = new EmailSenderReq();
+            req.setTo(to);
+            req.setSubject(subject);
+            req.setBody(body);
+            req.setType(EmailType.HTML);
             var result = emailSender.sendEmail(req);
             if (!result.isSuccess()) {
                 log.warn("Email to {} failed: {}", to, result.getMessage());
@@ -333,21 +331,21 @@ public class ApptNotificationService {
     // #region Link Building
 
     private String buildAppointmentLink(Long facilityId, Long apptId) {
-        return appLinkService.getApptLinkBaseByFacilityId(facilityId) + "/" + apptId;
+        return appLinkService.getAppointmentUrl(facilityId) + "/" + apptId;
     }
 
     private String buildPaymentLink(Long facilityId, Long apptId) {
         // Fetch payment UID from DB
         ApptPaymentEntity payment = apptPaymentRepo.findFirstByApptId(apptId).orElse(null);
         if (payment != null && payment.getApptPaymentUid() != null) {
-            return appLinkService.getApptPaymentLink(facilityId, String.valueOf(payment.getApptId()));
+            return appLinkService.getAppointmentPaymentUrl(facilityId, String.valueOf(payment.getApptId()));
         }
         // Fallback to appointment link if no payment found
         return buildAppointmentLink(facilityId, apptId);
     }
 
     private String buildMeetingLink(Long facilityId, Long apptId) {
-        return appLinkService.getMeetingLinkBaseByFacilityId(facilityId) + "/" + apptId;
+        return appLinkService.getAppointmentMeetingUrl(facilityId) + "/" + apptId;
     }
 
     private String buildBookNewLink(Long facilityId) {

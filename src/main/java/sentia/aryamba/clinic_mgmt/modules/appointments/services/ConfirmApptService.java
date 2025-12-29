@@ -82,17 +82,16 @@ public class ConfirmApptService {
         String patientEmail = apptDetails.getPatientInfo().getEmail();
         String patientName = apptDetails.getPatientInfo().getName();
         String doctorName = getDoctorFullName(apptDetails);
-        String meetingUrl = appLinkConfig.getMeetingLinkBaseByFacilityId(apptEntity.getFacilityId()) + "/" + patientLink;
+        String meetingUrl = appLinkConfig.getAppointmentMeetingUrl(apptEntity.getFacilityId()) + "/" + patientLink;
 
         String subject = "Appointment Confirmed - Aryamba Clinic";
         String body = buildPatientEmailBody(patientName, doctorName, meetingUrl, apptDetails);
 
-        EmailSenderReq request = EmailSenderReq.builder()
-                .to(patientEmail)
-                .subject(subject)
-                .body(body)
-                .type(EmailType.HTML)
-                .build();
+        EmailSenderReq request = new EmailSenderReq();
+        request.setTo(patientEmail);
+        request.setSubject(subject);
+        request.setBody(body);
+        request.setType(EmailType.HTML);
 
         var result = emailSender.sendEmail(request);
         if (result.isSuccess()) {
@@ -106,17 +105,16 @@ public class ConfirmApptService {
         String doctorEmail = apptDetails.getDoctorInfo().getEmail();
         String doctorName = getDoctorFullName(apptDetails);
         String patientName = apptDetails.getPatientInfo() != null ? apptDetails.getPatientInfo().getName() : "Patient";
-        String meetingUrl = appLinkConfig.getMeetingLinkBaseByFacilityId(apptEntity.getFacilityId()) + "/" + doctorLink;
+        String meetingUrl = appLinkConfig.getAppointmentMeetingUrl(apptEntity.getFacilityId()) + "/" + doctorLink;
 
         String subject = "New Appointment Confirmed - Aryamba Clinic";
         String body = buildDoctorEmailBody(doctorName, patientName, meetingUrl, apptDetails);
 
-        EmailSenderReq request = EmailSenderReq.builder()
-                .to(doctorEmail)
-                .subject(subject)
-                .body(body)
-                .type(EmailType.HTML)
-                .build();
+        EmailSenderReq request = new EmailSenderReq();
+        request.setTo(doctorEmail);
+        request.setSubject(subject);
+        request.setBody(body);
+        request.setType(EmailType.HTML);
 
         var result = emailSender.sendEmail(request);
         if (result.isSuccess()) {

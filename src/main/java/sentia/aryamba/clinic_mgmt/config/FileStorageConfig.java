@@ -56,4 +56,8 @@ public class FileStorageConfig {
     public String getRootDirPath(String path) {
         return rootDirPath + File.separator + path;
     }
+
+    public String getStaticDirPath(String path) {
+        return staticDirPath + File.separator + path;
+    }
 }

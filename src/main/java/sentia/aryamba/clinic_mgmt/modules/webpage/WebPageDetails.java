@@ -22,6 +22,7 @@ public class WebPageDetails {
     private Long facilityId;
 
     private String webpageSlug;
+    private Integer pageVersion;
     private String title;
     private String subtitle;
     private String content;

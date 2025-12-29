@@ -35,4 +35,6 @@ public interface PermissionRepo extends JpaRepository<PermissionEntity, String> 
     List<PermissionWithGroupProj> findPermissionsWithGroup(@Param("roleType") RoleType roleType);
 
     long countByPermissionIdIn(Set<String> requestedPermissionIds);
+
+    long countByPermissionGroupId(String permissionGroupId);
 }
