@@ -437,3 +437,6 @@ ALTER TABLE `patient`
 ADD COLUMN `pati_email_verification_skipped_at` DATETIME NULL AFTER `pati_email_verified_at`,
 ADD COLUMN `pati_phone_verification_skipped_at` DATETIME NULL AFTER `pati_is_phone_verified`;
 
+ALTER TABLE doctor_details
+ADD COLUMN ddet_doctor_profile_setup_skipped_at DATETIME NULL;
+

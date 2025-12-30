@@ -13,7 +13,6 @@ import org.springframework.web.bind.annotation.RestController;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.AccountSetupPolicy;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.AccountSetupStatus;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.services.AccountSetupHelper;
-import sentia.aryamba.clinic_mgmt.modules.accountsetup.services.AccountSetupResendService;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.services.AccountSetupService;
 import sentia.aryamba.clinic_mgmt.modules.legaldocs.services.ConsentAcceptanceService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
@@ -26,9 +25,8 @@ import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 @RequestMapping("/account-setup")
 public class AccountSetupController {
 
-    private ConsentAcceptanceService consentAcceptanceService;
+    private final ConsentAcceptanceService consentAcceptanceService;
     private final AccountSetupService accountSetupService;
-    private final AccountSetupResendService accountSetupResendService;
     private final CurrentActorService currentActorService;
     private final AccountSetupHelper accountSetupHelper;
 

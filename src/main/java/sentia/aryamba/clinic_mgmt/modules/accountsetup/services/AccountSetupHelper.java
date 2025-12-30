@@ -6,6 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
+import sentia.aryamba.clinic_mgmt.config.StaffConfig;
 import sentia.aryamba.clinic_mgmt.core.exception.DataInConsistentException;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.*;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.UIDService;
@@ -45,6 +46,7 @@ public class AccountSetupHelper {
     private final StaffRepo staffRepo;
     private final RoleRepo roleRepo;
     private final DoctorRepo doctorRepo;
+    private final StaffConfig staffConfig;
 
     public AccountSetupEntity createAccountSetupEntity(@NotNull Long createdBy, @NotNull Long facilityId, Long staffId, Long patientId) {
         int expiryMinutes = identityAccessConfigHelper.getAccountSetupTokenExpiryMinutes(facilityId);
@@ -67,7 +69,16 @@ public class AccountSetupHelper {
     public DoctorProfileSetupPolicy getDoctorProfileSetupPolicy(@NotNull Long facilityId) {
         Boolean enabled = identityAccessConfigHelper.getStaffDoctorProfileSetupEnabled(facilityId);
         Boolean required = identityAccessConfigHelper.getStaffDoctorProfileSetupRequired(facilityId);
-        return new DoctorProfileSetupPolicy(enabled, required);
+        DoctorProfileSetupPolicy policy = new DoctorProfileSetupPolicy();
+        policy.setEnabled(enabled);
+        policy.setRequired(required);
+        policy.setRegistrationCertificateMaxFileSizeInBytes(staffConfig.getRegistrationCertificateMaxFileSize().toBytes());
+        policy.setDigitalSignatureMaxFileSizeInBytes(staffConfig.getDigitalSignatureMaxFileSize().toBytes());
+        policy.setRegistrationCertificateAllowedExtensions(staffConfig.getRegistrationCertificateAllowedExtensions().stream().toList());
+        policy.setDigitalSignatureAllowedExtensions(staffConfig.getDigitalSignatureAllowedExtensions().stream().toList());
+        policy.setRegistrationCertificateRequired(identityAccessConfigHelper.getStaffDoctorProfileRegistrationCertificateRequired(facilityId));
+        policy.setDigitalSignatureRequired(identityAccessConfigHelper.getStaffDoctorProfileDigitalSignatureRequired(facilityId));
+        return policy;
     }
 
     /**

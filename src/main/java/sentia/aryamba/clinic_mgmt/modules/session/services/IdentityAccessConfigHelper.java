@@ -160,6 +160,14 @@ public class IdentityAccessConfigHelper {
     public boolean getStaffDoctorProfileSetupRequired(Long facilityId) {
         return configService.getBooleanValue(facilityId, IdentityAccessKeys.KEY_STAFF_DOCTOR_PROFILE_SETUP_REQUIRED).orElse(true);
     }
+
+    public boolean getStaffDoctorProfileRegistrationCertificateRequired(Long facilityId) {
+        return configService.getBooleanValue(facilityId, IdentityAccessKeys.KEY_STAFF_DOCTOR_PROFILE_REGISTRATION_CERTIFICATE_REQUIRED).orElse(true);
+    }
+
+    public boolean getStaffDoctorProfileDigitalSignatureRequired(Long facilityId) {
+        return configService.getBooleanValue(facilityId, IdentityAccessKeys.KEY_STAFF_DOCTOR_PROFILE_DIGITAL_SIGNATURE_REQUIRED).orElse(true);
+    }
     //#endregion
 
     //#region Account Setup

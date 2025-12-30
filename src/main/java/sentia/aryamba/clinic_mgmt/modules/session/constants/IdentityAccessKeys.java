@@ -44,6 +44,8 @@ public final class IdentityAccessKeys {
     //#region Staff Doctor Profile Configuration
     public static final String KEY_STAFF_DOCTOR_PROFILE_SETUP_ENABLED = "staff.doctor-profile-setup.enabled";
     public static final String KEY_STAFF_DOCTOR_PROFILE_SETUP_REQUIRED = "staff.doctor-profile-setup.required";
+    public static final String KEY_STAFF_DOCTOR_PROFILE_REGISTRATION_CERTIFICATE_REQUIRED = "staff.doctor-profile.registration-certificate-required";
+    public static final String KEY_STAFF_DOCTOR_PROFILE_DIGITAL_SIGNATURE_REQUIRED = "staff.doctor-profile.digital-signature-required";
     //#endregion
 
     //#region Account Setup Configuration

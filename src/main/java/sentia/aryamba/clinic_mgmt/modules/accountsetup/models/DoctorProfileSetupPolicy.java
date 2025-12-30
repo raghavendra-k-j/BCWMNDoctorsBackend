@@ -5,6 +5,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.util.List;
+
 @AllArgsConstructor
 @NoArgsConstructor
 @Getter
@@ -23,4 +25,32 @@ public class DoctorProfileSetupPolicy {
      * If not required, users can skip doctor profile setup during account setup
      * */
     private Boolean required;
+
+
+    /**
+     * Max file size in bytes for profile picture upload
+     */
+    private long registrationCertificateMaxFileSizeInBytes;
+
+    /**
+     * Allowed file extensions for registration certificate upload
+     */
+    private List<String> registrationCertificateAllowedExtensions;
+
+    /**
+     * Allowed file extensions for digital signature upload
+     */
+    private List<String> digitalSignatureAllowedExtensions;
+
+    /**
+     * Max file size in bytes for digital signature upload
+     */
+    private long digitalSignatureMaxFileSizeInBytes;
+
+    /** Weather registration certificate is required for doctor profile setup */
+    private boolean registrationCertificateRequired;
+
+    /** Weather digital signature is required for doctor profile setup */
+    private boolean digitalSignatureRequired;
+
 }
