@@ -1,9 +1,11 @@
 package sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity;
 
-import java.time.LocalDateTime;
-
 public interface UserEntity {
     Boolean getIsActive();
+
+    Boolean getAccountSetupCompleted();
+
+    Boolean getOnboardingCompleted();
 
     void setAccountSetupCompleted(Boolean accountSetupCompleted);
 
@@ -16,8 +18,4 @@ public interface UserEntity {
     Boolean getInitPasswordChanged();
 
     void setInitPasswordChanged(Boolean initPasswordChanged);
-
-    void setTacAccepted(Boolean tacAccepted);
-
-    void setTacAcceptedAt(LocalDateTime tacAcceptedAt);
 }

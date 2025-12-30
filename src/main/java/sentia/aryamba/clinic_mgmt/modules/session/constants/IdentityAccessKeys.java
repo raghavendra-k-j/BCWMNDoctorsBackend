@@ -7,9 +7,11 @@ package sentia.aryamba.clinic_mgmt.modules.session.constants;
  */
 public final class IdentityAccessKeys {
 
+
     private IdentityAccessKeys() {
     }
 
+    public static final String KEY_PHONE_VERIFICATION_OTP_RESENT_INTERVAL_SECONDS = "phone-verification.otp-resent-interval-seconds";
 
     //#region First Time Password Configuration
     public static final String KEY_FIRST_TIME_PASSWORD_EXPIRY_MINUTES = "first-time-password.expiry-minutes";

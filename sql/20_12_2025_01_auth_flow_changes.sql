@@ -420,3 +420,20 @@ ADD CONSTRAINT `doctor_details_facility_staff_updatedby`
   FOREIGN KEY (`updated_by`)
   REFERENCES `wmn_dev`.`facility_staff` (`facility_staff_id`)
   ON DELETE SET NULL ON UPDATE CASCADE;
+
+
+-- Remove TAC columns from facility_staff table since we have consent tracking now
+ALTER TABLE `facility_staff`
+DROP COLUMN `tac_accepted_at`,
+DROP COLUMN `tac_accepted`;
+
+-- Add skipped verification timestamp columns to facility_staff and patient tables
+ALTER TABLE `facility_staff`
+ADD COLUMN `fstf_email_verification_skipped_at` DATETIME NULL AFTER `fstf_email_verified_at`,
+ADD COLUMN `fstf_mobile_verification_skipped_at` DATETIME NULL AFTER `fstf_mobile_verified_at`;
+
+--
+ALTER TABLE `patient`
+ADD COLUMN `pati_email_verification_skipped_at` DATETIME NULL AFTER `pati_email_verified_at`,
+ADD COLUMN `pati_phone_verification_skipped_at` DATETIME NULL AFTER `pati_is_phone_verified`;
+

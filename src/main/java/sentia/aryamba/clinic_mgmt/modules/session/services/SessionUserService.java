@@ -3,7 +3,7 @@ package sentia.aryamba.clinic_mgmt.modules.session.services;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.core.exception.DataInConsistentException;
-import sentia.aryamba.clinic_mgmt.modules.legaldocs.services.ConsentAcceptanceHelperService;
+import sentia.aryamba.clinic_mgmt.modules.legaldocs.services.ConsentAcceptanceService;
 import sentia.aryamba.clinic_mgmt.modules.passwordreset.services.PasswordChangeRequirementService;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.session.models.*;
@@ -31,7 +31,7 @@ public class SessionUserService {
     private final RoleRepo roleRepo;
     private final RolePermissionRepo rolePermissionRepo;
     private final DoctorRepo doctorRepo;
-    private final ConsentAcceptanceHelperService consentAcceptanceHelperService;
+    private final ConsentAcceptanceService consentAcceptanceService;
     private final PasswordChangeRequirementService passwordChangeRequirementService;
 
 
@@ -69,7 +69,7 @@ public class SessionUserService {
         user.setProfilePictureUrl(staff.getProfilePictureUrl());
 
         // Fetch consent acceptance details
-        ConsentAcceptance consentAcceptance = consentAcceptanceHelperService.getConsentAcceptanceForStaff(staff.getStaffId());
+        ConsentAcceptance consentAcceptance = consentAcceptanceService.getConsentAcceptanceForStaff(staff.getStaffId());
         user.setConsentAcceptance(consentAcceptance);
 
         // Update Password Change Requirement
@@ -108,7 +108,7 @@ public class SessionUserService {
         user.setProfilePictureUrl(patient.getProfilePictureUrl());
 
         // Fetch consent acceptance details
-        ConsentAcceptance consentAcceptance = consentAcceptanceHelperService.getConsentAcceptanceForPatient(patient.getPatientId());
+        ConsentAcceptance consentAcceptance = consentAcceptanceService.getConsentAcceptanceForPatient(patient.getPatientId());
         user.setConsentAcceptance(consentAcceptance);
 
         // Update Password Change Requirement

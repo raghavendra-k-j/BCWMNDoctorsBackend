@@ -9,6 +9,12 @@ import sentia.aryamba.clinic_mgmt.modules.session.models.PasswordChangeRequireme
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 
+import java.util.Optional;
+import java.util.function.Function;
+
+/**
+ * Handles logic related to determining password change requirements for staff and patients.
+ */
 @Service
 @RequiredArgsConstructor
 public class PasswordChangeRequirementService {
@@ -17,25 +23,40 @@ public class PasswordChangeRequirementService {
     private final PatientRepo patientRepo;
 
     public PasswordChangeRequirement getPasswordChangeRequirementForPatient(Long patientId) {
-        PatientEntity patientEntity = patientRepo.findById(patientId).orElseThrow();
-        if (StringUtils.isBlank(patientEntity.getPasswordHash())) {
-            return PasswordChangeRequirement.SECURITY_CONCERN;
-        }
-        if (!Boolean.TRUE.equals(patientEntity.getInitPasswordChanged())) {
-            return PasswordChangeRequirement.FIRST_LOGIN;
-        }
-        return PasswordChangeRequirement.NONE;
+        PatientEntity patient = patientRepo.findById(patientId).orElseThrow();
+        return getPasswordChangeRequirementForPatient(patient);
+    }
+
+    public PasswordChangeRequirement getPasswordChangeRequirementForPatient(PatientEntity patient) {
+        return determineRequirement(
+                patient,
+                PatientEntity::getPasswordHash,
+                PatientEntity::getInitPasswordChanged
+        );
     }
 
     public PasswordChangeRequirement getPasswordChangeRequirementForStaff(Long staffId) {
-        StaffEntity staffEntity = staffRepo.findById(staffId).orElseThrow();
-        if (StringUtils.isBlank(staffEntity.getPasswordHash())) {
+        StaffEntity staff = staffRepo.findById(staffId).orElseThrow();
+        return getPasswordChangeRequirementForStaff(staff);
+    }
+
+    public PasswordChangeRequirement getPasswordChangeRequirementForStaff(StaffEntity staff) {
+        return determineRequirement(
+                staff,
+                StaffEntity::getPasswordHash,
+                StaffEntity::getInitPasswordChanged
+        );
+    }
+
+    private <T> PasswordChangeRequirement determineRequirement(T entity, Function<T, String> passwordHashGetter, Function<T, Boolean> initPasswordChangedGetter) {
+        if (StringUtils.isBlank(passwordHashGetter.apply(entity))) {
+            // No password set, require change due to security concern
             return PasswordChangeRequirement.SECURITY_CONCERN;
         }
-        if (!Boolean.TRUE.equals(staffEntity.getInitPasswordChanged())) {
+        if (!Boolean.TRUE.equals(initPasswordChangedGetter.apply(entity))) {
+            // Initial password not changed, require change on first login
             return PasswordChangeRequirement.FIRST_LOGIN;
         }
         return PasswordChangeRequirement.NONE;
     }
-
 }

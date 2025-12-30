@@ -37,6 +37,7 @@ public class StaffEntity implements AuditTrackable<StaffEntity>, Cloneable, User
     @Column(name = StaffConst.COL_BRANCH_ID)
     private Long branchId;
 
+    //#region Basic Info
     @Column(name = StaffConst.COL_USERNAME)
     private String username;
 
@@ -55,27 +56,36 @@ public class StaffEntity implements AuditTrackable<StaffEntity>, Cloneable, User
     @Column(name = StaffConst.COL_GENDER)
     @Convert(converter = GenderConverter.class)
     private Gender gender;
+    //#endregion
 
+    //#region Password and Security
     @Column(name = StaffConst.COL_PASSWORD_HASH)
     private String passwordHash;
 
     @Column(name = StaffConst.COL_INIT_PASSWORD_CHANGED)
     private Boolean initPasswordChanged;
+    //#endregion
 
+    //#region Profile Picture
     @Column(name = StaffConst.COL_PROFILE_PICTURE_URL)
     private String profilePictureUrl;
 
     @Column(name = StaffConst.COL_SHOW_PROFILE_PICTURE)
     private Boolean showProfilePicture;
+    //#endregion
 
     @Column(name = StaffConst.COL_ROLE_ID)
     private Long roleId;
 
+    //#region Contact
     @Column(name = StaffConst.COL_EMAIL_VERIFIED)
     private Boolean isEmailVerified;
 
     @Column(name = StaffConst.COL_EMAIL_VERIFIED_AT)
     private LocalDateTime emailVerifiedAt;
+
+    @Column(name = StaffConst.COL_EMAIL_VERIFICATION_SKIPPED_AT)
+    private LocalDateTime emailVerificationSkippedAt;
 
     @Column(name = StaffConst.COL_PHONE_VERIFIED)
     private Boolean isPhoneVerified;
@@ -83,24 +93,27 @@ public class StaffEntity implements AuditTrackable<StaffEntity>, Cloneable, User
     @Column(name = StaffConst.COL_PHONE_VERIFIED_AT)
     private LocalDateTime phoneVerifiedAt;
 
+    @Column(name = StaffConst.COL_PHONE_VERIFICATION_SKIPPED_AT)
+    private LocalDateTime phoneVerificationSkippedAt;
+    //#endregion
+
+    //#region Consent
     @Column(name = EntityConst.COL_CONSENT_ACCEPTED_VERSION)
     private Integer consentAcceptedVersion;
 
     @Column(name = EntityConst.COL_CONSENT_ACCEPTED_AT)
     private LocalDateTime consentAcceptedAt;
+    //#endregion
 
-    @Column(name = EntityConst.COL_TAC_ACCEPTED)
-    private Boolean tacAccepted;
-
-    @Column(name = EntityConst.COL_TAC_ACCEPTED_AT)
-    private LocalDateTime tacAcceptedAt;
-
+    //#region Computed Account Setup and Onboarding
     @Column(name = PatientConst.COL_ACCOUNT_SETUP_COMPLETED)
     private Boolean accountSetupCompleted;
 
     @Column(name = PatientConst.COL_ONBOARDING_COMPLETED)
     private Boolean onboardingCompleted;
+    //#endregion
 
+    //#region Status and Audit Fields
     @Column(name = EntityConst.COL_IS_ACTIVE)
     private Boolean isActive;
 
@@ -121,14 +134,15 @@ public class StaffEntity implements AuditTrackable<StaffEntity>, Cloneable, User
 
     @Column(name = EntityConst.COL_UPDATED_AT)
     private LocalDateTime updatedAt;
+    //#endregion
 
+    //#region Audit and Defaults
     @PrePersist
     protected void onCreate() {
         if (initPasswordChanged == null) initPasswordChanged = Boolean.FALSE;
         if (accountSetupCompleted == null) accountSetupCompleted = Boolean.FALSE;
         if (onboardingCompleted == null) onboardingCompleted = Boolean.FALSE;
         if (isActive == null) isActive = Boolean.TRUE;
-        if (tacAccepted == null) tacAccepted = Boolean.FALSE;
         if (createdAt == null) createdAt = LocalDateTime.now();
         if (updatedAt == null) updatedAt = LocalDateTime.now();
     }
@@ -168,6 +182,7 @@ public class StaffEntity implements AuditTrackable<StaffEntity>, Cloneable, User
             throw new AssertionError("Clone not supported", e);
         }
     }
+    //#endregion
 
     public String getFullName() {
         return String.format("%s %s", firstName != null ? firstName : "", lastName != null ? lastName : "").trim();

@@ -33,6 +33,13 @@ public class IdentityAccessConfigHelper {
     }
     //#endregion
 
+    public int getPhoneVerificationOtpResentIntervalSeconds(Long facilityId) {
+        return configService.getIntegerValue(facilityId, IdentityAccessKeys.KEY_PHONE_VERIFICATION_OTP_RESENT_INTERVAL_SECONDS).orElse(60);
+    }
+
+    public int getEmailVerificationOtpResentIntervalSeconds(Long facilityId) {
+        return configService.getIntegerValue(facilityId, IdentityAccessKeys.KEY_PHONE_VERIFICATION_OTP_RESENT_INTERVAL_SECONDS).orElse(60);
+    }
 
     //#region Staff Verification
 
@@ -133,6 +140,8 @@ public class IdentityAccessConfigHelper {
                 .map(PhoneOtpChannel::valueOf)
                 .orElse(null);
     }
+
+
 
     //#endregion
 

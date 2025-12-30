@@ -21,6 +21,7 @@ public final class DoctorConst {
     public static final String COL_YEARS_OF_EXPERIENCE = "ddet_overall_years_of_experience";
     public static final String COL_DIGITAL_SIGNATURE_URL = "ddet_digital_signature_url";
     public static final String COL_DOCTOR_PROFILE_COMPLETED = "ddet_doctor_profile_completed";
+    public static final String COL_DOCTOR_PROFILE_SETUP_SKIPPED_AT = "ddet_doctor_profile_setup_skipped_at";
 
 //    25Nov2025 Arpitha  - new column
     public static final String COL_FACILITY_ID = "facility_id";

@@ -39,7 +39,7 @@ public class PatientEntity implements AuditTrackable<PatientEntity>, Cloneable, 
     @Column(name = PatientConst.COL_BRANCH_ID)
     private Long branchId;
 
-    // Basic Info
+    //#region Basic Info
     @Column(name = PatientConst.COL_HOSPITAL_NO)
     private String hospitalNo;
 
@@ -52,7 +52,6 @@ public class PatientEntity implements AuditTrackable<PatientEntity>, Cloneable, 
     @Column(name = PatientConst.COL_AGE)
     private Integer age;
 
-    // Contact
     @Column(name = PatientConst.COL_PHONE)
     private String phone;
 
@@ -90,8 +89,9 @@ public class PatientEntity implements AuditTrackable<PatientEntity>, Cloneable, 
 
     @Column(name = PatientConst.COL_PINCODE)
     private String pincode;
+    //#endregion
 
-    // Husband Details
+    //#region Husband Info
     @Column(name = PatientConst.COL_HUSBAND_NAME)
     private String husbandName;
 
@@ -105,8 +105,9 @@ public class PatientEntity implements AuditTrackable<PatientEntity>, Cloneable, 
     @Column(name = PatientConst.COL_HUSBAND_BLOOD_RH_FACTOR)
     @Convert(converter = RhFactorConverter.class)
     private RhFactor husbandBloodRhFactor;
+    //#endregion
 
-    // Medical Details
+    //#region Medical Details
     @Column(name = PatientConst.COL_BLOOD_GROUP)
     @Convert(converter = BloodGroupConverter.class)
     private BloodGroup bloodGroup;
@@ -140,8 +141,9 @@ public class PatientEntity implements AuditTrackable<PatientEntity>, Cloneable, 
 
     @Column(name = PatientConst.COL_CONSULTANT_INCHARGE)
     private String consultantIncharge;
+    //#endregion
 
-    // Emergency Contact
+    //#region Emergency Contact
     @Column(name = PatientConst.COL_EMERGENCY_CONTACT_NAME)
     private String emergencyContactName;
 
@@ -150,20 +152,27 @@ public class PatientEntity implements AuditTrackable<PatientEntity>, Cloneable, 
 
     @Column(name = PatientConst.COL_EMERGENCY_CONTACT_PHONE)
     private String emergencyContactPhone;
+    //#endregion
 
-    // Password and TAC
+    //#region Password
     @JsonIgnore
     @Column(name = PatientConst.COL_PASSWORD_HASH)
     private String passwordHash;
 
     @Column(name = PatientConst.COL_INIT_PASSWORD_CHANGED)
     private Boolean initPasswordChanged;
+    //#endregion
 
+    //#region Email and Phone Verification
     @Column(name = PatientConst.COL_PHONE_VERIFIED)
     private Boolean isPhoneVerified;
 
     @Column(name = PatientConst.COL_PHONE_VERIFIED_AT)
     private LocalDateTime phoneVerifiedAt;
+
+    @Column(name = PatientConst.COL_PHONE_VERIFICATION_SKIPPED_AT)
+    private LocalDateTime phoneVerificationSkippedAt;
+
 
     @Column(name = PatientConst.COL_EMAIL_VERIFIED)
     private Boolean isEmailVerified;
@@ -171,25 +180,27 @@ public class PatientEntity implements AuditTrackable<PatientEntity>, Cloneable, 
     @Column(name = PatientConst.COL_EMAIL_VERIFIED_AT)
     private LocalDateTime emailVerifiedAt;
 
+    @Column(name = PatientConst.COL_EMAIL_VERIFICATION_SKIPPED_AT)
+    private LocalDateTime emailVerificationSkippedAt;
+    //#endregion
+
+    //#region Consent
     @Column(name = EntityConst.COL_CONSENT_ACCEPTED_VERSION)
     private Integer consentAcceptedVersion;
 
     @Column(name = EntityConst.COL_CONSENT_ACCEPTED_AT)
     private LocalDateTime consentAcceptedAt;
+    //#endregion
 
-    @Column(name = EntityConst.COL_TAC_ACCEPTED)
-    private Boolean tacAccepted;
-
-    @Column(name = EntityConst.COL_TAC_ACCEPTED_AT)
-    private LocalDateTime tacAcceptedAt;
-
+    //#region Computed Account Setup and Onboarding
     @Column(name = PatientConst.COL_ACCOUNT_SETUP_COMPLETED)
     private Boolean accountSetupCompleted;
 
     @Column(name = PatientConst.COL_ONBOARDING_COMPLETED)
     private Boolean onboardingCompleted;
+    //#endregion
 
-    // Status and Audit
+    //#region Status and Audit Fields
     @Column(name = EntityConst.COL_IS_ACTIVE)
     private Boolean isActive;
 
@@ -210,15 +221,15 @@ public class PatientEntity implements AuditTrackable<PatientEntity>, Cloneable, 
 
     @Column(name = EntityConst.COL_UPDATED_AT)
     private LocalDateTime updatedAt;
+    //#endregion
 
-    // Audit and Defaults
+    //#region Audit and Defaults
     @PrePersist
     protected void onCreate() {
-        if(initPasswordChanged == null) initPasswordChanged = Boolean.FALSE;
+        if (initPasswordChanged == null) initPasswordChanged = Boolean.FALSE;
         if (accountSetupCompleted == null) accountSetupCompleted = Boolean.FALSE;
         if (onboardingCompleted == null) onboardingCompleted = Boolean.FALSE;
         if (isActive == null) isActive = Boolean.TRUE;
-        if (tacAccepted == null) tacAccepted = Boolean.FALSE;
         if (createdAt == null) createdAt = LocalDateTime.now();
         if (updatedAt == null) updatedAt = LocalDateTime.now();
     }
@@ -261,6 +272,7 @@ public class PatientEntity implements AuditTrackable<PatientEntity>, Cloneable, 
             throw new AssertionError("Clone not supported", e);
         }
     }
+    //#endregion
 
     public String getResolvedWhatsappNo() {
         if (!StringUtils.isBlank(this.whatsappNo)) {
@@ -269,6 +281,5 @@ public class PatientEntity implements AuditTrackable<PatientEntity>, Cloneable, 
             return this.phone;
         }
     }
-
 
 }

@@ -55,6 +55,9 @@ public class DoctorEntity implements AuditTrackable<DoctorEntity>, Cloneable {
     @Column(name = DoctorConst.COL_DOCTOR_PROFILE_COMPLETED)
     protected Boolean doctorProfileCompleted;
 
+    @Column(name = DoctorConst.COL_DOCTOR_PROFILE_SETUP_SKIPPED_AT)
+    protected LocalDateTime doctorProfileSetupSkippedAt;
+
     @Column(name = EntityConst.COL_CREATED_BY)
     private Long createdBy;
 

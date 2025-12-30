@@ -7,7 +7,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import sentia.aryamba.clinic_mgmt.modules.legaldocs.services.ConsentAcceptanceHelperService;
+import sentia.aryamba.clinic_mgmt.modules.legaldocs.services.ConsentAcceptanceService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
@@ -23,7 +23,7 @@ public class WebPageController {
 
     private final CurrentActorService currentActorService;
     private final WebPageService webPageService;
-    private final ConsentAcceptanceHelperService consentAcceptanceHelperService;
+    private final ConsentAcceptanceService consentAcceptanceService;
 
     @PostMapping("/id/{webpageId}/update")
     @Operation(summary = "Update Webpage by ID")
@@ -64,7 +64,7 @@ public class WebPageController {
     @Operation(summary = "Get Consent Document for Current Actor")
     public ResponseEntity<WebPageDetails> getConsentDocument(HttpServletRequest request, @PathVariable Long facilityId, @RequestParam("userType") String userTypeStr) {
         UserType userType = UserType.requireFromValue(userTypeStr);
-        WebPageDetails details = consentAcceptanceHelperService.getConsentDocumentForUserType(facilityId, userType);
+        WebPageDetails details = consentAcceptanceService.getConsentDocumentForUserType(facilityId, userType);
         return ResponseEntity.ok(details);
     }
 }
