@@ -15,6 +15,7 @@ import sentia.aryamba.clinic_mgmt.config.StorageProperties;
 import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.config.NotificationChannelSearchFields;
 import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.dto.NotificationChannelSearchRequest;
 import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.entity.NotificationChannel;
+import sentia.aryamba.clinic_mgmt.modules.patientlabrecords.SignedUrlUtil;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.entity.PatientUploadedReport;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.models.PatientUploadedReportDTO;
@@ -121,6 +122,9 @@ public class PatientUploadedReportService {
         String accessUrl = new  SignedUrlService().generateUrl(generatedFileName);
 
 
+        String signedUrl = SignedUrlUtil.generate("/files/"+reportType+"/"+generatedFileName, 600);
+
+
         // Return file info
         Map<String, String> response = new HashMap<>();
         response.put("originalFileName",originalName);
@@ -129,6 +133,7 @@ public class PatientUploadedReportService {
         response.put("url", "/patient-uploaded-report-controller/viewReport" + generatedFileName);
         response.put("urlForView", fileUrl);
         response.put("accessurl", accessUrl);
+        response.put("signedurl",signedUrl);
         return response;
     }
 
