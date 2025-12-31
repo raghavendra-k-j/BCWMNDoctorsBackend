@@ -302,6 +302,7 @@ public class StaffUpsertService {
         doctorEntity.setYearsOfExperience(years);
 
         // Set updated by
+        doctorEntity.setDoctorProfileCompleted(true);
         doctorEntity.setUpdatedBy(actor.getId());
 
         // Persist doctor entity

@@ -7,23 +7,17 @@ import org.springframework.stereotype.Service;
 import java.security.SecureRandom;
 
 /**
- * Shared service for OTP generation and verification.
- * <p>
- * Used by password reset, identity verification, and other OTP-based flows.
- * Provides cryptographically secure OTP generation and constant-time verification.
+ * Service for OTP generation and verification.
  */
 @Service
 @RequiredArgsConstructor
-public class OtpEncoder {
+public class OtpGenerator {
 
     private final PasswordEncoder passwordEncoder;
-
     private static final int OTP_LENGTH = 6;
 
     /**
-     * Generates a cryptographically secure 6-digit OTP.
-     *
-     * @return the generated OTP as a zero-padded 6-digit string
+     * Generates a 6-digit OTP.
      */
     public String generateOtp() {
         SecureRandom random = new SecureRandom();
@@ -33,25 +27,26 @@ public class OtpEncoder {
     }
 
     /**
-     * Hashes an OTP for secure storage using BCrypt.
-     *
-     * @param plainOtp the plain text OTP
-     * @return the hashed OTP
+     * Hashes an OTP using BCrypt.
      */
     public String hashOtp(String plainOtp) {
         return passwordEncoder.encode(plainOtp);
     }
 
     /**
-     * Verifies a plain OTP against a hashed OTP using constant-time comparison.
-     * <p>
-     * BCrypt's matches method provides protection against timing attacks.
-     *
-     * @param plainOtp  the plain text OTP entered by user
-     * @param hashedOtp the hashed OTP stored in database
-     * @return true if the OTPs match, false otherwise
+     * Verifies plain OTP against plain OTP using constant-time comparison.
      */
-    public boolean verifyOtp(String plainOtp, String hashedOtp) {
+    public boolean verifyOtp(String plainOtp1, String plainOtp2) {
+        if (plainOtp1 == null || plainOtp2 == null) {
+            return false;
+        }
+        return passwordEncoder.matches(plainOtp1, plainOtp2);
+    }
+
+    /**
+     * Verifies plain OTP against hashed OTP using constant-time comparison.
+     */
+    public boolean verifyHashedOtp(String plainOtp, String hashedOtp) {
         if (plainOtp == null || hashedOtp == null) {
             return false;
         }

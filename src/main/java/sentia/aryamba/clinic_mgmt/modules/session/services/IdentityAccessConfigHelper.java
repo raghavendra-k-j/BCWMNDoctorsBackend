@@ -22,6 +22,17 @@ public class IdentityAccessConfigHelper {
     private final ConfigService configService;
 
 
+    //#region Otp Expiry Minutes
+    public int getEmailOtpExpiryMinutes(Long facilityId) {
+        return configService.getIntegerValue(facilityId, IdentityAccessKeys.EMAIL_OTP_EXPIRY_MINUTES).orElse(10);
+    }
+
+    public int getPhoneOtpExpiryMinutes(Long facilityId) {
+        return configService.getIntegerValue(facilityId, IdentityAccessKeys.PHONE_OTP_EXPIRY_MINUTES).orElse(10);
+    }
+    //#endregion
+
+
     //#region First Time Password
 
     /**
@@ -76,9 +87,7 @@ public class IdentityAccessConfigHelper {
      * If null, User selected channel or is used.
      */
     public PhoneOtpChannel getStaffPhoneVerificationDefaultOtpChannel(Long facilityId) {
-        return configService.getStringValue(facilityId, IdentityAccessKeys.KEY_STAFF_PHONE_VERIFICATION_DEFAULT_OTP_CHANNEL)
-                .map(PhoneOtpChannel::valueOf)
-                .orElse(null);
+        return configService.getStringValue(facilityId, IdentityAccessKeys.KEY_STAFF_PHONE_VERIFICATION_DEFAULT_OTP_CHANNEL).map(PhoneOtpChannel::valueOf).orElse(null);
     }
 
 
@@ -86,9 +95,7 @@ public class IdentityAccessConfigHelper {
      * Allowed OTP delivery channels for staff phone verification.
      */
     public List<PhoneOtpChannel> getStaffPhoneVerificationOtpChannels(Long facilityId) {
-        return configService.getList(facilityId, IdentityAccessKeys.KEY_STAFF_PHONE_VERIFICATION_OTP_CHANNELS)
-                .map(list -> list.stream().map(Object::toString).map(PhoneOtpChannel::valueOf).collect(Collectors.toList()))
-                .orElse(List.of(PhoneOtpChannel.SMS, PhoneOtpChannel.WHATSAPP));
+        return configService.getList(facilityId, IdentityAccessKeys.KEY_STAFF_PHONE_VERIFICATION_OTP_CHANNELS).map(list -> list.stream().map(Object::toString).map(PhoneOtpChannel::valueOf).collect(Collectors.toList())).orElse(List.of(PhoneOtpChannel.SMS, PhoneOtpChannel.WHATSAPP));
     }
     //#endregion
 
@@ -126,9 +133,7 @@ public class IdentityAccessConfigHelper {
      * Allowed OTP delivery channels for patient phone verification.
      */
     public List<PhoneOtpChannel> getPatientPhoneVerificationOtpChannels(Long facilityId) {
-        return configService.getList(facilityId, IdentityAccessKeys.KEY_PATIENT_PHONE_VERIFICATION_OTP_CHANNELS)
-                .map(list -> list.stream().map(Object::toString).map(PhoneOtpChannel::valueOf).collect(Collectors.toList()))
-                .orElse(List.of(PhoneOtpChannel.SMS, PhoneOtpChannel.WHATSAPP));
+        return configService.getList(facilityId, IdentityAccessKeys.KEY_PATIENT_PHONE_VERIFICATION_OTP_CHANNELS).map(list -> list.stream().map(Object::toString).map(PhoneOtpChannel::valueOf).collect(Collectors.toList())).orElse(List.of(PhoneOtpChannel.SMS, PhoneOtpChannel.WHATSAPP));
     }
 
     /**
@@ -136,11 +141,8 @@ public class IdentityAccessConfigHelper {
      * If null, User selected channel is used.
      */
     public PhoneOtpChannel getPatientPhoneVerificationDefaultOtpChannel(Long facilityId) {
-        return configService.getStringValue(facilityId, IdentityAccessKeys.KEY_PATIENT_PHONE_VERIFICATION_DEFAULT_OTP_CHANNEL)
-                .map(PhoneOtpChannel::valueOf)
-                .orElse(null);
+        return configService.getStringValue(facilityId, IdentityAccessKeys.KEY_PATIENT_PHONE_VERIFICATION_DEFAULT_OTP_CHANNEL).map(PhoneOtpChannel::valueOf).orElse(null);
     }
-
 
 
     //#endregion
@@ -183,32 +185,28 @@ public class IdentityAccessConfigHelper {
      * Notification channels for staff setup.
      */
     public List<Channels> getStaffAccountSetupDefaultChannels(Long facilityId) {
-        return configService.getList(facilityId, IdentityAccessKeys.KEY_ACCOUNT_SETUP_STAFF_DEFAULT_CHANNELS)
-                .map(this::mapToChannels).orElse(List.of(Channels.EMAIL));
+        return configService.getList(facilityId, IdentityAccessKeys.KEY_ACCOUNT_SETUP_STAFF_DEFAULT_CHANNELS).map(this::mapToChannels).orElse(List.of(Channels.EMAIL));
     }
 
     /**
      * Notification channels supported for staff account setup.
      */
     public List<Channels> getStaffAccountSetupSupportedChannels(Long facilityId) {
-        return configService.getList(facilityId, IdentityAccessKeys.KEY_ACCOUNT_SETUP_STAFF_SUPPORTED_CHANNELS)
-                .map(this::mapToChannels).orElse(List.of(Channels.EMAIL, Channels.SMS, Channels.WHATSAPP));
+        return configService.getList(facilityId, IdentityAccessKeys.KEY_ACCOUNT_SETUP_STAFF_SUPPORTED_CHANNELS).map(this::mapToChannels).orElse(List.of(Channels.EMAIL, Channels.SMS, Channels.WHATSAPP));
     }
 
     /**
      * Notification channels for patient setup.
      */
     public List<Channels> getPatientAccountSetupDefaultChannels(Long facilityId) {
-        return configService.getList(facilityId, IdentityAccessKeys.KEY_ACCOUNT_SETUP_PATIENT_DEFAULT_CHANNELS)
-                .map(this::mapToChannels).orElse(List.of(Channels.EMAIL));
+        return configService.getList(facilityId, IdentityAccessKeys.KEY_ACCOUNT_SETUP_PATIENT_DEFAULT_CHANNELS).map(this::mapToChannels).orElse(List.of(Channels.EMAIL));
     }
 
     /**
      * Notification channels supported for patient account setup.
      */
     public List<Channels> getPatientAccountSetupSupportedChannels(Long facilityId) {
-        return configService.getList(facilityId, IdentityAccessKeys.KEY_ACCOUNT_SETUP_PATIENT_SUPPORTED_CHANNELS)
-                .map(this::mapToChannels).orElse(List.of(Channels.EMAIL, Channels.SMS, Channels.WHATSAPP));
+        return configService.getList(facilityId, IdentityAccessKeys.KEY_ACCOUNT_SETUP_PATIENT_SUPPORTED_CHANNELS).map(this::mapToChannels).orElse(List.of(Channels.EMAIL, Channels.SMS, Channels.WHATSAPP));
     }
 
     //#endregion
@@ -330,8 +328,7 @@ public class IdentityAccessConfigHelper {
      * Notification channels for password reset.
      */
     public List<Channels> getPasswordResetDeliveryChannels(Long facilityId) {
-        return configService.getList(facilityId, IdentityAccessKeys.KEY_PASSWORD_RESET_DELIVERY_CHANNELS)
-                .map(this::mapToChannels).orElse(List.of(Channels.EMAIL));
+        return configService.getList(facilityId, IdentityAccessKeys.KEY_PASSWORD_RESET_DELIVERY_CHANNELS).map(this::mapToChannels).orElse(List.of(Channels.EMAIL));
     }
 
     /**
@@ -384,11 +381,7 @@ public class IdentityAccessConfigHelper {
 
     //#region Private Mapping Helpers
     private List<Channels> mapToChannels(List<?> list) {
-        return list.stream()
-                .map(Object::toString)
-                .map(Channels::fromValue)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toList());
+        return list.stream().map(Object::toString).map(Channels::fromValue).filter(Objects::nonNull).collect(Collectors.toList());
     }
 
     public Integer getOtpLength(Long facilityId) {

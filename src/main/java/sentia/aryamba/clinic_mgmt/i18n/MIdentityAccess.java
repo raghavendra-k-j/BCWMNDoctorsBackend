@@ -97,6 +97,18 @@ public enum MIdentityAccess implements Msg {
     change_password_update_failed_detail("Unable to update your password. Please try again later."),
     change_password_success_detail("Your password has been changed successfully."),
     //#endregion
+
+
+    //#region Email Verification
+    email_verification_init_failed_title("Unable to initiate the email verification process"),
+
+    email_verification_request_not_found_detail("The email verification request could not be found. It may have expired or been completed already."),
+
+    email_otp_verification_failed_title("Email OTP verification failed"),
+    //#endregion
+    email_otp_status_not_pending_detail("The email verification request is no longer pending. Please initiate a new verification request if needed."),
+    email_otp_expired_detail("The email verification code has expired. Please request a new code to continue."),
+    email_otp_incorrect_code_detail("The email verification code you entered is incorrect. Please"),
     ;
 
     public static final String PREFIX = "auth.";

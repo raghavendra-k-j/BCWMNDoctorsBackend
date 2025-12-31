@@ -20,7 +20,7 @@ import sentia.aryamba.clinic_mgmt.modules.passwordreset.models.*;
 import sentia.aryamba.clinic_mgmt.modules.passwordreset.repo.PasswordResetRepo;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
-import sentia.aryamba.clinic_mgmt.modules.security.services.OtpEncoder;
+import sentia.aryamba.clinic_mgmt.modules.security.services.OtpGenerator;
 import sentia.aryamba.clinic_mgmt.modules.security.services.PasswordService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.RequestMetadata;
 import sentia.aryamba.clinic_mgmt.modules.session.services.IdentityAccessConfigHelper;
@@ -46,7 +46,7 @@ public class PasswordResetService {
     private final PatientRepo patientRepo;
     private final PasswordService passwordService;
     private final IdentityAccessConfigHelper identityAccessConfigHelper;
-    private final OtpEncoder otpEncoder;
+    private final OtpGenerator otpGenerator;
     private final PasswordResetRateLimitService rateLimitService;
     private final PasswordResetNotificationService notificationService;
     private final AppMessageSource ms;
@@ -187,7 +187,7 @@ public class PasswordResetService {
             throw failVerify(HttpError.badRequest(ms.get(MIdentityAccess.password_reset_otp_expired_detail)));
         }
 
-        if (otpEncoder.verifyOtp(req.getCode(), entity.getCodeHash())) {
+        if (otpGenerator.verifyOtp(req.getCode(), entity.getCodeHash())) {
             entity.setStatus(PasswordResetStatus.VERIFIED);
             passwordResetRepo.save(entity);
 
@@ -278,8 +278,8 @@ public class PasswordResetService {
     private OtpResult createResetEntity(Long facilityId, Long staffId, Long patientId,
                                         String email, String phone, PhoneOtpChannel phoneChannel,
                                         RateLimitConfig config, RequestMetadata metadata) {
-        String plainOtp = otpEncoder.generateOtp();
-        String hashedOtp = otpEncoder.hashOtp(plainOtp);
+        String plainOtp = otpGenerator.generateOtp();
+        String hashedOtp = otpGenerator.hashOtp(plainOtp);
         LocalDateTime now = LocalDateTime.now();
 
         PasswordResetEntity entity = new PasswordResetEntity();

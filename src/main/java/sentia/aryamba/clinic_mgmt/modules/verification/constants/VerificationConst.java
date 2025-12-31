@@ -10,6 +10,7 @@ public final class VerificationConst {
 
     // Column names
     public static final String COL_VERIFICATION_ID = "verification_id";
+    public static final String COL_ACTION_ID = "action_id";
     public static final String COL_FACILITY_ID = "facility_id";
     public static final String COL_STAFF_ID = "staff_id";
     public static final String COL_PATIENT_ID = "patient_id";
@@ -17,7 +18,7 @@ public final class VerificationConst {
     public static final String COL_EMAIL = "email";
     public static final String COL_PHONE = "phone";
     public static final String COL_PHONE_OTP_CHANNEL = "phone_otp_channel";
-    public static final String COL_CODE_HASH = "code_hash";
+    public static final String COL_CODE = "code";
     public static final String COL_EXPIRES_AT = "expires_at";
     public static final String COL_STATUS = "status";
     public static final String COL_ATTEMPTS = "attempts";

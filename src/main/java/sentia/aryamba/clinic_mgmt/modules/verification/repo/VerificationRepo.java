@@ -78,4 +78,7 @@ public interface VerificationRepo extends JpaRepository<VerificationEntity, Long
                                          @Param("oldStatus") VerificationStatus oldStatus,
                                          @Param("newStatus") VerificationStatus newStatus,
                                          @Param("now") LocalDateTime now);
+
+
+    Optional<VerificationEntity> findByActionId(String actionId);
 }

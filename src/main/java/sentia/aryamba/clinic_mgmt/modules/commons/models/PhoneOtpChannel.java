@@ -15,27 +15,29 @@ import java.util.stream.Stream;
 @AllArgsConstructor
 @Getter
 public enum PhoneOtpChannel {
-    SMS("SMS", "SMS"),
-    WHATSAPP("WHATSAPP", "WhatsApp");
+    SMS("SMS", "SMS"), WHATSAPP("WHATSAPP", "WhatsApp");
 
     private final String value;
     private final String label;
 
-    private static final Map<String, PhoneOtpChannel> BY_VALUE = Stream.of(values())
-            .collect(Collectors.toMap(PhoneOtpChannel::getValue, e -> e));
+    private static final Map<String, PhoneOtpChannel> MAP_BY_VALUE = Stream.of(values()).collect(Collectors.toMap(PhoneOtpChannel::getValue, e -> e));
 
+    @JsonCreator
     public static PhoneOtpChannel fromValue(String value) {
         if (value == null || value.isBlank()) return null;
-        return BY_VALUE.get(value);
+        return MAP_BY_VALUE.get(value);
+    }
+
+    public static PhoneOtpChannel requireFromValue(String value) {
+        PhoneOtpChannel channel = fromValue(value);
+        if (channel == null) {
+            throw new IllegalArgumentException("Unknown PhoneOtpChannel value: " + value);
+        }
+        return channel;
     }
 
     @JsonValue
     public String getValue() {
         return value;
-    }
-
-    @JsonCreator
-    public static PhoneOtpChannel fromJson(String value) {
-        return fromValue(value);
     }
 }

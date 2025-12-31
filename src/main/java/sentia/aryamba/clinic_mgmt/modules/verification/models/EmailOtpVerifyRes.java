@@ -9,8 +9,6 @@ import lombok.Setter;
 @NoArgsConstructor
 @Getter
 @Setter
-public class EmailVerificationConfig {
-    private Integer codeLength;
-    private Boolean enabled;
-    private Boolean required;
+public class EmailOtpVerifyRes {
+    private Boolean success;
 }

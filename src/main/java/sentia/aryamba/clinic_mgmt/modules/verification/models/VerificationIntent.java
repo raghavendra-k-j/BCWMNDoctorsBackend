@@ -23,5 +23,15 @@ public enum VerificationIntent {
     /**
      * Verifying new phone number of the user
      */
-    NEW_PHONE_VERIFICATION,
+    NEW_PHONE_VERIFICATION,;
+
+
+    public boolean isEmailVerification() {
+        return this == EXISTING_EMAIL_VERIFICATION || this == NEW_EMAIL_VERIFICATION;
+    }
+
+    public boolean isPhoneVerification() {
+        return this == EXISTING_PHONE_VERIFICATION || this == NEW_PHONE_VERIFICATION;
+    }
+
 }

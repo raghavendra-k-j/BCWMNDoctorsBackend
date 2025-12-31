@@ -1,15 +1,14 @@
 package sentia.aryamba.clinic_mgmt.modules.verification.entities;
 
-import io.micrometer.common.util.StringUtils;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import sentia.aryamba.clinic_mgmt.modules.commons.models.PhoneOtpChannel;
 import sentia.aryamba.clinic_mgmt.modules.verification.constants.VerificationConst;
 import sentia.aryamba.clinic_mgmt.modules.verification.models.VerificationIntent;
 import sentia.aryamba.clinic_mgmt.modules.verification.models.VerificationStatus;
-import sentia.aryamba.clinic_mgmt.modules.commons.models.PhoneOtpChannel;
 
 import java.time.LocalDateTime;
 
@@ -26,6 +25,9 @@ public class VerificationEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = VerificationConst.COL_VERIFICATION_ID)
     private Long verificationId;
+
+    @Column(name = VerificationConst.COL_ACTION_ID)
+    private String actionId;
 
     @Column(name = VerificationConst.COL_FACILITY_ID)
     private Long facilityId;
@@ -50,8 +52,8 @@ public class VerificationEntity {
     @Enumerated(EnumType.STRING)
     private PhoneOtpChannel phoneOtpChannel;
 
-    @Column(name = VerificationConst.COL_CODE_HASH)
-    private String codeHash;
+    @Column(name = VerificationConst.COL_CODE)
+    private String code;
 
     @Column(name = VerificationConst.COL_EXPIRES_AT)
     private LocalDateTime expiresAt;
@@ -76,38 +78,6 @@ public class VerificationEntity {
     private LocalDateTime updatedAt;
 
 
-    public boolean isExpired() {
-        return LocalDateTime.now().isAfter(expiresAt);
-    }
-
-    public boolean isStaff() {
-        return staffId != null;
-    }
-
-    public boolean isPatient() {
-        return patientId != null;
-    }
-
-    public boolean isEmailVerification() {
-        return VerificationIntent.EXISTING_EMAIL_VERIFICATION.equals(intent);
-    }
-
-    public boolean isPhoneVerification() {
-        return VerificationIntent.EXISTING_PHONE_VERIFICATION.equals(intent);
-    }
-
-
-    public String getIdentifier() {
-        if (isEmailVerification() && StringUtils.isNotBlank(email)) {
-            return email;
-        } else if (isPhoneVerification() && StringUtils.isNotBlank(phone)) {
-            return phone;
-        } else {
-            throw new IllegalStateException("Verification request has no valid identifier.");
-        }
-    }
-
-
     @PrePersist
     protected void onCreate() {
         LocalDateTime now = LocalDateTime.now();
@@ -125,4 +95,21 @@ public class VerificationEntity {
     protected void onUpdate() {
         updatedAt = LocalDateTime.now();
     }
+
+
+    //#region Helper Methods
+    public boolean isExpired() {
+        return LocalDateTime.now().isAfter(expiresAt);
+    }
+
+    public boolean isStaff() {
+        return staffId != null;
+    }
+
+    public boolean isPatient() {
+        return patientId != null;
+    }
+
+
+    //#endregion
 }

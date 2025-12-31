@@ -11,6 +11,11 @@ public final class IdentityAccessKeys {
     private IdentityAccessKeys() {
     }
 
+    public static final String EMAIL_OTP_EXPIRY_MINUTES = "email-verification.otp-expiry-minutes";
+    public static final String PHONE_OTP_EXPIRY_MINUTES = "phone-verification.otp-expiry-minutes";
+
+
+
     public static final String KEY_PHONE_VERIFICATION_OTP_RESENT_INTERVAL_SECONDS = "phone-verification.otp-resent-interval-seconds";
 
     //#region First Time Password Configuration

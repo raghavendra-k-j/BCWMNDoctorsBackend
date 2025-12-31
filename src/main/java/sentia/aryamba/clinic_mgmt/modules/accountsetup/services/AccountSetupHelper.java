@@ -197,10 +197,12 @@ public class AccountSetupHelper {
             return false;
         }
         if (!isVerificationComplete(staff.getIsEmailVerified(), staff.getEmailVerificationSkippedAt())) {
-            return false;
+            //TODO: Change to false when email verification was fully added
+            return true;
         }
         if (!isVerificationComplete(staff.getIsPhoneVerified(), staff.getPhoneVerificationSkippedAt())) {
-            return false;
+            //TODO: Change to false when phone verification was fully added
+            return true;
         }
         if (!isConsentComplete(staff.getFacilityId(), UserType.STAFF, staff.getConsentAcceptedVersion())) {
             return false;
