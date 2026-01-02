@@ -4,16 +4,6 @@ import lombok.Getter;
 
 public enum MAccountSetup implements Msg {
 
-
-    //#region Get Account Setup Status
-    get_account_setup_status_failed_title("We couldn't retrieve your account setup status"),
-    //#endregion
-
-    //#region Accept Consent
-    accept_consent_failed_title("We couldn't process your consent"),
-    accept_consent_document_not_found_detail("The consent document could not be found. Please contact support for assistance."),
-    //#endregion
-
     //#region Get Account Setup Data
     get_account_setup_data_failed_title("We couldn't retrieve your setup details"),
     //#endregion

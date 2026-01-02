@@ -14,6 +14,7 @@ import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MStaffMgmt;
+import sentia.aryamba.clinic_mgmt.modules.accountsetup.services.AccountSetupHelper;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.services.AccountSetupLinkNotificationService;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.commons.utils.DateFns;
@@ -53,6 +54,7 @@ public class StaffUpsertService {
     private final AccountSetupLinkNotificationService accountSetupLinkNotificationService;
     private final UserPasswordHelper userPasswordHelper;
     private final UserPasswordRepo userPasswordRepo;
+    private final AccountSetupHelper accountSetupHelper;
 
     //#region Create Staff
 
@@ -228,8 +230,8 @@ public class StaffUpsertService {
     //#region Update Doctor Profile
 
     /**
-     * Updates a doctor's profile with the provided information.
-     * Staff can only update their own doctor profile.
+     * Updates doctor's profile with the provided information.
+     * Staff can only update their own doctor profile or users with STAFF_EDIT permission can update others.
      *
      * @param actor   The current user performing the action
      * @param staffId The staff ID to update (null to update own profile)
@@ -238,93 +240,48 @@ public class StaffUpsertService {
      * @throws HttpException if update fails
      */
     @Transactional
-    public DoctorProfileDetails updateDoctorProfile(@NotNull CurrentStaff actor, @NotNull Long staffId, @NotNull @Valid DoctorProfileUpdateReq req) {
+    public DoctorDetails updateDoctorProfile(@NotNull CurrentStaff actor, @NotNull Long staffId, @NotNull @Valid DoctorProfileUpdateReq req) {
+        // Check permissions if updating another staff member
+        if (!actor.getId().equals(staffId)) {
+            staffAccessService.checkPermission(actor, Permissions.STAFF_EDIT);
+        }
+
         // Trim all string fields to null
         StringTrimmer.trimAllStringsToNull(req);
 
-        // Perform the update operation
-        var resEither = doUpdateDoctorProfile(actor, staffId, req);
-        if (resEither.isError()) {
-            throw HttpException.fromError(ms.get(MStaffMgmt.update_doctor_profile_failed_title), resEither.getError());
-        }
-
-        return resEither.getValue();
-    }
-
-    /**
-     * Core logic for updating doctor profile.
-     */
-    private ResEither<HttpError, DoctorProfileDetails> doUpdateDoctorProfile(CurrentStaff actor, Long targetStaffId, DoctorProfileUpdateReq req) {
-        Long facilityId = actor.getFacilityId();
-
-        // Determine if updating self or another staff member
-        Long staffId = targetStaffId != null ? targetStaffId : actor.getId();
-        boolean isSelfUpdate = staffId.equals(actor.getId());
-
-        // Fetch active staff entity
-        ResEither<HttpError, StaffEntity> staffEither;
-        if (isSelfUpdate) {
-            staffEither = staffHelperService.findActiveSelfEither(facilityId, staffId);
-        } else {
-            // Check permission for editing other staff members
-            staffAccessService.checkPermission(actor, Permissions.STAFF_EDIT);
-            staffEither = staffHelperService.findActiveEither(facilityId, staffId);
-        }
-
+        // Fetch active staff entity to ensure it exists
+        var staffEither = staffHelperService.findActiveEither(actor, staffId);
         if (staffEither.isError()) {
-            return ResEither.error(staffEither.getError());
+            throw failUpdateDoctorProfile(staffEither.getError());
         }
-        StaffEntity staff = staffEither.getValue();
+        var staffEntity = staffEither.getValue();
 
-        // Fetch role and check if staff is a doctor
-        RoleEntity roleEntity = roleHelperService.findInScopeByIdOrThrow(actor, staff.getRoleId());
-        if (!roleEntity.getType().isDoctor()) {
-            return ResEither.error(HttpError.badRequest(ms.get(MStaffMgmt.update_doctor_profile_not_a_doctor_details)));
-        }
+        // Fetch Doctor Entity
+        var doctorEntity = staffHelperService.requireDoctorEntityDoctor(staffEntity);
 
-        // Fetch doctor entity
-        DoctorEntity doctorEntity = doctorRepo.findById(staffId).orElse(null);
-        if (doctorEntity == null) {
-            throw new DataInConsistentException("Doctor entity not found for staffId: " + staffId + " with doctor role id: " + roleEntity.getRoleId());
-        }
-
-        // Clone for audit trail
-        DoctorEntity oldDoctorEntity = doctorEntity.clone();
+        // Clone for Audit
+        var oldDoctorEntity = doctorEntity.clone();
 
         // Update doctor profile fields
         doctorEntity.setQualification(req.getQualification());
         doctorEntity.setSpeciality(req.getSpeciality());
         doctorEntity.setRegistrationNo(req.getRegistrationNo());
         doctorEntity.setCareerStartDate(req.getCareerStartDate());
-
-        // Calculate years of experience from career start date
-        Integer years = req.getCareerStartDate() != null ? DateFns.years(req.getCareerStartDate()) : null;
-        doctorEntity.setYearsOfExperience(years);
-
-        // Set updated by
+        doctorEntity.setYearsOfExperience(req.getCareerStartDate() != null ? DateFns.years(req.getCareerStartDate()) : null);
         doctorEntity.setDoctorProfileCompleted(true);
         doctorEntity.setUpdatedBy(actor.getId());
-
-        // Persist doctor entity
         doctorEntity = doctorRepo.save(doctorEntity);
 
         // Audit doctor changes
         auditHelperService.auditUpdates(doctorEntity, oldDoctorEntity, actor);
 
-        log.info("Doctor profile updated successfully: staffId={}", staffId);
-
         // Build response
-        DoctorProfileDetails response = new DoctorProfileDetails();
-        response.setQualification(doctorEntity.getQualification());
-        response.setSpeciality(doctorEntity.getSpeciality());
-        response.setRegistrationNo(doctorEntity.getRegistrationNo());
-        response.setCareerStartDate(doctorEntity.getCareerStartDate());
-        response.setRegistrationCertificateUrl(doctorEntity.getRegistrationCertificateUrl());
-        response.setDigitalSignatureUrl(doctorEntity.getDigitalSignatureUrl());
-
-        return ResEither.value(response);
+        return staffDetailsHelper.buildDoctorDetailsRawFromEntity(doctorEntity);
     }
 
+    private HttpException failUpdateDoctorProfile(HttpError error) {
+        throw HttpException.fromError(ms.get(MStaffMgmt.update_doctor_profile_failed_title), error);
+    }
     //#endregion
 
 
@@ -439,6 +396,14 @@ public class StaffUpsertService {
                 // Calculate years of experience from career start date
                 Integer years = doctorDetails.getCareerStartDate() != null ? DateFns.years(doctorDetails.getCareerStartDate()) : null;
                 doctorEntity.setYearsOfExperience(years);
+            }
+
+            // Compute doctor professional details completion status
+            boolean professionalDetailsCompleted = accountSetupHelper.computeDoctorProfileSetupStatusBasedOnValues(doctorEntity);
+            // If the status is completed, and it is different from previous, set completed flag
+            if (professionalDetailsCompleted && !Boolean.TRUE.equals(doctorEntity.getDoctorProfileCompleted())) {
+                doctorEntity.setDoctorProfileCompleted(true);
+                doctorEntity.setDoctorProfileSetupSkippedAt(null);
             }
 
             // Persist doctor entity

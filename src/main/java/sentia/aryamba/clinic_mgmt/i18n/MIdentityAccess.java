@@ -130,6 +130,12 @@ public enum MIdentityAccess implements Msg {
     skip_email_verification_failed_title("Email Verification Required"),
     skip_email_verification_not_allowed_detail("Skipping email verification is not allowed. Please verify your email address."),
     //#endregion
+
+    //#region Accept Consent
+    accept_consent_failed_title("Unable to save your consent"),
+    accept_consent_document_not_found_detail("Consent document not found. Please contact support if this issue persists."),
+    //#endregion
+
     ;
 
     public static final String PREFIX = "auth.";

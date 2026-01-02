@@ -10,6 +10,7 @@ import sentia.aryamba.clinic_mgmt.i18n.MPatientMgmt;
 import sentia.aryamba.clinic_mgmt.i18n.Msg;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffActorService;
 
@@ -90,6 +91,22 @@ public class PatientHelperService {
         return findActiveInternal(facilityId, patientId,
                 MPatientMgmt.common_patient_not_found_details,
                 MPatientMgmt.common_patient_not_active_detail);
+    }
+
+    /**
+     * Retrieves a patient entity's record based on the current actor's context
+     * If the actor is requesting their own record, a personalized error message is used.
+     *
+     * @param actor     The current actor context
+     * @param patientId The target patient identifier
+     * @return A {@link ResEither} with the entity or an appropriate error
+     */
+    public ResEither<HttpError, PatientEntity> findActiveEither(CurrentActor actor, Long patientId) {
+        if (actor.getType().isPatient() && actor.getId().equals(patientId)) {
+            return findActiveSelfEither(actor.getFacilityId(), patientId);
+        } else {
+            return findActiveEither(actor.getFacilityId(), patientId);
+        }
     }
 
     public ResEither<HttpError, PatientEntity> findActiveSelfEither(Long facilityId, Long patientId) {

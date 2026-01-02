@@ -16,13 +16,16 @@ import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MIdentityAccess;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.UIDService;
+import sentia.aryamba.clinic_mgmt.modules.messaging.email.EmailSender;
+import sentia.aryamba.clinic_mgmt.modules.messaging.email.EmailSenderReq;
+import sentia.aryamba.clinic_mgmt.modules.messaging.email.EmailType;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.PatientHelperService;
 import sentia.aryamba.clinic_mgmt.modules.security.services.OtpGenerator;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.RequestMetadata;
-import sentia.aryamba.clinic_mgmt.modules.session.services.IDAConfigurationHelper;
+import sentia.aryamba.clinic_mgmt.modules.session.services.IDAConfigHelper;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.UserEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
@@ -33,9 +36,6 @@ import sentia.aryamba.clinic_mgmt.modules.verification.entities.VerificationEnti
 import sentia.aryamba.clinic_mgmt.modules.verification.models.*;
 import sentia.aryamba.clinic_mgmt.modules.verification.repo.OtpRepo;
 import sentia.aryamba.clinic_mgmt.modules.verification.repo.VerificationRepo;
-import sentia.aryamba.clinic_mgmt.modules.messaging.email.EmailSender;
-import sentia.aryamba.clinic_mgmt.modules.messaging.email.EmailSenderReq;
-import sentia.aryamba.clinic_mgmt.modules.messaging.email.EmailType;
 
 import java.time.LocalDateTime;
 
@@ -55,7 +55,7 @@ public class EmailVerificationService {
     private final AppMessageSource ms;
     private final UIDService uidService;
     private final OtpGenerator otpGenerator;
-    private final IDAConfigurationHelper idaConfigurationHelper;
+    private final IDAConfigHelper idaConfigHelper;
     private final VerificationRepo verificationRepo;
     private final OtpRepo otpRepo;
     private final StaffHelperService staffHelperService;

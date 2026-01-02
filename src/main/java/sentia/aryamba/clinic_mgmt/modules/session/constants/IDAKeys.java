@@ -50,8 +50,8 @@ public final class IDAKeys {
     /**
      * Terms and Conditions Document URL
      */
-    public static final String STAFF_TERMS_AND_CONDITIONS_DOCUMENT_URL = "staff.terms-and-conditions.document-url";
-    public static final String PATIENT_TERMS_AND_CONDITIONS_DOCUMENT_URL = "patient.terms-and-conditions.document-url";
+    public static final String STAFF_CONSENT_DOCUMENT = "staff.consent.document";
+    public static final String PATIENT_CONSENT_DOCUMENT = "patient.consent.document";
 
 
     /**
@@ -59,9 +59,21 @@ public final class IDAKeys {
      */
     public static final String PATIENT_PROFILE_PICTURE_MAX_FILE_SIZE_BYTES = "patient.profile-picture.max-file-size-bytes";
     public static final String STAFF_PROFILE_PICTURE_MAX_FILE_SIZE_BYTES = "staff.profile-picture.max-file-size-bytes";
+
     public static final String DOCTOR_CERTIFICATE_MAX_FILE_SIZE_BYTES = "staff.doctor-profile.registration-certificate-max-file-size-bytes";
     public static final String DOCTOR_SIGNATURE_MAX_FILE_SIZE_BYTES = "staff.doctor-profile.digital-signature-max-file-size-bytes";
     public static final String DOCTOR_SIGNATURE_ASPECT_RATIO = "staff.doctor-profile.digital-signature-aspect-ratio";
+
+    /**
+     * Doctor Profile Setup Configuration
+     */
+    public static final String DOCTOR_PROFILE_SETUP_ENABLED = "staff.doctor-profile-setup.enabled";
+    public static final String DOCTOR_PROFILE_SETUP_REQUIRED = "staff.doctor-profile-setup.required";
+    public static final String DOCTOR_PROFILE_SETUP_CERTIFICATE_REQUIRED = "staff.doctor-profile-setup.registration-certificate-required";
+    public static final String DOCTOR_PROFILE_SETUP_SIGNATURE_REQUIRED = "staff.doctor-profile-setup.digital-signature-required";
+
+
+    // ------------------- END OF NEW CONFIG KEYS -------------------
 
 
     //#region Email and Phone OTP Expiry Minutes, Resend Policy
@@ -105,8 +117,6 @@ public final class IDAKeys {
     //#endregion
 
     //#region Staff Doctor Profile Configuration
-    public static final String DOCTOR_PROFILE_SETUP_ENABLED = "staff.doctor-profile-setup.enabled";
-    public static final String DOCTOR_PROFILE_SETUP_REQUIRED = "staff.doctor-profile-setup.required";
     public static final String KEY_STAFF_DOCTOR_PROFILE_REGISTRATION_CERTIFICATE_REQUIRED = "staff.doctor-profile.registration-certificate-required";
     public static final String KEY_STAFF_DOCTOR_PROFILE_DIGITAL_SIGNATURE_REQUIRED = "staff.doctor-profile.digital-signature-required";
     //#endregion

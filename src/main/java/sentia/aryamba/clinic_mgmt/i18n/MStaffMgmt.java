@@ -39,12 +39,6 @@ public enum MStaffMgmt implements Msg {
     upsert_staff_email_conflict_details("The email is already taken within this facility and branch."),
     upsert_staff_phone_conflict_details("The phone number is already taken within this facility and branch."),
 
-    change_password_failed_title("Failed to Change Password"),
-    change_password_current_password_incorrect_details("The current password provided is incorrect."),
-
-    update_doctor_profile_failed_title("Failed to Update Doctor Profile"),
-    update_doctor_profile_not_a_doctor_details("The staff member is not registered as a doctor."),
-
     //#region Common Staff Errors
     common_staff_not_found_details("The requested staff could not be found."),
     common_staff_not_active_detail("The requested staff account is inactive."),
@@ -52,6 +46,18 @@ public enum MStaffMgmt implements Msg {
     common_self_account_not_found_details("Your staff account could not be found."),
     common_self_account_not_active_detail("Your staff account is inactive."),
     //#endregion
+
+
+    //#region Update Doctor Profile
+    update_doctor_profile_failed_title("Failed to Update Doctor Profile"),
+    update_doctor_profile_not_a_doctor_details("The staff member is not registered as a doctor."),
+    //#endregion
+
+    //#region Change Password
+    change_password_failed_title("Password change failed"),
+    change_password_current_password_incorrect_details("The password you entered doesn't match your current password."),
+    //#endregion
+
     ;
 
 

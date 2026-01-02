@@ -10,6 +10,8 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.DeactivateEntityReq;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
+import sentia.aryamba.clinic_mgmt.modules.passwordreset.models.ChangePasswordReq;
+import sentia.aryamba.clinic_mgmt.modules.passwordreset.services.PasswordChangeService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.*;
@@ -28,7 +30,7 @@ public class StaffMgmtController {
     private final StaffsQueryService staffsQueryService;
     private final StaffUpsertService staffUpsertService;
     private final StaffMediaService staffMediaService;
-    private final StaffPasswordService staffPasswordService;
+    private final PasswordChangeService passwordChangeService;
     private final DoctorFeeService doctorFeeService;
     private final StaffDeactivateService staffDeactivateService;
 
@@ -98,9 +100,9 @@ public class StaffMgmtController {
 
     @PostMapping("/{staffId}/update-doctor-profile")
     @Operation(summary = "Update Doctor Profile")
-    public ResponseEntity<DoctorProfileDetails> updateDoctorProfile(HttpServletRequest request, @PathVariable Long staffId, @Valid @RequestBody DoctorProfileUpdateReq req) {
+    public ResponseEntity<DoctorDetails> updateDoctorProfile(HttpServletRequest request, @PathVariable Long staffId, @Valid @RequestBody DoctorProfileUpdateReq req) {
         CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
-        DoctorProfileDetails response = staffUpsertService.updateDoctorProfile(actor, staffId, req);
+        DoctorDetails response = staffUpsertService.updateDoctorProfile(actor, staffId, req);
         return ResponseEntity.ok(response);
     }
 
@@ -119,10 +121,11 @@ public class StaffMgmtController {
 
     @PostMapping("/{staffId}/change-password")
     @Operation(summary = "Change Staff Password")
-    public ResponseEntity<StaffDetails> changeStaffPassword(HttpServletRequest request, @PathVariable Long staffId, @RequestBody @Valid ChangeStaffPasswordReq req) {
+    public ResponseEntity<StaffDetails> changeStaffPassword(HttpServletRequest request, @PathVariable Long staffId, @RequestBody @Valid ChangePasswordReq req) {
         CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
-        StaffDetails updated = staffPasswordService.changeStaffPassword(actor, staffId, req);
-        return ResponseEntity.ok(updated);
+        passwordChangeService.changePassword(actor, UserType.STAFF, staffId, req);
+        StaffDetails updatedStaff = staffsQueryService.getStaffDetailsById(actor, staffId);
+        return ResponseEntity.ok(updatedStaff);
     }
     //#endregion
 

@@ -35,7 +35,7 @@ public class AccountSetupController {
     @GetMapping("/policy")
     public ResponseEntity<AccountSetupPolicy> accountSetupPolicy(HttpServletRequest request) {
         CurrentActor actor = currentActorService.requireActorFromRequest(request);
-        AccountSetupPolicy accountSetupPolicy = accountSetupHelper.getAccountSetupPolicy(actor.getFacilityId(), actor.getType());
+        AccountSetupPolicy accountSetupPolicy = accountSetupService.getAccountSetupPolicy(actor);
         return ResponseEntity.ok(accountSetupPolicy);
     }
 
@@ -63,7 +63,7 @@ public class AccountSetupController {
         return ResponseEntity.ok().build();
     }
 
-    @Operation(summary = "Skip Email Verification for the logged in user (only allowed if policy permits)")
+    @Operation(summary = "Skip Email Verification for the logged in user")
     @PostMapping("/skip-email-verification")
     public ResponseEntity<Void> skipEmailVerification(HttpServletRequest request) {
         CurrentActor actor = currentActorService.requireActorFromRequest(request);
@@ -71,7 +71,7 @@ public class AccountSetupController {
         return ResponseEntity.ok().build();
     }
 
-    @Operation(summary = "Skip Phone Verification for the logged in user (only allowed if policy permits)")
+    @Operation(summary = "Skip Phone Verification for the logged in user")
     @PostMapping("/skip-phone-verification")
     public ResponseEntity<Void> skipPhoneVerification(HttpServletRequest request) {
         CurrentActor actor = currentActorService.requireActorFromRequest(request);
@@ -93,6 +93,5 @@ public class AccountSetupController {
         CurrentActor actor = currentActorService.requireActorFromRequest(servletRequest);
         accountSetupHelper.resetAccountSetup(actor);
     }
-
 
 }
