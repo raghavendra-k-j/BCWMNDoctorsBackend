@@ -37,10 +37,9 @@ public class PhoneVerificationPolicy {
      * */
     private PhoneOtpChannel defaultOtpChannel;
 
-    /***
-     * Interval in seconds before a new OTP can be requested for phone verification
+    /**
+     * Length of the OTP code for phone verification
      * */
-    private Integer otpResentIntervalSeconds;
-
+    private int otpLength;
 
 }

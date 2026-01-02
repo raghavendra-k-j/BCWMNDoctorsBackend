@@ -16,6 +16,7 @@ import sentia.aryamba.clinic_mgmt.modules.accountsetup.services.AccountSetupHelp
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.services.AccountSetupService;
 import sentia.aryamba.clinic_mgmt.modules.legaldocs.services.ConsentAcceptanceService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 
 @RestController
@@ -61,4 +62,37 @@ public class AccountSetupController {
         consentAcceptanceService.acceptConsent(actor);
         return ResponseEntity.ok().build();
     }
+
+    @Operation(summary = "Skip Email Verification for the logged in user (only allowed if policy permits)")
+    @PostMapping("/skip-email-verification")
+    public ResponseEntity<Void> skipEmailVerification(HttpServletRequest request) {
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
+        accountSetupService.skipEmailVerification(actor);
+        return ResponseEntity.ok().build();
+    }
+
+    @Operation(summary = "Skip Phone Verification for the logged in user (only allowed if policy permits)")
+    @PostMapping("/skip-phone-verification")
+    public ResponseEntity<Void> skipPhoneVerification(HttpServletRequest request) {
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
+        accountSetupService.skipPhoneVerification(actor);
+        return ResponseEntity.ok().build();
+    }
+
+    @Operation(summary = "Skip Doctor Profile Setup for the logged in user")
+    @PostMapping("/skip-doctor-profile-setup")
+    public ResponseEntity<Void> skipDoctorProfileSetup(HttpServletRequest request) {
+        CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
+        accountSetupService.skipDoctorProfileSetup(actor);
+        return ResponseEntity.ok().build();
+    }
+
+    @Operation(summary = "Reset Account Setup for the logged in user (for testing purposes only)")
+    @PostMapping("/reset")
+    public void resetAccountSetup(HttpServletRequest servletRequest) {
+        CurrentActor actor = currentActorService.requireActorFromRequest(servletRequest);
+        accountSetupHelper.resetAccountSetup(actor);
+    }
+
+
 }

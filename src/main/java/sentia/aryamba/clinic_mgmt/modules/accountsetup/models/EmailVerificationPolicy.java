@@ -12,20 +12,17 @@ import lombok.Setter;
 public class EmailVerificationPolicy {
 
     /**
-     * Weather email verification is enabled or not
-     * If not enabled, users won't be prompted for email verification during account setup
+     * Email verification is enabled or not, If not enabled, email verification step is not shown to user
      */
     private Boolean enabled;
 
     /**
-     * Weather email verification is required or not
-     * If required, users must verify their email to complete account setup
-     * If not required, users can skip email verification during account setup
+     * Email verification is required or not, If not required, user can skip email verification
      */
     private Boolean required;
 
     /**
-     * Interval in seconds before a new OTP can be requested for email verification
-     * */
-    private Integer otpResentIntervalSeconds;
+     * Length of the OTP to be generated for email verification
+     */
+    private int otpLength;
 }

@@ -16,12 +16,7 @@ public enum VerificationStatus {
     VERIFIED,
 
     /**
-     * Request expired (OTP validity period passed or superseded by new request).
+     * Request expired (validity period passed or superseded by new request).
      */
-    EXPIRED,
-
-    /**
-     * Request failed (max attempts exceeded).
-     */
-    FAILED
+    EXPIRED
 }

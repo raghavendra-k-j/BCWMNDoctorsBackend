@@ -4,6 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import sentia.aryamba.clinic_mgmt.modules.commons.models.AspectRatio;
 
 import java.util.List;
 
@@ -47,10 +48,18 @@ public class DoctorProfileSetupPolicy {
      */
     private long digitalSignatureMaxFileSizeInBytes;
 
-    /** Weather registration certificate is required for doctor profile setup */
+    /**
+     * Weather registration certificate is required for doctor profile setup
+     */
     private boolean registrationCertificateRequired;
 
-    /** Weather digital signature is required for doctor profile setup */
+    /**
+     * Weather digital signature is required for doctor profile setup
+     */
     private boolean digitalSignatureRequired;
 
+    /**
+     * Aspect Ratio of the Digital Signature
+     */
+    private AspectRatio digitalSignatureAspectRatio;
 }

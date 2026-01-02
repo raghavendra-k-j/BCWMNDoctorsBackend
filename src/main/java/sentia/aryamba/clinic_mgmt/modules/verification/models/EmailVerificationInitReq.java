@@ -15,7 +15,6 @@ import sentia.aryamba.clinic_mgmt.core.validations.TrimmedSize;
 @Setter
 public class EmailVerificationInitReq {
 
-    @NotNull
     @TrimmedSize(min = EntityConst.EMAIL_MIN_LEN, max = EntityConst.EMAIL_MAX_LEN)
     @Email
     private String email;

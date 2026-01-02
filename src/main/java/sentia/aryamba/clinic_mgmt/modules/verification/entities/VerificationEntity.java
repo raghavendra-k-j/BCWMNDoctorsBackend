@@ -1,16 +1,29 @@
 package sentia.aryamba.clinic_mgmt.modules.verification.entities;
 
-import jakarta.persistence.*;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
+import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import sentia.aryamba.clinic_mgmt.modules.commons.models.PhoneOtpChannel;
 import sentia.aryamba.clinic_mgmt.modules.verification.constants.VerificationConst;
 import sentia.aryamba.clinic_mgmt.modules.verification.models.VerificationIntent;
 import sentia.aryamba.clinic_mgmt.modules.verification.models.VerificationStatus;
-
-import java.time.LocalDateTime;
 
 
 @Entity
@@ -45,25 +58,15 @@ public class VerificationEntity {
     @Column(name = VerificationConst.COL_EMAIL)
     private String email;
 
-    @Column(name = VerificationConst.COL_PHONE)
-    private String phone;
-
-    @Column(name = VerificationConst.COL_PHONE_OTP_CHANNEL)
-    @Enumerated(EnumType.STRING)
-    private PhoneOtpChannel phoneOtpChannel;
-
-    @Column(name = VerificationConst.COL_CODE)
-    private String code;
-
-    @Column(name = VerificationConst.COL_EXPIRES_AT)
-    private LocalDateTime expiresAt;
-
     @Column(name = VerificationConst.COL_STATUS)
     @Enumerated(EnumType.STRING)
     private VerificationStatus status;
 
-    @Column(name = VerificationConst.COL_ATTEMPTS)
-    private Integer attempts;
+    @Column(name = VerificationConst.COL_EXPIRES_AT)
+    private LocalDateTime expiresAt;
+
+    @Column(name = VerificationConst.COL_VERIFIED_AT)
+    private LocalDateTime verifiedAt;
 
     @Column(name = VerificationConst.COL_IP_ADDRESS)
     private String ipAddress;
@@ -83,9 +86,6 @@ public class VerificationEntity {
         LocalDateTime now = LocalDateTime.now();
         createdAt = now;
         updatedAt = now;
-        if (attempts == null) {
-            attempts = 0;
-        }
         if (status == null) {
             status = VerificationStatus.PENDING;
         }
@@ -96,12 +96,6 @@ public class VerificationEntity {
         updatedAt = LocalDateTime.now();
     }
 
-
-    //#region Helper Methods
-    public boolean isExpired() {
-        return LocalDateTime.now().isAfter(expiresAt);
-    }
-
     public boolean isStaff() {
         return staffId != null;
     }
@@ -110,6 +104,7 @@ public class VerificationEntity {
         return patientId != null;
     }
 
-
-    //#endregion
+    public boolean isRequestExpired() {
+        return LocalDateTime.now().isAfter(expiresAt);
+    }
 }

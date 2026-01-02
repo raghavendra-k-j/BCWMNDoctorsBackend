@@ -11,9 +11,9 @@ import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AppLinkService;
 import sentia.aryamba.clinic_mgmt.modules.messaging.core.models.Channels;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
-import sentia.aryamba.clinic_mgmt.modules.session.constants.IdentityAccessKeys;
+import sentia.aryamba.clinic_mgmt.modules.session.constants.IDAKeys;
 import sentia.aryamba.clinic_mgmt.modules.session.entities.AccountSetupEntity;
-import sentia.aryamba.clinic_mgmt.modules.session.services.IdentityAccessConfigHelper;
+import sentia.aryamba.clinic_mgmt.modules.session.services.IDAConfigurationHelper;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
 
 import java.util.List;
@@ -32,7 +32,7 @@ import java.util.List;
 public class AccountSetupLinkNotificationService {
 
     private final AccountSetupNotificationService notificationService;
-    private final IdentityAccessConfigHelper configurationHelper;
+    private final IDAConfigurationHelper configurationHelper;
     private final AppLinkService appLinkService;
 
     /**
@@ -60,7 +60,7 @@ public class AccountSetupLinkNotificationService {
                         notificationService.sendEmail(
                                 facilityId,
                                 staff.getEmail(),
-                                IdentityAccessKeys.KEY_ACCOUNT_SETUP_STAFF_EMAIL_TEMPLATE,
+                                IDAKeys.KEY_ACCOUNT_SETUP_STAFF_EMAIL_TEMPLATE,
                                 emailContext
                         );
                     }
@@ -71,7 +71,7 @@ public class AccountSetupLinkNotificationService {
                         notificationService.sendSms(
                                 facilityId,
                                 staff.getPhone(),
-                                IdentityAccessKeys.KEY_ACCOUNT_SETUP_STAFF_SMS_TEMPLATE,
+                                IDAKeys.KEY_ACCOUNT_SETUP_STAFF_SMS_TEMPLATE,
                                 smsContext
                         );
                     }
@@ -82,7 +82,7 @@ public class AccountSetupLinkNotificationService {
                         notificationService.sendWhatsApp(
                                 facilityId,
                                 staff.getPhone(),
-                                IdentityAccessKeys.KEY_ACCOUNT_SETUP_STAFF_WHATSAPP_TEMPLATE,
+                                IDAKeys.KEY_ACCOUNT_SETUP_STAFF_WHATSAPP_TEMPLATE,
                                 whatsappContext
                         );
                     }
@@ -116,7 +116,7 @@ public class AccountSetupLinkNotificationService {
                         notificationService.sendEmail(
                                 facilityId,
                                 patient.getEmail(),
-                                IdentityAccessKeys.KEY_ACCOUNT_SETUP_PATIENT_EMAIL_TEMPLATE,
+                                IDAKeys.KEY_ACCOUNT_SETUP_PATIENT_EMAIL_TEMPLATE,
                                 emailContext
                         );
                     }
@@ -127,7 +127,7 @@ public class AccountSetupLinkNotificationService {
                         notificationService.sendSms(
                                 facilityId,
                                 patient.getPhone(),
-                                IdentityAccessKeys.KEY_ACCOUNT_SETUP_PATIENT_SMS_TEMPLATE,
+                                IDAKeys.KEY_ACCOUNT_SETUP_PATIENT_SMS_TEMPLATE,
                                 smsContext
                         );
                     }
@@ -139,7 +139,7 @@ public class AccountSetupLinkNotificationService {
                         notificationService.sendWhatsApp(
                                 facilityId,
                                 targetPhone,
-                                IdentityAccessKeys.KEY_ACCOUNT_SETUP_PATIENT_WHATSAPP_TEMPLATE,
+                                IDAKeys.KEY_ACCOUNT_SETUP_PATIENT_WHATSAPP_TEMPLATE,
                                 whatsappContext
                         );
                     }

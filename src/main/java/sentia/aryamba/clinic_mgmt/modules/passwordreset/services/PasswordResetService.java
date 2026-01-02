@@ -23,7 +23,7 @@ import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.security.services.OtpGenerator;
 import sentia.aryamba.clinic_mgmt.modules.security.services.PasswordService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.RequestMetadata;
-import sentia.aryamba.clinic_mgmt.modules.session.services.IdentityAccessConfigHelper;
+import sentia.aryamba.clinic_mgmt.modules.session.services.IDAConfigurationHelper;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.UserEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
@@ -45,7 +45,7 @@ public class PasswordResetService {
     private final StaffRepo staffRepo;
     private final PatientRepo patientRepo;
     private final PasswordService passwordService;
-    private final IdentityAccessConfigHelper identityAccessConfigHelper;
+    private final IDAConfigurationHelper IDAConfigurationHelper;
     private final OtpGenerator otpGenerator;
     private final PasswordResetRateLimitService rateLimitService;
     private final PasswordResetNotificationService notificationService;
@@ -172,7 +172,7 @@ public class PasswordResetService {
             throw failVerify(HttpError.badRequest(ms.get(MIdentityAccess.password_reset_session_not_found_detail)));
         }
 
-        RateLimitConfig config = identityAccessConfigHelper.getPasswordResetRateLimitConfig(entity.getFacilityId());
+        RateLimitConfig config = IDAConfigurationHelper.getPasswordResetRateLimitConfig(entity.getFacilityId());
         int maxAttempts = config.getMaxInputAttempts();
 
         if (entity.getAttempts() >= maxAttempts) {
@@ -260,7 +260,7 @@ public class PasswordResetService {
     // #region Rate Limiting
 
     private RateLimitConfig checkRateLimit(Long facilityId, String identifier, RequestMetadata metadata) {
-        RateLimitConfig config = identityAccessConfigHelper.getPasswordResetRateLimitConfig(facilityId);
+        RateLimitConfig config = IDAConfigurationHelper.getPasswordResetRateLimitConfig(facilityId);
         LocalDateTime windowStart = LocalDateTime.now().minusMinutes(config.getWindowMinutes());
         long ipCount = passwordResetRepo.countAttemptsByIp(metadata.getIpAddress(), windowStart);
         long idCount = passwordResetRepo.countAttemptsByIdentifier(identifier, windowStart);
@@ -371,7 +371,7 @@ public class PasswordResetService {
     private void validateChannelEnabled(Long facilityId, IdentifierType identifierType, PhoneOtpChannel phoneChannel, MIdentityAccess titleKey) {
         Channels msgChannel = IdentifierType.EMAIL.equals(identifierType) ? Channels.EMAIL : (PhoneOtpChannel.WHATSAPP.equals(phoneChannel) ? Channels.WHATSAPP : Channels.SMS);
 
-        if (!identityAccessConfigHelper.isPasswordResetChannelEnabled(facilityId, msgChannel)) {
+        if (!IDAConfigurationHelper.isPasswordResetChannelEnabled(facilityId, msgChannel)) {
             String channelName = IdentifierType.EMAIL.equals(identifierType) ? Channels.EMAIL.name() : phoneChannel.name();
             throw HttpException.fromError(ms.get(titleKey), HttpError.badRequest(ms.get(MIdentityAccess.password_reset_channel_disabled_detail, channelName)));
         }

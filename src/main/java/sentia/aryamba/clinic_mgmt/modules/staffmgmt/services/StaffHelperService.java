@@ -2,6 +2,7 @@ package sentia.aryamba.clinic_mgmt.modules.staffmgmt.services;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import sentia.aryamba.clinic_mgmt.core.exception.DataInConsistentException;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
@@ -9,7 +10,11 @@ import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MStaffMgmt;
 import sentia.aryamba.clinic_mgmt.i18n.Msg;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.DoctorEntity;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RoleType;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.DoctorRepo;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.RoleRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 
 /**
@@ -22,6 +27,8 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 public class StaffHelperService {
 
     private final StaffRepo staffRepo;
+    private final DoctorRepo doctorRepo;
+    private final RoleRepo roleRepo;
     private final AppMessageSource ms;
 
     /**
@@ -68,9 +75,7 @@ public class StaffHelperService {
      * @return A {@link ResEither} with the entity or an objective "Staff not found" error
      */
     public ResEither<HttpError, StaffEntity> findActiveEither(Long facilityId, Long staffId) {
-        return findActiveInternal(facilityId, staffId,
-                MStaffMgmt.common_staff_not_found_details,
-                MStaffMgmt.common_staff_not_active_detail);
+        return findActiveInternal(facilityId, staffId, MStaffMgmt.common_staff_not_found_details, MStaffMgmt.common_staff_not_active_detail);
     }
 
     /**
@@ -82,9 +87,7 @@ public class StaffHelperService {
      * @return A {@link ResEither} with the entity or a personalized "Your account" error
      */
     public ResEither<HttpError, StaffEntity> findActiveSelfEither(Long facilityId, Long staffId) {
-        return findActiveInternal(facilityId, staffId,
-                MStaffMgmt.common_self_account_not_found_details,
-                MStaffMgmt.common_self_account_not_active_detail);
+        return findActiveInternal(facilityId, staffId, MStaffMgmt.common_self_account_not_found_details, MStaffMgmt.common_self_account_not_active_detail);
     }
 
     /**
@@ -98,5 +101,34 @@ public class StaffHelperService {
             return ResEither.<HttpError, StaffEntity>value(entity);
         }).orElseGet(() -> ResEither.error(HttpError.notFound(ms.get(notFoundKey))));
     }
+
+
+    /**
+     * If the staff entity corresponds to a doctor role, fetch and return the associated DoctorEntity.
+     * If the staff entity does not correspond to a doctor role, return null.
+     * If the role or doctor entity is not found, throw DataInConsistentException.
+     */
+    public DoctorEntity findDoctorEntityIfDoctor(StaffEntity staffEntity) {
+        var roleEntity = roleRepo.findById(staffEntity.getRoleId()).orElseThrow(() -> new DataInConsistentException("Role not found for id: " + staffEntity.getRoleId()));
+        if (RoleType.DOCTOR.equals(roleEntity.getType())) {
+            return doctorRepo.findById(staffEntity.getStaffId()).orElseThrow(() -> new DataInConsistentException("Doctor entity not found for staff id: " + staffEntity.getStaffId()));
+        } else {
+            return null;
+        }
+    }
+
+
+    /**
+     * Helper function where staff must be a doctor and return the DoctorEntity.
+     * If not a doctor, throw DataInConsistentException.
+     */
+    public DoctorEntity requireDoctorEntityIfDoctor(StaffEntity staffEntity) {
+        DoctorEntity doctorEntity = findDoctorEntityIfDoctor(staffEntity);
+        if (doctorEntity == null) {
+            throw new DataInConsistentException("Staff is not a doctor, staff id: " + staffEntity.getStaffId());
+        }
+        return doctorEntity;
+    }
+
 
 }

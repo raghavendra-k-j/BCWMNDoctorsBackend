@@ -4,6 +4,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.security.SecureRandom;
 
 /**
@@ -14,7 +16,7 @@ import java.security.SecureRandom;
 public class OtpGenerator {
 
     private final PasswordEncoder passwordEncoder;
-    private static final int OTP_LENGTH = 6;
+    public static final int OTP_LENGTH = 6;
 
     /**
      * Generates a 6-digit OTP.
@@ -40,7 +42,7 @@ public class OtpGenerator {
         if (plainOtp1 == null || plainOtp2 == null) {
             return false;
         }
-        return passwordEncoder.matches(plainOtp1, plainOtp2);
+        return plainOtp1.equals(plainOtp2);
     }
 
     /**

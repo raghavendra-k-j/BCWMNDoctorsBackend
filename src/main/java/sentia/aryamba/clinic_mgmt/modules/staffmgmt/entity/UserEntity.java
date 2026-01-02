@@ -1,6 +1,14 @@
 package sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity;
 
+import java.time.LocalDateTime;
+
 public interface UserEntity {
+    void setEmail(String email);
+    String getEmail();
+    Boolean getIsEmailVerified();
+    void setIsEmailVerified(Boolean isEmailVerified);
+    void setEmailVerifiedAt(LocalDateTime emailVerifiedAt);
+
     Boolean getIsActive();
 
     Boolean getAccountSetupCompleted();

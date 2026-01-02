@@ -10,5 +10,6 @@ import lombok.Setter;
 @Getter
 @Setter
 public class EmailOtpVerifyRes {
+    private String actionId;
     private Boolean success;
 }

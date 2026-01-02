@@ -109,6 +109,27 @@ public enum MIdentityAccess implements Msg {
     email_otp_status_not_pending_detail("The email verification request is no longer pending. Please initiate a new verification request if needed."),
     email_otp_expired_detail("The email verification code has expired. Please request a new code to continue."),
     email_otp_incorrect_code_detail("The email verification code you entered is incorrect. Please"),
+    email_verification_email_must_be_not_same_as_current_detail("The new email address cannot be the same as the current one."),
+    email_must_match_be_same_as_current_email_detail("The email address must match the current one on record."),
+    email_verification_account_must_have_email_detail("Your account does not have an email address associated with it. Please contact support for assistance."),
+    email_verification_already_verified_detail("This email address has already been verified."),
+
+
+    //#region Resend Email OTP
+    email_otp_resend_failed_title("Unable to resend email verification code"),
+    //#endregion
+    email_otp_request_expired_detail("The email verification request has expired. Please initiate a new verification process."),
+    email_otp_request_status_not_pending_detail("The email verification request is no longer pending. Please initiate a new verification request if needed."),
+
+
+    //#region Skip Setup Steps
+    skip_doctor_profile_setup_failed_title("Profile Details Required"),
+    skip_doctor_profile_setup_not_allowed_detail("Skipping profile setup is not allowed. Please complete your profile details."),
+    skip_phone_verification_failed_title("Phone Verification Required"),
+    skip_phone_verification_not_allowed_detail("Skipping phone verification is not allowed. Please verify your phone number."),
+    skip_email_verification_failed_title("Email Verification Required"),
+    skip_email_verification_not_allowed_detail("Skipping email verification is not allowed. Please verify your email address."),
+    //#endregion
     ;
 
     public static final String PREFIX = "auth.";

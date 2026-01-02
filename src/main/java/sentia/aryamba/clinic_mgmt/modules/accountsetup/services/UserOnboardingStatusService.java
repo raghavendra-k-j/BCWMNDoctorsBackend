@@ -19,7 +19,7 @@ import sentia.aryamba.clinic_mgmt.modules.identityverification.models.ContactVer
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.PatientHelperService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
-import sentia.aryamba.clinic_mgmt.modules.session.services.IdentityAccessConfigHelper;
+import sentia.aryamba.clinic_mgmt.modules.session.services.IDAConfigurationHelper;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.DoctorEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RoleEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
@@ -43,7 +43,7 @@ public class UserOnboardingStatusService {
 
     private final StaffHelperService staffHelperService;
     private final PatientHelperService patientHelperService;
-    private final IdentityAccessConfigHelper identityAccessConfigHelper;
+    private final IDAConfigurationHelper IDAConfigurationHelper;
     private final RoleRepo roleRepo;
     private final DoctorRepo doctorRepo;
     private final AppMessageSource ms;
@@ -80,11 +80,11 @@ public class UserOnboardingStatusService {
 
         // Map Verification Status
         ContactVerificationStatus vStatus = new ContactVerificationStatus();
-        vStatus.setEmailVerificationEnabled(identityAccessConfigHelper.getStaffEmailVerificationEnabled(facilityId));
-        vStatus.setEmailVerificationRequired(identityAccessConfigHelper.getStaffEmailVerificationRequired(facilityId));
+        vStatus.setEmailVerificationEnabled(IDAConfigurationHelper.getStaffEmailVerificationEnabled(facilityId));
+        vStatus.setEmailVerificationRequired(IDAConfigurationHelper.getStaffEmailVerificationRequired(facilityId));
         vStatus.setEmailVerified(Boolean.TRUE.equals(staffEntity.getIsEmailVerified()));
-        vStatus.setPhoneVerificationEnabled(identityAccessConfigHelper.getStaffPhoneVerificationEnabled(facilityId));
-        vStatus.setPhoneVerificationRequired(identityAccessConfigHelper.getStaffPhoneVerificationRequired(facilityId));
+        vStatus.setPhoneVerificationEnabled(IDAConfigurationHelper.getStaffPhoneVerificationEnabled(facilityId));
+        vStatus.setPhoneVerificationRequired(IDAConfigurationHelper.getStaffPhoneVerificationRequired(facilityId));
         vStatus.setPhoneVerified(Boolean.TRUE.equals(staffEntity.getIsPhoneVerified()));
         status.setContactVerificationStatus(vStatus);
 
@@ -94,8 +94,8 @@ public class UserOnboardingStatusService {
             DoctorEntity doctorEntity = doctorRepo.findById(staffEntity.getStaffId())
                     .orElseThrow(() -> new DataInConsistentException("DoctorEntity not found for the staffEntity id: " + staffEntity.getStaffId()));
 
-            status.setDoctorProfileSetupEnabled(identityAccessConfigHelper.getStaffDoctorProfileSetupEnabled(facilityId));
-            status.setDoctorProfileSetupRequired(identityAccessConfigHelper.getStaffDoctorProfileSetupRequired(facilityId));
+            status.setDoctorProfileSetupEnabled(IDAConfigurationHelper.getDoctorProfileSetupEnabled(facilityId));
+            status.setDoctorProfileSetupRequired(IDAConfigurationHelper.getStaffDoctorProfileSetupRequired(facilityId));
             status.setDoctorProfileSetupComplete(doctorEntity.getDoctorProfileCompleted());
         }
 
@@ -121,11 +121,11 @@ public class UserOnboardingStatusService {
 
         // Contact Verification Status
         ContactVerificationStatus vStatus = new ContactVerificationStatus();
-        vStatus.setEmailVerificationEnabled(identityAccessConfigHelper.getPatientEmailVerificationEnabled(facilityId));
-        vStatus.setEmailVerificationRequired(identityAccessConfigHelper.getPatientEmailVerificationRequired(facilityId));
+        vStatus.setEmailVerificationEnabled(IDAConfigurationHelper.getPatientEmailVerificationEnabled(facilityId));
+        vStatus.setEmailVerificationRequired(IDAConfigurationHelper.getPatientEmailVerificationRequired(facilityId));
         vStatus.setEmailVerified(Boolean.TRUE.equals(patient.getIsEmailVerified()));
-        vStatus.setPhoneVerificationEnabled(identityAccessConfigHelper.getPatientPhoneVerificationEnabled(facilityId));
-        vStatus.setPhoneVerificationRequired(identityAccessConfigHelper.getPatientPhoneVerificationRequired(facilityId));
+        vStatus.setPhoneVerificationEnabled(IDAConfigurationHelper.getPatientPhoneVerificationEnabled(facilityId));
+        vStatus.setPhoneVerificationRequired(IDAConfigurationHelper.getPatientPhoneVerificationRequired(facilityId));
         vStatus.setPhoneVerified(Boolean.TRUE.equals(patient.getIsPhoneVerified()));
         status.setContactVerificationStatus(vStatus);
 

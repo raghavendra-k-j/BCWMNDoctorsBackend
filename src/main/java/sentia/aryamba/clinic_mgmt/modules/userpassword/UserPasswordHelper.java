@@ -6,7 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.Assert;
 import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.UIDService;
-import sentia.aryamba.clinic_mgmt.modules.session.services.IdentityAccessConfigHelper;
+import sentia.aryamba.clinic_mgmt.modules.session.services.IDAConfigurationHelper;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 
 import java.time.LocalDateTime;
@@ -17,11 +17,11 @@ import java.time.LocalDateTime;
 public class UserPasswordHelper {
 
     private final UserPasswordRepo userPasswordRepo;
-    private final IdentityAccessConfigHelper identityAccessConfigHelper;
+    private final IDAConfigurationHelper IDAConfigurationHelper;
     private final UIDService uidService;
 
     public UserPasswordEntity createToken(@NotNull UserType userType, @NotNull Long facilityId, Long staffId, Long patientId) {
-        int expiryMinutes = identityAccessConfigHelper.getFirstTimePasswordExpiryMinutes(facilityId);
+        int expiryMinutes = IDAConfigurationHelper.getFirstTimePasswordExpiryMinutes(facilityId);
 
         // Validate that exactly one ID is provided based on userType
         Assert.isTrue(

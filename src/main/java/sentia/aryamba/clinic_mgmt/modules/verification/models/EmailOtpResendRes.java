@@ -12,5 +12,6 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 public class EmailOtpResendRes {
+    private String actionId;
     private LocalDateTime nextResendAt;
 }
