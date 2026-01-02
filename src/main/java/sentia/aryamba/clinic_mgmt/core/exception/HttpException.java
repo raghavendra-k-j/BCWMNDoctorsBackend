@@ -33,7 +33,7 @@ public class HttpException extends AppException {
     }
 
     public static HttpException badRequest(String title, String detail) {
-        return new HttpException(HttpStatus.BAD_REQUEST, title);
+        return new HttpException(HttpStatus.BAD_REQUEST, title, detail);
     }
 
     public static HttpException unauthorized(String title) {

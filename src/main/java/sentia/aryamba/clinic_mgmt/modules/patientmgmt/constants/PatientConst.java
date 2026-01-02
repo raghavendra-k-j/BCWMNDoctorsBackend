@@ -45,7 +45,7 @@ public final class PatientConst {
 
     // Husband Info
     public static final String COL_HUSBAND_NAME = "pati_husband_name";
-//    public static final String COL_HUSBAND_AGE = "pati_husband_age";
+    //    public static final String COL_HUSBAND_AGE = "pati_husband_age";
     public static final String COL_HUSBAND_OCCUPATION = "pati_husband_occupation";
     public static final String COL_HUSBAND_BLOOD_GROUP = "pati_husband_blood_group";
     public static final String COL_HUSBAND_BLOOD_RH_FACTOR = "pati_husband_blood_rh_factor";
@@ -69,7 +69,17 @@ public final class PatientConst {
 
     // Authentication
     public static final String COL_PASSWORD_HASH = "pati_password_hash";
-    public static final String COL_IS_INIT_PASSWORD_CHANGED = "pati_is_init_password_changed";
+    public static final String COL_INIT_PASSWORD_CHANGED = "pati_init_password_changed";
+    public static final String COL_PHONE_VERIFIED = "pati_is_phone_verified";
+    public static final String COL_PHONE_VERIFIED_AT = "pati_phone_verified_at";
+    public static final String COL_PHONE_VERIFICATION_SKIPPED_AT = "pati_phone_verification_skipped_at";
+
+    public static final String COL_EMAIL_VERIFIED = "pati_is_email_verified";
+    public static final String COL_EMAIL_VERIFIED_AT = "pati_email_verified_at";
+    public static final String COL_EMAIL_VERIFICATION_SKIPPED_AT = "pati_email_verification_skipped_at";
+
+    public static final String COL_ACCOUNT_SETUP_COMPLETED = "account_setup_completed";
+    public static final String COL_ONBOARDING_COMPLETED = "onboarding_completed";
 
 
     // Length Constants - ONLY declare those NOT already present in EntityConst

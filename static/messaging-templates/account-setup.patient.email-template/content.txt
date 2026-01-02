@@ -1,0 +1,10 @@
+<html>
+<body>
+    <p>Dear [(${patientName})],</p>
+    <p>Thank you for choosing our healthcare services. Please complete your account setup by clicking the link below:</p>
+    <p><a href="[(${accountSetupLink})]">Complete Account Setup</a></p>
+    <p>This link will expire on [(${expiresAt})].</p>
+    <p>If you have any questions, please contact us.</p>
+    <p>Best regards,<br>Healthcare Team</p>
+</body>
+</html>

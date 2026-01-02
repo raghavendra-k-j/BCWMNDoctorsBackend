@@ -96,6 +96,14 @@ public class StaffMgmtController {
         return ResponseEntity.ok(updatedStaff);
     }
 
+    @PostMapping("/{staffId}/update-doctor-profile")
+    @Operation(summary = "Update Doctor Profile")
+    public ResponseEntity<DoctorProfileDetails> updateDoctorProfile(HttpServletRequest request, @PathVariable Long staffId, @Valid @RequestBody DoctorProfileUpdateReq req) {
+        CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
+        DoctorProfileDetails response = staffUpsertService.updateDoctorProfile(actor, staffId, req);
+        return ResponseEntity.ok(response);
+    }
+
     //#endregion
 
 

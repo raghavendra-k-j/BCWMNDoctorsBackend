@@ -11,4 +11,10 @@ import java.util.List;
 public interface RoleTypePermissionRepo extends JpaRepository<RoleTypePermissionEntity, Long> {
 
     List<RoleTypePermissionEntity> findAllByRoleType(RoleType roleType);
+
+    void deleteByPermissionId(String permissionId);
+
+    void deleteByRoleTypeAndPermissionId(RoleType roleType, String permissionId);
+
+    void deleteByRoleType(RoleType roleType);
 }

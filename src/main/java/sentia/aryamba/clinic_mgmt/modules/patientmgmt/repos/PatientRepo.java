@@ -1,5 +1,6 @@
 package sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos;
 
+import jakarta.validation.constraints.NotNull;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -12,6 +13,8 @@ import java.util.Optional;
 @Repository
 public interface PatientRepo extends JpaRepository<PatientEntity, Long>, QueryPatientsRepo {
     Optional<PatientEntity> findByFacilityIdAndBranchIdAndPatientId(Long facilityId, Long branchId, Long patientId);
+
+
 
     boolean existsByFacilityIdAndHospitalNo(Long facilityId, String hospitalNo);
 
@@ -39,4 +42,5 @@ public interface PatientRepo extends JpaRepository<PatientEntity, Long>, QueryPa
 
     @Query("select p.dob from PatientEntity p where p.patientId = :patientId")
     LocalDate findDobByPatientId(@Param("patientId") Long patientId);
+    Optional<PatientEntity> findByFacilityIdAndPatientIdAndIsActiveTrue(@NotNull Long facilityId, @NotNull Long patientId);
 }

@@ -4,8 +4,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
+import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MPatientMgmt;
+import sentia.aryamba.clinic_mgmt.i18n.Msg;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
@@ -83,5 +85,27 @@ public class PatientHelperService {
         }
         return entity;
     }
+
+    public ResEither<HttpError, PatientEntity> findActiveEither(Long facilityId, Long patientId) {
+        return findActiveInternal(facilityId, patientId,
+                MPatientMgmt.common_patient_not_found_details,
+                MPatientMgmt.common_patient_not_active_detail);
+    }
+
+    public ResEither<HttpError, PatientEntity> findActiveSelfEither(Long facilityId, Long patientId) {
+        return findActiveInternal(facilityId, patientId,
+                MPatientMgmt.common_self_patient_not_found_details,
+                MPatientMgmt.common_self_patient_not_active_detail);
+    }
+
+    private ResEither<HttpError, PatientEntity> findActiveInternal(Long facilityId, Long patientId, Msg notFoundKey, Msg inactiveKey) {
+        return patientRepo.findByFacilityIdAndPatientId(facilityId, patientId).map(entity -> {
+            if (Boolean.FALSE.equals(entity.getIsActive())) {
+                return ResEither.<HttpError, PatientEntity>error(HttpError.conflict(ms.get(inactiveKey)));
+            }
+            return ResEither.<HttpError, PatientEntity>value(entity);
+        }).orElseGet(() -> ResEither.error(HttpError.notFound(ms.get(notFoundKey))));
+    }
+
 
 }

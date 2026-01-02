@@ -7,20 +7,23 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import sentia.aryamba.clinic_mgmt.modules.legaldocs.services.ConsentAcceptanceService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 import sentia.aryamba.clinic_mgmt.modules.webpage.WebPageDetails;
 import sentia.aryamba.clinic_mgmt.modules.webpage.WebPageService;
 import sentia.aryamba.clinic_mgmt.modules.webpage.WebPageUpsertReq;
 
 @RestController
-@RequestMapping("/{facilityId}/webpages")
+@RequestMapping("/facilities/{facilityId}/webpages")
 @RequiredArgsConstructor
 @Tag(name = "Webpages")
 public class WebPageController {
 
     private final CurrentActorService currentActorService;
     private final WebPageService webPageService;
+    private final ConsentAcceptanceService consentAcceptanceService;
 
     @PostMapping("/id/{webpageId}/update")
     @Operation(summary = "Update Webpage by ID")
@@ -29,7 +32,7 @@ public class WebPageController {
             @PathVariable Long facilityId,
             @PathVariable Long webpageId,
             @Valid @RequestBody WebPageUpsertReq req) {
-        CurrentStaff actor = currentActorService.requireFromRequest(request);
+        CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
         req.setWebpageId(webpageId);
         WebPageDetails updated = webPageService.updateWebpage(actor, facilityId, webpageId, req);
         return ResponseEntity.ok(updated);
@@ -41,7 +44,7 @@ public class WebPageController {
             HttpServletRequest request,
             @PathVariable Long facilityId,
             @PathVariable Long webpageId) {
-        CurrentStaff actor = currentActorService.requireFromRequest(request);
+        CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
         WebPageDetails details = webPageService.getWebpageById(facilityId, webpageId);
         return ResponseEntity.ok(details);
     }
@@ -52,8 +55,16 @@ public class WebPageController {
             HttpServletRequest request,
             @PathVariable Long facilityId,
             @PathVariable String webpageSlug) {
-        CurrentStaff actor = currentActorService.requireFromRequest(request);
+        CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
         WebPageDetails details = webPageService.getWebpageByFacilityAndSlug(facilityId, webpageSlug);
+        return ResponseEntity.ok(details);
+    }
+
+    @GetMapping("/consent-document")
+    @Operation(summary = "Get Consent Document for Current Actor")
+    public ResponseEntity<WebPageDetails> getConsentDocument(HttpServletRequest request, @PathVariable Long facilityId, @RequestParam("userType") String userTypeStr) {
+        UserType userType = UserType.requireFromValue(userTypeStr);
+        WebPageDetails details = consentAcceptanceService.getConsentDocumentForUserType(facilityId, userType);
         return ResponseEntity.ok(details);
     }
 }

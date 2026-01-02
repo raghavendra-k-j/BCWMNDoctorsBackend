@@ -17,5 +17,9 @@ public final class PermissionGroups {
 	public static final String EMAIL_SETTINGS = "email_settings";
 	public static final String SMS_SETTINGS = "sms_settings";
 	public static final String WHATSAPP_SETTINGS = "whatsapp_settings";
+	public static final String DOCTOR_MANAGEMENT = "doctor_management";
+	public static final String VISIT_MANAGEMENT = "visit_management";
+	public static final String REPORT_MANAGEMENT = "report_management";
+	public static final String NOTIFICATION_MANAGEMENT = "notification_management";
 
 }

@@ -27,6 +27,7 @@ public class WebPageDetailHelper {
         details.setWebpageId(entity.getWebpageId());
         details.setFacilityId(entity.getFacilityId());
         details.setWebpageSlug(entity.getWebpageSlug());
+        details.setPageVersion(entity.getPageVersion());
         details.setTitle(entity.getTitle());
         details.setSubtitle(entity.getSubtitle());
         details.setContent(entity.getContent());

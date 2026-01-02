@@ -11,6 +11,7 @@ import org.springframework.context.annotation.Configuration;
  * Configure in application.properties:
  * <pre>
  * email.local.from-name=Your Application Name
+ * email.local.mock=true  # Set to false for production
  * </pre>
  */
 @Data
@@ -23,4 +24,9 @@ public class LocalEmailConfig {
      * Will appear as "From Name <from@email.com>"
      */
     private String fromName;
+    
+    /**
+     * Whether to use the mock sender instead of the real SMTP sender.
+     */
+    private boolean mock = false;
 }

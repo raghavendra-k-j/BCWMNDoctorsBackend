@@ -43,18 +43,17 @@ public class EntityConst {
     // Identity / Auth (common)
     public static final int UID_LEN = 32; // UUID (hex) without hyphens
     public static final int PASSWORD_HASH_MAX_LEN = 255;
-    public static final int USERNAME_MIN_LEN = 5;
-    public static final int USERNAME_MAX_LEN = 150;
+    public static final int USERNAME_MIN_LEN = 2;
+    public static final int USERNAME_MAX_LEN = 40;
 
     // Common Audit Column Names
     public static final String COL_CREATED_BY = "created_by";
-    public static final String COL_CREATED_BY_ID = "created_by_id";
-    public static final String COL_CREATED_BY_USERNAME = "created_by_username";
     public static final String COL_CREATED_AT = "created_at";
     public static final String COL_UPDATED_BY = "updated_by";
-    public static final String COL_UPDATED_BY_ID = "updated_by_id";
-    public static final String COL_UPDATED_BY_USERNAME = "updated_by_username";
     public static final String COL_UPDATED_AT = "updated_at";
+
+    public static final String COL_CONSENT_ACCEPTED_VERSION = "consent_accepted_version";
+    public static final String COL_CONSENT_ACCEPTED_AT = "consent_accepted_at";
 
     public static final String COL_TAC_ACCEPTED = "tac_accepted";
     public static final String COL_TAC_ACCEPTED_AT = "tac_accepted_at";
@@ -78,4 +77,8 @@ public class EntityConst {
     public static final int AMOUNT_MAX_PRECISION = 10;
     public static final int AMOUNT_MAX_SCALE = 2;
     public static final int LOGIN_IDENTIFIER_MAX_LEN = 60;
+
+    // Request Metadata
+    public static final int IP_ADDRESS_MAX_LEN = 45;
+    public static final int USER_AGENT_MAX_LEN = 500;
 }

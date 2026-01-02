@@ -13,8 +13,8 @@
     </parent>
 
     <groupId>sentia.aryamba</groupId>
-    <artifactId>clinicMgmt</artifactId>
-    <version>0.0.1</version>
+    <artifactId>wmn</artifactId>
+    <version>02_01_2026_06_59_pm</version>
     <name>clinic_mgmt</name>
     <description>Backend for the Aryamba Clinic Management Project</description>
 
@@ -38,6 +38,10 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-thymeleaf</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>

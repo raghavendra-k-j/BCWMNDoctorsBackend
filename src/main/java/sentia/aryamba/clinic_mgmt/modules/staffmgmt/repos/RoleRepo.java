@@ -13,4 +13,5 @@ public interface RoleRepo extends JpaRepository<RoleEntity, Long>, QueryRolesRep
     boolean existsByFacilityIdAndName(Long facilityId, String name);
 
     boolean existsByFacilityIdAndNameAndRoleIdNot(Long facilityId, String name, Long roleId);
+
 }

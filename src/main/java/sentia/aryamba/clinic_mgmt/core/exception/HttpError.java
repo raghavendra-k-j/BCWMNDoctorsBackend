@@ -90,6 +90,17 @@ public class HttpError {
         return error;
     }
 
+    // Too Many Requests (Rate Limiting)
+    public static HttpError tooManyRequests(String detail) {
+        return tooManyRequests(null, detail);
+    }
+
+    public static HttpError tooManyRequests(String title, String detail) {
+        HttpError error = new HttpError(title, detail);
+        error.setStatus(HttpStatus.TOO_MANY_REQUESTS);
+        return error;
+    }
+
     public void setErrorsAsData(Object errorMap) {
         this.data = errorMap;
     }

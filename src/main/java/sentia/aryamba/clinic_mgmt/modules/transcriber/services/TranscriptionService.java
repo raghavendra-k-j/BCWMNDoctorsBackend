@@ -1,0 +1,260 @@
+package sentia.aryamba.clinic_mgmt.modules.transcriber.services;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.io.FilenameUtils;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+import sentia.aryamba.clinic_mgmt.config.TranscriptionConfig;
+import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
+import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
+import sentia.aryamba.clinic_mgmt.i18n.MTranscriber;
+import sentia.aryamba.clinic_mgmt.modules.commons.services.UIDService;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentPatient;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
+import sentia.aryamba.clinic_mgmt.modules.transcriber.Transcriber;
+import sentia.aryamba.clinic_mgmt.modules.transcriber.entities.TranscriptionLogEntity;
+import sentia.aryamba.clinic_mgmt.modules.transcriber.entities.TranscriptionStatus;
+import sentia.aryamba.clinic_mgmt.modules.transcriber.exceptions.TranscriptionException;
+import sentia.aryamba.clinic_mgmt.modules.transcriber.models.TranscriberResponse;
+import sentia.aryamba.clinic_mgmt.modules.transcriber.models.TranscriptionPolicy;
+import sentia.aryamba.clinic_mgmt.modules.transcriber.models.TranscriptionRequest;
+import sentia.aryamba.clinic_mgmt.modules.transcriber.models.TranscriptionResult;
+import sentia.aryamba.clinic_mgmt.modules.transcriber.repos.TranscriptionLogRepo;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+
+/**
+ * High-level transcription service that handles validation, logging, and error conversion.
+ */
+@Service
+@Slf4j
+@RequiredArgsConstructor
+public class TranscriptionService {
+
+    private final Transcriber transcriber;
+    private final TranscriptionConfigHelper configHelper;
+    private final TranscriptionConfig transcriptionConfig;
+    private final TranscriptionLogRepo transcriptionLogRepo;
+    private final UIDService uidService;
+    private final AppMessageSource ms;
+
+    /**
+     * Gets the transcription policy for a facility.
+     */
+    public TranscriptionPolicy getPolicy(Long facilityId) {
+        return TranscriptionPolicy.builder()
+                .enabled(configHelper.isTranscriptionEnabled(facilityId))
+                .maxFileSizeMB(configHelper.getMaxFileSizeMB(facilityId))
+                .minDurationSeconds(configHelper.getMinDurationSeconds(facilityId))
+                .maxDurationSeconds(configHelper.getMaxDurationSeconds(facilityId))
+                .build();
+    }
+
+    /**
+     * Transcribes an audio file with validation and logging.
+     *
+     * @param actor       The current user (staff or patient)
+     * @param inputPrompt The prompt for transcription
+     * @param audioFile   The audio file to transcribe
+     * @return TranscriptionResult with the transcription
+     * @throws HttpException if validation fails or transcription errors occur
+     */
+    public TranscriptionResult transcribe(CurrentActor actor, String inputPrompt, MultipartFile audioFile) {
+        Long facilityId = actor.getFacilityId();
+        long startTime = System.currentTimeMillis();
+
+        // Validate transcription is enabled
+        if (!configHelper.isTranscriptionEnabled(facilityId)) {
+            throw HttpException.badRequest(
+                    ms.get(MTranscriber.transcription_disabled_title),
+                    ms.get(MTranscriber.transcription_disabled_detail));
+        }
+
+        // Validate file is provided
+        if (audioFile == null || audioFile.isEmpty()) {
+            throw HttpException.badRequest(
+                    ms.get(MTranscriber.transcription_failed_title),
+                    ms.get(MTranscriber.audio_file_required_detail));
+        }
+
+        // Validate file size
+        // Validate file size
+        long maxSizeMB = configHelper.getMaxFileSizeMB(facilityId);
+        long maxSizeBytes = maxSizeMB * 1024 * 1024;
+        if (audioFile.getSize() > maxSizeBytes) {
+            double fileSizeMB = (double) audioFile.getSize() / (1024 * 1024);
+            throw HttpException.badRequest(
+                    ms.get(MTranscriber.file_too_large_title),
+                    ms.get(MTranscriber.file_too_large_detail, String.format("%.2f", fileSizeMB), maxSizeMB));
+        }
+
+        // Validate file extension
+        String extension = FilenameUtils.getExtension(audioFile.getOriginalFilename());
+        if (extension == null || !transcriptionConfig.getAllowedExtensions().contains(extension.toLowerCase())) {
+            String allowed = String.join(", ", transcriptionConfig.getAllowedExtensions());
+            throw HttpException.badRequest(
+                    ms.get(MTranscriber.unsupported_format_title),
+                    ms.get(MTranscriber.unsupported_format_detail, extension != null ? extension : "unknown", allowed));
+        }
+
+        // Create log entry
+        TranscriptionLogEntity logEntity = createLogEntity(actor, inputPrompt, audioFile);
+
+        // Save audio file first
+        File savedFile = saveAudioFile(audioFile);
+        if (savedFile == null) {
+            throw HttpException.badRequest(
+                    ms.get(MTranscriber.transcription_failed_title),
+                    ms.get(MTranscriber.audio_read_error_detail));
+        }
+        logEntity.setAudioFilePath(savedFile.getAbsolutePath());
+
+        try {
+            // Build request using the saved file
+            TranscriptionRequest request = TranscriptionRequest.builder()
+                    .userPrompt(inputPrompt)
+                    .audioFile(savedFile)
+                    .build();
+
+            // Call transcriber
+            TranscriberResponse response = transcriber.transcribe(request);
+
+            // Update log with success
+            logEntity.setStatus(TranscriptionStatus.SUCCESS);
+            logEntity.setModelResponse(response.getRawApiResponse() != null ? response.getRawApiResponse().toString() : null);
+            logEntity.setDurationMs(System.currentTimeMillis() - startTime);
+            transcriptionLogRepo.save(logEntity);
+
+            // Return client-facing result (without raw API response)
+            return TranscriptionResult.builder()
+                    .transcription(response.getTranscription())
+                    .data(response.getParsedData())
+                    .build();
+
+        } catch (TranscriptionException e) {
+            // Update log with failure
+            logEntity.setStatus(TranscriptionStatus.FAILED);
+            logEntity.setErrorCode(e.getErrorCode());
+            logEntity.setErrorMessage(e.getMessage());
+            logEntity.setDurationMs(System.currentTimeMillis() - startTime);
+            transcriptionLogRepo.save(logEntity);
+
+            // Convert to user-friendly error
+            throw convertToHttpException(e);
+        } catch (Exception e) {
+            // Update log with failure
+            logEntity.setStatus(TranscriptionStatus.FAILED);
+            logEntity.setErrorCode(TranscriptionException.UNEXPECTED_ERROR);
+            logEntity.setErrorMessage(e.getMessage());
+            logEntity.setDurationMs(System.currentTimeMillis() - startTime);
+            transcriptionLogRepo.save(logEntity);
+
+            log.error("Unexpected error during transcription", e);
+            throw HttpException.badRequest(
+                    ms.get(MTranscriber.transcription_failed_title),
+                    ms.get(MTranscriber.transcription_failed_detail));
+        }
+    }
+
+    /**
+     * Creates a log entity for the transcription request.
+     */
+    private TranscriptionLogEntity createLogEntity(CurrentActor actor, String inputPrompt, MultipartFile audioFile) {
+        TranscriptionLogEntity entity = new TranscriptionLogEntity();
+        entity.setFacilityId(actor.getFacilityId());
+        entity.setUserId(actor.getId());
+        entity.setUserType(getUserType(actor));
+        entity.setAudioFileName(audioFile.getOriginalFilename());
+        entity.setAudioFileSizeBytes(audioFile.getSize());
+        entity.setInputPrompt(inputPrompt);
+        return entity;
+    }
+
+    /**
+     * Saves the audio file to the transcriptions directory.
+     * @return The saved File, or null if saving failed
+     */
+    private File saveAudioFile(MultipartFile audioFile) {
+        try {
+            // Create directory if not exists
+            File storageDir = new File(transcriptionConfig.getStorageDir());
+            if (!storageDir.exists()) {
+                boolean created = storageDir.mkdirs();
+                if (!created) {
+                    log.warn("Could not create transcriptions directory: {}", storageDir.getAbsolutePath());
+                }
+            }
+
+            // Generate unique filename
+            String extension = FilenameUtils.getExtension(audioFile.getOriginalFilename());
+            String uniqueFileName = uidService.generateUID() + (extension != null ? "." + extension : "");
+            File destFile = new File(storageDir, uniqueFileName);
+
+            // Save file
+            try (InputStream inputStream = audioFile.getInputStream()) {
+                Files.copy(inputStream, destFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            }
+            return destFile;
+
+        } catch (IOException e) {
+            log.error("Failed to save audio file", e);
+            return null;
+        }
+    }
+
+    /**
+     * Gets the user type string from the current actor.
+     */
+    private String getUserType(CurrentActor actor) {
+        if (actor instanceof CurrentStaff) {
+            return "STAFF";
+        } else if (actor instanceof CurrentPatient) {
+            return "PATIENT";
+        }
+        return "UNKNOWN";
+    }
+
+    /**
+     * Converts a TranscriptionException to a user-friendly HttpException.
+     */
+    private HttpException convertToHttpException(TranscriptionException e) {
+        String errorCode = e.getErrorCode();
+
+        if (TranscriptionException.AUDIO_FILE_REQUIRED.equals(errorCode)) {
+            return HttpException.badRequest(
+                    ms.get(MTranscriber.transcription_failed_title),
+                    ms.get(MTranscriber.audio_file_required_detail));
+        } else if (TranscriptionException.USER_PROMPT_REQUIRED.equals(errorCode)) {
+            return HttpException.badRequest(
+                    ms.get(MTranscriber.transcription_failed_title),
+                    ms.get(MTranscriber.prompt_required_detail));
+        } else if (TranscriptionException.UNSUPPORTED_AUDIO_FORMAT.equals(errorCode)) {
+            String allowed = String.join(", ", transcriptionConfig.getAllowedExtensions());
+            return HttpException.badRequest(
+                    ms.get(MTranscriber.unsupported_format_title),
+                    ms.get(MTranscriber.unsupported_format_detail, "unknown", allowed));
+        } else if (TranscriptionException.AUDIO_FILE_READ_ERROR.equals(errorCode)) {
+            return HttpException.badRequest(
+                    ms.get(MTranscriber.transcription_failed_title),
+                    ms.get(MTranscriber.audio_read_error_detail));
+        } else if (TranscriptionException.API_CALL_FAILED.equals(errorCode)) {
+            return HttpException.badRequest(
+                    ms.get(MTranscriber.transcription_failed_title),
+                    ms.get(MTranscriber.api_call_failed_detail));
+        } else if (TranscriptionException.API_RESPONSE_PARSE_ERROR.equals(errorCode)) {
+            return HttpException.badRequest(
+                    ms.get(MTranscriber.transcription_failed_title),
+                    ms.get(MTranscriber.api_response_error_detail));
+        } else {
+            return HttpException.badRequest(
+                    ms.get(MTranscriber.transcription_failed_title),
+                    ms.get(MTranscriber.transcription_failed_detail));
+        }
+    }
+}

@@ -28,16 +28,16 @@ public class DoctorEntity implements AuditTrackable<DoctorEntity>, Cloneable {
     @Column(name = DoctorConst.COL_DOCTOR_ID)
     private Long staffId;
 
-    @Column(name = DoctorConst.COL_SPECIALITY, length = DoctorConst.SPECIALITY_MAX_LEN)
+    @Column(name = DoctorConst.COL_SPECIALITY)
     private String speciality;
 
-    @Column(name = DoctorConst.COL_QUALIFICATION, length = DoctorConst.QUALIFICATION_MAX_LEN)
+    @Column(name = DoctorConst.COL_QUALIFICATION)
     private String qualification;
 
-    @Column(name = DoctorConst.COL_REGISTRATION_NO, length = DoctorConst.REGISTRATION_NO_MAX_LEN)
+    @Column(name = DoctorConst.COL_REGISTRATION_NO)
     private String registrationNo;
 
-    @Column(name = DoctorConst.COL_REGISTRATION_CERTIFICATE_URL, length = EntityConst.FILE_URL_MAX_LEN)
+    @Column(name = DoctorConst.COL_REGISTRATION_CERTIFICATE_URL)
     private String registrationCertificateUrl;
 
     @Column(name = DoctorConst.COL_CAREER_START_DATE)
@@ -49,8 +49,14 @@ public class DoctorEntity implements AuditTrackable<DoctorEntity>, Cloneable {
     @Column(name = DoctorConst.COL_YEARS_OF_EXPERIENCE)
     private Integer yearsOfExperience;
 
-    @Column(name = DoctorConst.COL_DIGITAL_SIGNATURE_URL, length = EntityConst.FILE_URL_MAX_LEN)
+    @Column(name = DoctorConst.COL_DIGITAL_SIGNATURE_URL)
     private String digitalSignatureUrl;
+
+    @Column(name = DoctorConst.COL_DOCTOR_PROFILE_COMPLETED)
+    protected Boolean doctorProfileCompleted;
+
+    @Column(name = DoctorConst.COL_DOCTOR_PROFILE_SETUP_SKIPPED_AT)
+    protected LocalDateTime doctorProfileSetupSkippedAt;
 
     @Column(name = EntityConst.COL_CREATED_BY)
     private Long createdBy;
@@ -68,7 +74,7 @@ public class DoctorEntity implements AuditTrackable<DoctorEntity>, Cloneable {
     protected void onCreate() {
         if (createdAt == null) createdAt = LocalDateTime.now();
         if (updatedAt == null) updatedAt = LocalDateTime.now();
-        if(facilityJoinDate == null) facilityJoinDate = LocalDate.now();
+        if (facilityJoinDate == null) facilityJoinDate = LocalDate.now();
     }
 
     @PreUpdate
