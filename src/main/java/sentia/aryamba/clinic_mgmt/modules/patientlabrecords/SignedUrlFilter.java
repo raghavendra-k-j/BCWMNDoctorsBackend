@@ -4,11 +4,75 @@ import jakarta.servlet.*;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.apache.commons.codec.digest.DigestUtils;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import org.springframework.web.filter.OncePerRequestFilter;
 
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 import java.io.IOException;
+import java.time.Instant;
+import java.util.HexFormat;
+
+@Component
+public class SignedUrlFilter extends OncePerRequestFilter {
+
+    @Value("${signed-url.secret}")
+    private String secret;
+
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        return !request.getRequestURI().startsWith("/files/");
+    }
+
+    @Override
+    protected void doFilterInternal(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            FilterChain chain
+    ) throws IOException, ServletException {
+
+        String path = request.getRequestURI(); // /files/reportType/file.jpg
+
+        String exp = request.getParameter("exp");
+        String sig = request.getParameter("sig");
+
+        if (exp == null || sig == null) {
+            response.sendError(403, "Missing signature");
+            return;
+        }
+
+        long expiry = Long.parseLong(exp);
+        if (Instant.now().getEpochSecond() > expiry) {
+            response.sendError(403, "Expired");
+            return;
+        }
+
+        String data = path + ":" + expiry;
+        String expectedSig = hmacSha256(data, secret);
+
+        if (!expectedSig.equals(sig)) {
+            response.sendError(403, "Invalid signature");
+            return;
+        }
+
+        chain.doFilter(request, response);
+    }
+
+    private String hmacSha256(String data, String secret) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(secret.getBytes(), "HmacSHA256"));
+            return HexFormat.of().formatHex(mac.doFinal(data.getBytes()));
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+}
 
 
+
+/*
 @Component
 public class SignedUrlFilter implements Filter {
 
@@ -64,3 +128,4 @@ public class SignedUrlFilter implements Filter {
         chain.doFilter(request, response);
     }
 }
+*/

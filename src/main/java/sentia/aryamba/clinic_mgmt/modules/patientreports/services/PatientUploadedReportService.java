@@ -47,6 +47,8 @@ public class PatientUploadedReportService {
     @Autowired
     private StorageProperties storageProperties;
     private final PatientRepo patientRepo;
+    @Autowired
+    private SignedUrlService signedUrlService;
 
     public List<PatientUploadedReportDTO> getPatientReportByAppointmentId(Long appointmentId) {
 
@@ -119,11 +121,16 @@ public class PatientUploadedReportService {
                 .path(generatedFileName)
                 .toUriString();
 
-        String accessUrl = new  SignedUrlService().generateUrl(generatedFileName);
+//        String accessUrl = new  signedUrlService.generateUrl(generatedFileName);
+
+        String accessUrl = signedUrlService.generateUrl(generatedFileName);
+
 
 
         String signedUrl = SignedUrlUtil.generate("/files/"+reportType+"/"+generatedFileName, 600);
 
+        String relativePath = "/files/" + reportType + "/" + generatedFileName;
+        String accessUrlNew = signedUrlService.generateUrl(relativePath);
 
         // Return file info
         Map<String, String> response = new HashMap<>();
@@ -134,6 +141,7 @@ public class PatientUploadedReportService {
         response.put("urlForView", fileUrl);
         response.put("accessurl", accessUrl);
         response.put("signedurl",signedUrl);
+        response.put("accessurlNew", accessUrlNew);
         return response;
     }
 

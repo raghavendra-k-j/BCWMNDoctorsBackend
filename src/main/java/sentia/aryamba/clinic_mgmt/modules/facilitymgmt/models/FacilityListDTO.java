@@ -8,6 +8,7 @@ import sentia.aryamba.clinic_mgmt.modules.patientreports.models.PatientUploadedR
 @Data
 public class FacilityListDTO {
 
+    private Long facilityId;
     private String name;
     private String type;
     private String phone;
@@ -19,6 +20,7 @@ public class FacilityListDTO {
         if (entity == null) return null;
 
         FacilityListDTO dto = new FacilityListDTO();
+        dto.setFacilityId(entity.getFacilityId());
         dto.setName(entity.getName());
         dto.setType(entity.getType());
         dto.setPhone(entity.getPhone());
