@@ -6,8 +6,11 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.thymeleaf.context.Context;
 import org.thymeleaf.spring6.SpringTemplateEngine;
+import sentia.aryamba.clinic_mgmt.core.exception.DataInConsistentException;
 import sentia.aryamba.clinic_mgmt.core.exception.MessagingTemplateMissingException;
 import sentia.aryamba.clinic_mgmt.core.utils.IdentifierUtil;
+import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
+import sentia.aryamba.clinic_mgmt.i18n.MIdentityAccess;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.FacilityEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.FacilityRepo;
 import sentia.aryamba.clinic_mgmt.modules.messaging.constants.MessageTemplateKeys;
@@ -16,6 +19,7 @@ import sentia.aryamba.clinic_mgmt.modules.messaging.email.EmailSenderReq;
 import sentia.aryamba.clinic_mgmt.modules.messaging.email.EmailType;
 import sentia.aryamba.clinic_mgmt.modules.messaging.templates.MessagingTemplateEntity;
 import sentia.aryamba.clinic_mgmt.modules.messaging.templates.MessagingTemplateService;
+import sentia.aryamba.clinic_mgmt.modules.verification.constants.OtpConst;
 import sentia.aryamba.clinic_mgmt.modules.verification.entities.OtpEntity;
 import sentia.aryamba.clinic_mgmt.modules.verification.models.OtpDeliveryStatus;
 import sentia.aryamba.clinic_mgmt.modules.verification.repo.OtpRepo;
@@ -30,13 +34,12 @@ import sentia.aryamba.clinic_mgmt.modules.verification.repo.OtpRepo;
 @RequiredArgsConstructor
 public class EmailOtpDeliveryService {
 
+    private final AppMessageSource ms;
     private final EmailSender emailSender;
     private final OtpRepo otpRepo;
     private final MessagingTemplateService templateService;
     private final FacilityRepo facilityRepo;
     private final SpringTemplateEngine templateEngine;
-
-    private static final String DEFAULT_FACILITY_NAME = "Healthcare Provider";
 
     /**
      * Asynchronously sends the OTP email and updates the delivery status.
@@ -125,6 +128,7 @@ public class EmailOtpDeliveryService {
 
     /**
      * Builds the Thymeleaf context with all available variables.
+     * @throws DataInconsistencyException if facility is not found
      */
     private Context buildContext(Long facilityId, String otpCode) {
         Context context = new Context();
@@ -132,15 +136,14 @@ public class EmailOtpDeliveryService {
         // Add OTP
         context.setVariable("otp", otpCode);
         
-        // Add facility name
-        String facilityName = DEFAULT_FACILITY_NAME;
-        if (facilityId != null) {
-            FacilityEntity facility = facilityRepo.findById(facilityId).orElse(null);
-            if (facility != null && facility.getName() != null && !facility.getName().isBlank()) {
-                facilityName = facility.getName();
-            }
+        // Add facility name - facility must exist
+        FacilityEntity facility = facilityRepo.findById(facilityId).orElse(null);
+        if (facility == null || facility.getName() == null || facility.getName().isBlank()) {
+            throw new DataInConsistentException(
+                ms.get(MIdentityAccess.email_otp_delivery_facility_not_found_detail)
+            );
         }
-        context.setVariable("facilityName", facilityName);
+        context.setVariable("facilityName", facility.getName());
         
         return context;
     }
@@ -149,7 +152,10 @@ public class EmailOtpDeliveryService {
      * Truncate reason to fit in database column.
      */
     private String truncateReason(String reason) {
-        if (reason == null) return "Unknown error";
-        return reason.length() > 250 ? reason.substring(0, 250) : reason;
+        if (reason == null) {
+            return ms.get(MIdentityAccess.email_otp_delivery_unknown_error_detail);
+        }
+        int maxLength = OtpConst.MAX_DELIVERY_FAIL_REASON_LENGTH;
+        return reason.length() > maxLength ? reason.substring(0, maxLength) : reason;
     }
 }

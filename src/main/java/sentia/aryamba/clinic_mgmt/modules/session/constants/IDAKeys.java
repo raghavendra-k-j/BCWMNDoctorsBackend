@@ -193,8 +193,12 @@ public final class IDAKeys {
 
 
 
-    /* *Below all are old config keys and they musy not be used for any purpose */
-
+    /**
+     * @deprecated Legacy configuration keys.
+     * These are kept for backward compatibility with {@code IDAConfigurationHelper}.
+     * For new code, use the keys above with {@code IDAConfigHelper}.
+     * TODO: Migrate all usages from IDAConfigurationHelper to IDAConfigHelper, then remove these.
+     */
 
     //#region Email and Phone OTP Expiry Minutes, Resend Policy
     public static final String EMAIL_VERIFICATION_SESSION_EXPIRY_MINUTES = "email-verification.session-expiry-minutes";

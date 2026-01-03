@@ -1,5 +1,8 @@
 package sentia.aryamba.clinic_mgmt.modules.verification.constants;
 
+/**
+ * Constants for OTP entity including table/column names and validation limits.
+ */
 public final class OtpConst {
 
     private OtpConst() {
@@ -7,6 +10,10 @@ public final class OtpConst {
 
     // Table name
     public static final String TBL_NAME = "verification_otp";
+
+    // Validation limits
+    /** Maximum length for delivery failure reason stored in database. */
+    public static final int MAX_DELIVERY_FAIL_REASON_LENGTH = 250;
 
     // Column names
     public static final String COL_VERIFICATION_OTP_ID = "verification_otp_id";

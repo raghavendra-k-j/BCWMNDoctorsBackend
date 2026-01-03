@@ -111,6 +111,8 @@ public enum MIdentityAccess implements Msg {
     email_otp_resend_max_attempts_detail("You have reached the maximum number of resend attempts ({0}). Please start a new verification."),
     email_otp_request_expired_detail("The email verification request has expired. Please initiate a new verification process."),
     email_otp_request_status_not_pending_detail("The email verification request is no longer pending. Please initiate a new verification request if needed."),
+    email_otp_delivery_unknown_error_detail("An unexpected error occurred while sending the verification code. Please try again."),
+    email_otp_delivery_facility_not_found_detail("System configuration error. Please contact support."),
     //#endregion
 
 

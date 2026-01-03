@@ -6,6 +6,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+/**
+ * Request to verify OTP for email verification.
+ */
 @AllArgsConstructor
 @NoArgsConstructor
 @Getter

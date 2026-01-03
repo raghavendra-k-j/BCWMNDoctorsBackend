@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -11,10 +12,12 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
+import sentia.aryamba.clinic_mgmt.core.utils.IdentifierUtil;
 import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MIdentityAccess;
+import sentia.aryamba.clinic_mgmt.modules.commons.services.DateTimeUtils;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.UIDService;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
@@ -66,6 +69,7 @@ public class EmailVerificationService {
     // New services for rate limiting and async email delivery
     private final EmailVerificationRateLimitService rateLimitService;
     private final EmailOtpDeliveryService emailDeliveryService;
+    private final DateTimeUtils dateTimeUtils;
 
 
     //#region Initiate Verification
@@ -126,7 +130,7 @@ public class EmailVerificationService {
             }
         });
 
-        log.info("Email verification initiated for actionId={} email={}", verificationEntity.getActionId(), maskEmail(email));
+        log.info("Email verification initiated for actionId={} email={}", verificationEntity.getActionId(), IdentifierUtil.maskEmail(email));
         return res;
     }
 
@@ -267,7 +271,7 @@ public class EmailVerificationService {
                 ));
             } else if (resendCheck.isMustWait()) {
                 long secondsRemaining = ChronoUnit.SECONDS.between(LocalDateTime.now(), resendCheck.getNextResendAt());
-                String waitTime = formatWaitTime(secondsRemaining);
+                String waitTime = dateTimeUtils.formatWaitTime(secondsRemaining);
                 failResendOtp(HttpError.badRequest(
                         ms.get(MIdentityAccess.email_otp_resend_must_wait_detail, waitTime)
                 ));
@@ -442,11 +446,31 @@ public class EmailVerificationService {
             throw new UnsupportedOperationException("Verification Intent " + intent + " not supported for email verification");
         }
 
-        // Save user entity
-        if (userType.isStaff()) {
-            staffRepo.save((StaffEntity) userEntity);
-        } else if (userType.isPatient()) {
-            patientRepo.save((PatientEntity) userEntity);
+        // Save user entity with retry for concurrent updates
+        try {
+            if (userType.isStaff()) {
+                staffRepo.save((StaffEntity) userEntity);
+            } else if (userType.isPatient()) {
+                patientRepo.save((PatientEntity) userEntity);
+            }
+        } catch (ObjectOptimisticLockingFailureException e) {
+            log.warn("Concurrent update conflict during post-verification for userId={}, retrying...", userId);
+            // Retry once by re-fetching and re-applying
+            var retryResult = findSelf(userType, facilityId, userId);
+            if (retryResult.isError()) {
+                failVerifyOtp(retryResult.getError());
+            }
+            UserEntity freshEntity = retryResult.getValue();
+            if (VerificationIntent.UPDATE_EMAIL.equals(intent)) {
+                freshEntity.setEmail(verificationEntity.getEmail());
+            }
+            freshEntity.setIsEmailVerified(true);
+            freshEntity.setEmailVerifiedAt(LocalDateTime.now());
+            if (userType.isStaff()) {
+                staffRepo.save((StaffEntity) freshEntity);
+            } else if (userType.isPatient()) {
+                patientRepo.save((PatientEntity) freshEntity);
+            }
         }
     }
 
@@ -482,25 +506,6 @@ public class EmailVerificationService {
             return ResEither.value(res.getValue());
         } else {
             throw new UnsupportedOperationException("User Type " + userType + " not supported");
-        }
-    }
-
-    private String maskEmail(String email) {
-        if (email == null || !email.contains("@")) return "***";
-        int atIndex = email.indexOf('@');
-        if (atIndex <= 2) return "***" + email.substring(atIndex);
-        return email.substring(0, 2) + "***" + email.substring(atIndex);
-    }
-
-    private String formatWaitTime(long seconds) {
-        if (seconds < 60) {
-            return seconds + " seconds";
-        } else if (seconds < 3600) {
-            long minutes = seconds / 60;
-            return minutes + " minute" + (minutes > 1 ? "s" : "");
-        } else {
-            long hours = seconds / 3600;
-            return hours + " hour" + (hours > 1 ? "s" : "");
         }
     }
 

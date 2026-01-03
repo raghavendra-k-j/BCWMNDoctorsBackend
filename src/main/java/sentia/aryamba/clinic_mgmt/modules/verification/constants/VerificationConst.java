@@ -1,5 +1,8 @@
 package sentia.aryamba.clinic_mgmt.modules.verification.constants;
 
+/**
+ * Constants for Verification entity including table and column names.
+ */
 public final class VerificationConst {
 
     private VerificationConst() {

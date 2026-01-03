@@ -9,6 +9,9 @@ import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.constants.EntityConst;
 import sentia.aryamba.clinic_mgmt.core.validations.TrimmedSize;
 
+/**
+ * Request to initiate email verification process.
+ */
 @AllArgsConstructor
 @NoArgsConstructor
 @Getter

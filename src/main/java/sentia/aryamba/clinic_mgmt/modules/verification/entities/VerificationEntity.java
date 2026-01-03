@@ -1,19 +1,14 @@
 package sentia.aryamba.clinic_mgmt.modules.verification.entities;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
 
-import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.OneToMany;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
@@ -26,6 +21,10 @@ import sentia.aryamba.clinic_mgmt.modules.verification.models.VerificationIntent
 import sentia.aryamba.clinic_mgmt.modules.verification.models.VerificationStatus;
 
 
+/**
+ * Entity representing an email/phone verification session.
+ * Tracks the verification request lifecycle from initiation to completion.
+ */
 @Entity
 @Table(name = VerificationConst.TBL_NAME)
 @Getter
