@@ -1,1 +1,0 @@
-Hello {{user.name}}, your staff account has been created at {{facility.name}}. Complete your setup here: {{onboarding.link}}

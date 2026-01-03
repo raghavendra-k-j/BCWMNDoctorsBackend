@@ -1,1 +1,0 @@
-Dear [(${patientName})], complete your account setup: [(${accountSetupLink})] - Expires: [(${expiresAt})]

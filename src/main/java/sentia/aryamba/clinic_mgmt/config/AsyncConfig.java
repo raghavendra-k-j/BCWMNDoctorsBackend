@@ -17,8 +17,20 @@ public class AsyncConfig {
         executor.setCorePoolSize(3);
         executor.setMaxPoolSize(6);
         executor.setQueueCapacity(50);
-        executor.setThreadNamePrefix("Async-DoctorSlotGen-");
+        executor.setThreadNamePrefix("Async-Exec-");
         executor.initialize();
         return executor;
     }
+
+    @Bean(name = "verificationEmailExecutor")
+    public Executor verificationEmailExecutor() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setCorePoolSize(2);
+        executor.setMaxPoolSize(5);
+        executor.setQueueCapacity(100);
+        executor.setThreadNamePrefix("Async-VerifEmail-");
+        executor.initialize();
+        return executor;
+    }
+
 }

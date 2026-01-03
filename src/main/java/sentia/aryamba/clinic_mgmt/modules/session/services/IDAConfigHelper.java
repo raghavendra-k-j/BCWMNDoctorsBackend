@@ -9,6 +9,8 @@ import sentia.aryamba.clinic_mgmt.modules.commons.services.AppLinkService;
 import sentia.aryamba.clinic_mgmt.modules.configmgmt.services.ConfigService;
 import sentia.aryamba.clinic_mgmt.modules.session.constants.IDAKeys;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
+import sentia.aryamba.clinic_mgmt.modules.verification.models.EmailVerificationBackoffPolicy;
+import sentia.aryamba.clinic_mgmt.modules.verification.models.EmailVerificationRateLimitPolicy;
 
 import java.util.List;
 import java.util.Map;
@@ -151,7 +153,51 @@ public class IDAConfigHelper {
     //#endregion
 
 
+    //#region Email Verification Configurations
+    public int getEmailVerificationSessionExpiryMinutes(Long facilityId) {
+        return configService.getIntegerValue(facilityId, IDAKeys.EMAIL_VERIFICATION_SESSION_EXPIRY_MINS, 30);
+    }
+
+    public int getEmailVerificationOtpExpiryMinutes(Long facilityId) {
+        return configService.getIntegerValue(facilityId, IDAKeys.EMAIL_VERIFICATION_OTP_EXPIRY_MINS, 10);
+    }
+
+    public int getEmailVerificationMaxOtpsPerSession(Long facilityId) {
+        return configService.getIntegerValue(facilityId, IDAKeys.EMAIL_VERIFICATION_MAX_OTPS_PER_SESSION, 10);
+    }
+
+    public int getEmailVerificationMaxVerifyAttemptsPerOtp(Long facilityId) {
+        return configService.getIntegerValue(facilityId, IDAKeys.EMAIL_VERIFICATION_MAX_VERIFY_ATTEMPTS_PER_OTP, 3);
+    }
+
+    public EmailVerificationRateLimitPolicy getEmailVerificationRateLimitPolicy(Long facilityId) {
+        Optional<Map<String, Object>> optionalMap = configService.getMap(facilityId, IDAKeys.EMAIL_VERIFICATION_RATE_LIMIT_POLICY);
+        if (optionalMap.isEmpty()) {
+            return EmailVerificationRateLimitPolicy.defaults();
+        }
+        Map<String, Object> map = optionalMap.get();
+        int windowMinutes = ConfigService.parseIntOrDefault(map.get("windowMinutes"), 60);
+        int maxRequests = ConfigService.parseIntOrDefault(map.get("maxRequests"), 10);
+        return new EmailVerificationRateLimitPolicy(windowMinutes, maxRequests);
+    }
+
+    public EmailVerificationBackoffPolicy getEmailVerificationBackoffPolicy(Long facilityId) {
+        Optional<Map<String, Object>> optionalMap = configService.getMap(facilityId, IDAKeys.EMAIL_VERIFICATION_BACKOFF_POLICY);
+        if (optionalMap.isEmpty()) {
+            return EmailVerificationBackoffPolicy.defaults();
+        }
+        Map<String, Object> map = optionalMap.get();
+        int fixedAttempts = ConfigService.parseIntOrDefault(map.get("fixedAttempts"), 3);
+        int fixedIntervalSeconds = ConfigService.parseIntOrDefault(map.get("fixedIntervalSeconds"), 30);
+        int exponentialBaseSeconds = ConfigService.parseIntOrDefault(map.get("exponentialBaseSeconds"), 60);
+        int exponentialMaxSeconds = ConfigService.parseIntOrDefault(map.get("exponentialMaxSeconds"), 86400);
+        return new EmailVerificationBackoffPolicy(fixedAttempts, fixedIntervalSeconds, exponentialBaseSeconds, exponentialMaxSeconds);
+    }
+    //#endregion
+
+
     //#region Private Helper Methods
+
     private PhoneOtpChannel getPhoneOtpChannel(Long facilityId, String configKey) {
         String channelStr = configService.getStringValue(facilityId, configKey, null);
         return channelStr != null ? PhoneOtpChannel.valueOf(channelStr) : PhoneOtpChannel.SMS;
