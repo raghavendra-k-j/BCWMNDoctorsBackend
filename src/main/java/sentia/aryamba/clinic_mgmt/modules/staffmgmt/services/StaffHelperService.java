@@ -9,6 +9,7 @@ import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MStaffMgmt;
 import sentia.aryamba.clinic_mgmt.i18n.Msg;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.DoctorEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RoleType;
@@ -78,6 +79,25 @@ public class StaffHelperService {
         return findActiveInternal(facilityId, staffId, MStaffMgmt.common_staff_not_found_details, MStaffMgmt.common_staff_not_active_detail);
     }
 
+
+    /**
+     * Retrieves a staff member's record based on the current actor's context
+     * and verifies it is active.
+     * If the actor is requesting their own record, a personalized error message is used.
+     *
+     * @param actor   The current actor context
+     * @param staffId The target staff identifier
+     * @return A {@link ResEither} with the entity or an appropriate error
+     */
+    public ResEither<HttpError, StaffEntity> findActiveEither(CurrentActor actor, Long staffId) {
+        if (actor.getType().isStaff() && actor.getId().equals(staffId)) {
+            return findActiveSelfEither(actor.getFacilityId(), staffId);
+        } else {
+            return findActiveEither(actor.getFacilityId(), staffId);
+        }
+    }
+
+
     /**
      * Retrieves the current user's own record and verifies it is active.
      * Use for self-service or security context validation for the logged-in user.
@@ -122,13 +142,12 @@ public class StaffHelperService {
      * Helper function where staff must be a doctor and return the DoctorEntity.
      * If not a doctor, throw DataInConsistentException.
      */
-    public DoctorEntity requireDoctorEntityIfDoctor(StaffEntity staffEntity) {
+    public DoctorEntity requireDoctorEntityDoctor(StaffEntity staffEntity) {
         DoctorEntity doctorEntity = findDoctorEntityIfDoctor(staffEntity);
         if (doctorEntity == null) {
-            throw new DataInConsistentException("Staff is not a doctor, staff id: " + staffEntity.getStaffId());
+            throw new IllegalArgumentException("Staff with id " + staffEntity.getStaffId() + " is not a doctor.");
         }
         return doctorEntity;
     }
-
 
 }

@@ -8,16 +8,21 @@ public enum MIdentityAccess implements Msg {
     user_inactive_detail("This account is currently inactive."),
     //#endregion
 
+
+    //#region Auth & Session
     // Titles
     login_failed_title("Unable to Log In"),
     access_denied_title("Access Not Allowed"),
     session_expired_title("Please Log In Again"),
     session_invalid_title("Please Log In Again"),
     resource_not_found_title("Page Not Found"),
+    forbidden_title("Insufficient Permissions"),
+    forbidden_detail("Your account lacks the required permissions for this operation"),
 
     // Details - Credentials & User Status
     invalid_credentials_detail("The {0} or password you entered is incorrect. Please check your information and try again."),
     user_not_found_detail("We couldn't find an account matching the information you provided. Please check your details and try again."),
+    user_not_found_title("User Not Found"),
     staff_not_found_detail("We couldn't find your staff account. Please contact your administrator for assistance."),
     staff_inactive_detail("Your staff account is currently inactive. Please contact your administrator for help."),
     patient_not_found_detail("We couldn't find your account. Please contact support for assistance."),
@@ -40,17 +45,13 @@ public enum MIdentityAccess implements Msg {
     session_type_invalid_detail("You're logged in with the wrong type of account for this page. Please log in with the correct account."),
     session_type_expected_staff_detail("This page requires a staff account. Please log in with your staff credentials."),
     session_type_expected_patient_detail("This page requires a user account. Please log in with your account."),
-
-    forbidden_title("Insufficient Permissions"),
-    forbidden_detail("Your account lacks the required permissions for this operation"),
+    //#endregion
 
 
-    //#region Onboarding
+    //#region Onboarding Status
     get_onboarding_status_failed_title("Unable to Retrieve Onboarding Status"),
     //#endregion
 
-    // Onboarding
-    user_not_found_title("User Not Found"),
 
     //#region Password Reset
     password_reset_initiate_failed_title("Unable to Send OTP"),
@@ -72,7 +73,48 @@ public enum MIdentityAccess implements Msg {
     password_reset_rate_limit_identifier_detail("Too many password reset attempts for this account. Please wait {0} minutes before trying again."),
     //#endregion
 
-    //#region Verification
+
+    //#region Change Password
+    change_password_failed_title("Unable to Change Password"),
+    change_password_incorrect_current_detail("The current password you entered is incorrect. Please try again."),
+    change_password_same_as_current_detail("Your new password cannot be the same as your current password."),
+    change_password_update_failed_detail("Unable to update your password. Please try again later."),
+    change_password_success_detail("Your password has been changed successfully."),
+    //#endregion
+
+
+    //#region Email Verification
+    email_verification_init_failed_title("Unable to initiate the email verification process"),
+    email_verification_request_not_found_detail("The email verification request could not be found. It may have expired or been completed already."),
+    email_verification_rate_limit_exceeded_detail("You have reached the maximum number of verification requests. Please try again in {0} minutes."),
+    email_verification_not_yours_detail("This verification request does not belong to your account."),
+
+    email_otp_verification_failed_title("Email OTP verification failed"),
+    email_otp_status_not_pending_detail("The email verification request is no longer pending. Please initiate a new verification request if needed."),
+    email_otp_expired_detail("The email verification code has expired. Please request a new code to continue."),
+    email_otp_incorrect_code_detail("The verification code you entered is incorrect. Please check and try again."),
+    email_otp_incorrect_remaining_detail("The code you entered is incorrect. You have {0} attempts remaining."),
+    email_otp_max_attempts_exceeded_detail("Too many incorrect attempts. Please request a new verification code."),
+    email_otp_verified_message("Your email has been verified successfully."),
+
+    email_verification_email_must_be_not_same_as_current_detail("The new email address cannot be the same as the current one."),
+    email_must_match_be_same_as_current_email_detail("The email address must match the current one on record."),
+    email_verification_account_must_have_email_detail("Your account does not have an email address associated with it. Please contact support for assistance."),
+    email_verification_already_verified_detail("This email address has already been verified."),
+    //#endregion
+
+
+    //#region Resend Email OTP
+    email_otp_resend_failed_title("Unable to resend email verification code"),
+    email_otp_resend_success_message("A new verification code has been sent to your email."),
+    email_otp_resend_must_wait_detail("Please wait {0} before requesting a new code."),
+    email_otp_resend_max_attempts_detail("You have reached the maximum number of resend attempts ({0}). Please start a new verification."),
+    email_otp_request_expired_detail("The email verification request has expired. Please initiate a new verification process."),
+    email_otp_request_status_not_pending_detail("The email verification request is no longer pending. Please initiate a new verification request if needed."),
+    //#endregion
+
+
+    //#region Verification (Generic - Legacy)
     verification_initiate_failed_title("Unable to Send Verification Code"),
     verification_resend_failed_title("Unable to Resend Verification Code"),
     verification_verify_failed_title("Verification Failed"),
@@ -90,37 +132,6 @@ public enum MIdentityAccess implements Msg {
     verification_rate_limit_identifier_detail("Too many verification attempts for this account. Please wait {0} minutes."),
     //#endregion
 
-    //#region Change Password
-    change_password_failed_title("Unable to Change Password"),
-    change_password_incorrect_current_detail("The current password you entered is incorrect. Please try again."),
-    change_password_same_as_current_detail("Your new password cannot be the same as your current password."),
-    change_password_update_failed_detail("Unable to update your password. Please try again later."),
-    change_password_success_detail("Your password has been changed successfully."),
-    //#endregion
-
-
-    //#region Email Verification
-    email_verification_init_failed_title("Unable to initiate the email verification process"),
-
-    email_verification_request_not_found_detail("The email verification request could not be found. It may have expired or been completed already."),
-
-    email_otp_verification_failed_title("Email OTP verification failed"),
-    //#endregion
-    email_otp_status_not_pending_detail("The email verification request is no longer pending. Please initiate a new verification request if needed."),
-    email_otp_expired_detail("The email verification code has expired. Please request a new code to continue."),
-    email_otp_incorrect_code_detail("The email verification code you entered is incorrect. Please"),
-    email_verification_email_must_be_not_same_as_current_detail("The new email address cannot be the same as the current one."),
-    email_must_match_be_same_as_current_email_detail("The email address must match the current one on record."),
-    email_verification_account_must_have_email_detail("Your account does not have an email address associated with it. Please contact support for assistance."),
-    email_verification_already_verified_detail("This email address has already been verified."),
-
-
-    //#region Resend Email OTP
-    email_otp_resend_failed_title("Unable to resend email verification code"),
-    //#endregion
-    email_otp_request_expired_detail("The email verification request has expired. Please initiate a new verification process."),
-    email_otp_request_status_not_pending_detail("The email verification request is no longer pending. Please initiate a new verification request if needed."),
-
 
     //#region Skip Setup Steps
     skip_doctor_profile_setup_failed_title("Profile Details Required"),
@@ -130,6 +141,13 @@ public enum MIdentityAccess implements Msg {
     skip_email_verification_failed_title("Email Verification Required"),
     skip_email_verification_not_allowed_detail("Skipping email verification is not allowed. Please verify your email address."),
     //#endregion
+
+
+    //#region Accept Consent
+    accept_consent_failed_title("Unable to save your consent"),
+    accept_consent_document_not_found_detail("Consent document not found. Please contact support if this issue persists."),
+    //#endregion
+
     ;
 
     public static final String PREFIX = "auth.";

@@ -11,8 +11,7 @@ import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.PhoneVerificationS
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PhoneOtpChannel;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
-import sentia.aryamba.clinic_mgmt.modules.security.services.OtpGenerator;
-import sentia.aryamba.clinic_mgmt.modules.session.services.IDAConfigurationHelper;
+import sentia.aryamba.clinic_mgmt.modules.session.services.IDAConfigHelper;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
@@ -24,7 +23,7 @@ import java.util.List;
 @Validated
 public class VerificationHelperService {
 
-    private final IDAConfigurationHelper IDAConfigurationHelper;
+    private final IDAConfigHelper idaConfigHelper;
     private final StaffRepo staffRepo;
     private final PatientRepo patientRepo;
 
@@ -38,22 +37,22 @@ public class VerificationHelperService {
         List<PhoneOtpChannel> otpChannels;
         PhoneOtpChannel defaultOtpChannel;
         if (userType.isStaff()) {
-            required = IDAConfigurationHelper.getStaffPhoneVerificationEnabled(facilityId);
-            enabled = IDAConfigurationHelper.getStaffPhoneVerificationRequired(facilityId);
-            otpChannels = IDAConfigurationHelper.getStaffPhoneVerificationOtpChannels(facilityId);
-            defaultOtpChannel = IDAConfigurationHelper.getStaffPhoneVerificationDefaultOtpChannel(facilityId);
+            enabled = idaConfigHelper.isStaffPhoneVerificationEnabled(facilityId);
+            required = idaConfigHelper.isStaffPhoneVerificationRequired(facilityId);
+            otpChannels = idaConfigHelper.getStaffPhoneVerificationOtpChannels(facilityId);
+            defaultOtpChannel = idaConfigHelper.getStaffPhoneVerificationDefaultOtpChannel(facilityId);
         } else {
-            required = IDAConfigurationHelper.getPatientPhoneVerificationEnabled(facilityId);
-            enabled = IDAConfigurationHelper.getPatientPhoneVerificationRequired(facilityId);
-            otpChannels = IDAConfigurationHelper.getPatientPhoneVerificationOtpChannels(facilityId);
-            defaultOtpChannel = IDAConfigurationHelper.getPatientPhoneVerificationDefaultOtpChannel(facilityId);
+            enabled = idaConfigHelper.isPatientPhoneVerificationEnabled(facilityId);
+            required = idaConfigHelper.isPatientPhoneVerificationRequired(facilityId);
+            otpChannels = idaConfigHelper.getPatientPhoneVerificationOtpChannels(facilityId);
+            defaultOtpChannel = idaConfigHelper.getPatientPhoneVerificationDefaultOtpChannel(facilityId);
         }
         PhoneVerificationPolicy policy = new PhoneVerificationPolicy();
         policy.setEnabled(enabled);
         policy.setRequired(required);
         policy.setOtpChannels(otpChannels);
         policy.setDefaultOtpChannel(defaultOtpChannel);
-        policy.setOtpLength(OtpGenerator.OTP_LENGTH);
+        policy.setOtpLength(idaConfigHelper.getPhoneOtpLength(facilityId));
         return policy;
     }
 
@@ -64,16 +63,16 @@ public class VerificationHelperService {
     public EmailVerificationPolicy getEmailVerificationPolicy(@NotNull Long facilityId, @NotNull UserType userType) {
         boolean required, enabled;
         if (userType.isStaff()) {
-            required = IDAConfigurationHelper.getStaffEmailVerificationEnabled(facilityId);
-            enabled = IDAConfigurationHelper.getStaffEmailVerificationRequired(facilityId);
+            enabled = idaConfigHelper.isStaffEmailVerificationEnabled(facilityId);
+            required = idaConfigHelper.isStaffEmailVerificationRequired(facilityId);
         } else {
-            required = IDAConfigurationHelper.getPatientEmailVerificationEnabled(facilityId);
-            enabled = IDAConfigurationHelper.getPatientEmailVerificationRequired(facilityId);
+            enabled = idaConfigHelper.isPatientEmailVerificationEnabled(facilityId);
+            required = idaConfigHelper.isPatientEmailVerificationRequired(facilityId);
         }
         EmailVerificationPolicy policy = new EmailVerificationPolicy();
         policy.setEnabled(enabled);
         policy.setRequired(required);
-        policy.setOtpLength(OtpGenerator.OTP_LENGTH);
+        policy.setOtpLength(idaConfigHelper.getEmailOtpLength(facilityId));
         return policy;
     }
     //#endregion

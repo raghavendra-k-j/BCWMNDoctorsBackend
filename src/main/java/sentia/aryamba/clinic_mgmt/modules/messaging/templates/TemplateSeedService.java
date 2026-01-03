@@ -14,11 +14,15 @@ import java.nio.file.Paths;
 
 /**
  * Service to seed default messaging templates from the file system.
- * Templates are read from the messaging-templates directory where each subdirectory
- * represents a template with the folder name as the template key.
- * Each folder should contain:
- * - subject.txt (optional) - The email subject line
- * - content.txt (required) - The template content
+ * 
+ * Expected structure:
+ * messaging-templates/
+ *   {channel}/           (email, sms, whatsapp)
+ *     {templateName}/    (folder name = template name)
+ *       subject.txt      (optional, email subject line)
+ *       content.html     (or content.txt, the template body)
+ *
+ * Generated Key: {channel}.{templateName} (e.g., "email.verification")
  */
 @Slf4j
 @Service
@@ -29,113 +33,118 @@ public class TemplateSeedService {
     private final StaticResourcesConfig staticResourcesConfig;
 
     private static final String SUBJECT_FILE = "subject.txt";
-    private static final String CONTENT_FILE = "content.txt";
+    private static final String CONTENT_HTML_FILE = "content.html";
+    private static final String CONTENT_TXT_FILE = "content.txt";
 
     /**
-     * Seeds default messaging templates by iterating through all folders
-     * in the messaging-templates directory.
+     * Seeds default messaging templates by iterating through channel folders.
      */
     @Transactional
     public void seedDefaultTemplates() {
         String basePath = staticResourcesConfig.getMessagingTemplatesBasePath();
-        log.info("Starting to seed messaging templates from folder: {}", basePath);
+        log.info("Starting to seed messaging templates from: {}", basePath);
 
         Path templatesDir = Paths.get(basePath);
-
-        if (!Files.exists(templatesDir)) {
-            log.warn("Messaging templates directory not found: {}", templatesDir);
-            return;
-        }
-
-        if (!Files.isDirectory(templatesDir)) {
-            log.warn("Messaging templates path is not a directory: {}", templatesDir);
-            return;
-        }
+        if (!validateDirectory(templatesDir)) return;
 
         int seededCount = 0;
-        int skippedCount = 0;
 
-        try (DirectoryStream<Path> stream = Files.newDirectoryStream(templatesDir)) {
-            for (Path folderPath : stream) {
-                if (Files.isDirectory(folderPath)) {
-                    boolean seeded = seedTemplate(folderPath);
-                    if (seeded) {
-                        seededCount++;
-                    } else {
-                        skippedCount++;
-                    }
+        // Process each supported channel folder
+        seededCount += seedChannelTemplates(templatesDir, "email");
+        seededCount += seedChannelTemplates(templatesDir, "sms");
+        seededCount += seedChannelTemplates(templatesDir, "whatsapp");
+
+        log.info("Completed seeding messaging templates. Total seeded: {}", seededCount);
+    }
+
+    private int seedChannelTemplates(Path baseDir, String channel) {
+        Path channelDir = baseDir.resolve(channel);
+        if (!Files.exists(channelDir) || !Files.isDirectory(channelDir)) {
+            log.debug("Channel directory not found or empty: {}", channel);
+            return 0;
+        }
+
+        int count = 0;
+        try (DirectoryStream<Path> stream = Files.newDirectoryStream(channelDir)) {
+            for (Path templateFolder : stream) {
+                if (Files.isDirectory(templateFolder)) {
+                    boolean seeded = seedTemplate(channel, templateFolder);
+                    if (seeded) count++;
                 }
             }
         } catch (IOException e) {
-            log.error("Error reading messaging templates directory: {}", templatesDir, e);
+            log.error("Error reading templates for channel: {}", channel, e);
         }
-
-        log.info("Completed seeding messaging templates. Seeded: {}, Skipped: {}", seededCount, skippedCount);
+        return count;
     }
 
     /**
      * Seeds a single template from the given folder.
-     * The folder name is used as the template key.
-     *
-     * @param folderPath Path to the template folder
-     * @return true if template was seeded, false if skipped
+     * Folder structure:
+     *   {templateName}/
+     *     subject.txt   (optional)
+     *     content.html  (or content.txt, required)
      */
-    private boolean seedTemplate(Path folderPath) {
-        String templateKey = folderPath.getFileName().toString();
+    private boolean seedTemplate(String channel, Path templateFolder) {
+        String templateName = templateFolder.getFileName().toString();
+        String templateKey = channel + "." + templateName;
 
         if (templateExists(templateKey)) {
             log.debug("Template already exists, skipping: {}", templateKey);
             return false;
         }
 
-        Path subjectFile = folderPath.resolve(SUBJECT_FILE);
-        Path contentFile = folderPath.resolve(CONTENT_FILE);
+        // Determine content file (prefer HTML, fallback to TXT)
+        Path contentFile = templateFolder.resolve(CONTENT_HTML_FILE);
+        if (!Files.exists(contentFile)) {
+            contentFile = templateFolder.resolve(CONTENT_TXT_FILE);
+        }
 
         if (!Files.exists(contentFile)) {
-            log.warn("Missing {} in template folder: {}", CONTENT_FILE, templateKey);
+            log.warn("Missing content file in template folder: {}", templateKey);
             return false;
         }
 
         try {
-            String subject = readFileIfExists(subjectFile);
+            // Read content
             String content = Files.readString(contentFile);
 
+            // Read subject (optional)
+            String subject = null;
+            Path subjectFile = templateFolder.resolve(SUBJECT_FILE);
+            if (Files.exists(subjectFile)) {
+                subject = Files.readString(subjectFile).trim();
+            }
+
+            // Save template
             MessagingTemplateEntity template = new MessagingTemplateEntity();
-            template.setFacilityId(null);  // Default template (not facility-specific)
+            template.setFacilityId(null); // Default template (not facility-specific)
             template.setTemplateKey(templateKey);
-            template.setSubject(subject);
             template.setContent(content);
+            template.setSubject(subject);
 
             messagingTemplateRepo.save(template);
             log.info("Seeded template: {}", templateKey);
             return true;
 
         } catch (IOException e) {
-            log.error("Error reading template files for: {}", templateKey, e);
+            log.error("Failed to seed template: {}", templateKey, e);
             return false;
         }
     }
 
-    /**
-     * Reads file content if the file exists, returns null otherwise.
-     *
-     * @param filePath Path to the file
-     * @return File content trimmed, or null if file doesn't exist
-     * @throws IOException if there's an error reading the file
-     */
-    private String readFileIfExists(Path filePath) throws IOException {
-        if (Files.exists(filePath)) {
-            return Files.readString(filePath).trim();
+    private boolean validateDirectory(Path dir) {
+        if (!Files.exists(dir)) {
+            log.warn("Messaging templates directory not found: {}", dir);
+            return false;
         }
-        return null;
+        if (!Files.isDirectory(dir)) {
+            log.warn("Messaging templates path is not a directory: {}", dir);
+            return false;
+        }
+        return true;
     }
 
-    /**
-     * Checks if a default template with the given key already exists.
-     *
-     * @param templateKey The template key to check
-     * @return true if template exists, false otherwise
-     */
     private boolean templateExists(String templateKey) {
         return messagingTemplateRepo.findDefaultTemplateByTemplateKey(templateKey).isPresent();
     }

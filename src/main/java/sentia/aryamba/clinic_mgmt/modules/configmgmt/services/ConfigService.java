@@ -155,6 +155,79 @@ public class ConfigService {
         return getConfig(facilityId, configKey).flatMap(this::extractListValue);
     }
 
+
+    // =====================================================
+    // Static Utility Methods for Map Value Parsing
+    // =====================================================
+
+    /**
+     * Safely parses an integer value from an Object with a default fallback.
+     * Useful when extracting values from map-based configurations.
+     *
+     * @param value The object to parse (can be null, Number, or String)
+     * @param defaultValue The default value if parsing fails
+     * @return The parsed integer or defaultValue
+     */
+    public static int parseIntOrDefault(Object value, int defaultValue) {
+        if (value == null) {
+            return defaultValue;
+        }
+        try {
+            if (value instanceof Number) {
+                return ((Number) value).intValue();
+            }
+            return Integer.parseInt(value.toString());
+        } catch (NumberFormatException e) {
+            return defaultValue;
+        }
+    }
+
+    /**
+     * Safely parses a long value from an Object with a default fallback.
+     * Useful when extracting values from map-based configurations.
+     *
+     * @param value The object to parse (can be null, Number, or String)
+     * @param defaultValue The default value if parsing fails
+     * @return The parsed long or defaultValue
+     */
+    public static long parseLongOrDefault(Object value, long defaultValue) {
+        if (value == null) {
+            return defaultValue;
+        }
+        try {
+            if (value instanceof Number) {
+                return ((Number) value).longValue();
+            }
+            return Long.parseLong(value.toString());
+        } catch (NumberFormatException e) {
+            return defaultValue;
+        }
+    }
+
+    /**
+     * Safely parses a boolean value from an Object with a default fallback.
+     * Useful when extracting values from map-based configurations.
+     *
+     * @param value The object to parse (can be null, Boolean, or String)
+     * @param defaultValue The default value if parsing fails
+     * @return The parsed boolean or defaultValue
+     */
+    public static boolean parseBooleanOrDefault(Object value, boolean defaultValue) {
+        if (value == null) {
+            return defaultValue;
+        }
+        if (value instanceof Boolean) {
+            return (Boolean) value;
+        }
+        String str = value.toString().toLowerCase();
+        if ("true".equals(str)) {
+            return true;
+        } else if ("false".equals(str)) {
+            return false;
+        }
+        return defaultValue;
+    }
+
     // =====================================================
     // Private Extraction Methods
     // =====================================================

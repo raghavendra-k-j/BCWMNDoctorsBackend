@@ -12,7 +12,7 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.DoctorConst;
 import java.time.LocalDate;
 
 /**
- * Request DTO for updating doctor profile during onboarding or profile updates.
+ * Request DTO for updating doctor profile during account setup
  */
 @Getter
 @Setter

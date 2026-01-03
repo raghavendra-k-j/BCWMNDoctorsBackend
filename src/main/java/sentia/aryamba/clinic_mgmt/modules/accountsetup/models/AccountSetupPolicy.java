@@ -4,6 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import sentia.aryamba.clinic_mgmt.modules.commons.models.ConsentDocument;
 
 /**
  * DTO Representing the policy for account setup
@@ -14,6 +15,7 @@ import lombok.Setter;
 @Setter
 public class AccountSetupPolicy {
 
+    private ConsentDocument consentDocument;
     private EmailVerificationPolicy emailVerification;
     private PhoneVerificationPolicy phoneVerification;
 

@@ -1,0 +1,5 @@
+*[[${facilityName}]]*
+
+Your verification code is: *[[${otp}]]*
+
+Please do not share this code with anyone.
