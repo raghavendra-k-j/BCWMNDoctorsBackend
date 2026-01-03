@@ -3,12 +3,14 @@ package sentia.aryamba.clinic_mgmt.modules.accountsetup.services;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.config.StaffConfig;
 import sentia.aryamba.clinic_mgmt.core.exception.DataInConsistentException;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.*;
+import sentia.aryamba.clinic_mgmt.modules.commons.models.ConsentDocument;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.UIDService;
 import sentia.aryamba.clinic_mgmt.modules.legaldocs.services.ConsentAcceptanceService;
 import sentia.aryamba.clinic_mgmt.modules.passwordreset.services.PasswordChangeRequirementService;
@@ -16,7 +18,7 @@ import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.session.entities.AccountSetupEntity;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
-import sentia.aryamba.clinic_mgmt.modules.session.services.IDAConfigurationHelper;
+import sentia.aryamba.clinic_mgmt.modules.session.services.IDAConfigHelper;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.DoctorEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RoleEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RoleType;
@@ -39,7 +41,7 @@ import java.time.LocalDateTime;
 public class AccountSetupHelper {
 
     private final UIDService uidService;
-    private final IDAConfigurationHelper idaHelper;
+    private final IDAConfigHelper idaHelper;
     private final VerificationHelperService verificationHelperService;
     private final ConsentAcceptanceService consentAcceptanceService;
     private final PasswordChangeRequirementService passwordChangeRequirementService;
@@ -51,7 +53,7 @@ public class AccountSetupHelper {
 
 
     public AccountSetupEntity createAccountSetupEntity(@NotNull Long createdBy, @NotNull Long facilityId, Long staffId, Long patientId) {
-        int expiryMinutes = idaHelper.getAccountSetupTokenExpiryMinutes(facilityId);
+        int expiryMinutes = 5;
         LocalDateTime now = LocalDateTime.now();
         AccountSetupEntity accountSetupEntity = new AccountSetupEntity();
         accountSetupEntity.setFacilityId(facilityId);
@@ -70,6 +72,7 @@ public class AccountSetupHelper {
      * Retrieves the account setup policy for a given facility and user type.
      */
     public AccountSetupPolicy getAccountSetupPolicy(@NotNull Long facilityId, @NotNull UserType userType) {
+        ConsentDocument consentDocument = getConsentDocument(facilityId, userType);
         PhoneVerificationPolicy phoneVerification = verificationHelperService.getPhoneVerificationPolicy(facilityId, userType);
         EmailVerificationPolicy emailVerification = verificationHelperService.getEmailVerificationPolicy(facilityId, userType);
         DoctorProfileSetupPolicy doctorProfileSetup = null;
@@ -77,6 +80,7 @@ public class AccountSetupHelper {
             doctorProfileSetup = getDoctorProfileSetupPolicy(facilityId);
         }
         AccountSetupPolicy accountSetupPolicy = new AccountSetupPolicy();
+        accountSetupPolicy.setConsentDocument(consentDocument);
         accountSetupPolicy.setPhoneVerification(phoneVerification);
         accountSetupPolicy.setEmailVerification(emailVerification);
         accountSetupPolicy.setDoctorProfileSetup(doctorProfileSetup);
@@ -92,15 +96,35 @@ public class AccountSetupHelper {
      */
     public DoctorProfileSetupPolicy getDoctorProfileSetupPolicy(@NotNull Long facilityId) {
         DoctorProfileSetupPolicy policy = new DoctorProfileSetupPolicy();
-        policy.setEnabled(idaHelper.getDoctorProfileSetupEnabled(facilityId));
-        policy.setRequired(idaHelper.getStaffDoctorProfileSetupRequired(facilityId));
-        policy.setRegistrationCertificateMaxFileSizeInBytes(staffConfig.getRegistrationCertificateMaxFileSize().toBytes());
-        policy.setDigitalSignatureMaxFileSizeInBytes(staffConfig.getDigitalSignatureMaxFileSize().toBytes());
-        policy.setRegistrationCertificateAllowedExtensions(staffConfig.getRegistrationCertificateAllowedExtensions().stream().toList());
+        policy.setEnabled(idaHelper.isDoctorProfileSetupEnabled(facilityId));
+        policy.setRequired(idaHelper.isDoctorProfileSetupRequired(facilityId));
+
+        policy.setRegistrationCertificateRequired(idaHelper.isDoctorProfileSetupCertificateRequired(facilityId));
         policy.setDigitalSignatureAllowedExtensions(staffConfig.getDigitalSignatureAllowedExtensions().stream().toList());
-        policy.setRegistrationCertificateRequired(idaHelper.getStaffDoctorProfileRegistrationCertificateRequired(facilityId));
-        policy.setDigitalSignatureRequired(idaHelper.getStaffDoctorProfileDigitalSignatureRequired(facilityId));
+        policy.setDigitalSignatureMaxFileSizeInBytes(idaHelper.getDoctorSignatureMaxFileSizeBytes(facilityId));
+
+        policy.setDigitalSignatureRequired(idaHelper.isDoctorProfileSetupSignatureRequired(facilityId));
+        policy.setRegistrationCertificateAllowedExtensions(staffConfig.getRegistrationCertificateAllowedExtensions().stream().toList());
+        policy.setRegistrationCertificateMaxFileSizeInBytes(idaHelper.getDoctorCertificateMaxFileSizeBytes(facilityId));
+        policy.setDigitalSignatureAspectRatio(idaHelper.getDoctorSignatureAspectRatio(facilityId));
         return policy;
+    }
+    //#endregion
+
+
+    //#region Get Consent Document
+
+    /**
+     * Retrieves the consent document for a given facility and user type.
+     */
+    public ConsentDocument getConsentDocument(@NotNull Long facilityId, @NotNull UserType userType) {
+        if (userType.isStaff()) {
+            return idaHelper.getStaffConsentDocument(facilityId);
+        }
+        if (userType.isPatient()) {
+            return idaHelper.getPatientConsentDocument(facilityId);
+        }
+        throw new UnsupportedOperationException("Unsupported user type: " + userType);
     }
     //#endregion
 
@@ -181,6 +205,15 @@ public class AccountSetupHelper {
         }
     }
 
+    public boolean computeDoctorProfileSetupStatusBasedOnValues(@NotNull DoctorEntity doctorEntity) {
+        boolean qualification = StringUtils.isNotBlank(doctorEntity.getQualification());
+        boolean speciality = StringUtils.isNotBlank(doctorEntity.getSpeciality());
+        boolean registrationNumber = StringUtils.isNotBlank(doctorEntity.getRegistrationNo());
+        boolean certificate = StringUtils.isNotBlank(doctorEntity.getRegistrationCertificateUrl());
+        boolean digitalSignature = StringUtils.isNotBlank(doctorEntity.getDigitalSignatureUrl());
+        return qualification && speciality && registrationNumber && certificate && digitalSignature;
+    }
+
     private boolean computePatientAccountSetupCompleted(PatientEntity patient) {
         if (!Boolean.TRUE.equals(patient.getInitPasswordChanged())) {
             return false;
@@ -256,7 +289,6 @@ public class AccountSetupHelper {
             staff.setPhoneVerificationSkippedAt(null);
             staff.setConsentAcceptedVersion(null);
             staffRepo.save(staff);
-
             RoleEntity role = roleRepo.findById(staff.getRoleId()).orElseThrow(() -> new DataInConsistentException("Role not found for id: " + staff.getRoleId()));
             if (RoleType.DOCTOR.equals(role.getType())) {
                 DoctorEntity doctor = doctorRepo.findById(staff.getStaffId()).orElseThrow(() -> new DataInConsistentException("Doctor entity not found for staff id: " + staff.getStaffId()));

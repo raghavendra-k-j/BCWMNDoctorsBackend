@@ -62,7 +62,7 @@ public class StaffDetailsHelper {
         return details;
     }
 
-    private DoctorDetails buildDoctorDetailsRawFromEntity(DoctorEntity doctorEntity) {
+    public DoctorDetails buildDoctorDetailsRawFromEntity(DoctorEntity doctorEntity) {
         if (doctorEntity == null) {
             return null;
         }

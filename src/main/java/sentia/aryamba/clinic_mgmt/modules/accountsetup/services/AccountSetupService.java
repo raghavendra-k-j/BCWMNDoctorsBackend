@@ -9,12 +9,13 @@ import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MIdentityAccess;
+import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.AccountSetupPolicy;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.AccountSetupStatus;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.PatientHelperService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
-import sentia.aryamba.clinic_mgmt.modules.session.services.IDAConfigurationHelper;
+import sentia.aryamba.clinic_mgmt.modules.session.services.IDAConfigHelper;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.DoctorEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.DoctorRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
@@ -29,12 +30,23 @@ public class AccountSetupService {
 
     private final AppMessageSource ms;
     private final AccountSetupHelper accountSetupHelper;
-    private final IDAConfigurationHelper IDAConfigurationHelper;
+    private final IDAConfigHelper idaConfigHelper;
     private final StaffHelperService staffHelperService;
     private final PatientHelperService patientHelperService;
     private final PatientRepo patientRepo;
     private final StaffRepo staffRepo;
     private final DoctorRepo doctorRepo;
+
+    //#region Get Account Setup Policy
+
+    /**
+     * Retrieves the account setup policy for the actor
+     */
+    public AccountSetupPolicy getAccountSetupPolicy(@NotNull CurrentActor actor) {
+        return accountSetupHelper.getAccountSetupPolicy(actor.getFacilityId(), actor.getType());
+    }
+    //#endregion
+
 
     //#region Get Account Setup Status
 
@@ -85,7 +97,7 @@ public class AccountSetupService {
 
     private void skipEmailVerificationForStaff(@NotNull CurrentActor actor) {
         // Check whether skipping is allowed by policy
-        if (IDAConfigurationHelper.getStaffEmailVerificationRequired(actor.getFacilityId())) {
+        if (idaConfigHelper.isStaffEmailVerificationRequired(actor.getFacilityId())) {
             throw failSkipEmailVerification(HttpError.badRequest(ms.get(MIdentityAccess.skip_email_verification_not_allowed_detail)));
         }
 
@@ -113,7 +125,7 @@ public class AccountSetupService {
 
     private void skipEmailVerificationForPatient(@NotNull CurrentActor actor) {
         // Check whether skipping is allowed by policy
-        if (IDAConfigurationHelper.getPatientEmailVerificationRequired(actor.getFacilityId())) {
+        if (idaConfigHelper.isPatientEmailVerificationRequired(actor.getFacilityId())) {
             throw failSkipEmailVerification(HttpError.badRequest(ms.get(MIdentityAccess.skip_email_verification_not_allowed_detail)));
         }
 
@@ -164,7 +176,7 @@ public class AccountSetupService {
 
     private void skipPhoneVerificationForStaff(@NotNull CurrentActor actor) {
         // Check whether skipping is allowed by policy
-        if (IDAConfigurationHelper.getStaffPhoneVerificationRequired(actor.getFacilityId())) {
+        if (idaConfigHelper.isStaffPhoneVerificationRequired(actor.getFacilityId())) {
             throw failSkipPhoneVerification(HttpError.badRequest(ms.get(MIdentityAccess.skip_phone_verification_not_allowed_detail)));
         }
 
@@ -192,7 +204,7 @@ public class AccountSetupService {
 
     private void skipPhoneVerificationForPatient(@NotNull CurrentActor actor) {
         // Check whether skipping is allowed by policy
-        if (IDAConfigurationHelper.getPatientPhoneVerificationRequired(actor.getFacilityId())) {
+        if (idaConfigHelper.isPatientPhoneVerificationRequired(actor.getFacilityId())) {
             throw failSkipPhoneVerification(HttpError.badRequest(ms.get(MIdentityAccess.skip_phone_verification_not_allowed_detail)));
         }
 
@@ -227,13 +239,13 @@ public class AccountSetupService {
     //#region Skip Doctor Profile Setup
 
     /**
-     * Skips doctor profile setup for the current actor.
+     * Skips doctor profile setup for the current staff.
      * Only allowed if doctor profile setup is not required by policy.
      */
     @Transactional
     public void skipDoctorProfileSetup(@NotNull CurrentStaff actor) {
         // Check Weather Skipping is allowed
-        boolean isRequired = IDAConfigurationHelper.getStaffDoctorProfileSetupRequired(actor.getFacilityId());
+        boolean isRequired = idaConfigHelper.isDoctorProfileSetupRequired(actor.getFacilityId());
         if (isRequired) {
             throw failSkipDoctorProfile(HttpError.badRequest(ms.get(MIdentityAccess.skip_doctor_profile_setup_not_allowed_detail)));
         }
@@ -246,7 +258,7 @@ public class AccountSetupService {
         var staffEntity = staffEntityEither.getValue();
 
         // Mark Doctor Profile Setup as Skipped
-        DoctorEntity doctorEntity = staffHelperService.requireDoctorEntityIfDoctor(staffEntity);
+        DoctorEntity doctorEntity = staffHelperService.requireDoctorEntityDoctor(staffEntity);
         if (doctorEntity.getDoctorProfileSetupSkippedAt() == null) {
             doctorEntity.setDoctorProfileSetupSkippedAt(LocalDateTime.now());
             doctorRepo.save(doctorEntity);
