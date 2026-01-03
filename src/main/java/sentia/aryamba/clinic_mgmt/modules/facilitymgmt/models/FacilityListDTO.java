@@ -24,7 +24,7 @@ public class FacilityListDTO {
         dto.setName(entity.getName());
         dto.setType(entity.getType());
         dto.setPhone(entity.getPhone());
-        dto.setCity(entity.getPhone());
+        dto.setCity(entity.getCity());
         dto.setIsActive(entity.getIsActive());
         return dto;
     }
