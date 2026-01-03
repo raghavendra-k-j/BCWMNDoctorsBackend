@@ -9,34 +9,28 @@ import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MIdentityAccess;
 import sentia.aryamba.clinic_mgmt.modules.session.services.IDAConfigHelper;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
-import sentia.aryamba.clinic_mgmt.modules.verification.models.EmailVerificationBackoffPolicy;
-import sentia.aryamba.clinic_mgmt.modules.verification.models.EmailVerificationRateLimitPolicy;
 import sentia.aryamba.clinic_mgmt.modules.verification.models.ResendCheckResult;
+import sentia.aryamba.clinic_mgmt.modules.verification.models.VerificationBackoffPolicy;
 import sentia.aryamba.clinic_mgmt.modules.verification.models.VerificationIntent;
+import sentia.aryamba.clinic_mgmt.modules.verification.models.VerificationRateLimitPolicy;
 import sentia.aryamba.clinic_mgmt.modules.verification.repo.VerificationRepo;
 
 import java.time.LocalDateTime;
 
 /**
- * Handles rate limiting and backoff timing for email verification.
+ * Rate Limiting Service for Verification.
  * 
- * <p><b>Rate Limiting Strategy:</b></p>
- * <ul>
- *   <li>Based on User ID (staff_id or patient_id) + Intent</li>
- *   <li>Tracks verification initiations within a sliding window</li>
- *   <li>Prevents abuse while allowing legitimate retries</li>
- * </ul>
+ * Unified service for both email and phone verification rate limits:
+ * - Tracks verification attempts per user within a sliding window
+ * - Implements backoff timing for OTP resends (fixed then exponential)
+ * - Prevents abuse while allowing legitimate retries
  * 
- * <p><b>Backoff Timing Strategy:</b></p>
- * <ul>
- *   <li>First N OTPs (configurable): Fixed interval (e.g., 30 seconds)</li>
- *   <li>Subsequent OTPs: Exponential backoff (60s, 120s, 240s... up to 24 hours)</li>
- * </ul>
+ * Configuration is loaded from IDAConfigHelper based on VerificationIntent.
  */
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class EmailVerificationRateLimitService {
+public class VerificationRateLimitService {
 
     private final AppMessageSource ms;
     private final IDAConfigHelper idaConfigHelper;
@@ -44,17 +38,17 @@ public class EmailVerificationRateLimitService {
 
 
     /**
-     * Check if user can initiate a new email verification.
+     * Check if user can initiate a new verification.
      * Throws HttpException if rate limit exceeded.
      *
      * @param facilityId Facility ID for config lookup
      * @param userType   Staff or Patient
      * @param userId     User's ID (staffId or patientId)
-     * @param intent     Verification intent (VERIFY_EMAIL or UPDATE_EMAIL)
+     * @param intent     Verification intent
      * @throws HttpException if rate limit exceeded
      */
     public void checkInitiateRateLimit(Long facilityId, UserType userType, Long userId, VerificationIntent intent) {
-        EmailVerificationRateLimitPolicy policy = idaConfigHelper.getEmailVerificationRateLimitPolicy(facilityId);
+        VerificationRateLimitPolicy policy = getRateLimitPolicy(facilityId, intent);
         LocalDateTime windowStart = LocalDateTime.now().minusMinutes(policy.getWindowMinutes());
 
         long currentCount = countUserVerifications(userType, userId, intent, windowStart);
@@ -63,30 +57,30 @@ public class EmailVerificationRateLimitService {
             log.debug("Rate limit exceeded for userId={} userType={} intent={} count={} max={}",
                     userId, userType, intent, currentCount, policy.getMaxRequests());
 
-            throw HttpException.fromError(
-                    ms.get(MIdentityAccess.email_verification_init_failed_title),
-                    HttpError.tooManyRequests(
-                            ms.get(MIdentityAccess.email_verification_rate_limit_exceeded_detail, policy.getWindowMinutes())
-                    )
-            );
+            String title = intent.isPhoneVerification() 
+                    ? ms.get(MIdentityAccess.phone_verification_init_failed_title)
+                    : ms.get(MIdentityAccess.email_verification_init_failed_title);
+            String detail = intent.isPhoneVerification()
+                    ? ms.get(MIdentityAccess.phone_verification_rate_limit_exceeded_detail, policy.getWindowMinutes())
+                    : ms.get(MIdentityAccess.email_verification_rate_limit_exceeded_detail, policy.getWindowMinutes());
+
+            throw HttpException.fromError(title, HttpError.tooManyRequests(detail));
         }
     }
 
     /**
      * Check if resend is allowed for a verification session.
-     * Validates:
-     * <ol>
-     *   <li>Max OTPs per session not exceeded</li>
-     *   <li>Backoff timing respected (wait period)</li>
-     * </ol>
+     * Validates max OTPs per session and backoff timing.
      *
      * @param facilityId       Facility ID for config lookup
+     * @param intent           Verification intent (to determine config source)
      * @param currentOtpCount  Number of OTPs already sent for this verification
      * @param lastOtpCreatedAt When the last OTP was created
      * @return ResendCheckResult with allowed status and timing info
      */
-    public ResendCheckResult checkResendAllowed(Long facilityId, long currentOtpCount, LocalDateTime lastOtpCreatedAt) {
-        int maxOtps = idaConfigHelper.getEmailVerificationMaxOtpsPerSession(facilityId);
+    public ResendCheckResult checkResendAllowed(Long facilityId, VerificationIntent intent, 
+            long currentOtpCount, LocalDateTime lastOtpCreatedAt) {
+        int maxOtps = getMaxOtpsPerSession(facilityId, intent);
 
         // Check max OTPs limit
         if (currentOtpCount >= maxOtps) {
@@ -95,7 +89,7 @@ public class EmailVerificationRateLimitService {
         }
 
         // Calculate backoff delay based on current OTP count
-        EmailVerificationBackoffPolicy backoffPolicy = idaConfigHelper.getEmailVerificationBackoffPolicy(facilityId);
+        VerificationBackoffPolicy backoffPolicy = getBackoffPolicy(facilityId, intent);
         long delaySeconds = calculateNextResendDelay((int) currentOtpCount, backoffPolicy);
         LocalDateTime nextResendAt = lastOtpCreatedAt.plusSeconds(delaySeconds);
 
@@ -114,41 +108,14 @@ public class EmailVerificationRateLimitService {
 
     /**
      * Calculate the delay in seconds before the next resend is allowed.
-     * 
-     * <p><b>Algorithm:</b></p>
-     * <ul>
-     *   <li>OTP 1 to N (fixedAttempts): Fixed interval (e.g., 30 seconds)</li>
-     *   <li>OTP N+1 onwards: Exponential backoff
-     *     <ul>
-     *       <li>OTP N+1: baseSeconds * 2^0 = baseSeconds</li>
-     *       <li>OTP N+2: baseSeconds * 2^1 = baseSeconds * 2</li>
-     *       <li>OTP N+3: baseSeconds * 2^2 = baseSeconds * 4</li>
-     *       <li>... capped at exponentialMaxSeconds</li>
-     *     </ul>
-     *   </li>
-     * </ul>
-     * 
-     * <p><b>Example with defaults (fixedAttempts=3, fixedInterval=30s, base=60s):</b></p>
-     * <pre>
-     * OTP 1: wait 30s | OTP 2: wait 30s | OTP 3: wait 30s
-     * OTP 4: wait 60s | OTP 5: wait 120s | OTP 6: wait 240s
-     * OTP 7: wait 480s | OTP 8: wait 960s | ...
-     * </pre>
-     *
-     * @param currentOtpCount Current OTP number (1-indexed)
-     * @param policy          Backoff policy configuration
-     * @return Delay in seconds before next resend is allowed
      */
-    public long calculateNextResendDelay(int currentOtpCount, EmailVerificationBackoffPolicy policy) {
+    public long calculateNextResendDelay(int currentOtpCount, VerificationBackoffPolicy policy) {
         // During fixed phase
         if (currentOtpCount <= policy.getFixedAttempts()) {
             return policy.getFixedIntervalSeconds();
         }
 
         // Exponential backoff phase
-        // OTP 4 (if fixedAttempts=3): exponentialAttempt = 4 - 3 - 1 = 0 → base * 2^0 = base
-        // OTP 5: exponentialAttempt = 5 - 3 - 1 = 1 → base * 2^1 = base * 2
-        // OTP 6: exponentialAttempt = 6 - 3 - 1 = 2 → base * 2^2 = base * 4
         int exponentialAttempt = currentOtpCount - policy.getFixedAttempts() - 1;
         long delay = policy.getExponentialBaseSeconds() * (long) Math.pow(2, exponentialAttempt);
 
@@ -158,11 +125,33 @@ public class EmailVerificationRateLimitService {
 
     /**
      * Get the delay for initial OTP (after first OTP is sent).
-     * Used in initiation response.
      */
-    public long getInitialResendDelay(Long facilityId) {
-        EmailVerificationBackoffPolicy policy = idaConfigHelper.getEmailVerificationBackoffPolicy(facilityId);
+    public long getInitialResendDelay(Long facilityId, VerificationIntent intent) {
+        VerificationBackoffPolicy policy = getBackoffPolicy(facilityId, intent);
         return policy.getFixedIntervalSeconds();
+    }
+
+
+    // =====================================================
+    // Config Getters (dispatch based on intent)
+    // =====================================================
+
+    private VerificationRateLimitPolicy getRateLimitPolicy(Long facilityId, VerificationIntent intent) {
+        return intent.isPhoneVerification()
+                ? idaConfigHelper.getPhoneVerificationRateLimitPolicy(facilityId)
+                : idaConfigHelper.getEmailVerificationRateLimitPolicy(facilityId);
+    }
+
+    private VerificationBackoffPolicy getBackoffPolicy(Long facilityId, VerificationIntent intent) {
+        return intent.isPhoneVerification()
+                ? idaConfigHelper.getPhoneVerificationBackoffPolicy(facilityId)
+                : idaConfigHelper.getEmailVerificationBackoffPolicy(facilityId);
+    }
+
+    private int getMaxOtpsPerSession(Long facilityId, VerificationIntent intent) {
+        return intent.isPhoneVerification()
+                ? idaConfigHelper.getPhoneVerificationMaxOtpsPerSession(facilityId)
+                : idaConfigHelper.getEmailVerificationMaxOtpsPerSession(facilityId);
     }
 
 

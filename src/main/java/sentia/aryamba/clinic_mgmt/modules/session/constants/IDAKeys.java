@@ -187,6 +187,51 @@ public final class IDAKeys {
     //#endregion
 
 
+    //#region Phone Verification Configuration
+
+    /**
+     * How long an entire phone verification session is valid.
+     * After this, user must start fresh.
+     * Default: 20 minutes
+     */
+    public static final String PHONE_VERIFICATION_SESSION_EXPIRY_MINS = "phone-verification.session-expiry-minutes";
+
+    /**
+     * How long each individual OTP code is valid before it expires.
+     * Default: 10 minutes
+     */
+    public static final String PHONE_VERIFICATION_OTP_EXPIRY_MINS = "phone-verification.otp-expiry-minutes";
+
+    /**
+     * Maximum number of OTPs that can be sent for a single verification session.
+     * Once exceeded, user must start a new verification.
+     * Default: 10
+     */
+    public static final String PHONE_VERIFICATION_MAX_OTPS_PER_SESSION = "phone-verification.max-otps-per-session";
+
+    /**
+     * Maximum wrong OTP attempts allowed per OTP code before it's invalidated.
+     * Default: 3
+     */
+    public static final String PHONE_VERIFICATION_MAX_VERIFY_ATTEMPTS_PER_OTP = "phone-verification.max-verify-attempts-per-otp";
+
+    /**
+     * Rate limiting policy for verification session initiations.
+     * Prevents users from creating excessive verification sessions.
+     * <p>JSON format: {"windowMinutes": 60, "maxRequests": 10}</p>
+     */
+    public static final String PHONE_VERIFICATION_RATE_LIMIT_POLICY = "phone-verification.rate-limit-policy";
+
+    /**
+     * Backoff policy for OTP resend timing.
+     * Controls the delay between resend attempts with exponential growth.
+     * <p>JSON format: {"fixedAttempts": 3, "fixedIntervalSeconds": 30, "exponentialBaseSeconds": 60, "exponentialMaxSeconds": 86400}</p>
+     */
+    public static final String PHONE_VERIFICATION_BACKOFF_POLICY = "phone-verification.backoff-policy";
+
+    //#endregion
+
+
 
 
     // ------------------- END OF NEW CONFIG KEYS -------------------

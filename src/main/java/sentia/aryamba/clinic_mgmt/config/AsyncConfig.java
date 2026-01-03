@@ -11,7 +11,16 @@ import java.util.concurrent.Executor;
 @EnableAsync
 public class AsyncConfig {
 
-    @Bean(name = "asyncExecutor")
+    /** Executor for general async operations */
+    public static final String ASYNC_EXECUTOR = "asyncExecutor";
+
+    /** Executor for email OTP delivery */
+    public static final String VERIFICATION_EMAIL_EXECUTOR = "verificationEmailExecutor";
+
+    /** Executor for phone (SMS/WhatsApp) OTP delivery */
+    public static final String VERIFICATION_PHONE_EXECUTOR = "verificationPhoneExecutor";
+
+    @Bean(name = ASYNC_EXECUTOR)
     public Executor asyncExecutor() {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
         executor.setCorePoolSize(3);
@@ -22,13 +31,24 @@ public class AsyncConfig {
         return executor;
     }
 
-    @Bean(name = "verificationEmailExecutor")
+    @Bean(name = VERIFICATION_EMAIL_EXECUTOR)
     public Executor verificationEmailExecutor() {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
         executor.setCorePoolSize(2);
         executor.setMaxPoolSize(5);
         executor.setQueueCapacity(100);
         executor.setThreadNamePrefix("Async-VerifEmail-");
+        executor.initialize();
+        return executor;
+    }
+
+    @Bean(name = VERIFICATION_PHONE_EXECUTOR)
+    public Executor verificationPhoneExecutor() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setCorePoolSize(2);
+        executor.setMaxPoolSize(5);
+        executor.setQueueCapacity(100);
+        executor.setThreadNamePrefix("Async-VerifPhone-");
         executor.initialize();
         return executor;
     }

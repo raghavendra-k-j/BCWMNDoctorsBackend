@@ -70,3 +70,8 @@ CHANGE COLUMN `status` `status` ENUM('PENDING', 'VERIFIED', 'EXPIRED') NOT NULL 
 
 ALTER TABLE `verification_otp`
 CHANGE COLUMN `status` `status` ENUM('SENT', 'VERIFIED', 'EXPIRED', 'FAILED') NOT NULL ;
+
+--------------------------------- ADDED PHONE VERIFICATION COLUMNS ---------------------------------
+
+ALTER TABLE verification ADD COLUMN phone VARCHAR(20) NULL;
+ALTER TABLE verification ADD COLUMN phone_otp_channel VARCHAR(20) NULL;

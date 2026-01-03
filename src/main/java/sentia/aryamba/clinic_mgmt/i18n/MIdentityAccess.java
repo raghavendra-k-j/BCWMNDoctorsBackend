@@ -116,6 +116,33 @@ public enum MIdentityAccess implements Msg {
     //#endregion
 
 
+    //#region Phone Verification
+    phone_verification_init_failed_title("Unable to initiate the phone verification process"),
+    phone_verification_request_not_found_detail("The phone verification request could not be found. It may have expired or been completed already."),
+    phone_verification_rate_limit_exceeded_detail("You have reached the maximum number of verification requests. Please try again in {0} minutes."),
+    phone_verification_not_yours_detail("This verification request does not belong to your account."),
+    phone_verification_account_must_have_phone_detail("Your account does not have a phone number associated with it. Please contact support for assistance."),
+    phone_must_match_current_phone_detail("The phone number must match the current one on record."),
+    phone_verification_phone_must_not_be_same_as_current_detail("The new phone number cannot be the same as the current one."),
+    phone_verification_already_verified_detail("This phone number has already been verified."),
+
+    phone_otp_verification_failed_title("Phone OTP verification failed"),
+    phone_otp_status_not_pending_detail("The phone verification request is no longer pending. Please initiate a new verification request if needed."),
+    phone_otp_expired_detail("The phone verification code has expired. Please request a new code to continue."),
+    phone_otp_incorrect_code_detail("The verification code you entered is incorrect. Please check and try again."),
+    phone_otp_incorrect_remaining_detail("The code you entered is incorrect. You have {0} attempts remaining."),
+    phone_otp_max_attempts_exceeded_detail("Too many incorrect attempts. Please request a new verification code."),
+    phone_otp_verified_message("Your phone number has been verified successfully."),
+    phone_otp_request_expired_detail("The phone verification request has expired. Please initiate a new verification process."),
+    phone_otp_request_status_not_pending_detail("The phone verification request is no longer pending. Please initiate a new verification request if needed."),
+
+    phone_otp_resend_failed_title("Unable to resend phone verification code"),
+    phone_otp_resend_success_message("A new verification code has been sent to your phone."),
+    phone_otp_resend_must_wait_detail("Please wait {0} before requesting a new code."),
+    phone_otp_resend_max_attempts_detail("You have reached the maximum number of resend attempts ({0}). Please start a new verification."),
+    //#endregion
+
+
     //#region Verification (Generic - Legacy)
     verification_initiate_failed_title("Unable to Send Verification Code"),
     verification_resend_failed_title("Unable to Resend Verification Code"),

@@ -16,6 +16,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import sentia.aryamba.clinic_mgmt.modules.commons.models.PhoneOtpChannel;
 import sentia.aryamba.clinic_mgmt.modules.verification.constants.VerificationConst;
 import sentia.aryamba.clinic_mgmt.modules.verification.models.VerificationIntent;
 import sentia.aryamba.clinic_mgmt.modules.verification.models.VerificationStatus;
@@ -56,6 +57,13 @@ public class VerificationEntity {
 
     @Column(name = VerificationConst.COL_EMAIL)
     private String email;
+
+    @Column(name = VerificationConst.COL_PHONE)
+    private String phone;
+
+    @Column(name = VerificationConst.COL_PHONE_OTP_CHANNEL)
+    @Enumerated(EnumType.STRING)
+    private PhoneOtpChannel phoneOtpChannel;
 
     @Column(name = VerificationConst.COL_STATUS)
     @Enumerated(EnumType.STRING)
@@ -107,3 +115,4 @@ public class VerificationEntity {
         return LocalDateTime.now().isAfter(expiresAt);
     }
 }
+
