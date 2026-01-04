@@ -121,7 +121,6 @@ public class ConsentAcceptanceService {
         // Update consent fields
         patientEntity.setConsentAcceptedAt(LocalDateTime.now());
         patientEntity.setConsentAcceptedVersion(currentVersion);
-        patientEntity.setUpdatedBy(actor.getId());
         patientEntity.setUpdatedAt(LocalDateTime.now());
 
         // Save and audit
