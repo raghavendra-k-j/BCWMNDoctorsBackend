@@ -59,6 +59,16 @@
       "id": "notification_management",
       "name": "Notification management",
       "displayOrder": 120
+    },
+    {
+      "id": "doctor_availability_management",
+      "name": "Doctor Availability Management",
+      "displayOrder": 130
+    },
+    {
+      "id": "doctor_unavailability_management",
+      "name": "Doctor Unavailability Management",
+      "displayOrder": 140
     }
   ],
   "permissions": [
@@ -386,25 +396,41 @@
       "id": "doctor_availability_create",
       "name": "Create doctor availability",
       "description": "Create availability slots for doctors.",
-      "groupId": "doctor_management",
-      "displayOrder": 4,
+      "groupId": "doctor_availability_management",
+      "displayOrder": 1,
       "requires": []
     },
     {
       "id": "doctor_availability_edit",
       "name": "Edit doctor availability",
       "description": "Edit availability slots for doctors.",
-      "groupId": "doctor_management",
-      "displayOrder": 5,
+      "groupId": "doctor_availability_management",
+      "displayOrder": 2,
       "requires": ["doctor_availability_create"]
     },
     {
       "id": "doctor_availability_delete",
       "name": "Delete doctor availability",
       "description": "Delete availability slots for doctors.",
-      "groupId": "doctor_management",
-      "displayOrder": 6,
+      "groupId": "doctor_availability_management",
+      "displayOrder": 3,
       "requires": ["doctor_availability_create"]
+    },
+    {
+      "id": "doctor_unavailability_create",
+      "name": "Doctor Unavailability Create",
+      "description": "Doctor Unavailability Create",
+      "groupId": "doctor_unavailability_management",
+      "displayOrder": 1,
+      "requires": []
+    },
+    {
+      "id": "doctor_unavailability_edit",
+      "name": "Doctor unavailability Edit",
+      "description": "Doctor Unavailability Edit",
+      "groupId": "doctor_unavailability_management",
+      "displayOrder": 2,
+      "requires": ["doctor_unavailability_create"]
     },
     {
       "id": "visit_create",
@@ -487,7 +513,11 @@
       "visit_create",
       "visit_edit",
       "report_create",
-      "report_edit"
+      "report_edit",
+      "doctor_availability_create",
+      "doctor_availability_edit",
+      "doctor_unavailability_create",
+      "doctor_unavailability_edit"
     ]
   }
 }

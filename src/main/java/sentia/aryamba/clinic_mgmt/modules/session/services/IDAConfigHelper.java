@@ -63,7 +63,7 @@ public class IDAConfigHelper {
 
     //#region Staff Phone Verification Configurations
     public boolean isStaffPhoneVerificationEnabled(Long facilityId) {
-        return configService.getBooleanValue(facilityId, IDAKeys.STAFF_PHONE_VERIFICATION_ENABLED, true);
+        return configService.getBooleanValue(facilityId, IDAKeys.STAFF_PHONE_VERIFICATION_ENABLED, false);
     }
 
     public boolean isStaffPhoneVerificationRequired(Long facilityId) {

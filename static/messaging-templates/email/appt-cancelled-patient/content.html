@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            margin: 0;
+            padding: 0;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 600px;
+            margin: 20px auto;
+            padding: 32px;
+            background-color: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 24px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #f44336;
+        }
+        .header h2 {
+            margin: 0;
+            color: #2c3e50;
+            font-size: 24px;
+            font-weight: 600;
+        }
+        .header .subtitle {
+            color: #f44336;
+            font-size: 14px;
+            margin-top: 8px;
+        }
+        .cancelled-badge {
+            display: inline-block;
+            background-color: #ffebee;
+            color: #c62828;
+            padding: 8px 20px;
+            border-radius: 24px;
+            font-size: 14px;
+            font-weight: 600;
+            margin: 16px 0;
+        }
+        .appointment-card {
+            background-color: #f5f5f5;
+            border: 1px solid #ddd;
+            border-radius: 12px;
+            padding: 24px;
+            margin: 24px 0;
+            opacity: 0.8;
+        }
+        .appointment-card .date {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #666;
+            text-decoration: line-through;
+        }
+        .appointment-card .time {
+            font-size: 16px;
+            color: #888;
+            text-decoration: line-through;
+        }
+        .appointment-card .type {
+            font-size: 14px;
+            color: #999;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid #ddd;
+        }
+        .reason-section {
+            background-color: #fff3e0;
+            border: 1px solid #ffcc80;
+            border-radius: 8px;
+            padding: 16px;
+            margin: 20px 0;
+        }
+        .reason-section h4 {
+            color: #e65100;
+            margin: 0 0 8px 0;
+            font-size: 14px;
+        }
+        .reason-section p {
+            color: #555;
+            margin: 0;
+            font-size: 14px;
+        }
+        .refund-section {
+            background-color: #e8f5e9;
+            border: 1px solid #a5d6a7;
+            border-radius: 8px;
+            padding: 16px;
+            margin: 20px 0;
+            text-align: center;
+        }
+        .refund-section h4 {
+            color: #2e7d32;
+            margin: 0 0 8px 0;
+            font-size: 14px;
+        }
+        .refund-section .amount {
+            color: #1b5e20;
+            font-size: 24px;
+            font-weight: 600;
+        }
+        .button-container {
+            text-align: center;
+            margin: 28px 0;
+        }
+        .button {
+            display: inline-block;
+            padding: 14px 32px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white !important;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 16px;
+        }
+        .message {
+            color: #555;
+            font-size: 15px;
+        }
+        .regards {
+            margin-top: 32px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+            font-size: 14px;
+            color: #666;
+        }
+        .facility-name {
+            font-weight: 600;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h2>Appointment Cancelled</h2>
+            <div class="subtitle">Your appointment has been cancelled</div>
+        </div>
+        
+        <p class="message">Dear <span th:text="${patientName}">Patient Name</span>,</p>
+        <p class="message">We regret to inform you that your appointment has been cancelled.</p>
+        
+        <div style="text-align: center;">
+            <span class="cancelled-badge">✕ Cancelled</span>
+        </div>
+        
+        <div class="appointment-card">
+            <div class="date" th:text="${appointmentDate}">Monday, 06 January 2026</div>
+            <div class="time" th:text="${startTime} + ' - ' + ${endTime}">10:30 AM - 11:00 AM</div>
+            <div class="type">
+                <strong>Doctor:</strong> Dr. <span th:text="${doctorName}">Doctor Name</span><br>
+                <strong>Type:</strong> <span th:text="${appointmentType}">Consultation</span>
+            </div>
+        </div>
+
+        <div th:if="${cancellationReason != null and cancellationReason != ''}" class="reason-section">
+            <h4>Reason for Cancellation</h4>
+            <p th:text="${cancellationReason}">Reason will appear here</p>
+        </div>
+
+        <div th:if="${refundApplicable}" class="refund-section">
+            <h4>Refund Information</h4>
+            <div class="amount" th:text="'₹' + ${refundAmount}">₹500</div>
+            <p style="font-size: 12px; color: #666; margin-top: 8px;">Will be processed within 5-7 business days</p>
+        </div>
+
+        <p class="message" style="text-align: center;">
+            We apologize for any inconvenience. Would you like to book another appointment?
+        </p>
+
+        <div class="button-container">
+            <a th:href="${bookNewLink}" class="button">Book New Appointment</a>
+        </div>
+        
+        <div class="regards">
+            <p>Warm regards,<br>
+            <span class="facility-name" th:text="${facilityName}">Clinic Name</span></p>
+        </div>
+    </div>
+</body>
+</html>

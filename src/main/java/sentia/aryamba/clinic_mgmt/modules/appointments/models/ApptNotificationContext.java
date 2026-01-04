@@ -58,4 +58,8 @@ public class ApptNotificationContext {
     // Refund Info
     private boolean refundApplicable;
     private BigDecimal refundAmount;
+
+    // Payment Info
+    /** Flag indicating if appointment requires payment (amount > 0) */
+    private boolean hasPayment;
 }
