@@ -83,7 +83,7 @@ public class PatientVisitController {
             @RequestBody VisitSearchRequest request
     ) {
 
-        CurrentStaff actor = currentActorService.requireFromRequest(httpRequest);
+        CurrentActor actor = currentActorService.requireActorFromRequest(httpRequest);
 
         Page<VisitHistoryEntity> page =
                 visitHistoryService.searchReports(patientId, request);

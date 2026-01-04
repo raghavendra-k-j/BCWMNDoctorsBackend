@@ -222,7 +222,8 @@ public class AccountSetupHelper {
             return false;
         }
         if (!isVerificationComplete(patient.getIsPhoneVerified(), patient.getPhoneVerificationSkippedAt())) {
-            return false;
+            // TODO: Change to false when phone verification was fully added
+            return true;
         }
         if (!isConsentComplete(patient.getFacilityId(), UserType.PATIENT, patient.getConsentAcceptedVersion())) {
             return false;
@@ -236,7 +237,7 @@ public class AccountSetupHelper {
         }
         if (!isVerificationComplete(staff.getIsEmailVerified(), staff.getEmailVerificationSkippedAt())) {
             //TODO: Change to false when email verification was fully added
-            return true;
+            return false;
         }
         if (!isVerificationComplete(staff.getIsPhoneVerified(), staff.getPhoneVerificationSkippedAt())) {
             //TODO: Change to false when phone verification was fully added
