@@ -43,4 +43,7 @@ public interface PatientRepo extends JpaRepository<PatientEntity, Long>, QueryPa
     @Query("select p.dob from PatientEntity p where p.patientId = :patientId")
     LocalDate findDobByPatientId(@Param("patientId") Long patientId);
     Optional<PatientEntity> findByFacilityIdAndPatientIdAndIsActiveTrue(@NotNull Long facilityId, @NotNull Long patientId);
+
+    @Query("SELECT p FROM PatientEntity p WHERE p.patientId = :patientId AND p.isActive = true")
+    Optional<PatientEntity> findByPatientIdAndIsActiveTrue(Long patientId);
 }

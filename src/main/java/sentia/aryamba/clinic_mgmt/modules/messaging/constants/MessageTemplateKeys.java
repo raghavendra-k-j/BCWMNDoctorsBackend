@@ -83,4 +83,32 @@ public final class MessageTemplateKeys {
     public static final String EMAIL_APPT_CANCELLED_DOCTOR = "email.appt-cancelled-doctor";
 
     //#endregion
+
+    //#region User Token Templates
+
+    /**
+     * Account Setup - Staff Email.
+     * Sent when a new staff member is created with a one-click login link.
+     */
+    public static final String EMAIL_ACCOUNT_SETUP_STAFF = "email.account-setup-staff";
+
+    /**
+     * Account Setup - Patient Email.
+     * Sent when a new patient is created with a one-click login link.
+     */
+    public static final String EMAIL_ACCOUNT_SETUP_PATIENT = "email.account-setup-patient";
+
+    /**
+     * Password Reset - Staff Email.
+     * Sent when a staff member requests password reset with a one-click login link.
+     */
+    public static final String EMAIL_PASSWORD_RESET_STAFF = "email.password-reset-staff";
+
+    /**
+     * Password Reset - Patient Email.
+     * Sent when a patient requests password reset with a one-click login link.
+     */
+    public static final String EMAIL_PASSWORD_RESET_PATIENT = "email.password-reset-patient";
+
+    //#endregion
 }

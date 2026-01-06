@@ -75,3 +75,19 @@ CHANGE COLUMN `status` `status` ENUM('SENT', 'VERIFIED', 'EXPIRED', 'FAILED') NO
 
 ALTER TABLE verification ADD COLUMN phone VARCHAR(20) NULL;
 ALTER TABLE verification ADD COLUMN phone_otp_channel VARCHAR(20) NULL;
+
+
+--- CREATED USER TOKEN TABLE ---
+CREATE TABLE user_token (
+    user_token_id BIGINT NOT NULL AUTO_INCREMENT,
+    staff_id BIGINT,
+    patient_id BIGINT,
+    facility_id BIGINT,
+    utkn_user_type ENUM('STAFF', 'PATIENT'),
+    utkn_token VARCHAR(255),
+    utkn_expires_at DATETIME,
+    utkn_is_active BOOLEAN,
+    utkn_should_expire_after_use BOOLEAN,
+    created_at DATETIME,
+    PRIMARY KEY (user_token_id)
+);

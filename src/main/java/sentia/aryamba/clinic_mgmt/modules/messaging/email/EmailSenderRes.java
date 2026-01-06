@@ -26,6 +26,7 @@ public class EmailSenderRes {
 
     /**
      * Creates a successful response.
+     *
      * @return EmailSenderRes with success = true
      */
     public static EmailSenderRes success() {
@@ -37,6 +38,7 @@ public class EmailSenderRes {
 
     /**
      * Creates a successful response with a custom message.
+     *
      * @param message custom success message
      * @return EmailSenderRes with success = true
      */
@@ -49,6 +51,7 @@ public class EmailSenderRes {
 
     /**
      * Creates a failure response.
+     *
      * @param message error message describing the failure
      * @return EmailSenderRes with success = false
      */

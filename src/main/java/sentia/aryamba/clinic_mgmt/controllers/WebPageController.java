@@ -52,7 +52,6 @@ public class WebPageController {
             HttpServletRequest request,
             @PathVariable Long facilityId,
             @PathVariable String webpageSlug) {
-        CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
         WebPageDetails details = webPageService.getWebpageByFacilityAndSlug(facilityId, webpageSlug);
         return ResponseEntity.ok(details);
     }

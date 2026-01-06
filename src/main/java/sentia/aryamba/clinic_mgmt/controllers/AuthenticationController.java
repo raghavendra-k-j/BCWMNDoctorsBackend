@@ -11,10 +11,7 @@ import sentia.aryamba.clinic_mgmt.modules.commons.services.RequestMetaDataHelper
 import sentia.aryamba.clinic_mgmt.modules.passwordreset.models.ChangePasswordReq;
 import sentia.aryamba.clinic_mgmt.modules.passwordreset.services.ChangePasswordService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.*;
-import sentia.aryamba.clinic_mgmt.modules.session.services.AuthHelper;
-import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
-import sentia.aryamba.clinic_mgmt.modules.session.services.PatientAuthService;
-import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAuthService;
+import sentia.aryamba.clinic_mgmt.modules.session.services.*;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 
 import java.util.Collections;
@@ -32,6 +29,7 @@ public class AuthenticationController {
     private final RequestMetaDataHelper requestMetaDataHelper;
     private final ChangePasswordService changePasswordService;
     private final CurrentActorService currentActorService;
+    private final TokenAuthService tokenAuthService;
 
     //#region Staff Authentication
 
@@ -101,6 +99,26 @@ public class AuthenticationController {
         CurrentPatient currentPatient = currentActorService.requirePatientFromRequest(request);
         changePasswordService.changePasswordForPatient(currentPatient, req);
         return ResponseEntity.noContent().build();
+    }
+
+    //#endregion
+
+    //#region Token Authentication
+
+    @Operation(summary = "Staff Token Login")
+    @PostMapping("/staff/token-login")
+    public ResponseEntity<StaffLoginRes> staffTokenLogin(HttpServletRequest request, @Valid @RequestBody TokenLoginReq req) {
+        RequestMetadata metadata = requestMetaDataHelper.getRequestMetaData(request);
+        StaffLoginRes res = tokenAuthService.loginStaffWithToken(metadata, req);
+        return ResponseEntity.ok(res);
+    }
+
+    @Operation(summary = "Patient Token Login")
+    @PostMapping("/patient/token-login")
+    public ResponseEntity<PatientLoginRes> patientTokenLogin(HttpServletRequest request, @Valid @RequestBody TokenLoginReq req) {
+        RequestMetadata metadata = requestMetaDataHelper.getRequestMetaData(request);
+        PatientLoginRes res = tokenAuthService.loginPatientWithToken(metadata, req);
+        return ResponseEntity.ok(res);
     }
 
     //#endregion

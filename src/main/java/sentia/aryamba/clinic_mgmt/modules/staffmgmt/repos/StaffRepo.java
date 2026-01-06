@@ -51,4 +51,8 @@ public interface StaffRepo extends JpaRepository<StaffEntity, Long>, QueryStaffs
 
 
     Optional<StaffEntity> findByFacilityIdAndStaffIdAndIsActiveTrue(@NotNull Long facilityId, @NotNull Long staffId);
+
+
+    @Query("SELECT s FROM StaffEntity s WHERE s.staffId = :staffId AND s.isActive = true")
+    Optional<StaffEntity> findByStaffIdAndIsActiveTrue(@NotNull Long staffId);
 }

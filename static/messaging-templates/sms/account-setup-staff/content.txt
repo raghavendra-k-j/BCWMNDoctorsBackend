@@ -1,0 +1,1 @@
+[[${facilityName}]] - Your account is ready! Log in here: [[${loginLink}]]

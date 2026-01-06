@@ -177,6 +177,12 @@ public enum MIdentityAccess implements Msg {
     accept_consent_document_not_found_detail("Consent document not found. Please contact support if this issue persists."),
     //#endregion
 
+
+    //#region Token Based Login
+    invalid_or_expired_token_detail("The login token is invalid or has expired. Please request a new login link."),
+    //#endregion
+
+
     ;
 
     public static final String PREFIX = "auth.";

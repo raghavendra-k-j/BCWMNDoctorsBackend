@@ -153,6 +153,19 @@ public class IDAConfigHelper {
     //#endregion
 
 
+    //#region Token Configuration
+
+    public int getInitAccountSetupTokenExpiryMinutes(Long facilityId) {
+        return configService.getIntegerValue(facilityId, IDAKeys.INIT_ACCOUNT_SETUP_TOKEN_EXPIRY_MINS, 1440); // 24 hours default
+    }
+
+    public int getResetPasswordTokenExpiryMinutes(Long facilityId) {
+        return configService.getIntegerValue(facilityId, IDAKeys.RESET_PASSWORD_TOKEN_EXPIRY_MINS, 30);
+    }
+
+    //#endregion
+
+
     //#region Email Verification Configurations
     public int getEmailVerificationSessionExpiryMinutes(Long facilityId) {
         return configService.getIntegerValue(facilityId, IDAKeys.EMAIL_VERIFICATION_SESSION_EXPIRY_MINS, 30);

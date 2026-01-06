@@ -128,6 +128,15 @@ public final class IDAKeys {
     //#endregion
 
 
+    //#region Token Expiry Configuration
+
+    /** Expiry time in minutes for initial account setup tokens. Default: 1440 (24 hours) */
+    public static final String INIT_ACCOUNT_SETUP_TOKEN_EXPIRY_MINS = "token.init-account-setup-expiry-minutes";
+
+    /** Expiry time in minutes for password reset tokens. Default: 30 */
+    public static final String RESET_PASSWORD_TOKEN_EXPIRY_MINS = "token.reset-password-expiry-minutes";
+
+    //#endregion
 
 
     //#region Email Verification Configuration
