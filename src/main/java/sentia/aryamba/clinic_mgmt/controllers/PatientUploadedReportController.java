@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -11,9 +12,11 @@ import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartFile;
 import sentia.aryamba.clinic_mgmt.core.pagination.PageResponse;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.DeactivateEntityReq;
@@ -101,6 +104,8 @@ public class PatientUploadedReportController {
     @PostMapping(value = "/upload/{patientId}/{reportType}",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "Upload a patient report file")
+    @ApiResponse( responseCode = "413",
+            description = "File size exceeds allowed limit")
     public ResponseEntity<Map<String, String>> uploadReportFile(
             @Parameter(
                     description = "File to upload",
@@ -240,4 +245,7 @@ public class PatientUploadedReportController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + resource.getFilename() + "\"")
                 .body(resource);
     }*/
+
+
+
 }

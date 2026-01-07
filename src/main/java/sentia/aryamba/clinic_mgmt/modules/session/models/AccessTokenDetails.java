@@ -21,6 +21,19 @@ public class AccessTokenDetails {
     private Long userId;
     private Long sessionId;
     private String sessionSecretKey;
+    private Long staffRole;
+
+    public AccessTokenDetails(
+            UserType userType,
+            Long facilityId,
+            Long userId,
+            Long sessionId
+    ) {
+        this.userType = userType;
+        this.facilityId = facilityId;
+        this.userId = userId;
+        this.sessionId = sessionId;
+    }
 
     // Helper methods
     public boolean isStaff() {
@@ -30,6 +43,11 @@ public class AccessTokenDetails {
     public boolean isPatient() {
         return UserType.PATIENT.equals(userType);
     }
+
+    public boolean isSuperAdmin() {
+        return UserType.STAFF.equals(userType) && staffRole == 4 ;
+    }
+
 
     public Long getStaffId() {
         return isStaff() ? userId : null;

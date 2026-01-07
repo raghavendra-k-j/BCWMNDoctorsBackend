@@ -34,6 +34,7 @@ public class CurrentActorService {
     private final RoleRepo roleRepo;
     private final SessionUserService sessionUserService;
     private final AppMessageSource ms;
+    private final AccessTokenEnricher accessTokenEnricher;
 
     /**
      * @deprecated Use {@link #requireStaffFromRequest(HttpServletRequest)} instead.
@@ -166,6 +167,10 @@ public class CurrentActorService {
         AccessTokenDetails details;
         try {
             details = authTokenService.decode(token);
+
+            details = accessTokenEnricher.enrichWithRole(details);
+     // ✅ Now you have role
+            details.getStaffRole();
         } catch (IllegalArgumentException ex) {
             return null;
         }
@@ -199,11 +204,15 @@ public class CurrentActorService {
             throw HttpException.unauthorized(ms.get(MIdentityAccess.session_invalid_title), ms.get(MIdentityAccess.session_mismatch_detail));
         }
 
-        if (tokenDetails.isStaff()) {
+        if (tokenDetails.isSuperAdmin()) {
+            return buildCurrentSuperAdmin(tokenDetails, session);
+        }
+        else if (tokenDetails.isStaff()) {
             return buildCurrentStaff(tokenDetails, session);
         } else if (tokenDetails.isPatient()) {
             return buildCurrentPatient(tokenDetails, session);
         }
+
 
         return null;
     }
@@ -267,4 +276,29 @@ public class CurrentActorService {
 
         return sessionUserService.buildCurrentPatient(patient);
     }
+
+    private CurrentStaff buildCurrentSuperAdmin(AccessTokenDetails tokenDetails, LoginSessionEntity session) {
+        if (!session.isStaffSession()) {
+            throw HttpException.unauthorized(ms.get(MIdentityAccess.session_invalid_title), ms.get(MIdentityAccess.session_type_expected_staff_detail));
+        }
+
+        StaffEntity staff = staffRepo.findByStaffIdAndRoleId(tokenDetails.getUserId(),4).orElseThrow(() -> HttpException.unauthorized(ms.get(MIdentityAccess.login_failed_title), ms.get(MIdentityAccess.staff_not_found_detail)));
+
+        if (Boolean.FALSE.equals(staff.getIsActive())) {
+            throw HttpException.unauthorized(ms.get(MIdentityAccess.login_failed_title), ms.get(MIdentityAccess.staff_inactive_detail));
+        }
+
+        // Verify role is active
+        RoleEntity role = roleRepo.findById(staff.getRoleId()).orElseThrow(() -> HttpException.unauthorized(ms.get(MIdentityAccess.login_failed_title), ms.get(MIdentityAccess.role_inactive_detail)));
+        if (Boolean.FALSE.equals(role.getIsActive())) {
+            throw HttpException.unauthorized(ms.get(MIdentityAccess.login_failed_title), ms.get(MIdentityAccess.role_inactive_detail));
+        }
+
+        if (tokenDetails.getFacilityId() != null && !tokenDetails.getFacilityId().equals(staff.getFacilityId())) {
+            throw HttpException.unauthorized(ms.get(MIdentityAccess.access_denied_title), ms.get(MIdentityAccess.facility_mismatch_detail));
+        }
+
+        return sessionUserService.buildCurrentStaff(staff);
+    }
+
 }

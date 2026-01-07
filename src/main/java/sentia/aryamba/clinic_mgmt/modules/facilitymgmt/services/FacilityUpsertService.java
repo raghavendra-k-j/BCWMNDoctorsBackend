@@ -142,9 +142,9 @@ public class FacilityUpsertService {
 
         // Permission Check
         if (ctx.isUpdate()) {
-            staffAccessService.checkPermission(actor, Permissions.DOCTOR_AVAILABILITY_EDIT);
+            staffAccessService.checkPermission(actor, Permissions.FACILITY_EDIT);
         } else {
-            staffAccessService.checkPermission(actor, Permissions.DOCTOR_AVAILABILITY_CREATE);
+            staffAccessService.checkPermission(actor, Permissions.FACILITY_CREATE);
         }
 
         // Fetch Active facility for Update

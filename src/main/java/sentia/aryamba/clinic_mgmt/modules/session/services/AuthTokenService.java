@@ -48,6 +48,7 @@ public class AuthTokenService {
      * Used as a fallback when the session entity has no expiry set.
      */
     private static final long DEFAULT_TOKEN_EXPIRY_MS = 86400000L; // 24 hours
+    private final  AccessTokenEnricher accessTokenEnricher;
 
 
     /**
@@ -147,8 +148,7 @@ public class AuthTokenService {
                     UserType.valueOf(claims.get(LoginSessionConst.CLAIM_USER_TYPE, String.class)),
                     claims.get(LoginSessionConst.CLAIM_FACILITY_ID, Long.class),
                     claims.get(LoginSessionConst.CLAIM_USER_ID, Long.class),
-                    claims.get(LoginSessionConst.CLAIM_SESSION_ID, Long.class),
-                    claims.get(LoginSessionConst.CLAIM_SESSION_SECRET, String.class)
+                    claims.get(LoginSessionConst.CLAIM_SESSION_ID, Long.class)
             );
 
         } catch (JwtException | IllegalArgumentException e) {
@@ -177,7 +177,12 @@ public class AuthTokenService {
             throw new IllegalArgumentException("Authorization token is missing");
         }
 
-        return decode(token);
+        AccessTokenDetails accessTokenDetails = decode(token);
+        accessTokenDetails = accessTokenEnricher.enrichWithRole(accessTokenDetails);
+
+// ✅ Now you have role
+        accessTokenDetails.getStaffRole();
+        return accessTokenDetails;
     }
 
     /**

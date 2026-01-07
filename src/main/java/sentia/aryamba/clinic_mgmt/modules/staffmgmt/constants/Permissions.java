@@ -90,6 +90,17 @@ public final class Permissions {
     public static final String NOTIFICATION_CHANNEL_EDIT = "notification_channel_edit";
     public static final String NOTIFICATION_CHANNEL_DEACTIVATE = "notification_channel_deactivate";
 
+    // Facility
+    public static final String FACILITY_CREATE = "facility_create";
+    public static final String FACILITY_EDIT = "facility_edit";
+    public static final String FACILITY_DELETE = "facility_delete";
+
+    // Medical History Master
+    public static final String MEDICAL_HISTORY_MASTER_CREATE = "medical_history_master_create";
+    public static final String  MEDICAL_HISTORY_MASTER_EDIT = "medical_history_master_edit";
+    public static final String  MEDICAL_HISTORY_MASTER_DELETE = "medical_history_master_delete";
+
+
 
 
 }
