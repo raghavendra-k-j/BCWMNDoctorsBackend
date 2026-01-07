@@ -178,10 +178,12 @@ public class AuthTokenService {
         }
 
         AccessTokenDetails accessTokenDetails = decode(token);
-        accessTokenDetails = accessTokenEnricher.enrichWithRole(accessTokenDetails);
+        if(!accessTokenDetails.isPatient()) {
+            accessTokenDetails = accessTokenEnricher.enrichWithRole(accessTokenDetails);
 
 // ✅ Now you have role
-        accessTokenDetails.getStaffRole();
+            accessTokenDetails.getStaffRole();
+        }
         return accessTokenDetails;
     }
 

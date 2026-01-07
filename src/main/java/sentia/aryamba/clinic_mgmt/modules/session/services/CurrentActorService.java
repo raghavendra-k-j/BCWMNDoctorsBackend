@@ -168,9 +168,11 @@ public class CurrentActorService {
         try {
             details = authTokenService.decode(token);
 
-            details = accessTokenEnricher.enrichWithRole(details);
-     // ✅ Now you have role
-            details.getStaffRole();
+            if(!details.isPatient()) {
+                details = accessTokenEnricher.enrichWithRole(details);
+                // ✅ Now you have role
+                details.getStaffRole();
+            }
         } catch (IllegalArgumentException ex) {
             return null;
         }
