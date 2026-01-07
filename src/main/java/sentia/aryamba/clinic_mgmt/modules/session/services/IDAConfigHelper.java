@@ -9,8 +9,8 @@ import sentia.aryamba.clinic_mgmt.modules.commons.services.AppLinkService;
 import sentia.aryamba.clinic_mgmt.modules.configmgmt.services.ConfigService;
 import sentia.aryamba.clinic_mgmt.modules.session.constants.IDAKeys;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
-import sentia.aryamba.clinic_mgmt.modules.verification.models.EmailVerificationBackoffPolicy;
-import sentia.aryamba.clinic_mgmt.modules.verification.models.EmailVerificationRateLimitPolicy;
+import sentia.aryamba.clinic_mgmt.modules.verification.models.VerificationBackoffPolicy;
+import sentia.aryamba.clinic_mgmt.modules.verification.models.VerificationRateLimitPolicy;
 
 import java.util.List;
 import java.util.Map;
@@ -63,7 +63,7 @@ public class IDAConfigHelper {
 
     //#region Staff Phone Verification Configurations
     public boolean isStaffPhoneVerificationEnabled(Long facilityId) {
-        return configService.getBooleanValue(facilityId, IDAKeys.STAFF_PHONE_VERIFICATION_ENABLED, true);
+        return configService.getBooleanValue(facilityId, IDAKeys.STAFF_PHONE_VERIFICATION_ENABLED, false);
     }
 
     public boolean isStaffPhoneVerificationRequired(Long facilityId) {
@@ -153,6 +153,19 @@ public class IDAConfigHelper {
     //#endregion
 
 
+    //#region Token Configuration
+
+    public int getInitAccountSetupTokenExpiryMinutes(Long facilityId) {
+        return configService.getIntegerValue(facilityId, IDAKeys.INIT_ACCOUNT_SETUP_TOKEN_EXPIRY_MINS, 1440); // 24 hours default
+    }
+
+    public int getResetPasswordTokenExpiryMinutes(Long facilityId) {
+        return configService.getIntegerValue(facilityId, IDAKeys.RESET_PASSWORD_TOKEN_EXPIRY_MINS, 30);
+    }
+
+    //#endregion
+
+
     //#region Email Verification Configurations
     public int getEmailVerificationSessionExpiryMinutes(Long facilityId) {
         return configService.getIntegerValue(facilityId, IDAKeys.EMAIL_VERIFICATION_SESSION_EXPIRY_MINS, 30);
@@ -170,28 +183,72 @@ public class IDAConfigHelper {
         return configService.getIntegerValue(facilityId, IDAKeys.EMAIL_VERIFICATION_MAX_VERIFY_ATTEMPTS_PER_OTP, 3);
     }
 
-    public EmailVerificationRateLimitPolicy getEmailVerificationRateLimitPolicy(Long facilityId) {
+    public VerificationRateLimitPolicy getEmailVerificationRateLimitPolicy(Long facilityId) {
         Optional<Map<String, Object>> optionalMap = configService.getMap(facilityId, IDAKeys.EMAIL_VERIFICATION_RATE_LIMIT_POLICY);
         if (optionalMap.isEmpty()) {
-            return EmailVerificationRateLimitPolicy.defaults();
+            return VerificationRateLimitPolicy.defaults();
         }
         Map<String, Object> map = optionalMap.get();
         int windowMinutes = ConfigService.parseIntOrDefault(map.get("windowMinutes"), 60);
         int maxRequests = ConfigService.parseIntOrDefault(map.get("maxRequests"), 10);
-        return new EmailVerificationRateLimitPolicy(windowMinutes, maxRequests);
+        return new VerificationRateLimitPolicy(windowMinutes, maxRequests);
     }
 
-    public EmailVerificationBackoffPolicy getEmailVerificationBackoffPolicy(Long facilityId) {
+    public VerificationBackoffPolicy getEmailVerificationBackoffPolicy(Long facilityId) {
         Optional<Map<String, Object>> optionalMap = configService.getMap(facilityId, IDAKeys.EMAIL_VERIFICATION_BACKOFF_POLICY);
         if (optionalMap.isEmpty()) {
-            return EmailVerificationBackoffPolicy.defaults();
+            return VerificationBackoffPolicy.defaults();
         }
         Map<String, Object> map = optionalMap.get();
         int fixedAttempts = ConfigService.parseIntOrDefault(map.get("fixedAttempts"), 3);
         int fixedIntervalSeconds = ConfigService.parseIntOrDefault(map.get("fixedIntervalSeconds"), 30);
         int exponentialBaseSeconds = ConfigService.parseIntOrDefault(map.get("exponentialBaseSeconds"), 60);
         int exponentialMaxSeconds = ConfigService.parseIntOrDefault(map.get("exponentialMaxSeconds"), 86400);
-        return new EmailVerificationBackoffPolicy(fixedAttempts, fixedIntervalSeconds, exponentialBaseSeconds, exponentialMaxSeconds);
+        return new VerificationBackoffPolicy(fixedAttempts, fixedIntervalSeconds, exponentialBaseSeconds, exponentialMaxSeconds);
+    }
+    //#endregion
+
+
+    //#region Phone Verification Configuration
+
+    public int getPhoneVerificationSessionExpiryMinutes(Long facilityId) {
+        return configService.getIntegerValue(facilityId, IDAKeys.PHONE_VERIFICATION_SESSION_EXPIRY_MINS).orElse(20);
+    }
+
+    public int getPhoneVerificationOtpExpiryMinutes(Long facilityId) {
+        return configService.getIntegerValue(facilityId, IDAKeys.PHONE_VERIFICATION_OTP_EXPIRY_MINS).orElse(10);
+    }
+
+    public int getPhoneVerificationMaxOtpsPerSession(Long facilityId) {
+        return configService.getIntegerValue(facilityId, IDAKeys.PHONE_VERIFICATION_MAX_OTPS_PER_SESSION).orElse(10);
+    }
+
+    public int getPhoneVerificationMaxVerifyAttemptsPerOtp(Long facilityId) {
+        return configService.getIntegerValue(facilityId, IDAKeys.PHONE_VERIFICATION_MAX_VERIFY_ATTEMPTS_PER_OTP).orElse(3);
+    }
+
+    public VerificationRateLimitPolicy getPhoneVerificationRateLimitPolicy(Long facilityId) {
+        Optional<Map<String, Object>> optionalMap = configService.getMap(facilityId, IDAKeys.PHONE_VERIFICATION_RATE_LIMIT_POLICY);
+        if (optionalMap.isEmpty()) {
+            return VerificationRateLimitPolicy.defaults();
+        }
+        Map<String, Object> map = optionalMap.get();
+        int windowMinutes = ConfigService.parseIntOrDefault(map.get("windowMinutes"), 60);
+        int maxRequests = ConfigService.parseIntOrDefault(map.get("maxRequests"), 10);
+        return new VerificationRateLimitPolicy(windowMinutes, maxRequests);
+    }
+
+    public VerificationBackoffPolicy getPhoneVerificationBackoffPolicy(Long facilityId) {
+        Optional<Map<String, Object>> optionalMap = configService.getMap(facilityId, IDAKeys.PHONE_VERIFICATION_BACKOFF_POLICY);
+        if (optionalMap.isEmpty()) {
+            return VerificationBackoffPolicy.defaults();
+        }
+        Map<String, Object> map = optionalMap.get();
+        int fixedAttempts = ConfigService.parseIntOrDefault(map.get("fixedAttempts"), 3);
+        int fixedIntervalSeconds = ConfigService.parseIntOrDefault(map.get("fixedIntervalSeconds"), 30);
+        int exponentialBaseSeconds = ConfigService.parseIntOrDefault(map.get("exponentialBaseSeconds"), 60);
+        int exponentialMaxSeconds = ConfigService.parseIntOrDefault(map.get("exponentialMaxSeconds"), 86400);
+        return new VerificationBackoffPolicy(fixedAttempts, fixedIntervalSeconds, exponentialBaseSeconds, exponentialMaxSeconds);
     }
     //#endregion
 

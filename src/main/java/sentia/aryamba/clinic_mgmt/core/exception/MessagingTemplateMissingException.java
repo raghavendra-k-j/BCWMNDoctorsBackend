@@ -1,8 +1,11 @@
 package sentia.aryamba.clinic_mgmt.core.exception;
 
+import lombok.Getter;
+
 /**
  * Exception thrown when a messaging template is missing or invalid.
  */
+@Getter
 public class MessagingTemplateMissingException extends RuntimeException {
 
     private final String templateKey;
@@ -21,15 +24,7 @@ public class MessagingTemplateMissingException extends RuntimeException {
     }
 
     private static String buildMessage(String templateKey, Long facilityId) {
-        return String.format("Messaging template missing: '%s' for facility ID: %d. Please configure the template.",
-                templateKey, facilityId);
+        return String.format("Messaging template missing: '%s' for facility ID: %d. Please configure the template.", templateKey, facilityId);
     }
 
-    public String getTemplateKey() {
-        return templateKey;
-    }
-
-    public Long getFacilityId() {
-        return facilityId;
-    }
 }

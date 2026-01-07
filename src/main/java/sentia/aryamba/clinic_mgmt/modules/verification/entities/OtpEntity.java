@@ -12,6 +12,10 @@ import sentia.aryamba.clinic_mgmt.modules.verification.models.OtpStatus;
 import java.time.LocalDateTime;
 
 
+/**
+ * Entity representing an individual OTP code within a verification session.
+ * Tracks OTP lifecycle including delivery status and verification attempts.
+ */
 @Entity
 @Table(name = OtpConst.TBL_NAME)
 @Getter

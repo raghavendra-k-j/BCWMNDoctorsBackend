@@ -128,6 +128,15 @@ public final class IDAKeys {
     //#endregion
 
 
+    //#region Token Expiry Configuration
+
+    /** Expiry time in minutes for initial account setup tokens. Default: 1440 (24 hours) */
+    public static final String INIT_ACCOUNT_SETUP_TOKEN_EXPIRY_MINS = "token.init-account-setup-expiry-minutes";
+
+    /** Expiry time in minutes for password reset tokens. Default: 30 */
+    public static final String RESET_PASSWORD_TOKEN_EXPIRY_MINS = "token.reset-password-expiry-minutes";
+
+    //#endregion
 
 
     //#region Email Verification Configuration
@@ -187,14 +196,63 @@ public final class IDAKeys {
     //#endregion
 
 
+    //#region Phone Verification Configuration
+
+    /**
+     * How long an entire phone verification session is valid.
+     * After this, user must start fresh.
+     * Default: 20 minutes
+     */
+    public static final String PHONE_VERIFICATION_SESSION_EXPIRY_MINS = "phone-verification.session-expiry-minutes";
+
+    /**
+     * How long each individual OTP code is valid before it expires.
+     * Default: 10 minutes
+     */
+    public static final String PHONE_VERIFICATION_OTP_EXPIRY_MINS = "phone-verification.otp-expiry-minutes";
+
+    /**
+     * Maximum number of OTPs that can be sent for a single verification session.
+     * Once exceeded, user must start a new verification.
+     * Default: 10
+     */
+    public static final String PHONE_VERIFICATION_MAX_OTPS_PER_SESSION = "phone-verification.max-otps-per-session";
+
+    /**
+     * Maximum wrong OTP attempts allowed per OTP code before it's invalidated.
+     * Default: 3
+     */
+    public static final String PHONE_VERIFICATION_MAX_VERIFY_ATTEMPTS_PER_OTP = "phone-verification.max-verify-attempts-per-otp";
+
+    /**
+     * Rate limiting policy for verification session initiations.
+     * Prevents users from creating excessive verification sessions.
+     * <p>JSON format: {"windowMinutes": 60, "maxRequests": 10}</p>
+     */
+    public static final String PHONE_VERIFICATION_RATE_LIMIT_POLICY = "phone-verification.rate-limit-policy";
+
+    /**
+     * Backoff policy for OTP resend timing.
+     * Controls the delay between resend attempts with exponential growth.
+     * <p>JSON format: {"fixedAttempts": 3, "fixedIntervalSeconds": 30, "exponentialBaseSeconds": 60, "exponentialMaxSeconds": 86400}</p>
+     */
+    public static final String PHONE_VERIFICATION_BACKOFF_POLICY = "phone-verification.backoff-policy";
+
+    //#endregion
+
+
 
 
     // ------------------- END OF NEW CONFIG KEYS -------------------
 
 
 
-    /* *Below all are old config keys and they musy not be used for any purpose */
-
+    /**
+     * @deprecated Legacy configuration keys.
+     * These are kept for backward compatibility with {@code IDAConfigurationHelper}.
+     * For new code, use the keys above with {@code IDAConfigHelper}.
+     * TODO: Migrate all usages from IDAConfigurationHelper to IDAConfigHelper, then remove these.
+     */
 
     //#region Email and Phone OTP Expiry Minutes, Resend Policy
     public static final String EMAIL_VERIFICATION_SESSION_EXPIRY_MINUTES = "email-verification.session-expiry-minutes";

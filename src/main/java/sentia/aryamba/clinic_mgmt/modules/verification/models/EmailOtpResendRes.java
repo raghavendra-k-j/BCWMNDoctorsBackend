@@ -7,6 +7,9 @@ import lombok.Setter;
 
 import java.time.LocalDateTime;
 
+/**
+ * Response after resending OTP for email verification.
+ */
 @AllArgsConstructor
 @NoArgsConstructor
 @Getter

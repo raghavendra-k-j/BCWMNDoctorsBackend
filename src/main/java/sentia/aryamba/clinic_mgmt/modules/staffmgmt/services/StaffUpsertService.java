@@ -6,6 +6,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.exception.DataInConsistentException;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
@@ -15,11 +17,11 @@ import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MStaffMgmt;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.services.AccountSetupHelper;
-import sentia.aryamba.clinic_mgmt.modules.accountsetup.services.AccountSetupLinkNotificationService;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.commons.utils.DateFns;
 import sentia.aryamba.clinic_mgmt.modules.security.services.PasswordService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
+import sentia.aryamba.clinic_mgmt.modules.session.services.IDAConfigHelper;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.DoctorEntity;
@@ -31,6 +33,9 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 import sentia.aryamba.clinic_mgmt.modules.userpassword.UserPasswordEntity;
 import sentia.aryamba.clinic_mgmt.modules.userpassword.UserPasswordHelper;
 import sentia.aryamba.clinic_mgmt.modules.userpassword.UserPasswordRepo;
+import sentia.aryamba.clinic_mgmt.modules.usertoken.UserTokenEntity;
+import sentia.aryamba.clinic_mgmt.modules.usertoken.UserTokenNotificationService;
+import sentia.aryamba.clinic_mgmt.modules.usertoken.UserTokenService;
 
 /**
  * Service for creating and updating staff members.
@@ -51,10 +56,12 @@ public class StaffUpsertService {
     private final PasswordService passwordService;
     private final RoleHelperService roleHelperService;
     private final StaffHelperService staffHelperService;
-    private final AccountSetupLinkNotificationService accountSetupLinkNotificationService;
     private final UserPasswordHelper userPasswordHelper;
     private final UserPasswordRepo userPasswordRepo;
     private final AccountSetupHelper accountSetupHelper;
+    private final UserTokenService userTokenService;
+    private final UserTokenNotificationService userTokenNotificationService;
+    private final IDAConfigHelper idaConfigHelper;
 
     //#region Create Staff
 
@@ -88,12 +95,17 @@ public class StaffUpsertService {
         UserPasswordEntity savedToken = userPasswordHelper.createToken(UserType.STAFF, staffEntity.getFacilityId(), staffEntity.getStaffId(), null);
         userPasswordRepo.save(savedToken);
 
-//        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-//            @Override
-//            public void afterCommit() {
-//                accountSetupLinkNotificationService.sendToStaff(staffEntity, savedToken);
-//            }
-//        });
+        // Create initial login token
+        int tokenExpiryMinutes = idaConfigHelper.getInitAccountSetupTokenExpiryMinutes(actor.getFacilityId());
+        UserTokenEntity userToken = userTokenService.createToken(UserType.STAFF, staffEntity.getFacilityId(), staffEntity.getStaffId(), null, tokenExpiryMinutes, false);
+
+        // Send notification after transaction commits successfully
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                userTokenNotificationService.sendToStaff(staffEntity.getStaffId(), userToken);
+            }
+        });
 
         return staffDetailsHelper.buildStaffDetailsFromId(staffEntity.getStaffId());
     }

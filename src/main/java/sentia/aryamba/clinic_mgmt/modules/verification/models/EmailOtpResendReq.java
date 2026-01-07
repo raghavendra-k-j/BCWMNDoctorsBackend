@@ -6,6 +6,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+/**
+ * Request to resend OTP for an existing email verification session.
+ */
 @AllArgsConstructor
 @NoArgsConstructor
 @Getter

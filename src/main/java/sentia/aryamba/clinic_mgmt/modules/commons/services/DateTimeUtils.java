@@ -56,4 +56,23 @@ public class DateTimeUtils {
     }
 
 
+    /**
+     * Formats duration in seconds to human-readable format.
+     * Uses simple format: "X seconds", "X minute(s)", or "X hour(s)".
+     *
+     * @param seconds duration in seconds
+     * @return human-readable duration string
+     */
+    public String formatWaitTime(long seconds) {
+        if (seconds < 60) {
+            return seconds + (seconds == 1 ? " second" : " seconds");
+        } else if (seconds < 3600) {
+            long minutes = seconds / 60;
+            return minutes + (minutes == 1 ? " minute" : " minutes");
+        } else {
+            long hours = seconds / 3600;
+            return hours + (hours == 1 ? " hour" : " hours");
+        }
+    }
+
 }

@@ -1,0 +1,9 @@
+*[[${facilityName}]]*
+
+Hello [[${userName}]]! 👋
+
+Your staff account is ready. Click below to log in and complete your account setup:
+
+[[${loginLink}]]
+
+Welcome to the team!

@@ -17,6 +17,10 @@ import sentia.aryamba.clinic_mgmt.modules.verification.models.*;
 import sentia.aryamba.clinic_mgmt.modules.verification.services.EmailVerificationService;
 
 
+/**
+ * REST controller for email verification endpoints.
+ * Handles OTP initiation, resend, and verification.
+ */
 @RestController
 @RequestMapping("/verification")
 @RequiredArgsConstructor
@@ -27,6 +31,7 @@ public class VerificationController {
     private final RequestMetaDataHelper requestMetaDataHelper;
     private final CurrentActorService currentActorService;
 
+    /** Initiates email verification process by sending OTP. */
     @PostMapping("/email/initiate")
     public ResponseEntity<EmailVerificationInitRes> initEmailVerification(HttpServletRequest servletRequest, @Valid @RequestBody EmailVerificationInitReq req) {
         CurrentActor actor = currentActorService.requireActorFromRequest(servletRequest);
@@ -34,19 +39,18 @@ public class VerificationController {
         return ResponseEntity.ok(emailVerificationService.initiateVerification(requestMetadata, actor, req));
     }
 
+    /** Resends OTP for an existing email verification session. */
     @PostMapping("/email/resend-otp")
     public ResponseEntity<EmailOtpResendRes> resendEmailOtp(HttpServletRequest servletRequest, @Valid @RequestBody EmailOtpResendReq req) {
         CurrentActor actor = currentActorService.requireActorFromRequest(servletRequest);
-        RequestMetadata requestMetadata = requestMetaDataHelper.getRequestMetaData(servletRequest);
-        EmailOtpResendRes emailOtpResendRes = emailVerificationService.resendOtp(actor, req);
-        return ResponseEntity.ok(emailOtpResendRes);
+        return ResponseEntity.ok(emailVerificationService.resendOtp(actor, req));
     }
 
+    /** Verifies the OTP entered by the user. */
     @PostMapping("/email/verify-otp")
     public ResponseEntity<EmailOtpVerifyRes> verifyEmailOtp(HttpServletRequest servletRequest, @Valid @RequestBody EmailOtpVerifyReq req) {
         CurrentActor actor = currentActorService.requireActorFromRequest(servletRequest);
-        EmailOtpVerifyRes emailOtpResendRes = emailVerificationService.verifyOtp(actor, req);
-        return ResponseEntity.ok(emailOtpResendRes);
+        return ResponseEntity.ok(emailVerificationService.verifyOtp(actor, req));
     }
 
 }

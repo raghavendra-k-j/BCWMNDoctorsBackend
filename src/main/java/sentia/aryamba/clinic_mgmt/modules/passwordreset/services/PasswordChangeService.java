@@ -135,7 +135,6 @@ public class PasswordChangeService {
         } else {
             assert userEntity instanceof PatientEntity;
             PatientEntity patient = (PatientEntity) userEntity;
-            patient.setUpdatedBy(actor.getId());
             patient.setUpdatedAt(LocalDateTime.now());
             patientRepo.saveAndFlush(patient);
             auditHelperService.auditUpdates(patient, (PatientEntity) oldEntity, actor);

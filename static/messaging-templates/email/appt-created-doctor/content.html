@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            margin: 0;
+            padding: 0;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 600px;
+            margin: 20px auto;
+            padding: 32px;
+            background-color: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 24px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #2196F3;
+        }
+        .header h2 {
+            margin: 0;
+            color: #2c3e50;
+            font-size: 24px;
+            font-weight: 600;
+        }
+        .header .subtitle {
+            color: #2196F3;
+            font-size: 14px;
+            margin-top: 8px;
+        }
+        .appointment-card {
+            background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);
+            border-radius: 12px;
+            padding: 24px;
+            margin: 24px 0;
+            color: white;
+        }
+        .appointment-card .date {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        .appointment-card .time {
+            font-size: 16px;
+            opacity: 0.9;
+        }
+        .appointment-card .patient-info {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid rgba(255,255,255,0.3);
+        }
+        .details {
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        .details-row {
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .details-row:last-child {
+            border-bottom: none;
+        }
+        .details-label {
+            color: #666;
+            font-size: 14px;
+        }
+        .details-value {
+            font-weight: 500;
+            color: #333;
+        }
+        .button-container {
+            text-align: center;
+            margin: 28px 0;
+        }
+        .button {
+            display: inline-block;
+            padding: 14px 32px;
+            background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);
+            color: white !important;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 16px;
+        }
+        .message {
+            color: #555;
+            font-size: 15px;
+        }
+        .status-badge {
+            display: inline-block;
+            background-color: #fff3cd;
+            color: #856404;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .regards {
+            margin-top: 32px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+            font-size: 14px;
+            color: #666;
+        }
+        .facility-name {
+            font-weight: 600;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h2>New Appointment Scheduled</h2>
+            <div class="subtitle">A patient has booked an appointment with you</div>
+        </div>
+        
+        <p class="message">Dear Dr. <span th:text="${doctorName}">Doctor Name</span>,</p>
+        <p class="message">A new appointment has been scheduled. <span th:if="${hasPayment}" class="status-badge">Pending Payment</span></p>
+        
+        <div class="appointment-card">
+            <div class="date" th:text="${appointmentDate}">Monday, 06 January 2026</div>
+            <div class="time" th:text="${startTime} + ' - ' + ${endTime}">10:30 AM - 11:00 AM</div>
+            <div class="patient-info">
+                <strong>Patient:</strong> <span th:text="${patientName}">Patient Name</span><br>
+                <strong>Type:</strong> <span th:text="${appointmentType}">Consultation</span>
+            </div>
+        </div>
+
+        <div class="button-container">
+            <a th:href="${appointmentLink}" class="button">View Details</a>
+        </div>
+        
+        <div class="regards">
+            <p>Best regards,<br>
+            <span class="facility-name" th:text="${facilityName}">Clinic Name</span> System</p>
+        </div>
+    </div>
+</body>
+</html>

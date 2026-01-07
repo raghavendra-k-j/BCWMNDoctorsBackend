@@ -8,6 +8,8 @@ import lombok.SneakyThrows;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
@@ -15,24 +17,24 @@ import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MPatientMgmt;
-import sentia.aryamba.clinic_mgmt.modules.accountsetup.services.AccountSetupHelper;
-import sentia.aryamba.clinic_mgmt.modules.accountsetup.services.AccountSetupLinkNotificationService;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.commons.utils.DateFns;
-import sentia.aryamba.clinic_mgmt.modules.facility.repository.FacilityRepository;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientDetails;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientUpsertContext;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
-import sentia.aryamba.clinic_mgmt.modules.session.repos.AccountSetupRepo;
+import sentia.aryamba.clinic_mgmt.modules.session.services.IDAConfigHelper;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 import sentia.aryamba.clinic_mgmt.modules.userpassword.UserPasswordEntity;
 import sentia.aryamba.clinic_mgmt.modules.userpassword.UserPasswordHelper;
 import sentia.aryamba.clinic_mgmt.modules.userpassword.UserPasswordRepo;
+import sentia.aryamba.clinic_mgmt.modules.usertoken.UserTokenEntity;
+import sentia.aryamba.clinic_mgmt.modules.usertoken.UserTokenNotificationService;
+import sentia.aryamba.clinic_mgmt.modules.usertoken.UserTokenService;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -53,12 +55,11 @@ public class PatientUpsertService {
     private final PatientHelperService patientHelperService;
     private final PatientDetailHelper patientDetailHelper;
     private final PatientRepo patientRepo;
-    private final FacilityRepository facilityRepository;
-    private final AccountSetupLinkNotificationService accountSetupLinkNotificationService;
-    private final AccountSetupHelper accountSetupHelper;
-    private final AccountSetupRepo accountSetupRepo;
     private final UserPasswordHelper userPasswordHelper;
     private final UserPasswordRepo userPasswordRepo;
+    private final UserTokenService userTokenService;
+    private final UserTokenNotificationService userTokenNotificationService;
+    private final IDAConfigHelper idaConfigHelper;
 
     //#region Upsert Patient
     @SneakyThrows
@@ -102,12 +103,17 @@ public class PatientUpsertService {
             UserPasswordEntity userPasswordEntity = userPasswordHelper.createToken(UserType.PATIENT, savedEntity.getFacilityId(), null, savedEntity.getPatientId());
             userPasswordRepo.save(userPasswordEntity);
 
-//            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-//                @Override
-//                public void afterCommit() {
-//                    accountSetupLinkNotificationService.sendToPatient(savedEntity, savedToken);
-//                }
-//            });
+            // Create initial login token
+            int expiryMinutes = idaConfigHelper.getInitAccountSetupTokenExpiryMinutes(savedEntity.getFacilityId());
+            UserTokenEntity userToken = userTokenService.createToken(UserType.PATIENT, savedEntity.getFacilityId(), null, savedEntity.getPatientId(), expiryMinutes, false);
+
+            // Send notification after transaction commits successfully
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    userTokenNotificationService.sendToPatient(savedEntity.getPatientId(), userToken);
+                }
+            });
         }
 
         return patientDetailHelper.buildPatientDetailsFromEntity(savedEntity);
@@ -346,11 +352,6 @@ public class PatientUpsertService {
 //        String newIdStr = facilityId + LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE) + nextSequence;
 //        return Long.parseLong(newIdStr);
 //    }
-
-
-
-
-
     @Transactional
     private synchronized Long generateNewPatientId(Long branchId, Long facilityId) {
 
@@ -374,7 +375,6 @@ public class PatientUpsertService {
         String newIdStr = prefix + String.format("%04d", nextSequence);
         return Long.parseLong(newIdStr);
     }
-
 
 
 }

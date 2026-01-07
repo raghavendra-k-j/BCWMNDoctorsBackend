@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -11,14 +12,13 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
-import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
+import sentia.aryamba.clinic_mgmt.core.utils.IdentifierUtil;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MIdentityAccess;
-import sentia.aryamba.clinic_mgmt.modules.commons.services.UIDService;
+import sentia.aryamba.clinic_mgmt.modules.commons.services.DateTimeUtils;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.PatientHelperService;
 import sentia.aryamba.clinic_mgmt.modules.security.services.OtpGenerator;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.RequestMetadata;
@@ -27,7 +27,6 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.UserEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffHelperService;
 import sentia.aryamba.clinic_mgmt.modules.verification.entities.OtpEntity;
 import sentia.aryamba.clinic_mgmt.modules.verification.entities.VerificationEntity;
 import sentia.aryamba.clinic_mgmt.modules.verification.models.*;
@@ -39,12 +38,15 @@ import java.time.temporal.ChronoUnit;
 
 
 /**
- * Handles Email Verification process:
- * <ul>
- *   <li>Initiating verification (sending OTP)</li>
- *   <li>Resending OTP with backoff timing</li>
- *   <li>Verifying OTP with attempt tracking</li>
- * </ul>
+ * Email Verification Service.
+ * 
+ * Handles the complete email verification flow:
+ * - Initiate: Send OTP to user's email
+ * - Resend: Resend OTP with rate limiting and backoff
+ * - Verify: Validate OTP and update user's email verification status
+ * 
+ * Works with VerificationHelper for common operations
+ * and EmailOtpDeliveryService for async email delivery.
  */
 @Slf4j
 @Service
@@ -53,19 +55,18 @@ import java.time.temporal.ChronoUnit;
 public class EmailVerificationService {
 
     private final AppMessageSource ms;
-    private final UIDService uidService;
     private final OtpGenerator otpGenerator;
     private final IDAConfigHelper idaConfigHelper;
     private final VerificationRepo verificationRepo;
     private final OtpRepo otpRepo;
-    private final StaffHelperService staffHelperService;
-    private final PatientHelperService patientHelperService;
     private final StaffRepo staffRepo;
     private final PatientRepo patientRepo;
 
     // New services for rate limiting and async email delivery
-    private final EmailVerificationRateLimitService rateLimitService;
+    private final VerificationRateLimitService rateLimitService;
     private final EmailOtpDeliveryService emailDeliveryService;
+    private final VerificationHelper verificationHelper;
+    private final DateTimeUtils dateTimeUtils;
 
 
     //#region Initiate Verification
@@ -99,12 +100,14 @@ public class EmailVerificationService {
         );
 
         // Create verification and OTP entities
-        VerificationEntity verificationEntity = new VerificationEntity();
-        OtpEntity otpEntity = new OtpEntity();
-        createVerificationEntity(requestMetadata, actor, req, verificationEntity, otpEntity);
+        VerificationEntity verificationEntity = verificationHelper.createVerificationEntity(requestMetadata, actor, req.getIntent());
+        verificationEntity.setEmail(req.getEmail());
+        verificationRepo.saveAndFlush(verificationEntity);
+
+        OtpEntity otpEntity = verificationHelper.createAndSaveOtp(verificationEntity, actor.getFacilityId());
 
         // Calculate next resend timing
-        long initialDelaySeconds = rateLimitService.getInitialResendDelay(actor.getFacilityId());
+        long initialDelaySeconds = rateLimitService.getInitialResendDelay(actor.getFacilityId(), req.getIntent());
 
         // Prepare Response
         EmailVerificationInitRes res = new EmailVerificationInitRes();
@@ -126,52 +129,8 @@ public class EmailVerificationService {
             }
         });
 
-        log.info("Email verification initiated for actionId={} email={}", verificationEntity.getActionId(), maskEmail(email));
+        log.info("Email verification initiated for actionId={} email={}", verificationEntity.getActionId(), IdentifierUtil.maskEmail(email));
         return res;
-    }
-
-    private void createVerificationEntity(
-            @NotNull RequestMetadata requestMetadata,
-            @NotNull CurrentActor actor,
-            @NotNull @Valid EmailVerificationInitReq req,
-            VerificationEntity verificationEntity,
-            OtpEntity otpEntity
-    ) {
-        LocalDateTime now = LocalDateTime.now();
-        int sessionExpiryMinutes = idaConfigHelper.getEmailVerificationSessionExpiryMinutes(actor.getFacilityId());
-        int otpExpiryMinutes = idaConfigHelper.getEmailVerificationOtpExpiryMinutes(actor.getFacilityId());
-        LocalDateTime expiresAt = now.plusMinutes(sessionExpiryMinutes);
-        LocalDateTime otpExpiresAt = now.plusMinutes(otpExpiryMinutes);
-        String plainOtp = otpGenerator.generateOtp();
-
-        // Set verification entity fields
-        verificationEntity.setActionId(uidService.generateUID());
-        verificationEntity.setFacilityId(actor.getFacilityId());
-        if (actor.getType().isStaff()) {
-            verificationEntity.setStaffId(actor.getId());
-        } else if (actor.getType().isPatient()) {
-            verificationEntity.setPatientId(actor.getId());
-        } else {
-            throw new UnsupportedOperationException("User Type " + actor.getType() + " not supported for email verification");
-        }
-        verificationEntity.setIntent(req.getIntent());
-        verificationEntity.setEmail(req.getEmail());
-        verificationEntity.setExpiresAt(expiresAt);
-        verificationEntity.setIpAddress(requestMetadata.getIpAddress());
-        verificationEntity.setUserAgent(requestMetadata.getUserAgent());
-
-        // Save verification entity first to get ID
-        verificationRepo.saveAndFlush(verificationEntity);
-
-        // Create OTP entity
-        otpEntity.setVerificationId(verificationEntity.getVerificationId());
-        otpEntity.setOtp(plainOtp);
-        otpEntity.setOtpExpiresAt(otpExpiresAt);
-        otpEntity.setStatus(OtpStatus.SENT);
-        otpEntity.setDeliveryStatus(OtpDeliveryStatus.PENDING);
-
-        // Save OTP entity
-        otpRepo.saveAndFlush(otpEntity);
     }
 
     private void validateInitReq(CurrentActor actor, EmailVerificationInitReq req) {
@@ -180,8 +139,8 @@ public class EmailVerificationService {
             throw new UnsupportedOperationException("Verification Intent " + intent + " not supported for email verification");
         }
 
-        // Fetch user entity
-        var userRes = findSelf(actor.getType(), actor.getFacilityId(), actor.getId());
+        // Fetch user entity using helper
+        var userRes = verificationHelper.findUserEntity(actor.getType(), actor.getFacilityId(), actor.getId());
         if (userRes.isError()) {
             failInitVerification(userRes.getError());
         }
@@ -235,19 +194,18 @@ public class EmailVerificationService {
             failResendOtp(HttpError.notFound(ms.get(MIdentityAccess.email_verification_request_not_found_detail)));
         }
 
-        // Validate ownership
-        validateOwnership(verificationEntity, actor);
+        // Validate ownership and status
+        verificationHelper.validateOwnership(verificationEntity, actor,
+                ms.get(MIdentityAccess.email_verification_init_failed_title),
+                ms.get(MIdentityAccess.email_verification_not_yours_detail));
 
-        // Check if session is expired
-        if (verificationEntity.isRequestExpired()) {
-            failResendOtp(HttpError.badRequest(ms.get(MIdentityAccess.email_otp_request_expired_detail)));
-        }
+        verificationHelper.validatePendingStatus(verificationEntity,
+                ms.get(MIdentityAccess.email_otp_resend_failed_title),
+                ms.get(MIdentityAccess.email_otp_request_status_not_pending_detail));
 
-        // Check if session is still pending
-        if (!VerificationStatus.PENDING.equals(verificationEntity.getStatus())) {
-            failResendOtp(HttpError.badRequest(ms.get(MIdentityAccess.email_otp_request_status_not_pending_detail)));
-        }
-
+        verificationHelper.checkSessionExpiry(verificationEntity,
+                ms.get(MIdentityAccess.email_otp_resend_failed_title),
+                ms.get(MIdentityAccess.email_otp_request_expired_detail));
         // Get current OTP count and last OTP creation time
         long currentOtpCount = otpRepo.countByVerificationId(verificationEntity.getVerificationId());
         OtpEntity lastOtp = otpRepo.findFirstByVerificationIdOrderByCreatedAtDesc(verificationEntity.getVerificationId()).orElse(null);
@@ -256,6 +214,7 @@ public class EmailVerificationService {
         // Check if resend is allowed (backoff timing + max attempts)
         ResendCheckResult resendCheck = rateLimitService.checkResendAllowed(
                 actor.getFacilityId(),
+                verificationEntity.getIntent(),
                 currentOtpCount,
                 lastOtpCreatedAt
         );
@@ -267,32 +226,18 @@ public class EmailVerificationService {
                 ));
             } else if (resendCheck.isMustWait()) {
                 long secondsRemaining = ChronoUnit.SECONDS.between(LocalDateTime.now(), resendCheck.getNextResendAt());
-                String waitTime = formatWaitTime(secondsRemaining);
+                String waitTime = dateTimeUtils.formatWaitTime(secondsRemaining);
                 failResendOtp(HttpError.badRequest(
                         ms.get(MIdentityAccess.email_otp_resend_must_wait_detail, waitTime)
                 ));
             }
         }
 
-        // Mark previous OTP as expired if still pending
-        if (lastOtp != null && OtpStatus.SENT.equals(lastOtp.getStatus())) {
-            lastOtp.setStatus(OtpStatus.EXPIRED);
-            otpRepo.save(lastOtp);
-        }
+        // Mark previous OTP as expired
+        verificationHelper.expirePreviousOtp(lastOtp);
 
         // Create new OTP
-        OtpEntity newOtp = new OtpEntity();
-        LocalDateTime now = LocalDateTime.now();
-        int otpExpiryMinutes = idaConfigHelper.getEmailVerificationOtpExpiryMinutes(actor.getFacilityId());
-        LocalDateTime otpExpiresAt = now.plusMinutes(otpExpiryMinutes);
-        String plainOtp = otpGenerator.generateOtp();
-
-        newOtp.setVerificationId(verificationEntity.getVerificationId());
-        newOtp.setOtp(plainOtp);
-        newOtp.setOtpExpiresAt(otpExpiresAt);
-        newOtp.setStatus(OtpStatus.SENT);
-        newOtp.setDeliveryStatus(OtpDeliveryStatus.PENDING);
-        otpRepo.saveAndFlush(newOtp);
+        OtpEntity newOtp = verificationHelper.createAndSaveOtp(verificationEntity, actor.getFacilityId());
 
         // Trigger async email delivery after commit
         final Long otpId = newOtp.getVerificationOtpId();
@@ -310,10 +255,11 @@ public class EmailVerificationService {
         // Prepare response
         EmailOtpResendRes res = new EmailOtpResendRes();
         res.setActionId(verificationEntity.getActionId());
-        res.setNextResendAt(now.plusSeconds(resendCheck.getNextDelaySeconds()));
+        res.setNextResendAt(LocalDateTime.now().plusSeconds(resendCheck.getNextDelaySeconds()));
 
         log.info("OTP resent for actionId={} attempt={}", verificationEntity.getActionId(), resendCheck.getCurrentAttempt());
         return res;
+        
     }
 
     private void failResendOtp(HttpError error) {
@@ -345,33 +291,25 @@ public class EmailVerificationService {
         }
 
         // Validate ownership
-        validateOwnership(verificationEntity, actor);
+        verificationHelper.validateOwnership(verificationEntity, actor,
+                ms.get(MIdentityAccess.email_otp_verification_failed_title),
+                ms.get(MIdentityAccess.email_verification_not_yours_detail));
 
-        // Check if session is expired
-        if (verificationEntity.isRequestExpired()) {
-            failVerifyOtp(HttpError.badRequest(ms.get(MIdentityAccess.email_otp_request_expired_detail)));
-        }
+        verificationHelper.validatePendingStatus(verificationEntity,
+                ms.get(MIdentityAccess.email_otp_verification_failed_title),
+                ms.get(MIdentityAccess.email_otp_status_not_pending_detail));
 
-        // Check if session is still pending
-        if (!VerificationStatus.PENDING.equals(verificationEntity.getStatus())) {
-            failVerifyOtp(HttpError.badRequest(ms.get(MIdentityAccess.email_otp_status_not_pending_detail)));
-        }
-
-        // Fetch latest OTP
+        verificationHelper.checkSessionExpiry(verificationEntity,
+                ms.get(MIdentityAccess.email_otp_verification_failed_title),
+                ms.get(MIdentityAccess.email_otp_request_expired_detail));
+        // Fetch and validate latest OTP
         OtpEntity otpEntity = otpRepo.findFirstByVerificationIdOrderByCreatedAtDesc(verificationEntity.getVerificationId()).orElse(null);
-        if (otpEntity == null) {
-            failVerifyOtp(HttpError.badRequest(ms.get(MIdentityAccess.email_otp_incorrect_code_detail)));
-        }
-
-        // Check OTP expiry
-        if (otpEntity.isExpired()) {
-            failVerifyOtp(HttpError.badRequest(ms.get(MIdentityAccess.email_otp_expired_detail)));
-        }
-
-        // Check OTP status is SENT
-        if (!OtpStatus.SENT.equals(otpEntity.getStatus())) {
-            failVerifyOtp(HttpError.badRequest(ms.get(MIdentityAccess.email_otp_incorrect_code_detail)));
-        }
+        verificationHelper.validateOtpForVerification(
+                otpEntity,
+                ms.get(MIdentityAccess.email_otp_verification_failed_title),
+                ms.get(MIdentityAccess.email_otp_expired_detail),
+                ms.get(MIdentityAccess.email_otp_incorrect_code_detail)
+        );
 
         // Get max attempts config
         int maxAttempts = idaConfigHelper.getEmailVerificationMaxVerifyAttemptsPerOtp(actor.getFacilityId());
@@ -425,7 +363,7 @@ public class EmailVerificationService {
 
     private void handlePostVerification(VerificationEntity verificationEntity, UserType userType, Long facilityId, Long userId) {
         VerificationIntent intent = verificationEntity.getIntent();
-        var userEntityEither = findSelf(userType, facilityId, userId);
+        var userEntityEither = verificationHelper.findUserEntity(userType, facilityId, userId);
         if (userEntityEither.isError()) {
             failVerifyOtp(userEntityEither.getError());
         }
@@ -442,67 +380,36 @@ public class EmailVerificationService {
             throw new UnsupportedOperationException("Verification Intent " + intent + " not supported for email verification");
         }
 
-        // Save user entity
-        if (userType.isStaff()) {
-            staffRepo.save((StaffEntity) userEntity);
-        } else if (userType.isPatient()) {
-            patientRepo.save((PatientEntity) userEntity);
+        // Save user entity with retry for concurrent updates
+        try {
+            if (userType.isStaff()) {
+                staffRepo.save((StaffEntity) userEntity);
+            } else if (userType.isPatient()) {
+                patientRepo.save((PatientEntity) userEntity);
+            }
+        } catch (ObjectOptimisticLockingFailureException e) {
+            log.warn("Concurrent update conflict during post-verification for userId={}, retrying...", userId);
+            // Retry once by re-fetching and re-applying
+            var retryResult = verificationHelper.findUserEntity(userType, facilityId, userId);
+            if (retryResult.isError()) {
+                failVerifyOtp(retryResult.getError());
+            }
+            UserEntity freshEntity = retryResult.getValue();
+            if (VerificationIntent.UPDATE_EMAIL.equals(intent)) {
+                freshEntity.setEmail(verificationEntity.getEmail());
+            }
+            freshEntity.setIsEmailVerified(true);
+            freshEntity.setEmailVerifiedAt(LocalDateTime.now());
+            if (userType.isStaff()) {
+                staffRepo.save((StaffEntity) freshEntity);
+            } else if (userType.isPatient()) {
+                patientRepo.save((PatientEntity) freshEntity);
+            }
         }
     }
 
     //#endregion
 
 
-    //#region Common Helpers
 
-    private void validateOwnership(VerificationEntity verificationEntity, CurrentActor actor) {
-        boolean isOwner = false;
-        if (actor.getType().isStaff()) {
-            isOwner = actor.getId().equals(verificationEntity.getStaffId());
-        } else if (actor.getType().isPatient()) {
-            isOwner = actor.getId().equals(verificationEntity.getPatientId());
-        }
-
-        if (!isOwner) {
-            throw HttpException.fromError(
-                    ms.get(MIdentityAccess.email_verification_init_failed_title),
-                    HttpError.forbidden(ms.get(MIdentityAccess.email_verification_not_yours_detail))
-            );
-        }
-    }
-
-    private ResEither<HttpError, UserEntity> findSelf(UserType userType, Long facilityId, Long userId) {
-        if (userType.isStaff()) {
-            var res = staffHelperService.findActiveSelfEither(facilityId, userId);
-            if (res.isError()) return ResEither.error(res.getError());
-            return ResEither.value(res.getValue());
-        } else if (userType.isPatient()) {
-            var res = patientHelperService.findActiveSelfEither(facilityId, userId);
-            if (res.isError()) return ResEither.error(res.getError());
-            return ResEither.value(res.getValue());
-        } else {
-            throw new UnsupportedOperationException("User Type " + userType + " not supported");
-        }
-    }
-
-    private String maskEmail(String email) {
-        if (email == null || !email.contains("@")) return "***";
-        int atIndex = email.indexOf('@');
-        if (atIndex <= 2) return "***" + email.substring(atIndex);
-        return email.substring(0, 2) + "***" + email.substring(atIndex);
-    }
-
-    private String formatWaitTime(long seconds) {
-        if (seconds < 60) {
-            return seconds + " seconds";
-        } else if (seconds < 3600) {
-            long minutes = seconds / 60;
-            return minutes + " minute" + (minutes > 1 ? "s" : "");
-        } else {
-            long hours = seconds / 3600;
-            return hours + " hour" + (hours > 1 ? "s" : "");
-        }
-    }
-
-    //#endregion
 }
