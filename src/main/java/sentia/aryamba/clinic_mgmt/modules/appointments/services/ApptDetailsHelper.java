@@ -2,15 +2,9 @@ package sentia.aryamba.clinic_mgmt.modules.appointments.services;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
-import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptMeetingEntity;
-import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptPaymentEntity;
-import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ClinicalCategoryEntity;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.*;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.*;
-import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptMeetingRepo;
-import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
-import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptTypeRepo;
-import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ClinicalCategoryRepo;
+import sentia.aryamba.clinic_mgmt.modules.appointments.repos.*;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.AppointmentTypeMasterEntity;
@@ -21,6 +15,7 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.DoctorRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 @Service
@@ -33,10 +28,15 @@ public class ApptDetailsHelper {
     private final DoctorSlotRepo slotRepo;
     private final ApptPaymentRepo apptPaymentRepo;
     private final ApptMeetingRepo apptMeetingRepo;
+    private final ApptRefundRepo apptRefundRepo;
     private final ClinicalCategoryRepo clinicalCategoryRepo;
     private final ApptTypeRepo apptTypeRepo;
     private final ApptRescheduleHistoryService rescheduleHistoryService;
 
+    /**
+     * Converts a PatientEntity to an ApptPatientInfo object.
+     * Populates patient ID, hospital number, name, profile picture, phone, and email.
+     */
     public ApptPatientInfo toPatientInfo(PatientEntity patientEntity) {
         if (patientEntity == null) return null;
         ApptPatientInfo patientInfo = new ApptPatientInfo();
@@ -49,6 +49,10 @@ public class ApptDetailsHelper {
         return patientInfo;
     }
 
+    /**
+     * Converts DoctorEntity and StaffEntity to an ApptDoctorInfo object.
+     * Merges doctor-specific details and general staff bio-data.
+     */
     public ApptDoctorInfo toDoctorInfo(DoctorEntity doctorEntity, StaffEntity staffEntity) {
         if (doctorEntity == null && staffEntity == null) return null;
         ApptDoctorInfo doctorInfo = new ApptDoctorInfo();
@@ -65,15 +69,28 @@ public class ApptDetailsHelper {
         return doctorInfo;
     }
 
+    /**
+     * Converts a DoctorSlotEntity to an ApptSlotInfo object.
+     * Sets slot ID, start time, and end time.
+     */
     public ApptSlotInfo toSlotInfo(DoctorSlotEntity doctorSlotEntity) {
         if (doctorSlotEntity == null) return null;
         ApptSlotInfo slotInfo = new ApptSlotInfo();
         slotInfo.setSlotId(doctorSlotEntity.getSlotId());
         slotInfo.setStartsAt(doctorSlotEntity.getStartsAt());
         slotInfo.setEndsAt(doctorSlotEntity.getEndsAt());
+        if (doctorSlotEntity.getHoldExpiresAt() != null) {
+            LocalDateTime now = LocalDateTime.now();
+            slotInfo.setIsHoldExpired(now.isAfter(doctorSlotEntity.getHoldExpiresAt()));
+            slotInfo.setHoldExpiresAt(doctorSlotEntity.getHoldExpiresAt());
+        }
         return slotInfo;
     }
 
+    /**
+     * Builds payment information including refund details if available.
+     * Populates payment status, amounts, reference IDs, and fetching associated refund status.
+     */
     public ApptPaymentInfo buildPaymentInfo(ApptPaymentEntity apptPaymentEntity) {
         if (apptPaymentEntity == null) return null;
         ApptPaymentInfo paymentInfo = new ApptPaymentInfo();
@@ -83,9 +100,26 @@ public class ApptDetailsHelper {
         paymentInfo.setStatus(apptPaymentEntity.getStatus());
         paymentInfo.setTotalAmount(apptPaymentEntity.getTotalAmount());
         paymentInfo.setPgRefId(apptPaymentEntity.getPgRefId());
+        paymentInfo.setUpdatedAt(apptPaymentEntity.getUpdatedAt());
+
+        // Populate refund info if exists
+        Optional<ApptRefundEntity> refundOpt = apptRefundRepo.findByAppointmentId(apptPaymentEntity.getApptId());
+        if (refundOpt.isPresent()) {
+            ApptRefundEntity refundEntity = refundOpt.get();
+            ApptRefundInfo refundInfo = new ApptRefundInfo();
+            refundInfo.setRefundAmount(refundEntity.getRefundAmount() != null ? refundEntity.getRefundAmount().doubleValue() : null);
+            refundInfo.setStatus(refundEntity.getStatus());
+            refundInfo.setUpdatedAt(refundEntity.getUpdatedAt());
+            paymentInfo.setRefundInfo(refundInfo);
+        }
+
         return paymentInfo;
     }
 
+    /**
+     * Builds meeting details for the appointment.
+     * Populates meeting links for doctor, patient, co-host, and co-participants.
+     */
     public ApptMeetingDetails buildMeetingDetails(ApptMeetingEntity apptMeetingEntity) {
         if (apptMeetingEntity == null) return null;
         ApptMeetingDetails meetingDetails = new ApptMeetingDetails();
@@ -98,6 +132,10 @@ public class ApptDetailsHelper {
         return meetingDetails;
     }
 
+    /**
+     * constructing the Appointment Type object from its ID.
+     * Fetches and sets the appointment type name and ID.
+     */
     public ApptType buildApptType(Long apptTypeId) {
         if (apptTypeId == null) return null;
         AppointmentTypeMasterEntity apptTypeEntity = apptTypeRepo.findById(apptTypeId).orElse(null);
@@ -108,6 +146,10 @@ public class ApptDetailsHelper {
         return apptType;
     }
 
+    /**
+     * constructing the Clinical Category object from its ID.
+     * Fetches and sets the clinical category name and ID.
+     */
     public ClinicalCategory buildClinicalCategory(Long clinicalCategoryId) {
         if (clinicalCategoryId == null) return null;
         ClinicalCategoryEntity clinicalCategoryEntity = clinicalCategoryRepo.findById(clinicalCategoryId).orElse(null);
@@ -118,6 +160,24 @@ public class ApptDetailsHelper {
         return clinicalCategory;
     }
 
+    /**
+     * Builds the Cancellation info from the appointment entity.
+     * Returns cancellation reason and timestamp if the appointment is cancelled.
+     */
+    public ApptCancellationInfo buildCancellationInfo(ApptEntity apptEntity) {
+        if (!ApptStatus.CANCELLED.equals(apptEntity.getStatus())) {
+            return null;
+        }
+        ApptCancellationInfo cancellationInfo = new ApptCancellationInfo();
+        cancellationInfo.setCancellationReason(apptEntity.getCancellationReason());
+        cancellationInfo.setCanceledAt(apptEntity.getCancelledAt());
+        return cancellationInfo;
+    }
+
+    /**
+     * Orchestrates the construction of the full ApptDetails object.
+     * Aggregates patient, doctor, slot, payment, meeting, and other related information.
+     */
     public ApptDetails buildApptDetails(ApptEntity appointmentEntity) {
         if (appointmentEntity == null) return null;
         ApptDetails apptDetails = new ApptDetails();
@@ -125,32 +185,41 @@ public class ApptDetailsHelper {
         apptDetails.setApptCode(appointmentEntity.getApptCode());
         apptDetails.setStatus(appointmentEntity.getStatus());
 
+        // Update Patient Info
         Optional<PatientEntity> patientOpt = patientRepo.findById(appointmentEntity.getPatientId());
         apptDetails.setPatientInfo(toPatientInfo(patientOpt.orElse(null)));
 
+        // Update Doctor Info
         Optional<DoctorEntity> doctorOpt = doctorRepo.findByStaffId(appointmentEntity.getDoctorId());
         Optional<StaffEntity> staffOpt = staffRepo.findById(appointmentEntity.getDoctorId());
         apptDetails.setDoctorInfo(toDoctorInfo(doctorOpt.orElse(null), staffOpt.orElse(null)));
 
         apptDetails.setIsFreeAppointment(appointmentEntity.getIsFreeAppointment());
 
+        // Update Slot Info
         Optional<DoctorSlotEntity> slotOpt = slotRepo.findById(appointmentEntity.getSlotId());
         apptDetails.setSlotInfo(toSlotInfo(slotOpt.orElse(null)));
 
+        // Update Payment Info
         Optional<ApptPaymentEntity> paymentOpt = apptPaymentRepo.findFirstByApptId(appointmentEntity.getApptId());
         apptDetails.setPaymentInfo(buildPaymentInfo(paymentOpt.orElse(null)));
 
+        // Update Meeting Details
         Optional<ApptMeetingEntity> meetingOpt = apptMeetingRepo.findFirstByApptId(appointmentEntity.getApptId());
         apptDetails.setMeetingDetails(buildMeetingDetails(meetingOpt.orElse(null)));
 
+        // Update Metadata (Consultation Mode, Category, Type, Reason, Symptoms)
         apptDetails.setConsultationMode(appointmentEntity.getConsultationMode());
         apptDetails.setClinicalCategory(buildClinicalCategory(appointmentEntity.getClinicalCategoryId()));
         apptDetails.setApptType(buildApptType(appointmentEntity.getApptTypeId()));
         apptDetails.setReason(appointmentEntity.getReason());
         apptDetails.setSymptoms(appointmentEntity.getSymptoms());
 
-        // Add last reschedule info
+        // Update Last Reschedule Info
         apptDetails.setLastRescheduleInfo(rescheduleHistoryService.getLastRescheduleInfo(appointmentEntity.getApptId()));
+
+        // Update Cancellation Details
+        apptDetails.setCancellationInfo(buildCancellationInfo(appointmentEntity));
 
         return apptDetails;
     }
