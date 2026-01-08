@@ -23,6 +23,7 @@ public class ApptDetails {
     private ApptPaymentInfo paymentInfo;
     private ApptMeetingDetails meetingDetails;
     private LastRescheduleInfo lastRescheduleInfo;
+    private ApptCancellationInfo cancellationInfo;
 
 
     private ConsultationMode consultationMode;

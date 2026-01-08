@@ -45,7 +45,7 @@ public class AppointmentsController {
     @Operation(summary = "Get the shared configurations related to appointments")
     @GetMapping("/configurations")
     public ResponseEntity<?> getApptConfigurations(HttpServletRequest servletRequest) {
-        CurrentStaff actor = currentActorService.requireStaffFromRequest(servletRequest);
+        CurrentActor actor = currentActorService.requireActorFromRequest(servletRequest);
         var configurations = apptConfigHelper.getApptConfigurations(actor.getFacilityId());
         return ResponseEntity.ok(configurations);
     }
@@ -54,7 +54,7 @@ public class AppointmentsController {
     @PostMapping("/availability/search")
     @Operation(summary = "Search available doctor slots")
     public ResponseEntity<PagedRes<DoctorSlotListItem>> searchAvailability(HttpServletRequest request, @RequestBody QueryDoctorSlotsReq req) {
-        CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
         PagedRes<DoctorSlotListItem> result = queryDoctorSlotsService.queryDoctorSlots(actor, req);
         return ResponseEntity.ok(result);
     }
@@ -97,7 +97,7 @@ public class AppointmentsController {
             @Parameter(description = "ID of the appointment") @PathVariable Long apptId,
             @Valid @RequestBody RescheduleApptReq req
     ) {
-        CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
         var res = rescheduleApptService.rescheduleAppt(actor, apptId, req);
         return ResponseEntity.ok(res);
     }
