@@ -119,7 +119,7 @@ public class FacilityMgmtController {
         return ResponseEntity.ok(response);
     }
 
-    @PostMapping("/{facilityId}/delete")
+    @PutMapping("/{facilityId}/delete")
     @Operation(summary = "Delete facility", description = "Delete a Facility")
     public ResponseEntity<FacilityDetails> deleteFacility(HttpServletRequest request, @PathVariable("facilityId") Long facilityId) {
         CurrentStaff actor = currentActorService.requireFromRequest(request);
