@@ -11,6 +11,9 @@ import org.springframework.web.bind.annotation.*;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.*;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.*;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
+import sentia.aryamba.clinic_mgmt.modules.pg.models.PaymentConfig;
+import sentia.aryamba.clinic_mgmt.modules.pg.services.PGConfigHelper;
+import sentia.aryamba.clinic_mgmt.modules.pg.services.RazorpayWebhookService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
@@ -39,7 +42,8 @@ public class AppointmentsController {
     private final ApptMeetingService apptMeetingService;
     private final ApptConfigHelper apptConfigHelper;
     private final ApptCapturePaymentService apptCapturePaymentService;
-    private final sentia.aryamba.clinic_mgmt.modules.pg.services.RazorpayWebhookService razorpayWebhookService;
+    private final RazorpayWebhookService razorpayWebhookService;
+    private final PGConfigHelper pgConfigHelper;
 
 
     @Operation(summary = "Get the shared configurations related to appointments")
@@ -48,6 +52,14 @@ public class AppointmentsController {
         CurrentActor actor = currentActorService.requireActorFromRequest(servletRequest);
         var configurations = apptConfigHelper.getApptConfigurations(actor.getFacilityId());
         return ResponseEntity.ok(configurations);
+    }
+
+    @Operation(summary = "Get payment gateway configuration for checkout")
+    @GetMapping("/payment-config")
+    public ResponseEntity<PaymentConfig> getPaymentConfig(HttpServletRequest servletRequest) {
+        CurrentActor actor = currentActorService.requireActorFromRequest(servletRequest);
+        var config = pgConfigHelper.getPaymentConfig(actor.getFacilityId());
+        return ResponseEntity.ok(config);
     }
 
 

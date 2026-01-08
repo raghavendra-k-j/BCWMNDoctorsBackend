@@ -28,20 +28,24 @@ import java.util.Map;
 @Validated
 public class CreatePGOrderService {
 
-    private final RazorpayClient razorpayClient;
+    private final RazorpayClientFactory razorpayClientFactory;
 
     /**
      * Creates a payment order with the payment gateway.
      *
+     * @param facilityId The facility ID for which the order is created
      * @param req validated payment order request
      * @return response containing the gateway order ID
      */
-    public CreatePGOrderRes createOrder(@NotNull @Validated CreatePGOrderReq req) {
+    public CreatePGOrderRes createOrder(Long facilityId, @NotNull @Validated CreatePGOrderReq req) {
         // Basic Trim and Validate request
         StringTrimmer.trimAllStringsToNull(req);
         req.validateAmount();
 
         try {
+            // Get facility-specific client
+            RazorpayClient razorpayClient = razorpayClientFactory.createClient(facilityId);
+
             // Razorpay expects amount in paise
             long amountPaise = req.getAmount().multiply(BigDecimal.valueOf(100)).longValue();
 

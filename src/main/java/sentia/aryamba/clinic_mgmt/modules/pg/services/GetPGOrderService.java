@@ -30,22 +30,26 @@ import java.util.Map;
 @Validated
 public class GetPGOrderService {
 
-    private final RazorpayClient razorpayClient;
+    private final RazorpayClientFactory razorpayClientFactory;
 
     /**
      * Fetches the details of a specific order from the payment gateway.
      *
+     * @param facilityId The facility ID associated with the order.
      * @param orderId The unique identifier of the order (e.g., order_DaaS6LOUAASb7Y).
      * @return PGOrderDetails containing the order information.
      * @throws IllegalArgumentException  if orderId is blank
      * @throws PaymentGatewayException   if the order fetch fails
      */
-    public PGOrderDetails fetchOrderDetails(@NotBlank String orderId) {
+    public PGOrderDetails fetchOrderDetails(Long facilityId, @NotBlank String orderId) {
         // Validate order ID
         validateOrderId(orderId);
 
         try {
             log.debug("Fetching order details for orderId: {}", orderId);
+
+            // Get facility-specific client
+            RazorpayClient razorpayClient = razorpayClientFactory.createClient(facilityId);
 
             // Fetch order via Razorpay SDK
             Order order = razorpayClient.orders.fetch(orderId);

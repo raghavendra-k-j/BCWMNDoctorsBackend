@@ -188,7 +188,7 @@ public class ApptCapturePaymentService {
         // Fetch order details from Razorpay
         PGOrderDetails orderDetails;
         try {
-            orderDetails = getPGOrderService.fetchOrderDetails(payment.getPgRefId());
+            orderDetails = getPGOrderService.fetchOrderDetails(appt.getFacilityId(), payment.getPgRefId());
         } catch (PaymentGatewayException e) {
             log.error("Failed to fetch order details for pgRefId: {}, apptId: {}", payment.getPgRefId(), apptId, e);
             return ResEither.error(HttpError.serverError(ms.get(MApptMgmt.capture_payment_pg_error_detail)));

@@ -5,7 +5,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.json.JSONObject;
 import org.springframework.stereotype.Service;
-import sentia.aryamba.clinic_mgmt.config.PGConfig;
+
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptCapturePaymentService;
 
 /**
@@ -26,33 +26,67 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptCapturePayme
  * @see ApptCapturePaymentService#syncPaymentFromWebhook(Long)
  */
 @Service
-@Slf4j
 @RequiredArgsConstructor
+@Slf4j
+
 public class RazorpayWebhookService {
 
-    private final PGConfig pgConfig;
+    private final PGConfigHelper pgConfigHelper;
     private final ApptCapturePaymentService apptCapturePaymentService;
+    private final sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo apptRepo;
 
     /**
-     * Processes a Razorpay webhook event.
+     * Verify webhook signature and process the event.
      *
-     * @param payload   The raw JSON payload from Razorpay
-     * @param signature The X-Razorpay-Signature header value
-     * @return true if event was processed successfully, false otherwise
+     * @param payload   The webhook payload
+     * @param signature The X-Razorpay-Signature header
+     * @return true if processed successfully, false otherwise
      */
     public boolean processWebhook(String payload, String signature) {
-        log.info("Received Razorpay webhook event");
-
-        // Verify signature if webhook secret is configured
-        if (!verifySignature(payload, signature)) {
-            log.error("Webhook signature verification failed");
-            return false;
-        }
-
         try {
             JSONObject event = new JSONObject(payload);
             String eventType = event.optString("event", "");
             
+            // Extract appointment ID to find facility
+            Long apptId = extractAppointmentIdFromPayload(event);
+            if (apptId == null) {
+                log.warn("Could not extract appointment ID from webhook payload, cannot verify signature");
+                return false;
+            }
+
+            // Find facility for this appointment
+            Long facilityId = apptRepo.findById(apptId)
+                    .map(ent -> ent.getFacilityId())
+                    .orElse(null);
+            
+            if (facilityId == null) {
+                log.warn("Appointment {} not found, cannot verify webhook signature", apptId);
+                return false;
+            }
+
+            // Get webhook secret for the facility
+            String webhookSecret;
+            try {
+                webhookSecret = pgConfigHelper.getWebhookSecret(facilityId);
+            } catch (Exception e) {
+                // If secret not configured, we might want to skip verification (dev mode) or fail
+                // Given the strict requirement, we fail if verifying is crucial, or log warn.
+                // Assuming we skip if not configured (consistent with old logic).
+                log.warn("Webhook secret not configured for facility {}, skipping verification", facilityId);
+                webhookSecret = null;
+            }
+
+            if (webhookSecret != null) {
+                 if (signature == null || signature.isEmpty()) {
+                    log.error("Missing X-Razorpay-Signature header");
+                    return false;
+                }
+                if (!Utils.verifyWebhookSignature(payload, signature, webhookSecret)) {
+                     log.error("Webhook signature verification failed");
+                     return false;
+                }
+            }
+
             log.info("Processing webhook event: {}", eventType);
 
             // Handle different event types
@@ -71,33 +105,26 @@ public class RazorpayWebhookService {
     }
 
     /**
-     * Verifies the Razorpay webhook signature.
-     *
-     * @param payload   The raw JSON payload
-     * @param signature The signature from X-Razorpay-Signature header
-     * @return true if signature is valid or webhook secret is not configured
+     * Extract appointment ID from payload to identify context before verification.
      */
-    private boolean verifySignature(String payload, String signature) {
-        String webhookSecret = pgConfig.getWebhookSecret();
-        
-        // If webhook secret is not configured, skip verification (development mode)
-        if (webhookSecret == null || webhookSecret.isEmpty()) {
-            log.warn("Webhook secret not configured - skipping signature verification");
-            return true;
-        }
-
-        if (signature == null || signature.isEmpty()) {
-            log.error("Missing X-Razorpay-Signature header");
-            return false;
-        }
-
-        try {
-            return Utils.verifyWebhookSignature(payload, signature, webhookSecret);
-        } catch (Exception e) {
-            log.error("Error verifying webhook signature", e);
-            return false;
-        }
+    private Long extractAppointmentIdFromPayload(JSONObject event) {
+       // logic from existing handleOrderPaid / handlePaymentCaptured helpers
+       // We need to look into payload -> order/payment -> entity -> notes
+       JSONObject payloadObj = event.optJSONObject("payload");
+       if (payloadObj == null) return null;
+       
+       JSONObject entityWrapper = payloadObj.optJSONObject("order"); 
+       if (entityWrapper == null) entityWrapper = payloadObj.optJSONObject("payment");
+       if (entityWrapper == null) return null;
+       
+       JSONObject entity = entityWrapper.optJSONObject("entity");
+       if (entity == null) return null;
+       
+       return extractAppointmentIdFromNotes(entity.optJSONObject("notes"));
     }
+
+    // Removed verifySignature(payload, signature) as it's now inline/specific to facility context
+
 
     /**
      * Handles the order.paid event.

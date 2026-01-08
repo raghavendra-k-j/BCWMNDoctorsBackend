@@ -210,7 +210,7 @@ public class CreateApptService {
         notes.put("appointmentId", apptEntity.getApptId().toString());
         notes.put("appointmentPaymentId", paymentEntity.getApptPaymentId().toString());
         req.setNotes(notes);
-        return pgOrderService.createOrder(req);
+        return pgOrderService.createOrder(apptEntity.getFacilityId(), req);
     }
     //#endregion
 
