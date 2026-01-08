@@ -21,4 +21,8 @@ public abstract class CurrentActor {
     public abstract Long getId();
 
     public abstract Long getFacilityId();
+
+    public CurrentStaff asStaff() {
+        return (CurrentStaff) this;
+    }
 }

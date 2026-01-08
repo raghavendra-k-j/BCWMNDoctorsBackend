@@ -24,7 +24,7 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.models.RescheduleApptReq;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRescheduleRepo;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.DateTimeUtils;
-import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.entity.DoctorSlotEntity;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.repos.DoctorSlotRepo;
@@ -94,9 +94,11 @@ public class RescheduleApptService {
      * Uses READ_COMMITTED isolation to prevent dirty reads during slot validation.
      */
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    public ApptDetails rescheduleAppt(@NotNull CurrentStaff actor, @NotNull Long apptId, @Valid RescheduleApptReq req) {
+    public ApptDetails rescheduleAppt(@NotNull CurrentActor actor, @NotNull Long apptId, @Valid RescheduleApptReq req) {
         // Check permissions
-        staffAccessService.checkPermission(actor, Permissions.ONLINE_APPOINTMENTS_RESCHEDULE);
+        if (actor.getType().isStaff()) {
+            staffAccessService.checkPermission(actor.asStaff(), Permissions.ONLINE_APPOINTMENTS_RESCHEDULE);
+        }
 
         // Trim string fields
         StringTrimmer.trimAllStringsToNull(req);
@@ -109,7 +111,7 @@ public class RescheduleApptService {
         return resEither.getValue();
     }
 
-    private ResEither<HttpError, ApptDetails> doRescheduleAppt(CurrentStaff actor, Long apptId, RescheduleApptReq req) {
+    private ResEither<HttpError, ApptDetails> doRescheduleAppt(CurrentActor actor, Long apptId, RescheduleApptReq req) {
         LocalDateTime now = LocalDateTime.now();
 
         // Fetch appointment
