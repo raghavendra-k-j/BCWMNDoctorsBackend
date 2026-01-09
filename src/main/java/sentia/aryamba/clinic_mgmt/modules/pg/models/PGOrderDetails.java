@@ -1,30 +1,20 @@
 package sentia.aryamba.clinic_mgmt.modules.pg.models;
 
-import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.Data;
 
-import java.util.Map;
+import java.math.BigDecimal;
 
-@Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
+/**
+ * Domain data model representing payment gateway order details.
+ */
+@Data
 @Builder
 public class PGOrderDetails {
-    
-    private String id;
-    private String entity;
-    private Long amount;
-    private Long amountPaid;
-    private Long amountDue;
-    private String currency;
-    private String receipt;
+    private String pgRefId;
+    private String receiptId;
     private String status;
-    private Integer attempts;
-    private Map<String, Object> notes;
-    private Long createdAt;
-
+    private BigDecimal amount;
+    private BigDecimal amountPaid;
+    private BigDecimal amountDue;
 }

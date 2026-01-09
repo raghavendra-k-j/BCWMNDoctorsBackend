@@ -33,15 +33,16 @@ public class TranscriptionController {
         return ResponseEntity.ok(policy);
     }
 
-    @Operation(summary = "Transcribe Audio", description = "Transcribe an audio file")
+    @Operation(summary = "Transcribe Audio", description = "Transcribe an audio file. Optionally provide your own API key.")
     @PostMapping("/transcribe")
     public ResponseEntity<TranscriptionResult> transcribe(
             HttpServletRequest request,
             @RequestParam("prompt") String prompt,
-            @RequestParam("audioFile") MultipartFile audioFile) {
+            @RequestParam("audioFile") MultipartFile audioFile,
+            @RequestParam(value = "apiKey", required = false) String apiKey) {
         
         CurrentActor actor = currentActorService.requireActorFromRequest(request);
-        TranscriptionResult result = transcriptionService.transcribe(actor, prompt, audioFile);
+        TranscriptionResult result = transcriptionService.transcribe(actor, prompt, audioFile, apiKey);
         return ResponseEntity.ok(result);
     }
 }
