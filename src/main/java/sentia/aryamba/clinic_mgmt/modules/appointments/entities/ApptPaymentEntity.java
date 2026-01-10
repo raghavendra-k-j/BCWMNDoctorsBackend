@@ -47,6 +47,10 @@ public class ApptPaymentEntity implements AuditTrackable<ApptPaymentEntity>, Clo
     @Column(name = ApptPaymentConst.COL_PG_REF_ID, length = ApptPaymentConst.PG_REF_ID_MAX_LEN)
     private String pgRefId;
 
+    /** Razorpay payment ID (e.g., pay_...) - required for refunds */
+    @Column(name = ApptPaymentConst.COL_PG_PAYMENT_ID, length = ApptPaymentConst.PG_PAYMENT_ID_MAX_LEN)
+    private String pgPaymentId;
+
     //#region Audit and Versioning Fields
     @Column(name = EntityConst.COL_CREATED_AT, nullable = false)
     private LocalDateTime createdAt;

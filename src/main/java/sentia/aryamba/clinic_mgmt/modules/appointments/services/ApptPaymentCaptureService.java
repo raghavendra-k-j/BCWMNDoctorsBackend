@@ -20,60 +20,29 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptPaymentEntit
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptPaymentStatus;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDetails;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.CaptureApptPaymentReq;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.exceptions.PaymentGatewayException;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.PGOrder;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.PGOrderStatus;
+import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.VerifyPaymentSignatureReq;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.PGOrderService;
-import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
-import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
-import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.entity.DoctorSlotEntity;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.repos.DoctorSlotRepo;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
 
 /**
- * Service for capturing payment status from the payment gateway and confirming appointments.
- *
- * <h2>Purpose</h2>
- * <p>After a patient completes payment through Razorpay, this service:
- * <ol>
- *   <li>Fetches the current order status from Razorpay</li>
- *   <li>Updates the payment status in our database</li>
- *   <li>Confirms the appointment if payment is successful</li>
- *   <li>Books the slot permanently</li>
- *   <li>Creates meeting links</li>
- *   <li>Triggers confirmation notifications</li>
- * </ol>
- *
- * <h2>Entry Points</h2>
- * <ul>
- *   <li><b>User API:</b> {@link #capturePayment(CurrentActor, Long)} - Called by staff/patient from UI</li>
- *   <li><b>Webhook:</b> {@link #syncPaymentFromWebhook(Long)} - Called from Razorpay webhook</li>
- * </ul>
- *
- * <h2>Razorpay Order Status Mapping</h2>
- * <ul>
- *   <li><b>paid:</b> Payment completed → Confirm appointment</li>
- *   <li><b>created:</b> Order created, no payment attempt → Keep pending</li>
- *   <li><b>attempted:</b> Payment attempted but not completed → Keep pending</li>
- * </ul>
- *
- * @see PGOrderService
- * @see ApptConfirmationHelper
- * @see ApptConfirmedEventService
+ * Service responsible for capturing payment status from the payment gateway and confirming appointments.
  */
 @Service
 @Slf4j
 @RequiredArgsConstructor
 @Validated
-public class ApptCapturePaymentService {
+public class ApptPaymentCaptureService {
 
     private final ApptRepo apptRepo;
     private final ApptPaymentRepo apptPaymentRepo;
     private final DoctorSlotRepo doctorSlotRepo;
-    private final StaffAccessService staffAccessService;
     private final PGOrderService pgOrderService;
     private final ApptDetailsHelper apptDetailsHelper;
     private final ApptConfirmationHelper apptConfirmationHelper;
@@ -83,110 +52,77 @@ public class ApptCapturePaymentService {
     //#region Public Entry Points
 
     /**
-     * Captures payment status from the payment gateway and confirms the appointment if paid.
-     * Called by authenticated users (staff or patient) from UI.
-     *
-     * @param actor  The actor (staff or patient) performing the action
-     * @param apptId The appointment ID to capture payment for
-     * @return ApptDetails containing the updated appointment information
-     * @throws HttpException if capture fails or appointment not found
+     * Captures payment after verifying the signature and confirms the appointment if successful.
+     * No authentication required - signature verification ensures payment authenticity.
      */
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    public ApptDetails capturePayment(@NotNull CurrentActor actor, @NotNull Long apptId) {
-        // Check permission for staff only
-        if (actor.getType().isStaff()) {
-            staffAccessService.checkPermission((CurrentStaff) actor, Permissions.ONLINE_APPOINTMENTS_EDIT);
-        }
-
-        // Fetch and validate appointment
-        ApptEntity appt = apptRepo.findByFacilityIdAndApptId(actor.getFacilityId(), apptId).orElse(null);
+    public ApptDetails capturePayment(@NotNull Long apptId, @NotNull @Validated CaptureApptPaymentReq req) {
+        // Retrieve and validate the existence of the appointment
+        ApptEntity appt = apptRepo.findById(apptId).orElse(null);
         if (appt == null) {
             throw HttpException.notFound(ms.get(MApptMgmt.capture_payment_failed_title), ms.get(MApptMgmt.capture_payment_not_found_detail));
         }
 
-        // Patient can only capture payment for own appointment
-        if (actor.getType().isPatient() && !actor.getId().equals(appt.getPatientId())) {
-            throw HttpException.forbidden(ms.get(MApptMgmt.capture_payment_failed_title), ms.get(MApptMgmt.cancel_appt_not_own_appointment_detail));
-        }
-
-        // Get staffId for updating records (null for patient)
-        Long updatedById = actor.getType().isStaff() ? actor.getId() : null;
-
-        // Perform the actual sync
-        var resEither = doSyncPaymentStatus(appt, updatedById);
+        // Execute payment capture logic with signature verification
+        var resEither = doCapturePayment(appt, req);
         if (resEither.isError()) {
             throw HttpException.fromError(ms.get(MApptMgmt.capture_payment_failed_title), resEither.getError());
         }
         return resEither.getValue();
     }
 
-    /**
-     * Syncs payment status from Razorpay webhook.
-     * Called internally from webhook handler - no authentication required.
-     *
-     * @param apptId The appointment ID to sync payment for
-     * @return true if sync was successful, false if appointment not found or error occurred
-     */
-    @Transactional(isolation = Isolation.READ_COMMITTED)
-    public boolean syncPaymentFromWebhook(@NotNull Long apptId) {
-        log.info("Webhook payment sync triggered for apptId: {}", apptId);
-
-        // Fetch appointment (no facility filter for webhook)
-        ApptEntity appt = apptRepo.findById(apptId).orElse(null);
-        if (appt == null) {
-            log.warn("Webhook: Appointment not found for apptId: {}", apptId);
-            return false;
-        }
-
-        // Perform the actual sync
-        var resEither = doSyncPaymentStatus(appt, null);
-        if (resEither.isError()) {
-            log.error("Webhook sync failed for apptId: {}, error: {}", apptId, resEither.getError().getDetail());
-            return false;
-        }
-
-        log.info("Webhook payment sync completed for apptId: {}", apptId);
-        return true;
-    }
-
     //#endregion
 
-    //#region Core Sync Logic
+    //#region Core Capture Logic
 
     /**
-     * Common method that performs the actual sync with Razorpay.
-     * Both user API and webhook calls this method.
-     *
-     * @param appt        The appointment entity
-     * @param updatedById Staff ID who triggered the sync (null for patient/webhook)
-     * @return ResEither containing ApptDetails on success or HttpError on failure
+     * Validates the payment request, verifies signature, and confirms the appointment.
      */
-    private ResEither<HttpError, ApptDetails> doSyncPaymentStatus(ApptEntity appt, Long updatedById) {
+    private ResEither<HttpError, ApptDetails> doCapturePayment(ApptEntity appt, CaptureApptPaymentReq req) {
         Long apptId = appt.getApptId();
 
-        // Check for free appointment - no payment to capture
+        // Skip payment capture for free appointments
         if (Boolean.TRUE.equals(appt.getIsFreeAppointment())) {
             return ResEither.error(HttpError.badRequest(ms.get(MApptMgmt.capture_payment_free_appointment_detail)));
         }
 
-        // Fetch payment entity
+        // Retrieve the associated payment record
         ApptPaymentEntity payment = apptPaymentRepo.findFirstByApptId(apptId).orElse(null);
         if (payment == null) {
             return ResEither.error(HttpError.notFound(ms.get(MApptMgmt.capture_payment_no_payment_entity_detail)));
         }
 
-        // Validate PG reference exists
+        // Ensure a valid payment gateway reference exists
         if (payment.getPgRefId() == null) {
             return ResEither.error(HttpError.badRequest(ms.get(MApptMgmt.capture_payment_no_pg_ref_detail)));
         }
 
-        // Idempotency: If payment already successful, return current details
+        // Validate that the order ID from request matches the stored PG reference
+        if (!payment.getPgRefId().equals(req.getPgOrderId())) {
+            log.warn("Order ID mismatch for apptId: {}. Expected: {}, Received: {}", apptId, payment.getPgRefId(), req.getPgOrderId());
+            return ResEither.error(HttpError.badRequest("Order ID does not match the payment record."));
+        }
+
+        // Verify payment signature to ensure authenticity
+        VerifyPaymentSignatureReq signatureReq = VerifyPaymentSignatureReq.builder()
+                .orderId(payment.getPgRefId())
+                .paymentId(req.getPgPaymentId())
+                .signature(req.getPgSignature())
+                .build();
+
+        boolean isSignatureValid = pgOrderService.verifyPaymentSignature(appt.getFacilityId(), signatureReq);
+        if (!isSignatureValid) {
+            log.warn("Payment signature verification failed for apptId: {}, orderId: {}", apptId, req.getPgOrderId());
+            return ResEither.error(HttpError.badRequest("Payment verification failed. Invalid signature."));
+        }
+
+        // Idempotency: Avoid reprocessing if payment is already successful
         if (ApptPaymentStatus.SUCCESS.equals(payment.getStatus())) {
             log.debug("Payment already successful for apptId: {}, returning current details", apptId);
             return ResEither.value(apptDetailsHelper.buildApptDetails(appt));
         }
 
-        // Fetch order details from payment gateway
+        // Fetch the latest order details directly from the payment gateway
         PGOrder pgOrder;
         try {
             pgOrder = pgOrderService.getOrderById(appt.getFacilityId(), payment.getPgRefId());
@@ -198,28 +134,28 @@ public class ApptCapturePaymentService {
         PGOrderStatus pgStatus = pgOrder.getStatus();
         log.info("PG order status for apptId: {}, pgRefId: {}, status: {}", apptId, payment.getPgRefId(), pgStatus);
 
-        // Only process if payment is completed (PAID)
+        // Verify that the payment has officially completed (PAID) status
         if (pgStatus != PGOrderStatus.PAID) {
-            // Payment not yet completed - return current state without confirming
             log.info("Payment not completed for apptId: {}, pgStatus: {}", apptId, pgStatus);
             return ResEither.value(apptDetailsHelper.buildApptDetails(appt));
         }
 
-        // Payment is successful - proceed with confirmation
+        // Proceed with confirmation now that payment is verified
         log.info("Payment successful for apptId: {}, proceeding with confirmation", apptId);
 
-        // Update payment status
+        // Update local payment status to reflect success and store payment ID for refunds
         payment.setStatus(ApptPaymentStatus.SUCCESS);
+        payment.setPgPaymentId(req.getPgPaymentId());
         apptPaymentRepo.save(payment);
 
-        // Confirm appointment only if not already confirmed
+        // Confirm appointment to finalize the booking
         if (!ApptStatus.CONFIRMED.equals(appt.getStatus())) {
-            confirmAppointment(appt, updatedById);
+            confirmAppointment(appt);
         } else {
             log.info("Appointment already confirmed for apptId: {}, skipping confirmation", apptId);
         }
 
-        // Register post-commit event for notifications
+        // Trigger post-commit events (e.g., notifications)
         final Long confirmedApptId = appt.getApptId();
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
@@ -236,16 +172,17 @@ public class ApptCapturePaymentService {
     //#region Helper Methods
 
     /**
-     * Confirms the appointment using the ApptConfirmationHelper.
+     * Finalizes the appointment booking and triggers confirmation workflows.
      */
-    private void confirmAppointment(ApptEntity appt, Long updatedById) {
-        // Get the slot for booking
+    private void confirmAppointment(ApptEntity appt) {
+        // Retrieve the slot to link with the confirmed appointment
         DoctorSlotEntity slot = doctorSlotRepo.findById(appt.getSlotId())
                 .orElseThrow(() -> new DataInConsistentException("Slot not found for slotId: " + appt.getSlotId()));
 
-        // Use the confirmation helper to confirm and create meeting links
-        apptConfirmationHelper.confirmApptAfterPayment(appt, slot, updatedById);
+        // Delegate to helper to manage complex confirmation logic (no updater ID for unauthenticated capture)
+        apptConfirmationHelper.confirmApptAfterPayment(appt, slot, null);
     }
 
     //#endregion
 }
+

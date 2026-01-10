@@ -7,6 +7,7 @@ import java.util.Map;
 
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.PGOrderDetails;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.PGPayment;
+import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.VerifyPaymentSignatureReq;
 
 import org.json.JSONObject;
 import org.springframework.stereotype.Service;
@@ -16,7 +17,7 @@ import org.springframework.validation.annotation.Validated;
 import com.razorpay.Order;
 import com.razorpay.RazorpayClient;
 import com.razorpay.RazorpayException;
-
+import com.razorpay.Utils;
 
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -28,6 +29,7 @@ import sentia.aryamba.clinic_mgmt.modules.paymentgateway.constants.PGConstants;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.exceptions.PaymentGatewayException;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.CreatePGOrderReq;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.PGOrder;
+import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.PGConfigHelper;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.PGOrderService;
 
 /**
@@ -44,6 +46,7 @@ import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.PGOrderService
 public class RazorpayPGOrderService implements PGOrderService {
 
     private final RazorpayHelper razorpayHelper;
+    private final PGConfigHelper pgConfigHelper;
 
     /**
      * Creates a payment order at Razorpay for the given facility and request
@@ -160,6 +163,29 @@ public class RazorpayPGOrderService implements PGOrderService {
     }
 
     /**
+     * Verifies the payment signature returned by the Checkout to ensure the payment is authentic.
+     */
+    @Override
+    public boolean verifyPaymentSignature(Long facilityId, VerifyPaymentSignatureReq req) {
+        try {
+            // Retrieve the key secret for signature verification
+            String keySecret = pgConfigHelper.getRazorpaySecret(facilityId);
+
+            // Build the options object as required by Razorpay SDK
+            JSONObject options = new JSONObject();
+            options.put("razorpay_order_id", req.getOrderId());
+            options.put("razorpay_payment_id", req.getPaymentId());
+            options.put("razorpay_signature", req.getSignature());
+
+            // Verify using Razorpay SDK utility
+            return Utils.verifyPaymentSignature(options, keySecret);
+
+        } catch (RazorpayException e) {
+            return false;
+        }
+    }
+
+    /**
      * Fetches payments from Razorpay and converts them to domain models.
      */
     private List<PGPayment> fetchAndMapPayments(RazorpayClient client, String orderId) throws RazorpayException {
@@ -212,3 +238,4 @@ public class RazorpayPGOrderService implements PGOrderService {
 
     // #endregion
 }
+

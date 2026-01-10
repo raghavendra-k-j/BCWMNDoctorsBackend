@@ -33,7 +33,7 @@ public class ApptConfirmationHelper {
 
     /**
      * Marks the appointment as confirmed and creates associated meeting links.
-     * Used by ApptCapturePaymentService after payment is captured (can be triggered by patient or staff).
+     * Used by ApptPaymentCaptureService after payment is captured (can be triggered by patient or staff).
      *
      * @param apptEntity  The appointment to confirm
      * @param slotEntity  The slot to book
@@ -53,7 +53,8 @@ public class ApptConfirmationHelper {
         apptRepo.save(apptEntity);
 
         // Book the slot
-        apptSlotMgmtHelper.bookSlot(slotEntity, updatedById);
+        //TODO: Update updatedById to actor ID
+        apptSlotMgmtHelper.bookSlot(slotEntity, slotEntity.getDoctorId());
 
         // Create meeting entity
         ApptMeetingEntity meetingEntity = createApptMeetingEntity(apptEntity);

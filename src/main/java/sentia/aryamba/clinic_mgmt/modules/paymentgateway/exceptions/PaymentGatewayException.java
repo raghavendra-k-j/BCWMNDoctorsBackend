@@ -16,6 +16,9 @@ public class PaymentGatewayException extends AppException {
     /** Error code for invalid payment amount */
     public static final String PG_INVALID_AMOUNT = "PG_INVALID_AMOUNT";
 
+    /** Error code for when payment signature verification fails */
+    public static final String PG_SIGNATURE_VERIFICATION_FAILED = "PG_SIGNATURE_VERIFICATION_FAILED";
+
     public PaymentGatewayException(String message) {
         super(message);
     }

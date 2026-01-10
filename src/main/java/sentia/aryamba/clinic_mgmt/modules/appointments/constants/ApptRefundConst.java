@@ -24,6 +24,7 @@ public final class ApptRefundConst {
 
     // Status Tracking
     public static final String COL_STATUS = "status";
+    public static final String COL_PG_REFUND_REF_ID = "pg_refund_ref_id";
 
     // Initiated By
     public static final String COL_INITIATED_BY_STAFF_ID = "initiated_by_staff_id";
