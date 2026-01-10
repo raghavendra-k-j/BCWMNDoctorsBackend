@@ -1,28 +1,47 @@
 package sentia.aryamba.clinic_mgmt.controllers;
 
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.*;
-import sentia.aryamba.clinic_mgmt.modules.appointments.services.*;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDetails;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptListItem;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.CancelApptReq;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.CancellationContext;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.CreateApptReq;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.QueryApptsReq;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.RescheduleApptReq;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.RescheduleHistoryItem;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptCapturePaymentService;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptConfigHelper;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptDetailsService;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptMeetingService;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptRescheduleHistoryService;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.CancelApptService;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.ConfirmApptService;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.CreateApptService;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.QueryApptService;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.RescheduleApptService;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
-import sentia.aryamba.clinic_mgmt.modules.pg.models.PaymentConfig;
-import sentia.aryamba.clinic_mgmt.modules.pg.services.PGConfigHelper;
-import sentia.aryamba.clinic_mgmt.modules.pg.services.RazorpayWebhookService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.models.DoctorSlotListItem;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.models.QueryDoctorSlotsReq;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.services.QueryDoctorSlotsService;
-
-import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/appointments")
@@ -42,8 +61,6 @@ public class AppointmentsController {
     private final ApptMeetingService apptMeetingService;
     private final ApptConfigHelper apptConfigHelper;
     private final ApptCapturePaymentService apptCapturePaymentService;
-    private final RazorpayWebhookService razorpayWebhookService;
-    private final PGConfigHelper pgConfigHelper;
 
 
     @Operation(summary = "Get the shared configurations related to appointments")
@@ -54,13 +71,6 @@ public class AppointmentsController {
         return ResponseEntity.ok(configurations);
     }
 
-    @Operation(summary = "Get payment gateway configuration for checkout")
-    @GetMapping("/payment-config")
-    public ResponseEntity<PaymentConfig> getPaymentConfig(HttpServletRequest servletRequest) {
-        CurrentActor actor = currentActorService.requireActorFromRequest(servletRequest);
-        var config = pgConfigHelper.getPaymentConfig(actor.getFacilityId());
-        return ResponseEntity.ok(config);
-    }
 
 
     @PostMapping("/availability/search")
@@ -164,20 +174,6 @@ public class AppointmentsController {
         CurrentActor actor = currentActorService.requireActorFromRequest(request);
         var res = apptCapturePaymentService.capturePayment(actor, apptId);
         return ResponseEntity.ok(res);
-    }
-
-    @PostMapping("/capture-payment-webhook")
-    @Operation(summary = "Razorpay webhook endpoint for payment events (no authentication required)")
-    public ResponseEntity<String> capturePaymentWebhook(
-            @RequestBody String payload,
-            @RequestHeader(value = "X-Razorpay-Signature", required = false) String signature
-    ) {
-        boolean success = razorpayWebhookService.processWebhook(payload, signature);
-        if (success) {
-            return ResponseEntity.ok("OK");
-        } else {
-            return ResponseEntity.badRequest().body("Failed to process webhook");
-        }
     }
 
 

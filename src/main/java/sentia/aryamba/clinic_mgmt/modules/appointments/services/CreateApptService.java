@@ -25,9 +25,9 @@ import sentia.aryamba.clinic_mgmt.modules.commons.services.DateTimeUtils;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.PaymentConfigService;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.UIDService;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
-import sentia.aryamba.clinic_mgmt.modules.pg.models.CreatePGOrderReq;
-import sentia.aryamba.clinic_mgmt.modules.pg.models.CreatePGOrderRes;
-import sentia.aryamba.clinic_mgmt.modules.pg.services.CreatePGOrderService;
+import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.CreatePGOrderReq;
+import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.PGOrder;
+import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.PGOrderService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.entity.DoctorSlotEntity;
@@ -51,7 +51,7 @@ public class CreateApptService {
     private final ApptCodeService apptCodeService;
     private final UIDService uidService;
     private final ApptDetailsHelper apptDetailsHelper;
-    private final CreatePGOrderService pgOrderService;
+    private final PGOrderService pgOrderService;
     private final ApptSlotMgmtHelper apptSlotMgmtHelper;
     private final AppMessageSource ms;
     private final ApptHelper apptHelper;
@@ -149,10 +149,10 @@ public class CreateApptService {
             apptRepo.save(apptEntity);
 
             // Create PG order
-            CreatePGOrderRes pgOrderRes = createPgOrder(apptEntity, paymentEntity);
+            PGOrder pgOrder = createPgOrder(apptEntity, paymentEntity);
 
             // Update payment entity with PG order details
-            paymentEntity.setPgRefId(pgOrderRes.getOrderId());
+            paymentEntity.setPgRefId(pgOrder.getPgRefId());
             apptPaymentRepo.save(paymentEntity);
         } else {
             // For free appointments, directly confirm the appointment
@@ -202,14 +202,16 @@ public class CreateApptService {
 
 
     //#region Payment Gateway Helpers
-    private CreatePGOrderRes createPgOrder(ApptEntity apptEntity, ApptPaymentEntity paymentEntity) {
-        CreatePGOrderReq req = new CreatePGOrderReq();
-        req.setAmount(apptEntity.getTotalAmount());
-        req.setReceiptId(paymentEntity.getApptPaymentUid());
+    private PGOrder createPgOrder(ApptEntity apptEntity, ApptPaymentEntity paymentEntity) {
         Map<String, String> notes = new HashMap<>();
         notes.put("appointmentId", apptEntity.getApptId().toString());
         notes.put("appointmentPaymentId", paymentEntity.getApptPaymentId().toString());
-        req.setNotes(notes);
+        
+        CreatePGOrderReq req = CreatePGOrderReq.builder()
+                .amount(apptEntity.getTotalAmount())
+                .receiptId(paymentEntity.getApptPaymentUid())
+                .notes(notes)
+                .build();
         return pgOrderService.createOrder(apptEntity.getFacilityId(), req);
     }
     //#endregion

@@ -22,9 +22,10 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDetails;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
-import sentia.aryamba.clinic_mgmt.modules.pg.exceptions.PaymentGatewayException;
-import sentia.aryamba.clinic_mgmt.modules.pg.models.PGOrderDetails;
-import sentia.aryamba.clinic_mgmt.modules.pg.services.GetPGOrderService;
+import sentia.aryamba.clinic_mgmt.modules.paymentgateway.exceptions.PaymentGatewayException;
+import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.PGOrder;
+import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.PGOrderStatus;
+import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.PGOrderService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
@@ -59,7 +60,7 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
  *   <li><b>attempted:</b> Payment attempted but not completed → Keep pending</li>
  * </ul>
  *
- * @see GetPGOrderService
+ * @see PGOrderService
  * @see ApptConfirmationHelper
  * @see ApptConfirmedEventService
  */
@@ -73,7 +74,7 @@ public class ApptCapturePaymentService {
     private final ApptPaymentRepo apptPaymentRepo;
     private final DoctorSlotRepo doctorSlotRepo;
     private final StaffAccessService staffAccessService;
-    private final GetPGOrderService getPGOrderService;
+    private final PGOrderService pgOrderService;
     private final ApptDetailsHelper apptDetailsHelper;
     private final ApptConfirmationHelper apptConfirmationHelper;
     private final ApptConfirmedEventService apptConfirmedEventService;
@@ -185,20 +186,20 @@ public class ApptCapturePaymentService {
             return ResEither.value(apptDetailsHelper.buildApptDetails(appt));
         }
 
-        // Fetch order details from Razorpay
-        PGOrderDetails orderDetails;
+        // Fetch order details from payment gateway
+        PGOrder pgOrder;
         try {
-            orderDetails = getPGOrderService.fetchOrderDetails(appt.getFacilityId(), payment.getPgRefId());
+            pgOrder = pgOrderService.getOrderById(appt.getFacilityId(), payment.getPgRefId());
         } catch (PaymentGatewayException e) {
             log.error("Failed to fetch order details for pgRefId: {}, apptId: {}", payment.getPgRefId(), apptId, e);
             return ResEither.error(HttpError.serverError(ms.get(MApptMgmt.capture_payment_pg_error_detail)));
         }
 
-        String pgStatus = orderDetails.getStatus();
-        log.info("Razorpay order status for apptId: {}, pgRefId: {}, status: {}", apptId, payment.getPgRefId(), pgStatus);
+        PGOrderStatus pgStatus = pgOrder.getStatus();
+        log.info("PG order status for apptId: {}, pgRefId: {}, status: {}", apptId, payment.getPgRefId(), pgStatus);
 
-        // Only process if payment is completed ("paid")
-        if (!"paid".equalsIgnoreCase(pgStatus)) {
+        // Only process if payment is completed (PAID)
+        if (pgStatus != PGOrderStatus.PAID) {
             // Payment not yet completed - return current state without confirming
             log.info("Payment not completed for apptId: {}, pgStatus: {}", apptId, pgStatus);
             return ResEither.value(apptDetailsHelper.buildApptDetails(appt));
