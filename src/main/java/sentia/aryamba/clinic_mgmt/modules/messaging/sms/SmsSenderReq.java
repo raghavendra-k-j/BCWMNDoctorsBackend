@@ -16,8 +16,7 @@ import lombok.Setter;
 public class SmsSenderReq {
 
     /**
-     * Destination mobile number(s).
-     * Can be comma separated for multiple recipients.
+     * Destination mobile number.
      */
     @NotBlank
     private String to;
@@ -27,9 +26,4 @@ public class SmsSenderReq {
      */
     @NotBlank
     private String message;
-
-    /**
-     * Optional template ID if required by the provider.
-     */
-    private String templateId;
 }

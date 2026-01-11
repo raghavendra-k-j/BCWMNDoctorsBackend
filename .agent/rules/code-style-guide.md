@@ -44,3 +44,4 @@ Clarity Over Verbosity: The goal is future readability.
 Explain Intent: Do not restate the code; only explain the reasoning and "why" behind complex logic.
 
 Consistency: Use the same formatting, indentation, and casing for all comments across the project.
+Note: for small files region comments are not required

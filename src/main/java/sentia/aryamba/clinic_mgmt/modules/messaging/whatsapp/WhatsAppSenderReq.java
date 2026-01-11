@@ -17,7 +17,6 @@ public class WhatsAppSenderReq {
 
     /**
      * Destination mobile number.
-     * Can be comma separated for multiple recipients.
      */
     @NotBlank
     private String to;
