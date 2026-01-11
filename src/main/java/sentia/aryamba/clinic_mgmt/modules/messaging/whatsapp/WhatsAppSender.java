@@ -6,12 +6,16 @@ package sentia.aryamba.clinic_mgmt.modules.messaging.whatsapp;
 public interface WhatsAppSender {
 
     /**
-     * Send a WhatsApp message based on the provided request.
-     *
-     * @param request the WhatsApp request containing recipient number and message
-     * @return WhatsAppSenderRes indicating success or failure
+     * Send a WhatsApp message.
      */
     @SuppressWarnings("UnusedReturnValue")
     WhatsAppSenderRes sendWhatsApp(
             WhatsAppSenderReq request);
+
+    /**
+     * Send a WhatsApp message with facility context.
+     */
+    default WhatsAppSenderRes sendWhatsApp(Long facilityId, WhatsAppSenderReq request) {
+        return sendWhatsApp(request);
+    }
 }

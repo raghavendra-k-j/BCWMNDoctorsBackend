@@ -26,13 +26,24 @@ public class MockEmailSender implements EmailSender {
         
         return EmailSenderRes.success();
     }
+
+    /**
+     * Send an email with facility context (Mock).
+     */
+    @Override
+    public EmailSenderRes sendEmail(Long facilityId, EmailSenderReq request) {
+        log.debug("============== MOCK EMAIL SENDER (Facility: {}) ==============", facilityId);
+        log.debug("To: {}", request.getTo());
+        log.debug("Subject: {}", request.getSubject());
+        return sendEmail(request);
+    }
     
     //#endregion
 
     //#region Private Helpers
 
     /**
-     * Truncates the body for logging purposes.
+     * Truncates the body for logging.
      */
     private String truncateBody(String body) {
         if (body == null) {

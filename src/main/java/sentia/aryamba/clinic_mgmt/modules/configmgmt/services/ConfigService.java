@@ -12,6 +12,7 @@ import sentia.aryamba.clinic_mgmt.i18n.MError;
 import sentia.aryamba.clinic_mgmt.modules.configmgmt.constants.ConfigConst;
 import sentia.aryamba.clinic_mgmt.modules.configmgmt.constants.ConfigDataType;
 import sentia.aryamba.clinic_mgmt.modules.configmgmt.entity.ConfigEntity;
+import sentia.aryamba.clinic_mgmt.modules.configmgmt.exceptions.ConfigurationException;
 import sentia.aryamba.clinic_mgmt.modules.configmgmt.repos.ConfigRepo;
 
 import java.util.List;
@@ -20,8 +21,6 @@ import java.util.Optional;
 
 /**
  * Service for querying facility-level configuration values.
- * Provides type-safe helper methods for retrieving configuration values.
- * All configurations are facility-specific - global configurations are not supported.
  */
 @Service
 @RequiredArgsConstructor
@@ -34,10 +33,6 @@ public class ConfigService {
 
     /**
      * Get a configuration entity by facility ID and config key.
-     * @param facilityId The facility ID (required, cannot be null)
-     * @param configKey The configuration key
-     * @return Optional containing the configuration entity if found
-     * @throws IllegalArgumentException if facilityId is null
      */
     public Optional<ConfigEntity> getConfig(Long facilityId, String configKey) {
         if (facilityId == null) {
@@ -48,11 +43,6 @@ public class ConfigService {
 
     /**
      * Get a configuration entity, throwing an exception if not found.
-     * @param facilityId The facility ID (required, cannot be null)
-     * @param configKey The configuration key
-     * @return The configuration entity
-     * @throws HttpException if configuration not found
-     * @throws IllegalArgumentException if facilityId is null
      */
     public ConfigEntity getConfigOrThrow(Long facilityId, String configKey) {
         return getConfig(facilityId, configKey).orElseThrow(() -> HttpException.fromError(HttpError.notFound(ms.get(MError.resource_not_found_details, "config", configKey))));
@@ -60,9 +50,6 @@ public class ConfigService {
 
     /**
      * Get all configurations for a facility.
-     * @param facilityId The facility ID (required, cannot be null)
-     * @return List of configuration entities for the facility
-     * @throws IllegalArgumentException if facilityId is null
      */
     public List<ConfigEntity> getConfigsByFacility(Long facilityId) {
         if (facilityId == null) {
@@ -73,10 +60,6 @@ public class ConfigService {
 
     /**
      * Get all configurations for a facility grouped by configGroup.
-     * @param facilityId The facility ID (required, cannot be null)
-     * @param configGroup The configuration group
-     * @return List of configuration entities matching the facility and group
-     * @throws IllegalArgumentException if facilityId is null
      */
     public List<ConfigEntity> getConfigsByFacilityAndGroup(Long facilityId, String configGroup) {
         if (facilityId == null) {
@@ -155,18 +138,32 @@ public class ConfigService {
         return getConfig(facilityId, configKey).flatMap(this::extractListValue);
     }
 
+    /**
+     * Get configuration value as a typed object.
+     */
+    public <T> T getObject(Long facilityId, String configKey, Class<T> targetType) {
+        if (facilityId == null) {
+            throw new IllegalArgumentException("facilityId cannot be null");
+        }
 
-    // =====================================================
-    // Static Utility Methods for Map Value Parsing
-    // =====================================================
+        try {
+            Optional<Map<String, Object>> configMapOpt = getMap(facilityId, configKey);
+
+            if (configMapOpt.isEmpty()) {
+                throw ConfigurationException.missing(configKey, facilityId);
+            }
+
+            return MAPPER.convertValue(configMapOpt.get(), targetType);
+        } catch (ConfigurationException e) {
+            throw e;
+        } catch (Exception e) {
+            log.error("Failed to parse {} for facility: {}", configKey, facilityId, e);
+            throw ConfigurationException.invalid(configKey, facilityId, e.getMessage());
+        }
+    }
 
     /**
      * Safely parses an integer value from an Object with a default fallback.
-     * Useful when extracting values from map-based configurations.
-     *
-     * @param value The object to parse (can be null, Number, or String)
-     * @param defaultValue The default value if parsing fails
-     * @return The parsed integer or defaultValue
      */
     public static int parseIntOrDefault(Object value, int defaultValue) {
         if (value == null) {
@@ -184,11 +181,6 @@ public class ConfigService {
 
     /**
      * Safely parses a long value from an Object with a default fallback.
-     * Useful when extracting values from map-based configurations.
-     *
-     * @param value The object to parse (can be null, Number, or String)
-     * @param defaultValue The default value if parsing fails
-     * @return The parsed long or defaultValue
      */
     public static long parseLongOrDefault(Object value, long defaultValue) {
         if (value == null) {
@@ -206,11 +198,6 @@ public class ConfigService {
 
     /**
      * Safely parses a boolean value from an Object with a default fallback.
-     * Useful when extracting values from map-based configurations.
-     *
-     * @param value The object to parse (can be null, Boolean, or String)
-     * @param defaultValue The default value if parsing fails
-     * @return The parsed boolean or defaultValue
      */
     public static boolean parseBooleanOrDefault(Object value, boolean defaultValue) {
         if (value == null) {
@@ -228,10 +215,9 @@ public class ConfigService {
         return defaultValue;
     }
 
-    // =====================================================
-    // Private Extraction Methods
-    // =====================================================
-
+    /**
+     * Helper to extract string value from entity.
+     */
     private Optional<String> extractStringValue(ConfigEntity entity) {
         if (entity.getConfigValue() == null || entity.getConfigValue().isBlank()) {
             return Optional.empty();
@@ -245,6 +231,9 @@ public class ConfigService {
         }
     }
 
+    /**
+     * Helper to extract integer value from entity.
+     */
     private Optional<Integer> extractIntegerValue(ConfigEntity entity) {
         if (entity.getConfigValue() == null || entity.getConfigValue().isBlank()) {
             return Optional.empty();
@@ -262,6 +251,9 @@ public class ConfigService {
         }
     }
 
+    /**
+     * Helper to extract long value from entity.
+     */
     private Optional<Long> extractLongValue(ConfigEntity entity) {
         if (entity.getConfigValue() == null || entity.getConfigValue().isBlank()) {
             return Optional.empty();
@@ -279,6 +271,9 @@ public class ConfigService {
         }
     }
 
+    /**
+     * Helper to extract boolean value from entity.
+     */
     private Optional<Boolean> extractBooleanValue(ConfigEntity entity) {
         if (entity.getConfigValue() == null || entity.getConfigValue().isBlank()) {
             return Optional.empty();
@@ -296,6 +291,9 @@ public class ConfigService {
         }
     }
 
+    /**
+     * Helper to extract map value from entity.
+     */
     @SuppressWarnings("unchecked")
     private Optional<Map<String, Object>> extractMapValue(ConfigEntity entity) {
         if (entity.getConfigValue() == null || entity.getConfigValue().isBlank()) {
@@ -321,6 +319,9 @@ public class ConfigService {
         }
     }
 
+    /**
+     * Helper to extract list value from entity.
+     */
     @SuppressWarnings("unchecked")
     private Optional<List<Object>> extractListValue(ConfigEntity entity) {
         if (entity.getConfigValue() == null || entity.getConfigValue().isBlank()) {
@@ -347,7 +348,7 @@ public class ConfigService {
     }
 
     /**
-     * Extract the value from simple type storage format {"value": <primitive>}
+     * Helper to extract generic object value from entity.
      */
     private Object extractValue(ConfigEntity entity) throws Exception {
         // For JSON or LIST types, return the raw parsed value

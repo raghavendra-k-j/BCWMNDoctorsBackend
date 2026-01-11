@@ -15,7 +15,7 @@ public class MockWhatsAppSender implements WhatsAppSender {
     //#region Implementation
 
     /**
-     * Mock implementation that simply logs the WhatsApp details to the console.
+     * Mock implementation that logs the message.
      */
     @Override
     public WhatsAppSenderRes sendWhatsApp(WhatsAppSenderReq request) {
@@ -24,6 +24,18 @@ public class MockWhatsAppSender implements WhatsAppSender {
         log.debug("Message: {}", request.getMessage());
         log.debug("==================================================");
         
+        return WhatsAppSenderRes.success();
+    }
+
+    /**
+     * Send a WhatsApp message with facility context (Mock).
+     */
+    @Override
+    public WhatsAppSenderRes sendWhatsApp(Long facilityId, WhatsAppSenderReq request) {
+        log.debug("============== MOCK WHATSAPP SENDER (Facility: {}) ==============", facilityId);
+        log.debug("To: {}", request.getTo());
+        log.debug("Message: {}", request.getMessage());
+        log.debug("==================================================================");
         return WhatsAppSenderRes.success();
     }
 

@@ -20,8 +20,7 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Service for creating, updating, and deleting facility-level configuration values.
- * All configurations are facility-specific - global configurations are not supported.
+ * Service for creating, updating, and deleting configurations.
  */
 @Service
 @RequiredArgsConstructor
@@ -32,15 +31,8 @@ public class UpsertConfigService {
     private final AppMessageSource ms;
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
-    // =====================================================
-    // Core CRUD Operations
-    // =====================================================
-
     /**
      * Save or update a configuration entity.
-     * @param entity The configuration entity (facilityId is required)
-     * @return The saved configuration entity
-     * @throws IllegalArgumentException if facilityId is null
      */
     @Transactional
     public ConfigEntity save(ConfigEntity entity) {
@@ -119,10 +111,6 @@ public class UpsertConfigService {
                         ms.get(MError.resource_not_found_details, "config", configKey))));
         configRepo.delete(entity);
     }
-
-    // =====================================================
-    // Type-Safe Value Setters
-    // =====================================================
 
     /**
      * Set a string configuration value.
@@ -230,17 +218,7 @@ public class UpsertConfigService {
         }
     }
 
-    // =====================================================
-    // Private Helper Methods
-    // =====================================================
-
-    /**
-     * Find a configuration by facility ID and config key.
-     * @param facilityId The facility ID (required, cannot be null)
-     * @param configKey The configuration key
-     * @return Optional containing the configuration entity if found
-     * @throws IllegalArgumentException if facilityId is null
-     */
+    // Find a configuration by facility ID and config key
     private Optional<ConfigEntity> findConfig(Long facilityId, String configKey) {
         if (facilityId == null) {
             throw new IllegalArgumentException("facilityId is required for configuration lookups");
@@ -248,9 +226,7 @@ public class UpsertConfigService {
         return configRepo.findByFacilityIdAndConfigKey(facilityId, configKey);
     }
 
-    /**
-     * Wrap a simple value in the standard format {"value": <primitive>}
-     */
+    // Wrap a simple value in the standard format {"value": <primitive>}
     private String wrapSimpleValue(Object value) {
         try {
             Map<String, Object> wrapper = Map.of(ConfigConst.JSON_VALUE_KEY, value);

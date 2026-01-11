@@ -16,7 +16,7 @@ public class MockSmsSender implements SmsSender {
     //#region Implementation
 
     /**
-     * Mock implementation that simply logs the SMS details to the console.
+     * Mock implementation that logs the SMS.
      */
     @Override
     public SmsSenderRes sendSms(SmsSenderReq request) {
@@ -28,6 +28,18 @@ public class MockSmsSender implements SmsSender {
         
         log.debug("=============================================");
         
+        return SmsSenderRes.success();
+    }
+
+    /**
+     * Send an SMS with facility context (Mock).
+     */
+    @Override
+    public SmsSenderRes sendSms(Long facilityId, SmsSenderReq request) {
+        log.debug("============== MOCK SMS SENDER (Facility: {}) ==============", facilityId);
+        log.debug("To: {}", request.getTo());
+        log.debug("Message: {}", request.getMessage());
+        log.debug("=============================================================");
         return SmsSenderRes.success();
     }
 
