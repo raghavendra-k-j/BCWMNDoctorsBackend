@@ -1,7 +1,7 @@
 package sentia.aryamba.clinic_mgmt.modules.messaging.sms;
 
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.annotation.Primary;
+
 import org.springframework.stereotype.Service;
 
 
@@ -11,7 +11,6 @@ import org.springframework.stereotype.Service;
  */
 @Slf4j
 @Service("mockSmsSender")
-@Primary
 public class MockSmsSender implements SmsSender {
 
     //#region Implementation

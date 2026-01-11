@@ -6,7 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import sentia.aryamba.clinic_mgmt.config.MessagingTemplateConfig;
 import sentia.aryamba.clinic_mgmt.config.StaticResourcesConfig;
-import sentia.aryamba.clinic_mgmt.modules.messaging.core.models.Channel;
+import sentia.aryamba.clinic_mgmt.modules.messaging.core.Channel;
 
 import java.io.IOException;
 import java.nio.file.Files;

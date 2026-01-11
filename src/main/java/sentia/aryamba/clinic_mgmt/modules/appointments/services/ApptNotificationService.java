@@ -446,7 +446,7 @@ public class ApptNotificationService {
 
             var result = emailSender.sendEmail(req);
             if (!result.isSuccess()) {
-                log.warn("Email to {} failed: {}", to, result.getMessage());
+                log.warn("Email to {} failed: EmailSender reports failure", to);
             } else {
                 log.debug("Email sent successfully to {} using template {}", to, templateKey);
             }

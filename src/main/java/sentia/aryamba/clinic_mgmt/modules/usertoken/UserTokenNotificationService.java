@@ -129,7 +129,7 @@ public class UserTokenNotificationService {
 
             var result = emailSender.sendEmail(req);
             if (!result.isSuccess()) {
-                log.debug("Failed to send token email to {} ({} {}) reason: {}", email, userType.getValue(), userId, result.getMessage());
+                log.debug("Failed to send token email to {} ({} {})", email, userType.getValue(), userId);
             } else {
                 log.debug("Token email sent successfully to {} ({} {}) using template {}", email, userType.getValue(), userId, templateKey);
             }

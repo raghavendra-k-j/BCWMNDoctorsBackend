@@ -120,7 +120,7 @@ public class ConfirmApptService {
         if (result.isSuccess()) {
             log.info("Confirmation email sent to patient: {}", patientEmail);
         } else {
-            log.error("Failed to send confirmation email to patient: {} - {}", patientEmail, result.getMessage());
+            log.error("Failed to send confirmation email to patient: {}", patientEmail);
         }
     }
 
@@ -143,7 +143,7 @@ public class ConfirmApptService {
         if (result.isSuccess()) {
             log.info("Confirmation email sent to doctor: {}", doctorEmail);
         } else {
-            log.error("Failed to send confirmation email to doctor: {} - {}", doctorEmail, result.getMessage());
+            log.error("Failed to send confirmation email to doctor: {}", doctorEmail);
         }
     }
 

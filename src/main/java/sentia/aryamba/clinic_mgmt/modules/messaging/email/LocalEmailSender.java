@@ -18,11 +18,17 @@ import org.springframework.stereotype.Service;
 @Slf4j
 public class LocalEmailSender implements EmailSender {
 
+    //#region Fields
+
     private final JavaMailSender mailSender;
     private final LocalEmailConfig config;
 
     @Value("${spring.mail.username}")
     private String fromEmail;
+
+    //#endregion
+
+    //#region Implementation
 
     /**
      * Send an email using the configured SMTP server.
@@ -64,10 +70,12 @@ public class LocalEmailSender implements EmailSender {
 
         } catch (MessagingException e) {
             log.error("Failed to send email to {}: {}", request.getTo(), e.getMessage(), e);
-            return EmailSenderRes.failure("Failed to send email: " + e.getMessage());
+            return EmailSenderRes.failure();
         } catch (Exception e) {
             log.error("Unexpected error while sending email: {}", e.getMessage(), e);
-            return EmailSenderRes.failure("Unexpected error: " + e.getMessage());
+            return EmailSenderRes.failure();
         }
     }
+
+    //#endregion
 }

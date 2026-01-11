@@ -1,7 +1,7 @@
 package sentia.aryamba.clinic_mgmt.modules.messaging.whatsapp;
 
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.annotation.Primary;
+
 import org.springframework.stereotype.Service;
 
 
@@ -10,7 +10,6 @@ import org.springframework.stereotype.Service;
  */
 @Slf4j
 @Service("mockWhatsAppSender")
-@Primary
 public class MockWhatsAppSender implements WhatsAppSender {
 
     //#region Implementation

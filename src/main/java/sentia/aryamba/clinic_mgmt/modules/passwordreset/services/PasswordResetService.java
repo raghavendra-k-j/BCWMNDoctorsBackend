@@ -14,7 +14,7 @@ import sentia.aryamba.clinic_mgmt.core.utils.IdentifierUtil;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MIdentityAccess;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.IdentifierType;
-import sentia.aryamba.clinic_mgmt.modules.messaging.core.models.Channel;
+import sentia.aryamba.clinic_mgmt.modules.messaging.core.Channel;
 import sentia.aryamba.clinic_mgmt.modules.passwordreset.entities.PasswordResetEntity;
 import sentia.aryamba.clinic_mgmt.modules.passwordreset.models.*;
 import sentia.aryamba.clinic_mgmt.modules.passwordreset.repo.PasswordResetRepo;

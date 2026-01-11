@@ -3,7 +3,7 @@ package sentia.aryamba.clinic_mgmt.modules.messaging.email;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-import java.util.UUID;
+
 
 /**
  * Mock implementation of EmailSender that logs the email instead of sending it.
@@ -12,6 +12,8 @@ import java.util.UUID;
 @Slf4j
 @Service("mockEmailSender")
 public class MockEmailSender implements EmailSender {
+
+    //#region Implementation
 
     @Override
     public EmailSenderRes sendEmail(EmailSenderReq request) {
@@ -22,9 +24,13 @@ public class MockEmailSender implements EmailSender {
         log.debug("Body Preview: {}", truncateBody(request.getBody()));
         log.debug("===============================================");
         
-        return EmailSenderRes.success("MOCK-EMAIL-" + UUID.randomUUID().toString());
+        return EmailSenderRes.success();
     }
     
+    //#endregion
+
+    //#region Private Helpers
+
     /**
      * Truncates the body for logging purposes.
      */
@@ -37,4 +43,6 @@ public class MockEmailSender implements EmailSender {
         }
         return body.substring(0, 200) + "... [truncated]";
     }
+
+    //#endregion
 }

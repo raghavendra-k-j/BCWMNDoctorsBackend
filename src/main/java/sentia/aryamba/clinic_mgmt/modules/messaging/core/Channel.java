@@ -1,4 +1,4 @@
-package sentia.aryamba.clinic_mgmt.modules.messaging.core.models;
+package sentia.aryamba.clinic_mgmt.modules.messaging.core;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;

@@ -6,7 +6,7 @@ import sentia.aryamba.clinic_mgmt.modules.commons.models.OtpResendPolicy;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PhoneOtpChannel;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.RateLimitConfig;
 import sentia.aryamba.clinic_mgmt.modules.configmgmt.services.ConfigService;
-import sentia.aryamba.clinic_mgmt.modules.messaging.core.models.Channel;
+import sentia.aryamba.clinic_mgmt.modules.messaging.core.Channel;
 import sentia.aryamba.clinic_mgmt.modules.session.constants.IDAKeys;
 
 import java.util.List;

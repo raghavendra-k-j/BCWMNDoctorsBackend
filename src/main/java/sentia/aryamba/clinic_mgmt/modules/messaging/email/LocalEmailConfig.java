@@ -24,9 +24,4 @@ public class LocalEmailConfig {
      * Will appear as "From Name <from@email.com>"
      */
     private String fromName;
-    
-    /**
-     * Whether to use the mock sender instead of the real SMTP sender.
-     */
-    private boolean mock = false;
 }
