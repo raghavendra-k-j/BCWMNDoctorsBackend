@@ -6,7 +6,7 @@ import sentia.aryamba.clinic_mgmt.modules.commons.models.OtpResendPolicy;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PhoneOtpChannel;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.RateLimitConfig;
 import sentia.aryamba.clinic_mgmt.modules.configmgmt.services.ConfigService;
-import sentia.aryamba.clinic_mgmt.modules.messaging.core.models.Channels;
+import sentia.aryamba.clinic_mgmt.modules.messaging.core.models.Channel;
 import sentia.aryamba.clinic_mgmt.modules.session.constants.IDAKeys;
 
 import java.util.List;
@@ -211,29 +211,29 @@ public class IDAConfigurationHelper {
     /**
      * Notification channels for staff setup.
      */
-    public List<Channels> getStaffAccountSetupDefaultChannels(Long facilityId) {
-        return configService.getList(facilityId, IDAKeys.KEY_ACCOUNT_SETUP_STAFF_DEFAULT_CHANNELS).map(this::mapToChannels).orElse(List.of(Channels.EMAIL));
+    public List<Channel> getStaffAccountSetupDefaultChannels(Long facilityId) {
+        return configService.getList(facilityId, IDAKeys.KEY_ACCOUNT_SETUP_STAFF_DEFAULT_CHANNELS).map(this::mapToChannels).orElse(List.of(Channel.EMAIL));
     }
 
     /**
      * Notification channels supported for staff account setup.
      */
-    public List<Channels> getStaffAccountSetupSupportedChannels(Long facilityId) {
-        return configService.getList(facilityId, IDAKeys.KEY_ACCOUNT_SETUP_STAFF_SUPPORTED_CHANNELS).map(this::mapToChannels).orElse(List.of(Channels.EMAIL, Channels.SMS, Channels.WHATSAPP));
+    public List<Channel> getStaffAccountSetupSupportedChannels(Long facilityId) {
+        return configService.getList(facilityId, IDAKeys.KEY_ACCOUNT_SETUP_STAFF_SUPPORTED_CHANNELS).map(this::mapToChannels).orElse(List.of(Channel.EMAIL, Channel.SMS, Channel.WHATSAPP));
     }
 
     /**
      * Notification channels for patient setup.
      */
-    public List<Channels> getPatientAccountSetupDefaultChannels(Long facilityId) {
-        return configService.getList(facilityId, IDAKeys.KEY_ACCOUNT_SETUP_PATIENT_DEFAULT_CHANNELS).map(this::mapToChannels).orElse(List.of(Channels.EMAIL));
+    public List<Channel> getPatientAccountSetupDefaultChannels(Long facilityId) {
+        return configService.getList(facilityId, IDAKeys.KEY_ACCOUNT_SETUP_PATIENT_DEFAULT_CHANNELS).map(this::mapToChannels).orElse(List.of(Channel.EMAIL));
     }
 
     /**
      * Notification channels supported for patient account setup.
      */
-    public List<Channels> getPatientAccountSetupSupportedChannels(Long facilityId) {
-        return configService.getList(facilityId, IDAKeys.KEY_ACCOUNT_SETUP_PATIENT_SUPPORTED_CHANNELS).map(this::mapToChannels).orElse(List.of(Channels.EMAIL, Channels.SMS, Channels.WHATSAPP));
+    public List<Channel> getPatientAccountSetupSupportedChannels(Long facilityId) {
+        return configService.getList(facilityId, IDAKeys.KEY_ACCOUNT_SETUP_PATIENT_SUPPORTED_CHANNELS).map(this::mapToChannels).orElse(List.of(Channel.EMAIL, Channel.SMS, Channel.WHATSAPP));
     }
 
     //#endregion
@@ -329,21 +329,21 @@ public class IDAConfigurationHelper {
     /**
      * Checks if a specific channel is enabled for identity verification.
      */
-    public boolean isVerificationChannelEnabled(Long facilityId, Channels channel) {
+    public boolean isVerificationChannelEnabled(Long facilityId, Channel channel) {
         // Email is always enabled if email verification is enabled
-        if (Channels.EMAIL.equals(channel)) {
+        if (Channel.EMAIL.equals(channel)) {
             return getStaffEmailVerificationEnabled(facilityId) || getPatientEmailVerificationEnabled(facilityId);
         }
         // For SMS/WhatsApp, check phone verification is enabled
         if (getStaffPhoneVerificationEnabled(facilityId)) {
             List<PhoneOtpChannel> staffChannels = getStaffPhoneVerificationOtpChannels(facilityId);
-            if (Channels.SMS.equals(channel) && staffChannels.contains(PhoneOtpChannel.SMS)) return true;
-            if (Channels.WHATSAPP.equals(channel) && staffChannels.contains(PhoneOtpChannel.WHATSAPP)) return true;
+            if (Channel.SMS.equals(channel) && staffChannels.contains(PhoneOtpChannel.SMS)) return true;
+            if (Channel.WHATSAPP.equals(channel) && staffChannels.contains(PhoneOtpChannel.WHATSAPP)) return true;
         }
         if (getPatientPhoneVerificationEnabled(facilityId)) {
             List<PhoneOtpChannel> patientChannels = getPatientPhoneVerificationOtpChannels(facilityId);
-            if (Channels.SMS.equals(channel) && patientChannels.contains(PhoneOtpChannel.SMS)) return true;
-            if (Channels.WHATSAPP.equals(channel) && patientChannels.contains(PhoneOtpChannel.WHATSAPP)) return true;
+            if (Channel.SMS.equals(channel) && patientChannels.contains(PhoneOtpChannel.SMS)) return true;
+            if (Channel.WHATSAPP.equals(channel) && patientChannels.contains(PhoneOtpChannel.WHATSAPP)) return true;
         }
         return false;
     }
@@ -354,8 +354,8 @@ public class IDAConfigurationHelper {
     /**
      * Notification channels for password reset.
      */
-    public List<Channels> getPasswordResetDeliveryChannels(Long facilityId) {
-        return configService.getList(facilityId, IDAKeys.KEY_PASSWORD_RESET_DELIVERY_CHANNELS).map(this::mapToChannels).orElse(List.of(Channels.EMAIL));
+    public List<Channel> getPasswordResetDeliveryChannels(Long facilityId) {
+        return configService.getList(facilityId, IDAKeys.KEY_PASSWORD_RESET_DELIVERY_CHANNELS).map(this::mapToChannels).orElse(List.of(Channel.EMAIL));
     }
 
     /**
@@ -401,14 +401,14 @@ public class IDAConfigurationHelper {
     /**
      * Checks if a specific channel is enabled for password reset.
      */
-    public boolean isPasswordResetChannelEnabled(Long facilityId, Channels channel) {
+    public boolean isPasswordResetChannelEnabled(Long facilityId, Channel channel) {
         return getPasswordResetDeliveryChannels(facilityId).contains(channel);
     }
     //#endregion
 
     //#region Private Mapping Helpers
-    private List<Channels> mapToChannels(List<?> list) {
-        return list.stream().map(Object::toString).map(Channels::fromValue).filter(Objects::nonNull).collect(Collectors.toList());
+    private List<Channel> mapToChannels(List<?> list) {
+        return list.stream().map(Object::toString).map(Channel::fromValue).filter(Objects::nonNull).collect(Collectors.toList());
     }
 
     public Integer getOtpLength(Long facilityId) {

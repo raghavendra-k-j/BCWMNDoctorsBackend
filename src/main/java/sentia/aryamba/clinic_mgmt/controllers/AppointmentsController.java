@@ -19,7 +19,6 @@ import sentia.aryamba.clinic_mgmt.modules.slotmgmt.models.QueryDoctorSlotsReq;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.services.QueryDoctorSlotsService;
 
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/appointments")
@@ -36,6 +35,7 @@ public class AppointmentsController {
     private final QueryApptService queryApptService;
     private final ApptDetailsService apptDetailsService;
     private final ConfirmApptService confirmApptService;
+    private final CompleteApptService completeApptService;
     private final ApptMeetingService apptMeetingService;
     private final ApptConfigHelper apptConfigHelper;
     private final ApptPaymentCaptureService apptPaymentCaptureService;
@@ -164,25 +164,62 @@ public class AppointmentsController {
         return ResponseEntity.ok(res);
     }
 
-    @GetMapping("/meeting/{link}/details")
-    @Operation(summary = "Get video meeting details")
-    public ResponseEntity<?> getMeetingDetails(
+    @PostMapping("/{apptId}/complete")
+    @Operation(summary = "Complete appointment - marks appointment as completed and records meeting end time")
+    public ResponseEntity<?> completeAppt(
             HttpServletRequest request,
-            @Parameter(description = "Unique meeting link string") @PathVariable String link
+            @Parameter(description = "ID of the appointment") @PathVariable Long apptId
     ) {
-        var meetingDetails = apptMeetingService.getMeetingDetailsByLink(link);
+        CurrentStaff actor = currentActorService.requireFromRequest(request);
+        var res = completeApptService.completeAppt(actor, apptId);
+        return ResponseEntity.ok(res);
+    }
+
+    @GetMapping("/meeting/details")
+    @Operation(summary = "Get video meeting details by session token")
+    public ResponseEntity<?> getMeetingDetails(
+            @Parameter(description = "Session token") @RequestParam String token
+    ) {
+        var meetingDetails = apptMeetingService.getMeetingDetailsByToken(token);
         return ResponseEntity.ok(meetingDetails);
     }
 
-    @PostMapping("/meeting/{link}/token")
-    @Operation(summary = "Generate meeting token")
-    public ResponseEntity<?> generateMeetingToken(
-            HttpServletRequest request,
-            @Parameter(description = "Unique meeting link string") @PathVariable String link,
-            @RequestBody(required = false) Map<String, String> payload
+    @PostMapping("/meeting/join")
+    @Operation(summary = "Join meeting - generates Zoom token and new session token")
+    public ResponseEntity<?> joinMeeting(
+            @Parameter(description = "Session token") @RequestParam String token
     ) {
-        String guestUserId = payload != null ? payload.get("guestUserId") : null;
-        var token = apptMeetingService.generateMeetingToken(link, guestUserId);
-        return ResponseEntity.ok(token);
+        var meetingToken = apptMeetingService.generateMeetingToken(token);
+        return ResponseEntity.ok(meetingToken);
+    }
+
+    @PostMapping("/meeting/validate")
+    @Operation(summary = "Validate session token - for client polling")
+    public ResponseEntity<?> validateSession(
+            @Parameter(description = "Session token") @RequestParam String token
+    ) {
+        var result = apptMeetingService.validateSession(token);
+        return ResponseEntity.ok(result);
+    }
+
+    @PostMapping("/meeting/leave")
+    @Operation(summary = "Leave meeting - marks session as ended")
+    public ResponseEntity<?> leaveMeeting(
+            @Parameter(description = "Session token") @RequestParam String token
+    ) {
+        apptMeetingService.leaveSession(token);
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/meeting/{meetingId}/participants")
+    @Operation(summary = "Add participant to meeting")
+    public ResponseEntity<?> addParticipant(
+            HttpServletRequest request,
+            @Parameter(description = "Meeting ID") @PathVariable Long meetingId,
+            @RequestParam(required = false) Long staffId,
+            @RequestParam(required = false) Long patientId
+    ) {
+        var participant = apptMeetingService.addParticipant(meetingId, staffId, patientId);
+        return ResponseEntity.ok(participant);
     }
 }

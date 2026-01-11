@@ -11,5 +11,8 @@ import lombok.Setter;
 @Setter
 public class MeetingToken {
     private String sessionId;
-    private String token;
+    private String token;           // Zoom JWT
+    private String sessionToken;    // Our session token
+    private String meetingParticipantId;
 }
+

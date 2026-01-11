@@ -5,6 +5,9 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import sentia.aryamba.clinic_mgmt.constants.EntityConst;
+
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = MessagingTemplateConst.TBL_NAME)
@@ -31,4 +34,27 @@ public class MessagingTemplateEntity {
     @Lob
     @Column(name = MessagingTemplateConst.COL_CONTENT)
     private String content;
+
+    @Column(name = EntityConst.COL_CREATED_AT)
+    private LocalDateTime createdAt;
+
+    @Column(name = EntityConst.COL_CREATED_BY)
+    private Long createdBy;
+
+    @Column(name = EntityConst.COL_UPDATED_AT)
+    private LocalDateTime updatedAt;
+
+    @Column(name = EntityConst.COL_UPDATED_BY)
+    private Long updatedBy;
+
+    @PrePersist
+    protected void onCreate() {
+        if (createdAt == null) createdAt = LocalDateTime.now();
+        if (updatedAt == null) updatedAt = LocalDateTime.now();
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = LocalDateTime.now();
+    }
 }

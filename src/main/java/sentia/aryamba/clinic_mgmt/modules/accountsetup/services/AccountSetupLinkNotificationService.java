@@ -9,7 +9,7 @@ import org.springframework.validation.annotation.Validated;
 import org.thymeleaf.context.Context;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AppLinkService;
-import sentia.aryamba.clinic_mgmt.modules.messaging.core.models.Channels;
+import sentia.aryamba.clinic_mgmt.modules.messaging.core.models.Channel;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.session.constants.IDAKeys;
 import sentia.aryamba.clinic_mgmt.modules.session.entities.AccountSetupEntity;
@@ -41,18 +41,18 @@ public class AccountSetupLinkNotificationService {
     public void sendToStaff(StaffEntity staff, AccountSetupEntity accountSetup) {
         validateAccountSetupNotCompleted(staff.getAccountSetupCompleted(), "staff");
         Long facilityId = staff.getFacilityId();
-        List<Channels> channels = configurationHelper.getStaffAccountSetupDefaultChannels(facilityId);
+        List<Channel> channels = configurationHelper.getStaffAccountSetupDefaultChannels(facilityId);
         sendToStaff(staff, accountSetup, channels);
     }
 
     /**
      * Send account setup link notification to staff via specified channels.
      */
-    public void sendToStaff(StaffEntity staff, AccountSetupEntity accountSetup, List<Channels> channels) {
+    public void sendToStaff(StaffEntity staff, AccountSetupEntity accountSetup, List<Channel> channels) {
         validateAccountSetupNotCompleted(staff.getAccountSetupCompleted(), "staff");
         Long facilityId = staff.getFacilityId();
 
-        for (Channels channel : channels) {
+        for (Channel channel : channels) {
             switch (channel) {
                 case EMAIL -> {
                     if (StringUtils.isNotBlank(staff.getEmail())) {
@@ -97,18 +97,18 @@ public class AccountSetupLinkNotificationService {
     public void sendToPatient(PatientEntity patient, AccountSetupEntity accountSetup) {
         validateAccountSetupNotCompleted(patient.getAccountSetupCompleted(), "patient");
         Long facilityId = patient.getFacilityId();
-        List<Channels> channels = configurationHelper.getPatientAccountSetupDefaultChannels(facilityId);
+        List<Channel> channels = configurationHelper.getPatientAccountSetupDefaultChannels(facilityId);
         sendToPatient(patient, accountSetup, channels);
     }
 
     /**
      * Send account setup link notification to patient via specified channels.
      */
-    public void sendToPatient(PatientEntity patient, AccountSetupEntity accountSetup, List<Channels> channels) {
+    public void sendToPatient(PatientEntity patient, AccountSetupEntity accountSetup, List<Channel> channels) {
         validateAccountSetupNotCompleted(patient.getAccountSetupCompleted(), "patient");
         Long facilityId = patient.getFacilityId();
 
-        for (Channels channel : channels) {
+        for (Channel channel : channels) {
             switch (channel) {
                 case EMAIL -> {
                     if (StringUtils.isNotBlank(patient.getEmail())) {

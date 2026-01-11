@@ -7,9 +7,11 @@ import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptMeetingEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.MeetingParticipantEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDetails;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptMeetingRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
+import sentia.aryamba.clinic_mgmt.modules.appointments.repos.MeetingParticipantRepo;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AppLinkService;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.UIDService;
 import sentia.aryamba.clinic_mgmt.modules.messaging.email.EmailSender;
@@ -23,6 +25,7 @@ import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 public class ConfirmApptService {
 
     private final ApptMeetingRepo apptMeetingRepo;
+    private final MeetingParticipantRepo meetingParticipantRepo;
     private final ApptRepo apptRepo;
     private final ApptHelper apptHelper;
     private final UIDService uidService;
@@ -36,8 +39,10 @@ public class ConfirmApptService {
         // Fetch the Appointment Entity
         ApptEntity apptEntity = apptHelper.requiredById(apptId);
 
-        // Create ApptMeetingEntity
+        // Create ApptMeetingEntity and participants
         ApptMeetingEntity apptMeetingEntity = createApptMeeting(apptEntity);
+        var doctorParticipant = createDoctorParticipant(apptMeetingEntity, apptEntity);
+        var patientParticipant = createPatientParticipant(apptMeetingEntity, apptEntity);
 
         // Update apptEntity
         apptEntity.setStatus(ApptStatus.CONFIRMED);
@@ -47,42 +52,60 @@ public class ConfirmApptService {
         ApptDetails apptDetails = apptDetailsService.getApptDetailsById(actor, apptId);
 
         // Send confirmation emails to patient and doctor
-        sendConfirmationEmails(apptDetails, apptEntity, apptMeetingEntity);
+        sendConfirmationEmails(apptDetails, apptEntity, doctorParticipant, patientParticipant);
 
         return apptDetails;
     }
 
 
-    // Creates the appointment meeting entity and saves it to the repository
     private ApptMeetingEntity createApptMeeting(ApptEntity apptEntity) {
         var meetingEntity = new ApptMeetingEntity();
+        meetingEntity.setMeetingUid(uidService.generateUID());
         meetingEntity.setApptId(apptEntity.getApptId());
-        meetingEntity.setDoctorLink(uidService.generateUID());
-        meetingEntity.setCoHostLink(uidService.generateUID());
-        meetingEntity.setPatientLink(uidService.generateUID());
-        meetingEntity.setCoParticipantLink(uidService.generateUID());
-        apptMeetingRepo.save(meetingEntity);
-        return meetingEntity;
+        return apptMeetingRepo.save(meetingEntity);
     }
 
-    // Send confirmation emails to patient and doctor
-    private void sendConfirmationEmails(ApptDetails apptDetails, ApptEntity apptEntity, ApptMeetingEntity meetingEntity) {
+    private MeetingParticipantEntity createDoctorParticipant(ApptMeetingEntity meeting, ApptEntity appt) {
+        var participant = MeetingParticipantEntity.builder()
+                .meetingParticipantId(uidService.generateUID())
+                .meetingId(meeting.getApptMeetingId())
+                .staffId(appt.getDoctorId())
+                .patientId(null)
+                .sessionToken(uidService.generateUID())
+                .build();
+        return meetingParticipantRepo.save(participant);
+    }
+
+    private MeetingParticipantEntity createPatientParticipant(ApptMeetingEntity meeting, ApptEntity appt) {
+        var participant = MeetingParticipantEntity.builder()
+                .meetingParticipantId(uidService.generateUID())
+                .meetingId(meeting.getApptMeetingId())
+                .staffId(null)
+                .patientId(appt.getPatientId())
+                .sessionToken(uidService.generateUID())
+                .build();
+        return meetingParticipantRepo.save(participant);
+    }
+
+    private void sendConfirmationEmails(ApptDetails apptDetails, ApptEntity apptEntity,
+                                         MeetingParticipantEntity doctorParticipant,
+                                         MeetingParticipantEntity patientParticipant) {
         // Send email to patient
         if (apptDetails.getPatientInfo() != null && apptDetails.getPatientInfo().getEmail() != null) {
-            sendPatientEmail(apptDetails, apptEntity, meetingEntity.getPatientLink());
+            sendPatientEmail(apptDetails, apptEntity, patientParticipant.getSessionToken());
         }
 
         // Send email to doctor
         if (apptDetails.getDoctorInfo() != null && apptDetails.getDoctorInfo().getEmail() != null) {
-            sendDoctorEmail(apptDetails, apptEntity, meetingEntity.getDoctorLink());
+            sendDoctorEmail(apptDetails, apptEntity, doctorParticipant.getSessionToken());
         }
     }
 
-    private void sendPatientEmail(ApptDetails apptDetails, ApptEntity apptEntity, String patientLink) {
+    private void sendPatientEmail(ApptDetails apptDetails, ApptEntity apptEntity, String sessionToken) {
         String patientEmail = apptDetails.getPatientInfo().getEmail();
         String patientName = apptDetails.getPatientInfo().getName();
         String doctorName = getDoctorFullName(apptDetails);
-        String meetingUrl = appLinkConfig.getAppointmentMeetingUrl(apptEntity.getFacilityId()) + "/" + patientLink;
+        String meetingUrl = buildMeetingUrl(apptEntity, sessionToken);
 
         String subject = "Appointment Confirmed - Aryamba Clinic";
         String body = buildPatientEmailBody(patientName, doctorName, meetingUrl, apptDetails);
@@ -101,11 +124,11 @@ public class ConfirmApptService {
         }
     }
 
-    private void sendDoctorEmail(ApptDetails apptDetails, ApptEntity apptEntity, String doctorLink) {
+    private void sendDoctorEmail(ApptDetails apptDetails, ApptEntity apptEntity, String sessionToken) {
         String doctorEmail = apptDetails.getDoctorInfo().getEmail();
         String doctorName = getDoctorFullName(apptDetails);
         String patientName = apptDetails.getPatientInfo() != null ? apptDetails.getPatientInfo().getName() : "Patient";
-        String meetingUrl = appLinkConfig.getAppointmentMeetingUrl(apptEntity.getFacilityId()) + "/" + doctorLink;
+        String meetingUrl = buildMeetingUrl(apptEntity, sessionToken);
 
         String subject = "New Appointment Confirmed - Aryamba Clinic";
         String body = buildDoctorEmailBody(doctorName, patientName, meetingUrl, apptDetails);
@@ -122,6 +145,10 @@ public class ConfirmApptService {
         } else {
             log.error("Failed to send confirmation email to doctor: {} - {}", doctorEmail, result.getMessage());
         }
+    }
+
+    private String buildMeetingUrl(ApptEntity apptEntity, String sessionToken) {
+        return appLinkConfig.getAppointmentMeetingUrl(apptEntity.getFacilityId()) + "?token=" + sessionToken;
     }
 
     private String getDoctorFullName(ApptDetails apptDetails) {
@@ -188,3 +215,4 @@ public class ConfirmApptService {
                 """.formatted(doctorName, patientName, slotInfo, meetingUrl, meetingUrl, meetingUrl);
     }
 }
+

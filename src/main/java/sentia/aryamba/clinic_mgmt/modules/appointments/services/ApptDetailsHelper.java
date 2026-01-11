@@ -28,6 +28,7 @@ public class ApptDetailsHelper {
     private final DoctorSlotRepo slotRepo;
     private final ApptPaymentRepo apptPaymentRepo;
     private final ApptMeetingRepo apptMeetingRepo;
+    private final MeetingParticipantRepo meetingParticipantRepo;
     private final ApptRefundRepo apptRefundRepo;
     private final ClinicalCategoryRepo clinicalCategoryRepo;
     private final ApptTypeRepo apptTypeRepo;
@@ -118,17 +119,26 @@ public class ApptDetailsHelper {
 
     /**
      * Builds meeting details for the appointment.
-     * Populates meeting links for doctor, patient, co-host, and co-participants.
+     * Populates participants list with their session tokens.
      */
     public ApptMeetingDetails buildMeetingDetails(ApptMeetingEntity apptMeetingEntity) {
         if (apptMeetingEntity == null) return null;
         ApptMeetingDetails meetingDetails = new ApptMeetingDetails();
         meetingDetails.setApptMeetingId(apptMeetingEntity.getApptMeetingId());
         meetingDetails.setApptId(apptMeetingEntity.getApptId());
-        meetingDetails.setDoctorLink(apptMeetingEntity.getDoctorLink());
-        meetingDetails.setCoHostLink(apptMeetingEntity.getCoHostLink());
-        meetingDetails.setPatientLink(apptMeetingEntity.getPatientLink());
-        meetingDetails.setCoParticipantLink(apptMeetingEntity.getCoParticipantLink());
+        
+        // Fetch participants for this meeting
+        var participants = meetingParticipantRepo.findByMeetingId(apptMeetingEntity.getApptMeetingId());
+        meetingDetails.setParticipants(
+                participants.stream()
+                        .map(p -> new MeetingParticipantInfo(
+                                p.getMeetingParticipantId(),
+                                p.getStaffId(),
+                                p.getPatientId(),
+                                p.getSessionToken()
+                        ))
+                        .toList()
+        );
         return meetingDetails;
     }
 

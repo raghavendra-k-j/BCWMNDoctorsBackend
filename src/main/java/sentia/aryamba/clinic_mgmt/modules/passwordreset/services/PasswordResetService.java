@@ -14,7 +14,7 @@ import sentia.aryamba.clinic_mgmt.core.utils.IdentifierUtil;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MIdentityAccess;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.IdentifierType;
-import sentia.aryamba.clinic_mgmt.modules.messaging.core.models.Channels;
+import sentia.aryamba.clinic_mgmt.modules.messaging.core.models.Channel;
 import sentia.aryamba.clinic_mgmt.modules.passwordreset.entities.PasswordResetEntity;
 import sentia.aryamba.clinic_mgmt.modules.passwordreset.models.*;
 import sentia.aryamba.clinic_mgmt.modules.passwordreset.repo.PasswordResetRepo;
@@ -369,10 +369,10 @@ public class PasswordResetService {
     // #region Validation
 
     private void validateChannelEnabled(Long facilityId, IdentifierType identifierType, PhoneOtpChannel phoneChannel, MIdentityAccess titleKey) {
-        Channels msgChannel = IdentifierType.EMAIL.equals(identifierType) ? Channels.EMAIL : (PhoneOtpChannel.WHATSAPP.equals(phoneChannel) ? Channels.WHATSAPP : Channels.SMS);
+        Channel msgChannel = IdentifierType.EMAIL.equals(identifierType) ? Channel.EMAIL : (PhoneOtpChannel.WHATSAPP.equals(phoneChannel) ? Channel.WHATSAPP : Channel.SMS);
 
         if (!IDAConfigurationHelper.isPasswordResetChannelEnabled(facilityId, msgChannel)) {
-            String channelName = IdentifierType.EMAIL.equals(identifierType) ? Channels.EMAIL.name() : phoneChannel.name();
+            String channelName = IdentifierType.EMAIL.equals(identifierType) ? Channel.EMAIL.name() : phoneChannel.name();
             throw HttpException.fromError(ms.get(titleKey), HttpError.badRequest(ms.get(MIdentityAccess.password_reset_channel_disabled_detail, channelName)));
         }
     }

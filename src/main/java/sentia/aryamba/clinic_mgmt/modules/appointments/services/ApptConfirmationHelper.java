@@ -6,8 +6,10 @@ import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptMeetingEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.MeetingParticipantEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptMeetingRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
+import sentia.aryamba.clinic_mgmt.modules.appointments.repos.MeetingParticipantRepo;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.UIDService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.entity.DoctorSlotEntity;
@@ -20,11 +22,12 @@ public class ApptConfirmationHelper {
 
     private final ApptRepo apptRepo;
     private final ApptMeetingRepo apptMeetingRepo;
+    private final MeetingParticipantRepo meetingParticipantRepo;
     private final UIDService uidService;
     private final ApptSlotMgmtHelper apptSlotMgmtHelper;
 
     /**
-     * Marks the appointment as confirmed and creates associated meeting links.
+     * Marks the appointment as confirmed and creates associated meeting with participants.
      * Used by CreateApptService for free appointments.
      */
     public void confirmAppt(@NotNull CurrentStaff actor, @NotNull ApptEntity apptEntity, @NotNull DoctorSlotEntity slotEntity, @NotNull LocalDateTime currentTime) {
@@ -32,12 +35,8 @@ public class ApptConfirmationHelper {
     }
 
     /**
-     * Marks the appointment as confirmed and creates associated meeting links.
+     * Marks the appointment as confirmed and creates associated meeting with participants.
      * Used by ApptPaymentCaptureService after payment is captured (can be triggered by patient or staff).
-     *
-     * @param apptEntity  The appointment to confirm
-     * @param slotEntity  The slot to book
-     * @param updatedById Optional staff ID who performed the action (null for patient-triggered captures)
      */
     public void confirmApptAfterPayment(@NotNull ApptEntity apptEntity, @NotNull DoctorSlotEntity slotEntity, Long updatedById) {
         confirmApptInternal(apptEntity, slotEntity, updatedById);
@@ -53,22 +52,40 @@ public class ApptConfirmationHelper {
         apptRepo.save(apptEntity);
 
         // Book the slot
-        //TODO: Update updatedById to actor ID
         apptSlotMgmtHelper.bookSlot(slotEntity, slotEntity.getDoctorId());
 
-        // Create meeting entity
-        ApptMeetingEntity meetingEntity = createApptMeetingEntity(apptEntity);
-        apptMeetingRepo.save(meetingEntity);
+        // Create meeting and participants
+        ApptMeetingEntity meetingEntity = createApptMeeting(apptEntity);
+        createMeetingParticipants(meetingEntity, apptEntity);
     }
 
-    private ApptMeetingEntity createApptMeetingEntity(ApptEntity apptEntity) {
+    private ApptMeetingEntity createApptMeeting(ApptEntity apptEntity) {
         ApptMeetingEntity meetingEntity = new ApptMeetingEntity();
+        meetingEntity.setMeetingUid(uidService.generateUID());
         meetingEntity.setApptId(apptEntity.getApptId());
-        meetingEntity.setDoctorLink(uidService.generateUID());
-        meetingEntity.setCoHostLink(uidService.generateUID());
-        meetingEntity.setPatientLink(uidService.generateUID());
-        meetingEntity.setCoParticipantLink(uidService.generateUID());
-        return meetingEntity;
+        return apptMeetingRepo.save(meetingEntity);
     }
 
+    private void createMeetingParticipants(ApptMeetingEntity meetingEntity, ApptEntity apptEntity) {
+        // Create doctor participant
+        MeetingParticipantEntity doctorParticipant = MeetingParticipantEntity.builder()
+                .meetingParticipantId(uidService.generateUID())
+                .meetingId(meetingEntity.getApptMeetingId())
+                .staffId(apptEntity.getDoctorId())
+                .patientId(null)
+                .sessionToken(uidService.generateUID())
+                .build();
+        meetingParticipantRepo.save(doctorParticipant);
+
+        // Create patient participant
+        MeetingParticipantEntity patientParticipant = MeetingParticipantEntity.builder()
+                .meetingParticipantId(uidService.generateUID())
+                .meetingId(meetingEntity.getApptMeetingId())
+                .staffId(null)
+                .patientId(apptEntity.getPatientId())
+                .sessionToken(uidService.generateUID())
+                .build();
+        meetingParticipantRepo.save(patientParticipant);
+    }
 }
+
