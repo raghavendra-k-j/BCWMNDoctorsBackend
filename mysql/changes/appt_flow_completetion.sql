@@ -24,3 +24,36 @@ CREATE TABLE `meeting_participant` (
   KEY `idx_meeting_participant_staff` (`staff_id`),
   KEY `idx_meeting_participant_patient` (`patient_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+
+
+-- Add meeting_uid column (36 is standard for UUIDs)
+ALTER TABLE `appointment_meeting`
+ADD COLUMN `meeting_uid` VARCHAR(36) DEFAULT NULL AFTER `appointment_id`;
+
+-- Add started_at column
+ALTER TABLE `appointment_meeting`
+ADD COLUMN `started_at` DATETIME DEFAULT NULL AFTER `meeting_uid`;
+
+-- Add ended_at column
+ALTER TABLE `appointment_meeting`
+ADD COLUMN `ended_at` DATETIME DEFAULT NULL AFTER `started_at`;
+
+-- Add index for meeting_uid
+ALTER TABLE `appointment_meeting`
+ADD INDEX `idx_appointment_meeting_uid` (`meeting_uid`);
+
+-- Drop deprecated link columns
+ALTER TABLE `appointment_meeting`
+DROP COLUMN `doctor_link`,
+DROP COLUMN `co_host_link`,
+DROP COLUMN `patient_link`,
+DROP COLUMN `co_participant_link`;
+
+
+-- Update uid columns to use UUIDs
+UPDATE `appointment_meeting`
+SET `meeting_uid` = UUID()
+WHERE `meeting_uid` IS NULL;
+
+

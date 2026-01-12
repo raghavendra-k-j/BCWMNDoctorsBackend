@@ -21,6 +21,8 @@ public class ApptMeetingDetails {
     @JsonSerialize(using = ToStringSerializer.class)
     private Long apptId;
 
+    private String meetingUid;
+
     private List<MeetingParticipantInfo> participants;
 }
 

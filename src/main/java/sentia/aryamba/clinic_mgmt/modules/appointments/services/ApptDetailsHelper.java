@@ -126,7 +126,9 @@ public class ApptDetailsHelper {
         ApptMeetingDetails meetingDetails = new ApptMeetingDetails();
         meetingDetails.setApptMeetingId(apptMeetingEntity.getApptMeetingId());
         meetingDetails.setApptId(apptMeetingEntity.getApptId());
-        
+        meetingDetails.setMeetingUid(apptMeetingEntity.getMeetingUid());
+
+
         // Fetch participants for this meeting
         var participants = meetingParticipantRepo.findByMeetingId(apptMeetingEntity.getApptMeetingId());
         meetingDetails.setParticipants(
