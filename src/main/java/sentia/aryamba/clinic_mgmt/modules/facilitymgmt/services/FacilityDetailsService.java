@@ -2,7 +2,6 @@ package sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services;
 
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -11,7 +10,9 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.multipart.MultipartFile;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
+import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MNotificationChannel;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
@@ -20,15 +21,11 @@ import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.FacilityDetails;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.FacilitySearchRequest;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.FacilityRepo;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.specification.FacilitySpecification;
-import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.entity.NotificationChannel;
-import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.models.NotificationChannelDetails;
-import sentia.aryamba.clinic_mgmt.modules.patientreports.entity.PatientUploadedReport;
-import sentia.aryamba.clinic_mgmt.modules.patientreports.models.PatientUploadedReportSearchRequest;
-import sentia.aryamba.clinic_mgmt.modules.patientreports.specification.PatientUploadedReportSpecification;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
 
+import java.io.IOException;
 import java.time.LocalDateTime;
 
 @Service
@@ -42,6 +39,8 @@ public class FacilityDetailsService {
     private final AuditHelperService auditHelperService;
     private final FacilityHelper facilityHelper;
     private final AppMessageSource ms;
+    private final FileStorageService fileStorageService;
+
 
 
     public FacilityDetails buildFacilityDetailsFromId(@NotNull CurrentStaff actor, @NotNull Long facilityId) {
@@ -133,6 +132,37 @@ public class FacilityDetailsService {
 
         return null;
     }
+
+    @Transactional
+    public FacilityDetails updateFacilityLogo(
+            CurrentStaff actor,
+            Long facilityId,
+            MultipartFile logoFile
+    ) throws IOException {
+
+        FacilityEntity facility = facilityRepo.findById(facilityId)
+                .orElseThrow(() -> HttpException.notFound(
+                        "Facility not found",
+                        "Invalid facility ID"
+                ));
+
+        // 1️⃣ Upload file (local / S3 / Azure / GCP)
+        String logoUrl = fileStorageService.uploadFacilityLogo(
+                facilityId,
+                logoFile
+        );
+
+        // 2️⃣ Update entity
+        facility.setLogoUrl(logoUrl);
+        facility.setUpdatedBy(actor.getId());
+
+        facilityRepo.save(facility);
+
+        return helper.buildFacilityDetailsFromEntity(facility);
+    }
+
+
+
 }
 
 

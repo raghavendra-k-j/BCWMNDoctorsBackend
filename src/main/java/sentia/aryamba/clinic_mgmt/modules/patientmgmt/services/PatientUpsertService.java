@@ -262,6 +262,14 @@ public class PatientUpsertService {
         entity.setEmergencyContactRelationship(req.getEmergencyContactRelationship());
         entity.setEmergencyContactPhone(req.getEmergencyContactPhone());
 
+        entity.setSalutation(req.getSalutation());
+        entity.setMarriageStatus(req.getMaritalStatus());
+        entity.setAuthorize(req.getAuthorize());
+        entity.setAgree(req.getAgree());
+        entity.setAccountCreatedBy(req.getAccountCreatedBy());
+        entity.setRegDate(req.getRegDate());
+        entity.setRegTime(req.getRegTime());
+
         return entity;
     }
     //#endregion

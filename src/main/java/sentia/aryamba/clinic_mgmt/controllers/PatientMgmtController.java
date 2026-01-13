@@ -93,4 +93,12 @@ public class PatientMgmtController {
         return ResponseEntity.ok().build();
     }
 
+    @PostMapping("/add-profile-picture")
+    @Operation(summary = "add Profile Picture", description = "add a patient's profile picture")
+    public String addProfilePicture(HttpServletRequest request,@RequestParam(value = "file", required = false) MultipartFile file) {
+        CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
+        String url = patientProfilePictureService.addProfilePicture(actor, file);
+        return url;
+    }
+
 }

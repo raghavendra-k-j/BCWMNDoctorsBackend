@@ -119,4 +119,44 @@ public class PatientProfilePictureService {
             throw HttpException.badRequest(ms.get(MError.upload_file_file_size_exceeded, readableFileSize, readableMaxSize));
         }
     }
+
+
+    public String addProfilePicture(@NotNull CurrentStaff actor, MultipartFile file) {
+        // Check permissions
+        staffAccessService.checkPermission(actor, Permissions.PATIENT_EDIT);
+
+        // Fetch patient
+//        PatientEntity patient = patientHelperService.findActiveByIdInScopeOrThrow(actor, patientId);
+
+        // Clone old entity for audit
+//        PatientEntity oldPatient = patient.clone();
+
+        // Process file upload/deletion
+        String newProfilePictureUrl = processFileUploadForAddProfilePic(file);
+
+
+        return newProfilePictureUrl;
+    }
+
+
+    private String processFileUploadForAddProfilePic(MultipartFile file) {
+        try {
+            // Handle deletion
+            if (file == null) {
+                return null;
+            }
+
+            // Validate file
+            validateFile(file, patientConfig.getProfilePictureMaxFileSize().toBytes(), patientConfig.getProfilePictureAllowedExtensions());
+
+            // Save new file
+            SaveFileRes saveFileRes = localFileStorageService.saveFile(file, patientConfig.getProfilePictureStorageDir());
+
+            return saveFileRes.getRelativeURL();
+
+        } catch (IOException e) {
+            log.error("Failed to save file for patientId: {}", e);
+            throw HttpException.serverError(ms.get(MError.upload_file_file_save_failed));
+        }
+    }
 }

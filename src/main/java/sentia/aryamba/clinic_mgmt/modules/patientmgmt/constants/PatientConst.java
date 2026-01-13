@@ -17,6 +17,7 @@ public final class PatientConst {
     public static final String COL_HOSPITAL_NO = "pati_hospital_no";
 
     // Basic Info
+    public static final String COL_SALUTATION = "pati_salutation";
     public static final String COL_NAME = "pati_name";
     public static final String COL_DOB = "pati_dob";
     public static final String COL_AGE = "pati_age";
@@ -65,6 +66,7 @@ public final class PatientConst {
     //    13Nov2025 Arpitha
     public static final String COL_PREGNANCY_STATUS = "pati_pregnancy_status";
     public static final String COL_MENSTRUAL_CYCLE = "pati_menstrual_cycle";
+    public static final String COL_MARRIAGE_STATUS = "pati_marital_status";
     public static final String COL_CONSULTANT_INCHARGE = "pati_consultant_incharge";
 
     // Authentication
@@ -80,6 +82,12 @@ public final class PatientConst {
 
     public static final String COL_ACCOUNT_SETUP_COMPLETED = "account_setup_completed";
     public static final String COL_ONBOARDING_COMPLETED = "onboarding_completed";
+
+    public static final String COL_AUTHORIZE = "pati_authorize";
+    public static final String COL_AGREE = "pati_agree";
+    public static final String COL_ACCOUNT_CREATED_BY = "pati_account_created_by";
+    public static final String COL_REGDATE = "pati_regdate";
+    public static final String COL_REGTIME = "pati_regtime";
 
 
     // Length Constants - ONLY declare those NOT already present in EntityConst

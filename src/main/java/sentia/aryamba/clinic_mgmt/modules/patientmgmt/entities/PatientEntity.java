@@ -18,6 +18,7 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.UserEntity;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 
 @Entity
@@ -38,6 +39,9 @@ public class PatientEntity implements AuditTrackable<PatientEntity>, Cloneable, 
 
     @Column(name = PatientConst.COL_BRANCH_ID)
     private Long branchId;
+
+    @Column(name = PatientConst.COL_SALUTATION)
+    private String salutation;
 
     //#region Basic Info
     @Column(name = PatientConst.COL_HOSPITAL_NO)
@@ -120,6 +124,9 @@ public class PatientEntity implements AuditTrackable<PatientEntity>, Cloneable, 
     @Convert(converter = MenstrualCycleConverter.class)
     private MenstrualCycle menstrualCycle;
 
+    @Column(name = PatientConst.COL_MARRIAGE_STATUS)
+    private String marriageStatus;
+
     @Column(name = PatientConst.COL_HAS_RISKS)
     private Boolean hasRisks;
 
@@ -198,6 +205,21 @@ public class PatientEntity implements AuditTrackable<PatientEntity>, Cloneable, 
 
     @Column(name = PatientConst.COL_ONBOARDING_COMPLETED)
     private Boolean onboardingCompleted;
+
+    @Column(name = PatientConst.COL_AUTHORIZE)
+    private Boolean authorize;
+
+    @Column(name = PatientConst.COL_AGREE)
+    private Boolean agree;
+
+    @Column(name = PatientConst.COL_ACCOUNT_CREATED_BY)
+    private String accountCreatedBy;
+
+    @Column(name = PatientConst.COL_REGDATE)
+    private LocalDate regDate;
+
+    @Column(name = PatientConst.COL_REGTIME)
+    private LocalTime regTime;
     //#endregion
 
     //#region Status and Audit Fields
