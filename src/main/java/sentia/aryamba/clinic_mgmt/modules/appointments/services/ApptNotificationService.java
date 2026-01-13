@@ -6,7 +6,7 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.thymeleaf.context.Context;
 import org.thymeleaf.spring6.SpringTemplateEngine;
-import sentia.aryamba.clinic_mgmt.core.exception.MessagingTemplateMissingException;
+import sentia.aryamba.clinic_mgmt.modules.messaging.templates.MessagingTemplateMissingException;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptPaymentEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptRescheduleEntity;
@@ -18,7 +18,7 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptTypeRepo;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AppLinkService;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.FacilityEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.FacilityRepo;
-import sentia.aryamba.clinic_mgmt.modules.messaging.constants.MessageTemplateKeys;
+import sentia.aryamba.clinic_mgmt.modules.messaging.templates.MessageTemplateKeys;
 import sentia.aryamba.clinic_mgmt.modules.messaging.email.EmailSender;
 import sentia.aryamba.clinic_mgmt.modules.messaging.email.EmailSenderReq;
 import sentia.aryamba.clinic_mgmt.modules.messaging.email.EmailType;
@@ -446,7 +446,7 @@ public class ApptNotificationService {
 
             var result = emailSender.sendEmail(req);
             if (!result.isSuccess()) {
-                log.warn("Email to {} failed: {}", to, result.getMessage());
+                log.warn("Email to {} failed: EmailSender reports failure", to);
             } else {
                 log.debug("Email sent successfully to {} using template {}", to, templateKey);
             }

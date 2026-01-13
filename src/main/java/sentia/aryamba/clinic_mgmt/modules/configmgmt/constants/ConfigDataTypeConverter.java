@@ -4,7 +4,7 @@ import jakarta.persistence.AttributeConverter;
 import jakarta.persistence.Converter;
 
 /**
- * JPA converter for ConfigDataType enum to store as VARCHAR in the database.
+ * JPA converter for ConfigDataType.
  */
 @Converter(autoApply = true)
 public class ConfigDataTypeConverter implements AttributeConverter<ConfigDataType, String> {

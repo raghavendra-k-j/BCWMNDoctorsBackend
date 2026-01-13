@@ -10,11 +10,11 @@ import org.springframework.validation.annotation.Validated;
 import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
 import sentia.aryamba.clinic_mgmt.core.exception.DataInConsistentException;
-import sentia.aryamba.clinic_mgmt.core.exception.MessagingTemplateMissingException;
+import sentia.aryamba.clinic_mgmt.modules.messaging.templates.MessagingTemplateMissingException;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AppLinkService;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.FacilityEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.FacilityRepo;
-import sentia.aryamba.clinic_mgmt.modules.messaging.constants.MessageTemplateKeys;
+import sentia.aryamba.clinic_mgmt.modules.messaging.templates.MessageTemplateKeys;
 import sentia.aryamba.clinic_mgmt.modules.messaging.email.EmailSender;
 import sentia.aryamba.clinic_mgmt.modules.messaging.email.EmailSenderReq;
 import sentia.aryamba.clinic_mgmt.modules.messaging.email.EmailType;
@@ -129,7 +129,7 @@ public class UserTokenNotificationService {
 
             var result = emailSender.sendEmail(req);
             if (!result.isSuccess()) {
-                log.debug("Failed to send token email to {} ({} {}) reason: {}", email, userType.getValue(), userId, result.getMessage());
+                log.debug("Failed to send token email to {} ({} {})", email, userType.getValue(), userId);
             } else {
                 log.debug("Token email sent successfully to {} ({} {}) using template {}", email, userType.getValue(), userId, templateKey);
             }

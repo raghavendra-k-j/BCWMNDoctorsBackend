@@ -11,21 +11,22 @@ import lombok.Data;
 public class WhatsAppSenderRes {
 
     private boolean success;
-    private String message;
-    private String msgId;
 
-    public static WhatsAppSenderRes success(String msgId) {
+    /**
+     * Creates a success response.
+     */
+    public static WhatsAppSenderRes success() {
         return WhatsAppSenderRes.builder()
                 .success(true)
-                .msgId(msgId)
-                .message("WhatsApp message submitted successfully")
                 .build();
     }
 
-    public static WhatsAppSenderRes failure(String message) {
+    /**
+     * Creates a failure response.
+     */
+    public static WhatsAppSenderRes failure() {
         return WhatsAppSenderRes.builder()
                 .success(false)
-                .message(message)
                 .build();
     }
 }

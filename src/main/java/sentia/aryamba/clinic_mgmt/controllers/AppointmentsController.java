@@ -19,7 +19,6 @@ import sentia.aryamba.clinic_mgmt.modules.slotmgmt.models.QueryDoctorSlotsReq;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.services.QueryDoctorSlotsService;
 
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/appointments")
@@ -36,10 +35,12 @@ public class AppointmentsController {
     private final QueryApptService queryApptService;
     private final ApptDetailsService apptDetailsService;
     private final ConfirmApptService confirmApptService;
+    private final CompleteApptService completeApptService;
     private final ApptMeetingService apptMeetingService;
     private final ApptConfigHelper apptConfigHelper;
-    private final ApptCapturePaymentService apptCapturePaymentService;
-    private final sentia.aryamba.clinic_mgmt.modules.pg.services.RazorpayWebhookService razorpayWebhookService;
+    private final ApptPaymentCaptureService apptPaymentCaptureService;
+    private final CaptureApptPaymentService captureApptPaymentService;
+    private final CaptureApptPaymentWebhookService captureApptPaymentWebhookService;
 
 
     @Operation(summary = "Get the shared configurations related to appointments")
@@ -144,28 +145,13 @@ public class AppointmentsController {
     }
 
     @PostMapping("/{apptId}/capture-payment")
-    @Operation(summary = "Capture payment status from payment gateway and confirm appointment if paid")
-    public ResponseEntity<ApptDetails> capturePayment(
-            HttpServletRequest request,
-            @Parameter(description = "ID of the appointment") @PathVariable Long apptId
+    @Operation(summary = "Capture payment success response from the client")
+    public ResponseEntity<Void> capturePayment(
+            @PathVariable Long apptId,
+            @Valid @RequestBody CaptureApptPaymentReq req
     ) {
-        CurrentActor actor = currentActorService.requireActorFromRequest(request);
-        var res = apptCapturePaymentService.capturePayment(actor, apptId);
-        return ResponseEntity.ok(res);
-    }
-
-    @PostMapping("/capture-payment-webhook")
-    @Operation(summary = "Razorpay webhook endpoint for payment events (no authentication required)")
-    public ResponseEntity<String> capturePaymentWebhook(
-            @RequestBody String payload,
-            @RequestHeader(value = "X-Razorpay-Signature", required = false) String signature
-    ) {
-        boolean success = razorpayWebhookService.processWebhook(payload, signature);
-        if (success) {
-            return ResponseEntity.ok("OK");
-        } else {
-            return ResponseEntity.badRequest().body("Failed to process webhook");
-        }
+        captureApptPaymentService.capturePayment(req);
+        return ResponseEntity.ok().build();
     }
 
 
@@ -180,25 +166,76 @@ public class AppointmentsController {
         return ResponseEntity.ok(res);
     }
 
-    @GetMapping("/meeting/{link}/details")
-    @Operation(summary = "Get video meeting details")
-    public ResponseEntity<?> getMeetingDetails(
+    @PostMapping("/{apptId}/complete")
+    @Operation(summary = "Complete appointment - marks appointment as completed and records meeting end time")
+    public ResponseEntity<?> completeAppt(
             HttpServletRequest request,
-            @Parameter(description = "Unique meeting link string") @PathVariable String link
+            @Parameter(description = "ID of the appointment") @PathVariable Long apptId
     ) {
-        var meetingDetails = apptMeetingService.getMeetingDetailsByLink(link);
+        CurrentStaff actor = currentActorService.requireFromRequest(request);
+        var res = completeApptService.completeAppt(actor, apptId);
+        return ResponseEntity.ok(res);
+    }
+
+    @GetMapping("/meeting/details")
+    @Operation(summary = "Get video meeting details by session token")
+    public ResponseEntity<?> getMeetingDetails(
+            @Parameter(description = "Session token") @RequestParam String token
+    ) {
+        var meetingDetails = apptMeetingService.getMeetingDetailsByToken(token);
         return ResponseEntity.ok(meetingDetails);
     }
 
-    @PostMapping("/meeting/{link}/token")
-    @Operation(summary = "Generate meeting token")
-    public ResponseEntity<?> generateMeetingToken(
-            HttpServletRequest request,
-            @Parameter(description = "Unique meeting link string") @PathVariable String link,
-            @RequestBody(required = false) Map<String, String> payload
+    @PostMapping("/meeting/join")
+    @Operation(summary = "Join meeting - generates Zoom token and new session token")
+    public ResponseEntity<?> joinMeeting(
+            @Parameter(description = "Session token") @RequestParam String token
     ) {
-        String guestUserId = payload != null ? payload.get("guestUserId") : null;
-        var token = apptMeetingService.generateMeetingToken(link, guestUserId);
-        return ResponseEntity.ok(token);
+        var meetingToken = apptMeetingService.generateMeetingToken(token);
+        return ResponseEntity.ok(meetingToken);
     }
+
+    @PostMapping("/meeting/validate")
+    @Operation(summary = "Validate session token - for client polling")
+    public ResponseEntity<?> validateSession(
+            @Parameter(description = "Session token") @RequestParam String token
+    ) {
+        var result = apptMeetingService.validateSession(token);
+        return ResponseEntity.ok(result);
+    }
+
+    @PostMapping("/meeting/leave")
+    @Operation(summary = "Leave meeting - marks session as ended")
+    public ResponseEntity<?> leaveMeeting(
+            @Parameter(description = "Session token") @RequestParam String token
+    ) {
+        apptMeetingService.leaveSession(token);
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/meeting/{meetingId}/participants")
+    @Operation(summary = "Add participant to meeting")
+    public ResponseEntity<?> addParticipant(
+            HttpServletRequest request,
+            @Parameter(description = "Meeting ID") @PathVariable Long meetingId,
+            @RequestParam(required = false) Long staffId,
+            @RequestParam(required = false) Long patientId
+    ) {
+        var participant = apptMeetingService.addParticipant(meetingId, staffId, patientId);
+        return ResponseEntity.ok(participant);
+    }
+
+
+    //#region Payment Gateway Webhooks
+
+    @PostMapping("/pg-webhook/authorized")
+    @Operation(summary = "Handle Razorpay payment.authorized webhook")
+    public ResponseEntity<Void> handleAuthorizedWebhook(
+            @RequestBody String payload,
+            @RequestHeader("X-Razorpay-Signature") String signature
+    ) {
+        captureApptPaymentWebhookService.processWebhook(payload, signature);
+        return ResponseEntity.ok().build();
+    }
+    //#endregion
 }

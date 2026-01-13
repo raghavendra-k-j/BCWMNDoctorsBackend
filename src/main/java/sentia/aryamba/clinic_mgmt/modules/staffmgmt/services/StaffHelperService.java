@@ -150,4 +150,10 @@ public class StaffHelperService {
         return doctorEntity;
     }
 
+    /**
+     * Relatives the staff by facility id and staff id, if not found throws {@link DataInConsistentException}
+     */
+    public StaffEntity getByFacilityIdAndStaffId(Long facilityId, Long doctorId) {
+        return staffRepo.findByFacilityIdAndStaffId(facilityId, doctorId).orElseThrow(() -> new DataInConsistentException("Staff not found for facilityId: " + facilityId + " and staffId: " + doctorId));
+    }
 }

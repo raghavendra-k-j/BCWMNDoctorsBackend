@@ -17,6 +17,8 @@ import lombok.Setter;
 @Getter
 public class EmailSenderReq {
 
+    //#region Fields
+
     /**
      * Recipient email address.
      */
@@ -42,4 +44,6 @@ public class EmailSenderReq {
      */
     @NotNull
     private EmailType type = EmailType.HTML;
+
+    //#endregion
 }

@@ -27,8 +27,7 @@ import sentia.aryamba.clinic_mgmt.modules.configmgmt.constants.ConfigDataType;
 import sentia.aryamba.clinic_mgmt.modules.configmgmt.constants.ConfigDataTypeConverter;
 
 /**
- * Entity for storing configuration key-value pairs per facility.
- * All configurations are facility-level. Configuration values are stored in JSON format.
+ * Entity for storing configuration key-value pairs.
  */
 @Entity
 @Table(name = ConfigConst.TBL_CONFIG)
@@ -43,44 +42,23 @@ public class ConfigEntity implements AuditTrackable<ConfigEntity>, Cloneable {
     @Column(name = ConfigConst.COL_CONFIG_ID)
     private Long configId;
 
-    /**
-     * Facility ID this configuration belongs to.
-     * This is a required field - all configurations must belong to a facility.
-     */
     @Column(name = ConfigConst.COL_FACILITY_ID)
     private Long facilityId;
 
-    /**
-     * Unique configuration key (per facility).
-     */
     @Column(name = ConfigConst.COL_CONFIG_KEY)
     private String configKey;
 
-    /**
-     * Configuration value stored as JSON string.
-     * For simple values: {"value": <primitive>}
-     * For complex values: full JSON object or array
-     */
     @Lob
     @Column(name = ConfigConst.COL_CONFIG_VALUE, columnDefinition = "LONGTEXT")
     private String configValue;
 
-    /**
-     * Data type of the configuration value.
-     */
     @Column(name = ConfigConst.COL_DATA_TYPE)
     @Convert(converter = ConfigDataTypeConverter.class)
     private ConfigDataType dataType;
 
-    /**
-     * Group name for organizing configs in UI.
-     */
     @Column(name = ConfigConst.COL_CONFIG_GROUP)
     private String configGroup;
 
-    /**
-     * Last updated timestamp.
-     */
     @Column(name = ConfigConst.COL_UPDATED_AT)
     private LocalDateTime updatedAt;
 
@@ -89,8 +67,6 @@ public class ConfigEntity implements AuditTrackable<ConfigEntity>, Cloneable {
     protected void onSave() {
         this.updatedAt = LocalDateTime.now();
     }
-
-   
 
     @Override
     @JsonIgnore

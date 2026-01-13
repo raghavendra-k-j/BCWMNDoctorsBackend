@@ -10,9 +10,11 @@ import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 import sentia.aryamba.clinic_mgmt.config.TranscriptionGeminiConfig;
@@ -75,8 +77,8 @@ public class GeminiTranscriberService implements Transcriber {
             // Build request body
             ObjectNode requestBody = buildRequestBody(request, mimeType, base64Audio);
 
-            // Make API call
-            JsonNode response = callGeminiApi(requestBody);
+            // Make API call (use client-provided API key if available)
+            JsonNode response = callGeminiApi(requestBody, request.getApiKey());
 
             // Extract transcription from response
             return extractTranscription(response);
@@ -152,19 +154,43 @@ public class GeminiTranscriberService implements Transcriber {
         return requestBody;
     }
 
-    private JsonNode callGeminiApi(ObjectNode requestBody) {
+    /**
+     * Calls the Gemini API with the given request body.
+     * Uses client-provided API key if available, otherwise falls back to default config.
+     *
+     * @param requestBody The JSON request body
+     * @param clientApiKey Optional client-provided API key (null to use default)
+     * @return The API response as JsonNode
+     * @throws TranscriptionException if rate limit exceeded or API call fails
+     */
+    private JsonNode callGeminiApi(ObjectNode requestBody, String clientApiKey) {
         String url = geminiConfig.getGenerateContentUrl();
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
-        headers.set("x-goog-api-key", geminiConfig.getApiKey());
+
+        // Use client-provided API key if available, otherwise use default from config
+        String effectiveApiKey = StringUtils.isNotBlank(clientApiKey) ? clientApiKey : geminiConfig.getApiKey();
+        headers.set("x-goog-api-key", effectiveApiKey);
 
         HttpEntity<String> httpEntity = new HttpEntity<>(requestBody.toString(), headers);
 
         log.debug("Calling Gemini API: {}", url);
-        ResponseEntity<JsonNode> response = restTemplate.postForEntity(url, httpEntity, JsonNode.class);
 
-        return response.getBody();
+        try {
+            ResponseEntity<JsonNode> response = restTemplate.postForEntity(url, httpEntity, JsonNode.class);
+            return response.getBody();
+        } catch (HttpClientErrorException e) {
+            // Handle rate limit exceeded (HTTP 429)
+            if (e.getStatusCode() == HttpStatus.TOO_MANY_REQUESTS) {
+                log.warn("Gemini API rate limit exceeded");
+                throw new TranscriptionException(
+                        TranscriptionException.API_RATE_LIMIT_EXCEEDED,
+                        "Rate Limit Exceeded",
+                        "The API rate limit has been exceeded. Please try again later or use a different API key.");
+            }
+            throw e;
+        }
     }
 
     private TranscriberResponse extractTranscription(JsonNode response) {

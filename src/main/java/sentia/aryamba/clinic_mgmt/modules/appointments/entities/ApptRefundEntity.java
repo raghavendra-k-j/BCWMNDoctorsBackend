@@ -54,6 +54,10 @@ public class ApptRefundEntity implements AuditTrackable<ApptRefundEntity>, Clone
     @Convert(converter = ApptRefundStatusConverter.class)
     private ApptRefundStatus status;
 
+    /** Razorpay refund ID (e.g., rfnd_...) - populated after PG refund is created */
+    @Column(name = ApptRefundConst.COL_PG_REFUND_REF_ID)
+    private String pgRefundRefId;
+
     //#region Audit and Versioning Fields
     @Column(name = ApptRefundConst.COL_INITIATED_BY_STAFF_ID)
     private Long initiatedByStaffId;

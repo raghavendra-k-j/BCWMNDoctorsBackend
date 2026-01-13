@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
-import sentia.aryamba.clinic_mgmt.modules.messaging.core.models.Channels;
+import sentia.aryamba.clinic_mgmt.modules.messaging.core.Channel;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.session.entities.AccountSetupEntity;
@@ -54,7 +54,7 @@ public class AccountSetupResendService {
     public void resendToStaff(
             @NotNull Long facilityId,
             @NotNull Long staffId,
-            List<Channels> channels,
+            List<Channel> channels,
             Long resendBy
     ) {
         // Fetch active staff
@@ -89,7 +89,7 @@ public class AccountSetupResendService {
     public void resendToPatient(
             @NotNull Long facilityId,
             @NotNull Long patientId,
-            List<Channels> channels,
+            List<Channel> channels,
             Long resendBy
     ) {
         // Fetch active patient

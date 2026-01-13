@@ -11,8 +11,7 @@ import sentia.aryamba.clinic_mgmt.modules.configmgmt.constants.ConfigConst;
 import sentia.aryamba.clinic_mgmt.modules.configmgmt.constants.ConfigDataType;
 
 /**
- * Request model for saving a configuration item.
- * Facility ID is automatically derived from the current authenticated staff.
+ * Request model for saving a configuration.
  */
 @Getter
 @Setter
@@ -21,9 +20,6 @@ import sentia.aryamba.clinic_mgmt.modules.configmgmt.constants.ConfigDataType;
 @Builder
 public class SaveConfigReq {
     
-    /**
-     * Config ID for updates. Null for new configs.
-     */
     private Long configId;
     
     @NotBlank(message = "Config key is required")

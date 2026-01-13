@@ -14,6 +14,7 @@ public enum MTranscriber implements Msg {
     duration_too_long_title("Audio Too Long"),
     unsupported_format_title("Unsupported Format"),
     transcription_failed_title("Transcription Failed"),
+    rate_limit_exceeded_title("Service Temporarily Unavailable"),
     //#endregion
 
     //#region Transcription Errors - Details
@@ -28,6 +29,7 @@ public enum MTranscriber implements Msg {
     api_call_failed_detail("Unable to connect to the transcription service. Please try again later."),
     api_response_error_detail("The transcription service returned an error. Please try again."),
     transcription_failed_detail("An unexpected error occurred during transcription. Please try again."),
+    rate_limit_exceeded_detail("We've reached the usage limit for transcription. Please wait a moment and try again, or provide your own API key."),
     //#endregion
 
     //#region Success Messages

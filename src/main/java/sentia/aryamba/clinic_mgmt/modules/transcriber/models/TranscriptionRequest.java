@@ -34,4 +34,10 @@ public class TranscriptionRequest {
      * Supported formats: WAV, MP3, AIFF, AAC, OGG, FLAC
      */
     private File audioFile;
+
+    /**
+     * Optional client-provided API key.
+     * If not provided, the default configured API key will be used.
+     */
+    private String apiKey;
 }

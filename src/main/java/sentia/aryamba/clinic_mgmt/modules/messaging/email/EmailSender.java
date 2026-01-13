@@ -8,9 +8,13 @@ public interface EmailSender {
 
     /**
      * Send an email based on the provided request.
-     *
-     * @param request the email request containing recipient, subject, body, and type
-     * @return EmailSenderRes indicating success or failure
      */
     EmailSenderRes sendEmail(EmailSenderReq request);
+
+    /**
+     * Send an email with facility context.
+     */
+    default EmailSenderRes sendEmail(Long facilityId, EmailSenderReq request) {
+        return sendEmail(request);
+    }
 }

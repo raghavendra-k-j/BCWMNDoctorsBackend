@@ -11,21 +11,22 @@ import lombok.Data;
 public class SmsSenderRes {
 
     private boolean success;
-    private String message;
-    private String msgId;
 
-    public static SmsSenderRes success(String msgId) {
+    /**
+     * Creates a success response.
+     */
+    public static SmsSenderRes success() {
         return SmsSenderRes.builder()
                 .success(true)
-                .msgId(msgId)
-                .message("SMS submitted successfully")
                 .build();
     }
 
-    public static SmsSenderRes failure(String message) {
+    /**
+     * Creates a failure response.
+     */
+    public static SmsSenderRes failure() {
         return SmsSenderRes.builder()
                 .success(false)
-                .message(message)
                 .build();
     }
 }

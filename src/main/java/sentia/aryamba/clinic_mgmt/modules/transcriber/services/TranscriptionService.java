@@ -6,6 +6,7 @@ import org.apache.commons.io.FilenameUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import sentia.aryamba.clinic_mgmt.config.TranscriptionConfig;
+import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MTranscriber;
@@ -58,6 +59,7 @@ public class TranscriptionService {
 
     /**
      * Transcribes an audio file with validation and logging.
+     * Uses default API key from configuration.
      *
      * @param actor       The current user (staff or patient)
      * @param inputPrompt The prompt for transcription
@@ -66,6 +68,20 @@ public class TranscriptionService {
      * @throws HttpException if validation fails or transcription errors occur
      */
     public TranscriptionResult transcribe(CurrentActor actor, String inputPrompt, MultipartFile audioFile) {
+        return transcribe(actor, inputPrompt, audioFile, null);
+    }
+
+    /**
+     * Transcribes an audio file with validation and logging.
+     *
+     * @param actor       The current user (staff or patient)
+     * @param inputPrompt The prompt for transcription
+     * @param audioFile   The audio file to transcribe
+     * @param apiKey      Optional client-provided API key (null to use default)
+     * @return TranscriptionResult with the transcription
+     * @throws HttpException if validation fails or transcription errors occur
+     */
+    public TranscriptionResult transcribe(CurrentActor actor, String inputPrompt, MultipartFile audioFile, String apiKey) {
         Long facilityId = actor.getFacilityId();
         long startTime = System.currentTimeMillis();
 
@@ -116,10 +132,11 @@ public class TranscriptionService {
         logEntity.setAudioFilePath(savedFile.getAbsolutePath());
 
         try {
-            // Build request using the saved file
+            // Build request using the saved file (with optional client API key)
             TranscriptionRequest request = TranscriptionRequest.builder()
                     .userPrompt(inputPrompt)
                     .audioFile(savedFile)
+                    .apiKey(apiKey)
                     .build();
 
             // Call transcriber
@@ -251,6 +268,11 @@ public class TranscriptionService {
             return HttpException.badRequest(
                     ms.get(MTranscriber.transcription_failed_title),
                     ms.get(MTranscriber.api_response_error_detail));
+        } else if (TranscriptionException.API_RATE_LIMIT_EXCEEDED.equals(errorCode)) {
+            // Return 429 Too Many Requests for rate limit exceeded
+            return HttpException.fromError(HttpError.tooManyRequests(
+                    ms.get(MTranscriber.rate_limit_exceeded_title),
+                    ms.get(MTranscriber.rate_limit_exceeded_detail)));
         } else {
             return HttpException.badRequest(
                     ms.get(MTranscriber.transcription_failed_title),

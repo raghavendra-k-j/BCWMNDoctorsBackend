@@ -22,6 +22,7 @@ public class MeetingDetails {
 
     private AttendeeRole attendeeRole;
     private String sessionId;
+    private String meetingParticipantId;
 
     private MeetingDoctorInfo doctorInfo;
     private MeetingPatientInfo patientInfo;
@@ -29,6 +30,5 @@ public class MeetingDetails {
     private LocalDateTime startsAt;
     private LocalDateTime endsAt;
     private Integer durationInMinutes;
-
-    private String guestUserId;
 }
+
