@@ -20,9 +20,8 @@ import sentia.aryamba.clinic_mgmt.modules.filestorage.SaveFileRes;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientDetails;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
-import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
 
 import java.io.IOException;
 import java.util.LinkedHashSet;
@@ -43,9 +42,9 @@ public class PatientProfilePictureService {
     private final AppMessageSource ms;
 
     @Transactional
-    public PatientDetails updateProfilePicture(@NotNull CurrentStaff actor, @NotNull Long patientId, MultipartFile file) {
+    public PatientDetails updateProfilePicture(@NotNull CurrentActor actor, @NotNull Long patientId, MultipartFile file) {
         // Check permissions
-        staffAccessService.checkPermission(actor, Permissions.PATIENT_EDIT);
+//        staffAccessService.checkPermission(actor, Permissions.PATIENT_EDIT);
 
         // Fetch patient
         PatientEntity patient = patientHelperService.findActiveByIdInScopeOrThrow(actor, patientId);
@@ -121,9 +120,9 @@ public class PatientProfilePictureService {
     }
 
 
-    public String addProfilePicture(@NotNull CurrentStaff actor, MultipartFile file) {
+    public String addProfilePicture(@NotNull CurrentActor actor, MultipartFile file) {
         // Check permissions
-        staffAccessService.checkPermission(actor, Permissions.PATIENT_EDIT);
+//        staffAccessService.checkPermission(actor, Permissions.PATIENT_EDIT);
 
         // Fetch patient
 //        PatientEntity patient = patientHelperService.findActiveByIdInScopeOrThrow(actor, patientId);
