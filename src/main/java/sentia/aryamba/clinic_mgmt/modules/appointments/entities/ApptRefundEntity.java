@@ -3,8 +3,9 @@ package sentia.aryamba.clinic_mgmt.modules.appointments.entities;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 import sentia.aryamba.clinic_mgmt.constants.EntityConst;
 import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptRefundConst;
@@ -19,7 +20,8 @@ import java.util.List;
 
 @Entity
 @Table(name = ApptRefundConst.TBL_APPT_REFUND)
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
@@ -42,7 +44,7 @@ public class ApptRefundEntity implements AuditTrackable<ApptRefundEntity>, Clone
     @Column(name = ApptRefundConst.COL_REFUND_UID)
     private String refundUid;
 
-    @Column(name = ApptRefundConst.COL_REFUND_AMOUNT, nullable = false, precision = EntityConst.AMOUNT_MAX_PRECISION, scale = EntityConst.AMOUNT_MAX_SCALE)
+    @Column(name = ApptRefundConst.COL_REFUND_AMOUNT, precision = EntityConst.AMOUNT_MAX_PRECISION, scale = EntityConst.AMOUNT_MAX_SCALE)
     private BigDecimal refundAmount;
 
     @Column(name = ApptRefundConst.COL_REFUND_REASON)
@@ -59,14 +61,14 @@ public class ApptRefundEntity implements AuditTrackable<ApptRefundEntity>, Clone
     @Column(name = ApptRefundConst.COL_INITIATED_BY_PATIENT_ID)
     private Long initiatedByPatientId;
 
-    @Column(name = EntityConst.COL_CREATED_AT, nullable = false)
+    @Column(name = EntityConst.COL_CREATED_AT)
     private LocalDateTime createdAt;
 
-    @Column(name = EntityConst.COL_UPDATED_AT, nullable = false)
+    @Column(name = EntityConst.COL_UPDATED_AT)
     private LocalDateTime updatedAt;
 
     @Version
-    @Column(name = EntityConst.COL_VERSION, nullable = false)
+    @Column(name = EntityConst.COL_VERSION)
     private Long version;
 
     @PrePersist

@@ -11,7 +11,7 @@ import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptConfigHelper;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
-import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.models.DoctorInfo;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.models.DoctorSlotListItem;
@@ -47,15 +47,18 @@ public class QueryDoctorSlotsService {
      * Effective start time is the maximum of requested start time and current time + cutoff period.
      */
     public PagedRes<DoctorSlotListItem> queryDoctorSlots(
-            @NotNull CurrentStaff actor,
+            @NotNull CurrentActor actor,
             @Valid QueryDoctorSlotsReq req) {
 
         // Verify permissions
-        staffAccessService.checkAnyPermission(
-                actor,
-                Permissions.ONLINE_APPOINTMENTS_CREATE,
-                Permissions.ONLINE_APPOINTMENTS_RESCHEDULE
-        );
+        if (actor.getType().isStaff()) {
+            staffAccessService.checkAnyPermission(
+                    actor.asStaff(),
+                    Permissions.ONLINE_APPOINTMENTS_CREATE,
+                    Permissions.ONLINE_APPOINTMENTS_RESCHEDULE
+            );
+        }
+
 
         // Normalize and set defaults
         req = req != null ? req : new QueryDoctorSlotsReq();
