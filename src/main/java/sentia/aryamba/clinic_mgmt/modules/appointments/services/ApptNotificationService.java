@@ -16,6 +16,7 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRescheduleRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptTypeRepo;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AppLinkService;
+import sentia.aryamba.clinic_mgmt.modules.messaging.core.Channel;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.FacilityEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.FacilityRepo;
 import sentia.aryamba.clinic_mgmt.modules.messaging.templates.MessageTemplateKeys;
@@ -90,7 +91,7 @@ public class ApptNotificationService {
                 return;
             }
 
-            if (!apptConfigHelper.isEmailNotifyOnCreateEnabled(appt.getFacilityId())) {
+            if (!apptConfigHelper.getCreateNotificationChannels(appt.getFacilityId()).contains(Channel.EMAIL)) {
                 log.debug("Email notification on create disabled for facility {}", appt.getFacilityId());
                 return;
             }
@@ -145,7 +146,7 @@ public class ApptNotificationService {
                 return;
             }
 
-            if (!apptConfigHelper.isEmailNotifyOnConfirmEnabled(appt.getFacilityId())) {
+            if (!apptConfigHelper.getConfirmNotificationChannels(appt.getFacilityId()).contains(Channel.EMAIL)) {
                 log.debug("Email notification on confirm disabled for facility {}", appt.getFacilityId());
                 return;
             }
@@ -195,7 +196,7 @@ public class ApptNotificationService {
                 return;
             }
 
-            if (!apptConfigHelper.isEmailNotifyOnRescheduleEnabled(appt.getFacilityId())) {
+            if (!apptConfigHelper.getRescheduleNotificationChannels(appt.getFacilityId()).contains(Channel.EMAIL)) {
                 log.debug("Email notification on reschedule disabled for facility {}", appt.getFacilityId());
                 return;
             }
@@ -253,7 +254,7 @@ public class ApptNotificationService {
                 return;
             }
 
-            if (!apptConfigHelper.isEmailNotifyOnCancelEnabled(appt.getFacilityId())) {
+            if (!apptConfigHelper.getCancelNotificationChannels(appt.getFacilityId()).contains(Channel.EMAIL)) {
                 log.debug("Email notification on cancel disabled for facility {}", appt.getFacilityId());
                 return;
             }

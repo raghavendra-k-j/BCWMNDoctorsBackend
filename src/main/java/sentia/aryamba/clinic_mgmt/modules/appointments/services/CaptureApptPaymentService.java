@@ -6,8 +6,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
@@ -21,27 +19,20 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.CaptureApptPaymentReq;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.PatientHelperService;
-import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.PGCapturePaymentReq;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.VerifyPaymentSignatureReq;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.PGOrderService;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffHelperService;
 
 @Service
 @Slf4j
 @Validated
 @RequiredArgsConstructor
-public class CaptureApptPaymentService {
+public class ApptPaymentCaptureService {
 
     private final AppMessageSource ms;
     private final ApptRepo apptRepo;
     private final ApptPaymentRepo apptPaymentRepo;
     private final PGOrderService pgOrderService;
     private final ApptConfirmHelper apptConfirmHelper;
-    private final PatientHelperService patientHelperService;
-    private final StaffHelperService staffHelperService;
 
 
     @Transactional
@@ -83,27 +74,8 @@ public class CaptureApptPaymentService {
             throw failCapturePayment(HttpError.badRequest(ms.get(MApptMgmt.capture_appt_payment_allowed_only_for_tentative_appt_detail)));
         }
 
-        // Fetch the Staff and Patient Entities
-        PatientEntity patientEntity = patientHelperService.getByFacilityIdAndPatientId(apptEntity.getFacilityId(), apptEntity.getPatientId());
-        StaffEntity staffEntity = staffHelperService.getByFacilityIdAndStaffId(apptEntity.getFacilityId(), apptEntity.getDoctorId());
-
-        // Capture Payment
-        var captureReq = new PGCapturePaymentReq(apptPaymentEntity.getPgOrderId(), req.getPgPaymentId(), apptPaymentEntity.getTotalAmount());
-        var captureResult = pgOrderService.capturePayment(apptEntity.getFacilityId(), captureReq);
-
-        // Update statuses and create meeting via helper
-        apptConfirmHelper.markPaymentSuccess(apptPaymentEntity, req.getPgPaymentId());
-        apptConfirmHelper.markApptConfirmed(apptEntity);
-        var meetingResult = apptConfirmHelper.createMeetingForAppt(apptEntity, patientEntity, staffEntity);
-
-        // Notify Appointment Confirmation
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                apptConfirmHelper.notifyApptConfirmed(apptEntity);
-            }
-        });
-        return;
+        // Use common finalize method
+        apptConfirmHelper.finalizePaymentCapture(apptEntity, apptPaymentEntity, req.getPgPaymentId());
     }
 
     private HttpException failCapturePayment(HttpError error) {

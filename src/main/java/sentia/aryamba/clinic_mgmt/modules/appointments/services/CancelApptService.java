@@ -3,89 +3,52 @@ package sentia.aryamba.clinic_mgmt.modules.appointments.services;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.exception.DataInConsistentException;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
-import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MApptMgmt;
-import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
-import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptPaymentEntity;
-import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptPaymentStatus;
-import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.*;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDetails;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.CancelApptReq;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.CancellationContext;
+import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptMeetingRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
+import sentia.aryamba.clinic_mgmt.modules.appointments.repos.MeetingParticipantRepo;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.BranchEntity;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.FacilityEntity;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.BranchHelperService;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.FacilityHelper;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.PatientHelperService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
-import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.entity.DoctorSlotEntity;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.repos.DoctorSlotRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffHelperService;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 
 /**
- * Service for handling appointment cancellation for both staff and patients.
- *
- * <h2>Features</h2>
- * <ul>
- *   <li>Supports cancellation by both <b>staff</b> and <b>patients</b></li>
- *   <li>Configurable cancellation lead time windows per actor type</li>
- *   <li>Automatic refund calculation based on cancellation timing</li>
- *   <li>Staff can customize refund amount</li>
- *   <li>Releases booked slot back to available pool</li>
- *   <li>Triggers post-commit events for notifications</li>
- * </ul>
- *
- * <h2>Actors</h2>
- * <ul>
- *   <li><b>Staff:</b> Requires {@code ONLINE_APPOINTMENTS_CANCEL} permission. Can cancel any appointment in their facility.</li>
- *   <li><b>Patient:</b> Can only cancel their own appointments. No permission check required.</li>
- * </ul>
- *
- * <h2>Cancellation Window</h2>
- * <p>Configured via:</p>
- * <ul>
- *   <li>{@code appointments.staff-cancel-min-lead-time-minutes} - Lead time for staff (default: 0)</li>
- *   <li>{@code appointments.patient-cancel-min-lead-time-minutes} - Lead time for patients (default: 120)</li>
- * </ul>
- *
- * <h2>Refund Logic</h2>
- * <pre>
- * Full Refund Window: appointments.full-refund-window-minutes (default: 1440 / 24h)
- * Partial Refund %: appointments.partial-refund-percentage (default: 50%)
- *
- * If cancelled BEFORE fullRefundCutoff:
- *     refundAmount = paymentAmount × 100%
- * If cancelled AFTER fullRefundCutoff:
- *     refundAmount = paymentAmount × partialRefundPercentage%
- *
- * Staff Options:
- *     - customRefundAmount: Override computed amount (if staff-can-edit-refund = true)
- * </pre>
- *
- * <h2>Workflow</h2>
- * <ol>
- *   <li>Call {@link #getCancellationContext} to get eligibility and refund preview</li>
- *   <li>Display cancellation modal with computed values</li>
- *   <li>Call {@link #cancelAppt} to perform the cancellation</li>
- * </ol>
- *
- * @see CancellationContext
- * @see ApptRefundService
+ * Service for handling appointment cancellations. Supports both staff and patient actors.
  */
 @Service
+@Slf4j
 @RequiredArgsConstructor
 @Validated
 public class CancelApptService {
@@ -93,26 +56,32 @@ public class CancelApptService {
     private final ApptRepo apptRepo;
     private final ApptPaymentRepo apptPaymentRepo;
     private final DoctorSlotRepo doctorSlotRepo;
+    private final ApptMeetingRepo apptMeetingRepo;
+    private final MeetingParticipantRepo meetingParticipantRepo;
     private final StaffAccessService staffAccessService;
-    private final ApptSlotMgmtHelper apptSlotMgmtHelper;
+    private final AppSlotBookingHelper appSlotBookingHelper;
     private final ApptDetailsHelper apptDetailsHelper;
     private final ApptConfigHelper apptConfigHelper;
     private final ApptRefundService apptRefundService;
     private final ApptCancellationHelper apptCancellationHelper;
     private final AppMessageSource ms;
+    private final StaffHelperService staffHelperService;
+    private final PatientHelperService patientHelperService;
+    private final FacilityHelper facilityHelper;
+    private final BranchHelperService branchHelperService;
+    private final ApptCancelledEventService apptCancelledEventService;
 
-    // #region Cancellation Context
+
+    //#region Public Entry Points
 
     /**
-     * Returns cancellation context for UI display.
-     * Includes eligibility, refund details, and window information.
+     * Returns cancellation context for UI display with refund preview.
      */
     public CancellationContext getCancellationContext(@NotNull CurrentActor actor, @NotNull Long apptId) {
         CancellationContext ctx = new CancellationContext();
         LocalDateTime now = LocalDateTime.now();
         Long facilityId = actor.getFacilityId();
 
-        // Set computation timestamp
         ctx.setComputedAt(now);
         ctx.setApptId(apptId);
 
@@ -125,7 +94,7 @@ public class CancelApptService {
         }
 
         ctx.setAppointmentStartTime(appt.getStartsAt());
-        ctx.setAppointmentStatus(appt.getStatus() != null ? appt.getStatus().getValue() : null);
+        ctx.setAppointmentStatus(appt.getStatus());
 
         // Patient ownership check
         if (actor.getType().isPatient() && !actor.getId().equals(appt.getPatientId())) {
@@ -160,7 +129,6 @@ public class CancelApptService {
             return ctx;
         }
 
-        // Appointment can be cancelled
         ctx.setCanCancel(true);
 
         // Refund window information
@@ -200,98 +168,98 @@ public class CancelApptService {
         return ctx;
     }
 
-    private void computeRefundDetails(CancellationContext ctx, BigDecimal paymentAmount, boolean isFullRefund, Long facilityId) {
-        int percentage = isFullRefund ? 100 : apptConfigHelper.getPartialRefundPercentage(facilityId);
-
-        BigDecimal refundAmount = paymentAmount
-                .multiply(BigDecimal.valueOf(percentage))
-                .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
-
-        ctx.setRefundPercentage(percentage);
-        ctx.setBaseRefundAmount(refundAmount);
-        ctx.setFinalRefundAmount(refundAmount);
-        ctx.setRefundApplicable(refundAmount.compareTo(BigDecimal.ZERO) > 0);
-    }
-
-    // #endregion
-
-    // #region Cancel Appointment
-
     /**
-     * Cancels an appointment. Can be called by staff or patient.
+     * Cancels an appointment and processes refund if applicable.
+     * Uses READ_COMMITTED isolation to prevent dirty reads.
      */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public ApptDetails cancelAppt(@NotNull CurrentActor actor, @NotNull Long apptId, @Valid CancelApptReq req) {
-        if (actor.getType().isStaff()) {
-            staffAccessService.checkPermission((CurrentStaff) actor, Permissions.ONLINE_APPOINTMENTS_CANCEL);
-        }
-
         StringTrimmer.trimAllStringsToNull(req);
 
-        var resEither = doCancelAppt(actor, apptId, req);
-        if (resEither.isError()) {
-            throw HttpException.fromError(ms.get(MApptMgmt.cancel_appt_failed_title), resEither.getError());
-        }
-        return resEither.getValue();
-    }
+        // Access validation
+        validateAccessAndPermissions(actor);
 
-    private ResEither<HttpError, ApptDetails> doCancelAppt(CurrentActor actor, Long apptId, CancelApptReq req) {
-        LocalDateTime now = LocalDateTime.now();
-
-        var apptEntity = apptRepo.findByFacilityIdAndApptId(actor.getFacilityId(), apptId).orElse(null);
+        // Fetch appointment
+        ApptEntity apptEntity = apptRepo.findByFacilityIdAndApptId(actor.getFacilityId(), apptId).orElse(null);
         if (apptEntity == null) {
-            return ResEither.error(HttpError.notFound(ms.get(MApptMgmt.cancel_appt_not_found_detail)));
+            throw failCancelAppt(HttpError.notFound(ms.get(MApptMgmt.cancel_appt_not_found_detail)));
         }
 
-        // Patient can only cancel own appointment
+        // Patient ownership check
         if (actor.getType().isPatient() && !actor.getId().equals(apptEntity.getPatientId())) {
-            return ResEither.error(HttpError.forbidden(ms.get(MApptMgmt.cancel_appt_not_own_appointment_detail)));
+            throw failCancelAppt(HttpError.forbidden(ms.get(MApptMgmt.cancel_appt_not_own_appointment_detail)));
         }
 
-        // Status validation
+        // Validate cancellable status
         HttpError statusError = validateCancellableStatus(apptEntity);
         if (statusError != null) {
-            return ResEither.error(statusError);
+            throw failCancelAppt(statusError);
         }
 
-        // Window validation
-        HttpError windowError = checkCancellationWindow(actor, apptEntity, now);
+        // Validate cancellation window
+        HttpError windowError = checkCancellationWindow(actor, apptEntity, LocalDateTime.now());
         if (windowError != null) {
-            return ResEither.error(windowError);
+            throw failCancelAppt(windowError);
         }
 
-        // Update appointment
-        apptEntity.setStatus(ApptStatus.CANCELLED);
-        apptEntity.setCancelledAt(now);
-        apptEntity.setCancellationReason(req.getReason());
-        apptEntity.setHoldExpiresAt(null);
+        // Fetch slot
+        DoctorSlotEntity slot = doctorSlotRepo.findById(apptEntity.getSlotId())
+                .orElseThrow(() -> new DataInConsistentException("Slot not found for slotId: " + apptEntity.getSlotId()));
 
-        if (actor.getType().isStaff()) {
-            apptEntity.setCancelledByStaffId(actor.getId());
-            apptEntity.setUpdatedBy(actor.getId());
-        } else if (actor.getType().isPatient()) {
-            apptEntity.setCancelledByPatientId(actor.getId());
-        }
+        // Perform cancellation with refund
+        ApptRefundEntity refundEntity = performCancellation(actor, apptEntity, slot, req);
 
-        apptRepo.save(apptEntity);
+        // Fetch entities for event context
+        CancellationEntities entities = fetchCancellationEntities(apptEntity, slot);
 
-        // Release slot
-        releaseSlot(apptEntity, actor);
+        // Build event context
+        final ApptCancelledEventService.ApptCancelledEventContext eventContext =
+                new ApptCancelledEventService.ApptCancelledEventContext(
+                        actor,
+                        entities.staff(),
+                        entities.patient(),
+                        slot,
+                        entities.facility(),
+                        entities.branch(),
+                        entities.meeting(),
+                        entities.participants(),
+                        refundEntity
+                );
 
-        // Create refund
-        BigDecimal customAmount = actor.getType().isStaff() ? req.getCustomRefundAmount() : null;
-        apptRefundService.createRefundRequest(apptEntity.getApptId(), actor, customAmount);
+        // Register post-commit callback
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                apptCancelledEventService.handle(apptEntity.getApptId(), eventContext);
+            }
+        });
 
-        // Post-commit event for notifications
-        apptCancellationHelper.registerCancellationEvent(apptEntity.getApptId());
-
-        return ResEither.value(apptDetailsHelper.buildApptDetails(apptEntity));
+        return apptDetailsHelper.buildApptDetails(apptEntity);
     }
 
-    // #endregion
+    //#endregion
 
-    // #region Validation Helpers
 
+    //#region Authorization
+
+    /**
+     * Validates that the actor has permission to cancel appointments.
+     */
+    private void validateAccessAndPermissions(CurrentActor actor) {
+        if (actor.getType().isStaff()) {
+            staffAccessService.checkPermission(actor.asStaff(), Permissions.ONLINE_APPOINTMENTS_CANCEL);
+        }
+        // Patients don't need special permissions, only ownership check
+    }
+
+    //#endregion
+
+
+    //#region Validation Helpers
+
+    /**
+     * Validates that the appointment status allows cancellation.
+     */
     private HttpError validateCancellableStatus(ApptEntity apptEntity) {
         if (ApptStatus.TENTATIVE.equals(apptEntity.getStatus()) || ApptStatus.CONFIRMED.equals(apptEntity.getStatus())) {
             return null;
@@ -299,6 +267,9 @@ public class CancelApptService {
         return HttpError.badRequest(ms.get(MApptMgmt.cancel_appt_invalid_status_detail));
     }
 
+    /**
+     * Checks if the cancellation is within the allowed time window.
+     */
     private HttpError checkCancellationWindow(CurrentActor actor, ApptEntity appt, LocalDateTime now) {
         int minLeadTimeMinutes = actor.getType().isStaff()
                 ? apptConfigHelper.getStaffCancellationMinLeadTimeMinutes(actor.getFacilityId())
@@ -316,19 +287,120 @@ public class CancelApptService {
         return null;
     }
 
-    // #endregion
+    //#endregion
 
-    // #region Slot Helper
 
-    private void releaseSlot(ApptEntity appt, CurrentActor actor) {
-        if (appt.getSlotId() == null) {
-            return;
-        }
-        DoctorSlotEntity slot = doctorSlotRepo.findById(appt.getSlotId())
-                .orElseThrow(() -> new DataInConsistentException("Slot not found for slotId: " + appt.getSlotId()));
-        Long staffId = actor.getType().isStaff() ? actor.getId() : null;
-        apptSlotMgmtHelper.releaseSlot(slot, staffId);
+    //#region Cancellation Processing
+
+    /**
+     * Performs the actual cancellation with slot release and refund creation.
+     */
+    private ApptRefundEntity performCancellation(CurrentActor actor, ApptEntity appt, DoctorSlotEntity slot, CancelApptReq req) {
+        ApptCancelReasonCode reasonCode = actor.getType().isStaff()
+                ? ApptCancelReasonCode.STAFF_REQUEST
+                : ApptCancelReasonCode.PATIENT_REQUEST;
+
+        // Release slot with audit
+        appSlotBookingHelper.releaseSlot(slot, actor.getId(), actor.getType());
+
+        // Mark as cancelled
+        apptCancellationHelper.markAsCancelled(
+                appt,
+                req.getReason(),
+                reasonCode,
+                actor.getId(),
+                actor.getType()
+        );
+
+        // Create refund if applicable
+        BigDecimal customAmount = actor.getType().isStaff() ? req.getCustomRefundAmount() : null;
+        return apptRefundService.createRefundRequest(appt.getApptId(), actor, customAmount);
     }
 
-    // #endregion
+    //#endregion
+
+
+    //#region Entity Fetching
+
+    /**
+     * Fetches all entities needed for event context.
+     */
+    private CancellationEntities fetchCancellationEntities(ApptEntity appt, DoctorSlotEntity slot) {
+        // Fetch staff (may not be active)
+        var staffEither = staffHelperService.getDoctor(appt.getFacilityId(), slot.getDoctorId());
+        StaffEntity staff = staffEither.isValue() ? staffEither.getValue() : null;
+
+        // Fetch patient
+        var patientEither = patientHelperService.getActivePatient(appt.getFacilityId(), appt.getPatientId());
+        PatientEntity patient = patientEither.isValue() ? patientEither.getValue() : null;
+
+        // Fetch facility
+        FacilityEntity facility = facilityHelper.getActiveFacilityOrThrow(appt.getFacilityId());
+
+        // Fetch branch if present
+        BranchEntity branch = appt.getBranchId() != null
+                ? branchHelperService.getActiveBranchOrThrow(appt.getFacilityId(), appt.getBranchId())
+                : null;
+
+        // Fetch meeting and participants if present
+        ApptMeetingEntity meeting = apptMeetingRepo.findByApptId(appt.getApptId()).orElse(null);
+        List<MeetingParticipantEntity> participants = null;
+        if (meeting != null) {
+            participants = meetingParticipantRepo.findByMeetingId(meeting.getApptMeetingId());
+        }
+
+        return new CancellationEntities(staff, patient, facility, branch, meeting, participants);
+    }
+
+    //#endregion
+
+
+    //#region Refund Calculation
+
+    /**
+     * Computes refund percentage and amounts for cancellation context.
+     */
+    private void computeRefundDetails(CancellationContext ctx, BigDecimal paymentAmount, boolean isFullRefund, Long facilityId) {
+        int percentage = isFullRefund ? 100 : apptConfigHelper.getPartialRefundPercentage(facilityId);
+
+        BigDecimal refundAmount = paymentAmount
+                .multiply(BigDecimal.valueOf(percentage))
+                .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+
+        ctx.setRefundPercentage(percentage);
+        ctx.setBaseRefundAmount(refundAmount);
+        ctx.setFinalRefundAmount(refundAmount);
+        ctx.setRefundApplicable(refundAmount.compareTo(BigDecimal.ZERO) > 0);
+    }
+
+    //#endregion
+
+
+    //#region Error Helper
+
+    /**
+     * Helper method to wrap HttpError into an HttpException with a standardized title.
+     */
+    private HttpException failCancelAppt(HttpError error) {
+        return HttpException.fromError(ms.get(MApptMgmt.cancel_appt_failed_title), error);
+    }
+
+    //#endregion
+
+
+    //#region Inner Records
+
+    /**
+     * Container for all entities needed in cancellation event context.
+     */
+    private record CancellationEntities(
+            StaffEntity staff,
+            PatientEntity patient,
+            FacilityEntity facility,
+            BranchEntity branch,
+            ApptMeetingEntity meeting,
+            List<MeetingParticipantEntity> participants
+    ) {}
+
+    //#endregion
 }

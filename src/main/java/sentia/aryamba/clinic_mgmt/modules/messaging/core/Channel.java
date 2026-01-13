@@ -5,7 +5,10 @@ import com.fasterxml.jackson.annotation.JsonValue;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
+import java.util.Collections;
+import java.util.List;
 import java.util.Map;
+
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -41,5 +44,14 @@ public enum Channel {
     @JsonValue
     public String getValue() {
         return value;
+    }
+
+    public static List<Channel> fromStrings(List<String> values) {
+        if (values == null || values.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return values.stream()
+                .map(Channel::requireFromValue)
+                .collect(Collectors.toList());
     }
 }

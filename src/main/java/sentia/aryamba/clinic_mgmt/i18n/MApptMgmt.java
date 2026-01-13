@@ -12,6 +12,8 @@ public enum MApptMgmt implements Msg {
 
     //#region Create Appointment Errors
     create_appt_failed_title("Failed to create appointment"),
+    create_appt_self_booking_disabled_detail("Self-booking is currently disabled. Please contact staff to book an appointment."),
+    create_appt_self_booking_patient_mismatch_detail("You can only book appointments for yourself."),
     create_appt_amount_not_within_pg_limits("The payment amount must be between %s and %s to proceed."),
     //#endregion
 
@@ -19,19 +21,21 @@ public enum MApptMgmt implements Msg {
     //#region Common Slot Errors
     common_slot_not_found_detail("We couldn't find this appointment slot. It may have been removed or is no longer available."),
     common_slot_not_available_detail("This time slot is no longer available. Please choose another appointment time."),
-    common_slot_in_past_detail("This appointment time ({0}) has already passed. Current time is {1}. Please select a future time slot."),
-    common_slot_too_soon_detail("This appointment is too soon. Please book at least {0} minutes in advance. The earliest available time is {1}."),
-    common_slot_too_far_ahead_detail("This appointment date is too far in the future. Please select a date on or before {0}."),
+    common_slot_in_past_detail("This slot time ({0}) has already passed. Current time is {1}. Please select a future time slot."),
+    common_slot_too_soon_detail("This slot is too soon. Please book at least {0} minutes in advance. The earliest available time is {1}."),
+    common_slot_too_far_ahead_detail("This slot date is too far in the future. Please select a date on or before {0}."),
     common_patient_overlap_detail("Patient already has an appointment scheduled from {0} to {1}. Please select a different time slot."),
     //#endregion
 
 
     //#region Reschedule Appointment Errors
     reschedule_appt_failed_title("Failed to reschedule appointment"),
-    reschedule_appt_not_found_detail("The appointment to reschedule was not found."),
-    reschedule_appt_invalid_status_detail("Only tentative or confirmed appointments can be rescheduled."),
-    reschedule_appt_same_slot_detail("Cannot reschedule to the same time slot. Please select a different slot."),
+    reschedule_appt_not_found_detail("We couldn't find this appointment. It may have been cancelled or the reference is incorrect."),
+    reschedule_appt_invalid_status_detail("This appointment cannot be rescheduled at this time. Only pending payment or confirmed appointments can be rescheduled."),
+    reschedule_appt_same_slot_detail("You've selected the same time slot. Please choose a different time to reschedule your appointment."),
     reschedule_appt_outside_window_detail("This appointment cannot be rescheduled at this time. Please reschedule at least {0} minutes before the appointment start time."),
+    reschedule_appt_self_reschedule_disabled_detail("Self-rescheduling is currently not available. Please contact staff for assistance."),
+    reschedule_appt_self_reschedule_patient_mismatch_detail("You can only reschedule your own appointments."),
     //#endregion
 
 
@@ -67,6 +71,22 @@ public enum MApptMgmt implements Msg {
     //#region Common Appt Errors
     appt_not_found_common_detail("The specified appointment could not be found."),
     appt_payment_not_found_common_detail("The payment record for the specified appointment could not be found."),
+    //#endregion
+
+
+    //#region Sync Payment
+    sync_appt_payment_failed_title("Failed to sync payment"),
+    sync_appt_payment_invalid_status_detail("Payment sync is only allowed for pending payments."),
+    //#endregion
+
+
+    //#region Meeting Access Errors
+    meeting_access_denied_title("Meeting Access Denied"),
+    meeting_invalid_participant_detail("You are not a participant of this meeting."),
+    meeting_not_found_detail("The requested meeting could not be found."),
+    meeting_participant_not_found_detail("The specified meeting participant could not be found."),
+    meeting_already_in_meeting_title("Already In Meeting"),
+    meeting_already_in_meeting_detail("You are already in an active meeting. Please end your current meeting session before joining a new one."),
     //#endregion
     ;
 

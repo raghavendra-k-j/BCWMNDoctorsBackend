@@ -16,7 +16,7 @@ import java.util.stream.Stream;
  * <pre>
  * PENDING
  *   ↓
- * SUCCESS | FAILED | CANCELLED
+ * SUCCESS | CANCELLED
  * </pre>
  */
 @AllArgsConstructor
@@ -25,7 +25,6 @@ public enum ApptPaymentStatus {
 
     PENDING("PENDING", "Pending"),
     SUCCESS("SUCCESS", "Success"),
-    FAILED("FAILED", "Failed"),
     CANCELLED("CANCELLED", "Cancelled");
 
     private final String value;
@@ -37,6 +36,15 @@ public enum ApptPaymentStatus {
     public static ApptPaymentStatus fromValue(String value) {
         if (value == null || value.isBlank()) return null;
         return VALUES.get(value);
+    }
+
+
+    public static ApptPaymentStatus requireFromValue(String value) {
+        ApptPaymentStatus status = fromValue(value);
+        if (status == null) {
+            throw new IllegalArgumentException("Invalid ApptPaymentStatus value: '" + value + "'");
+        }
+        return status;
     }
 
     @JsonValue

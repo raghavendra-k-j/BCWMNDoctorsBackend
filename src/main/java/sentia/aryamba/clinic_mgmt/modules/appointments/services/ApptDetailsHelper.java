@@ -135,6 +135,7 @@ public class ApptDetailsHelper {
                 participants.stream()
                         .map(p -> new MeetingParticipantInfo(
                                 p.getMeetingParticipantId(),
+                                p.getPassword(),
                                 p.getStaffId(),
                                 p.getPatientId(),
                                 p.getSessionToken()

@@ -48,6 +48,10 @@ public class HttpException extends AppException {
         return new HttpException(HttpStatus.UNAUTHORIZED, title, detail);
     }
 
+    public static HttpException forbidden() {
+        return new HttpException(HttpStatus.FORBIDDEN, "Forbidden");
+    }
+
     public static HttpException forbidden(String title) {
         return new HttpException(HttpStatus.FORBIDDEN, title);
     }

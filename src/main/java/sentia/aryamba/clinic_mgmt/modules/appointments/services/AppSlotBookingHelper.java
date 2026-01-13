@@ -11,10 +11,12 @@ import sentia.aryamba.clinic_mgmt.i18n.MApptMgmt;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
+import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.DateTimeUtils;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.entity.DoctorSlotEntity;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.entity.SlotStatus;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.repos.DoctorSlotRepo;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -23,16 +25,19 @@ import java.util.List;
 @Service
 @Validated
 @RequiredArgsConstructor
-public class ApptSlotMgmtHelper {
+public class AppSlotBookingHelper {
 
     private final ApptRepo apptRepo;
     private final DoctorSlotRepo doctorSlotRepo;
     private final AppMessageSource ms;
     private final ApptConfigHelper apptConfigHelper;
     private final DateTimeUtils dateTimeUtils;
+    private final AuditHelperService auditHelperService;
+
+    //#region Constants
 
     /**
-     * List of appointment statuses that block new appointment creation if overlapping
+     * List of appointment statuses that block new appointment creation if overlapping.
      */
     public static final List<String> BLOCKING_NEW_APPT_STATUSES = List.of(
             ApptStatus.TENTATIVE.getValue(),
@@ -40,24 +45,15 @@ public class ApptSlotMgmtHelper {
             ApptStatus.COMPLETED.getValue()
     );
 
+    //#endregion
+
+
+    //#region Slot Validation
+
 
     /**
-     * Fetches and locks a slot, validating it's available for booking.
-     * Performs comprehensive validation including:
-     * - Slot existence check, Slot availability status, Past slot prevention
-     * - Minimum lead time (cutoff time) enforcement, Maximum future booking window validation
-     * <p>
-     * Uses PESSIMISTIC_WRITE lock to prevent concurrent bookings and race conditions.
-     *
-     * @param facilityId     The facility ID where the slot belongs
-     * @param slotId         The unique identifier of the slot to validate and lock
-     * @param currentTime    The current timestamp used for time-based validations
-     * @param isRescheduling Whether this validation is for rescheduling an existing appointment.
-     *                       When true, uses reschedule cutoff time configuration.
-     *                       When false, uses new appointment cutoff time configuration.
-     * @return ResEither containing:
-     * - Error: HttpError with appropriate message if validation fails
-     * - Value: DoctorSlotEntity if all validations pass and slot is locked
+     * Fetches and locks the slot to prevent concurrent modifications, then validates its availability.
+     * Checks if the slot adheres to business rules regarding past dates, minimum lead time, and future booking limits.
      */
     public ResEither<HttpError, DoctorSlotEntity> validateAndLockSlot(
             @NotNull Long facilityId,
@@ -87,19 +83,8 @@ public class ApptSlotMgmtHelper {
     }
 
     /**
-     * Validates time-based constraints for slot booking.
-     * Enforces business rules around when appointments can be booked.
-     * <p>
-     * Performs three validations:
-     * 1. Past Prevention: Ensures slot start time is not in the past
-     * 2. Cutoff Time: Ensures minimum lead time before appointment (e.g., 30 min buffer)
-     * 3. Future Limit: Ensures slot is within maximum advance booking window (e.g., 7 days)
-     *
-     * @param facilityId     The facility ID for configuration lookup
-     * @param slot           The slot entity to validate
-     * @param currentTime    The current timestamp for comparison
-     * @param isRescheduling Whether this is for rescheduling (affects cutoff time rules)
-     * @return HttpError if any validation fails, null if all validations pass
+     * Validates time-based business rules for the appointment slot.
+     * Ensures the slot is not in the past, meets the minimum lead time (cutoff) requirement, and is within the allowed booking window.
      */
     private HttpError validateSlotTimeConstraints(
             Long facilityId,
@@ -143,19 +128,14 @@ public class ApptSlotMgmtHelper {
         return null;
     }
 
+    //#endregion
+
+
+    //#region Patient Overlap Validation
 
     /**
-     * Checks for overlapping appointments for a patient.
-     * Uses PESSIMISTIC_WRITE to prevent race conditions.
-     * Works for both:
-     * - Create: pass excludeApptId as null
-     * - Reschedule: pass excludeApptId to exclude current appointment from check
-     *
-     * @param patientId     The patient ID
-     * @param startsAt      The appointment start time
-     * @param endsAt        The appointment end time
-     * @param excludeApptId The appointment ID to exclude from check (for reschedule), or null for create
-     * @return first overlapping ApptEntity found, or null if none found
+     * Checks for any existing appointments for the patient that overlap with the requested slot duration.
+     * Supports checking for new appointments (create) or excluding a specific appointment (reschedule) to prevent conflicts.
      */
     public ApptEntity checkPatientOverlap(@NotNull Long patientId, @NotNull LocalDateTime startsAt, @NotNull LocalDateTime endsAt, Long excludeApptId) {
         List<ApptEntity> overlappingAppts;
@@ -166,49 +146,67 @@ public class ApptSlotMgmtHelper {
         }
         return overlappingAppts.isEmpty() ? null : overlappingAppts.get(0);
     }
+    //#endregion
+
+
+    //#region Slot Modification
 
     /**
      * Marks a slot as BOOKED and clears any hold expiry.
-     *
-     * @param slot    The slot to book
-     * @param staffId The staff ID performing the action
      */
-    public void bookSlot(@NotNull DoctorSlotEntity slot, @NotNull Long staffId) {
+    public void bookSlot(@NotNull DoctorSlotEntity slot, @NotNull Long updatedById, @NotNull UserType updatedByUserType) {
+        DoctorSlotEntity oldSlot = slot.clone();
         slot.setStatus(SlotStatus.BOOKED);
         slot.setHoldExpiresAt(null);
-        slot.setUpdatedBy(staffId);
+        slot.setUpdatedBy(updatedById);
+        slot.setUpdatedByUserType(updatedByUserType);
         doctorSlotRepo.save(slot);
+        auditHelperService.auditUpdates(slot, oldSlot, updatedById, updatedByUserType);
     }
 
     /**
-     * Marks a slot as ON_HOLD with expiry time and links it to an appointment id.
-     *
-     * @param slot          The slot to hold
-     * @param staffId       The staff ID performing the action
-     * @param holdExpiresAt When the hold expires (for auto-release)
-     * @param appointmentId The appointment ID that is holding this slot
+     * Marks a slot as ON_HOLD with expiry time and links it to an appointment.
      */
-    public void holdSlot(@NotNull DoctorSlotEntity slot, @NotNull Long staffId, @NotNull LocalDateTime holdExpiresAt, @NotNull Long appointmentId) {
+    public void holdSlot(@NotNull DoctorSlotEntity slot, @NotNull LocalDateTime holdExpiresAt, @NotNull Long appointmentId, @NotNull UserType userType, @NotNull Long userId) {
+        DoctorSlotEntity oldSlot = slot.clone();
         slot.setStatus(SlotStatus.ON_HOLD);
         slot.setHoldExpiresAt(holdExpiresAt);
         slot.setAppointmentId(appointmentId);
-        slot.setUpdatedBy(staffId);
+        slot.setUpdatedBy(userId);
+        slot.setUpdatedByUserType(userType);
         doctorSlotRepo.save(slot);
+        auditHelperService.auditUpdates(slot, oldSlot, userId, userType);
     }
 
     /**
-     * Marks a slot as AVAILABLE
-     * Clears the hold expiry and appointment id.
-     *
-     * @param slot    The slot to release
-     * @param staffId The staff ID performing the action or null for system
+     * Marks a slot as AVAILABLE and clears booking details.
      */
-    public void releaseSlot(@NotNull DoctorSlotEntity slot, Long staffId) {
+    public void releaseSlot(@NotNull DoctorSlotEntity slot, @NotNull Long userId, @NotNull UserType userType) {
+        DoctorSlotEntity oldSlot = slot.clone();
         slot.setStatus(SlotStatus.AVAILABLE);
         slot.setHoldExpiresAt(null);
         slot.setAppointmentId(null);
-        slot.setUpdatedBy(staffId);
+        slot.setUpdatedBy(userId);
+        slot.setUpdatedByUserType(userType);
         doctorSlotRepo.save(slot);
+        auditHelperService.auditUpdates(slot, oldSlot, userId, userType);
     }
+
+    /**
+     * Marks a slot as AVAILABLE and clears booking details (system-initiated).
+     * Used for automated processes where no user context exists (e.g., scheduled jobs, timeouts).
+     */
+    public void releaseSlotBySystem(@NotNull DoctorSlotEntity slot) {
+        DoctorSlotEntity oldSlot = slot.clone();
+        slot.setStatus(SlotStatus.AVAILABLE);
+        slot.setHoldExpiresAt(null);
+        slot.setAppointmentId(null);
+        slot.setUpdatedBy(null);
+        slot.setUpdatedByUserType(null);
+        doctorSlotRepo.save(slot);
+        auditHelperService.auditUpdatesAsSystem(slot, oldSlot);
+    }
+
+    //#endregion
 
 }

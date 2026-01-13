@@ -23,47 +23,7 @@ import java.time.LocalDateTime;
 import java.util.Optional;
 
 /**
- * Service for refund computation, record creation, and payment gateway processing for cancelled appointments.
- *
- * <h2>Responsibilities</h2>
- * <ul>
- *   <li>Computes refund amount based on cancellation timing and configuration</li>
- *   <li>Creates refund records and processes them via the payment gateway synchronously</li>
- *   <li>Supports staff override of refund amount</li>
- * </ul>
- *
- * <h2>Refund Calculation</h2>
- * <pre>
- * 1. Determine refund percentage:
- *    - If now < fullRefundCutoff: 100% (full refund)
- *    - Else: partialRefundPercentage from config
- *
- * 2. Calculate refund:
- *    refundAmount = paymentAmount × percentage%
- *
- * 3. Staff can override:
- *    - customRefundAmount: Uses this instead of computed (capped at paymentAmount)
- * </pre>
- *
- * <h2>Configuration Keys</h2>
- * <ul>
- *   <li>{@code appointments.full-refund-window-minutes} - Default: 1440 (24h)</li>
- *   <li>{@code appointments.partial-refund-percentage} - Default: 50</li>
- *   <li>{@code appointments.staff-can-edit-refund} - Default: true</li>
- * </ul>
- *
- * <h2>Edge Cases</h2>
- * <ul>
- *   <li>Free appointments: No refund created</li>
- *   <li>No payment: No refund created</li>
- *   <li>Unsuccessful payment: No refund created</li>
- *   <li>Missing pgPaymentId: No refund created (legacy data)</li>
- *   <li>Refund already exists: Returns existing record</li>
- *   <li>Final refund ≤ 0: No refund record created</li>
- * </ul>
- *
- * @see CancelApptService
- * @see ApptRefundEntity
+ * Service for refund computation  and record creation for cancelled appointments.
  */
 @Slf4j
 @Service
@@ -78,9 +38,10 @@ public class ApptRefundService {
     private final UIDService uidService;
     private final PGRefundService pgRefundService;
 
+    //#region Public Methods
+
     /**
      * Computes the refund amount based on cancellation timing.
-     * @return refund amount (may be 0 if no refund applicable)
      */
     public BigDecimal computeRefundAmount(
             BigDecimal paymentAmount,
@@ -99,16 +60,7 @@ public class ApptRefundService {
     }
 
     /**
-     * Creates a refund record and processes it via the payment gateway synchronously.
-     * 
-     * <p>This method runs within the cancellation transaction. If the PG refund fails,
-     * the exception propagates up, causing the cancellation to rollback.</p>
-     * 
-     * @param apptId the appointment ID
-     * @param actor the current actor (staff or patient)
-     * @param customRefundAmount optional custom refund amount (staff only)
-     * @return the created refund entity, or null if no refund applicable
-     * @throws sentia.aryamba.clinic_mgmt.modules.paymentgateway.exceptions.PaymentGatewayException if PG refund fails
+     * Creates a refund record in the database with PENDING status.
      */
     @SuppressWarnings("UnusedReturnValue")
     public ApptRefundEntity createRefundRequest(
@@ -127,9 +79,9 @@ public class ApptRefundService {
         ApptPaymentEntity payment = paymentRepo.findById(appt.getPaymentId())
                 .orElseThrow(() -> new DataInConsistentException("Payment not found for paymentId: " + appt.getPaymentId()));
 
-        // Only refund successful payments
+        // Only refund successful payments (captured payments)
         if (!ApptPaymentStatus.SUCCESS.equals(payment.getStatus())) {
-            log.debug("No refund needed for apptId: {} - payment not successful", apptId);
+            log.debug("No refund needed for apptId: {} - payment not captured (status: {})", apptId, payment.getStatus());
             return null;
         }
 
@@ -156,25 +108,23 @@ public class ApptRefundService {
             return null;
         }
 
-        // Create refund record
+        // Create refund record in PENDING status
         ApptRefundEntity refund = buildRefundEntity(apptId, payment, facilityId, refundAmount, actor);
-
-        // Process refund via payment gateway synchronously
-        PGRefund pgRefund = processPGRefund(facilityId, payment.getPgPaymentId(), refundAmount, refund.getRefundUid());
-
-        // Update refund record with PG response
-        refund.setPgRefundRefId(pgRefund.getPgRefundId());
-        refund.setStatus(mapPGRefundStatus(pgRefund.getStatus()));
-
         refundRepo.save(refund);
-        log.info("Refund created for apptId: {}, refundId: {}, pgRefundId: {}, status: {}",
-                apptId, refund.getRefundId(), pgRefund.getPgRefundId(), refund.getStatus());
+        
+        log.info("Refund record created for apptId: {}, refundId: {}, amount: {}, status: PENDING (awaiting background processing)",
+                apptId, refund.getRefundId(), refundAmount);
 
         return refund;
     }
 
-    // #region Private Helpers
+    //#endregion
 
+    //#region Private Helpers
+
+    /**
+     * Calculates the final refund amount considering overrides and rules.
+     */
     private BigDecimal calculateRefundAmount(
             CurrentActor actor,
             BigDecimal customRefundAmount,
@@ -188,6 +138,9 @@ public class ApptRefundService {
         return computeRefundAmount(payment.getTotalAmount(), appt.getStartsAt(), facilityId);
     }
 
+    /**
+     * Builds and initializes the ApptRefundEntity.
+     */
     private ApptRefundEntity buildRefundEntity(
             Long apptId,
             ApptPaymentEntity payment,
@@ -197,36 +150,17 @@ public class ApptRefundService {
 
         ApptRefundEntity refund = new ApptRefundEntity();
         refund.setRefundUid(uidService.generateUID());
-        refund.setAppointmentId(apptId);
+        refund.setApptId(apptId);
         refund.setApptPaymentId(payment.getApptPaymentId());
         refund.setFacilityId(facilityId);
         refund.setRefundAmount(refundAmount);
-        refund.setRefundReason("Appointment cancelled");
         refund.setStatus(ApptRefundStatus.PENDING);
 
-        if (actor.getType().isStaff()) {
-            refund.setInitiatedByStaffId(actor.getId());
-        } else if (actor.getType().isPatient()) {
-            refund.setInitiatedByPatientId(actor.getId());
-        }
+        // Set consolidated created_by fields
+        refund.setCreatedBy(actor.getId());
+        refund.setCreatedByUserType(actor.getType());
 
         return refund;
-    }
-
-    /**
-     * Calls the payment gateway to create the refund.
-     * Throws PaymentGatewayException if the refund fails, causing transaction rollback.
-     */
-    private PGRefund processPGRefund(Long facilityId, String pgPaymentId, BigDecimal amount, String receipt) {
-        log.info("Processing PG refund - facilityId: {}, paymentId: {}, amount: {}", facilityId, pgPaymentId, amount);
-
-        CreatePGRefundReq refundReq = CreatePGRefundReq.builder()
-                .pgPaymentId(pgPaymentId)
-                .amount(amount)
-                .receipt(receipt)
-                .build();
-
-        return pgRefundService.createRefund(facilityId, refundReq);
     }
 
     /**
@@ -243,5 +177,26 @@ public class ApptRefundService {
         };
     }
 
-    // #endregion
+    //#endregion
+
+    //#region Legacy / Future Use
+
+    /**
+     * Calls the payment gateway to create the refund.
+     * Note: Reserved for future background refund processing service.
+     */
+    @SuppressWarnings("unused")
+    private PGRefund processPGRefund(Long facilityId, String pgPaymentId, BigDecimal amount, String receipt) {
+        log.info("Processing PG refund - facilityId: {}, paymentId: {}, amount: {}", facilityId, pgPaymentId, amount);
+
+        CreatePGRefundReq refundReq = CreatePGRefundReq.builder()
+                .pgPaymentId(pgPaymentId)
+                .amount(amount)
+                .receipt(receipt)
+                .build();
+
+        return pgRefundService.createRefund(facilityId, refundReq);
+    }
+
+    //#endregion
 }

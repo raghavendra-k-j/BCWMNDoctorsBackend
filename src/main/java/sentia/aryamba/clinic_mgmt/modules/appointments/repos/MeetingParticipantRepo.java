@@ -8,19 +8,23 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
-public interface MeetingParticipantRepo extends JpaRepository<MeetingParticipantEntity, String> {
+public interface MeetingParticipantRepo extends JpaRepository<MeetingParticipantEntity, Long> {
 
-    Optional<MeetingParticipantEntity> findByMeetingParticipantId(String meetingParticipantId);
+    Optional<MeetingParticipantEntity> findByMeetingParticipantId(Long meetingParticipantId);
+
+    Optional<MeetingParticipantEntity> findByMeetingParticipantIdAndPassword(Long meetingParticipantId, String password);
 
     Optional<MeetingParticipantEntity> findBySessionToken(String sessionToken);
-
-    Optional<MeetingParticipantEntity> findByMeetingParticipantIdAndSessionToken(String meetingParticipantId, String sessionToken);
 
     List<MeetingParticipantEntity> findByMeetingId(Long meetingId);
 
     Optional<MeetingParticipantEntity> findByMeetingIdAndStaffId(Long meetingId, Long staffId);
 
     Optional<MeetingParticipantEntity> findByMeetingIdAndPatientId(Long meetingId, Long patientId);
+
+    // Find active meeting by staff or patient
+    Optional<MeetingParticipantEntity> findByStaffIdAndIsLiveTrue(Long staffId);
+    Optional<MeetingParticipantEntity> findByPatientIdAndIsLiveTrue(Long patientId);
 }
 
 

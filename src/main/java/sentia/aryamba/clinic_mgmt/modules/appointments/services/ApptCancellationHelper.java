@@ -5,35 +5,19 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
-import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
-import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.*;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.entity.DoctorSlotEntity;
-import sentia.aryamba.clinic_mgmt.modules.slotmgmt.entity.SlotStatus;
-import sentia.aryamba.clinic_mgmt.modules.slotmgmt.repos.DoctorSlotRepo;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * Helper class for shared appointment cancellation logic.
+ * Helper class for shared appointment cancellation logic with concurrency support.
  *
- * <h2>Purpose</h2>
- * <p>Provides common cancellation operations used by both manual cancellation
- * ({@link CancelApptService}) and auto-cancellation ({@link sentia.aryamba.clinic_mgmt.modules.appointments.scheduler.SlotAutoReleaseScheduler}).</p>
- *
- * <h2>Shared Operations</h2>
- * <ul>
- *   <li>Appointment status update to CANCELLED</li>
- *   <li>Slot release (ON_HOLD/BOOKED → AVAILABLE)</li>
- *   <li>Post-commit event registration for notifications</li>
- * </ul>
- *
- * <h2>Transaction Notes</h2>
- * <p>All methods expect to be called within an active transaction.
- * Post-commit events are registered to execute after the transaction commits successfully.</p>
- *
- * @see CancelApptService
- * @see ApptCancelledEventService
+ * Provides operations for status updates, slot release, and refund creation.
  */
 @Service
 @Slf4j
@@ -41,23 +25,21 @@ import java.time.LocalDateTime;
 public class ApptCancellationHelper {
 
     private final ApptRepo apptRepo;
-    private final DoctorSlotRepo doctorSlotRepo;
+    private final AppSlotBookingHelper appSlotBookingHelper;
+    private final ApptRefundService apptRefundService;
     private final ApptCancelledEventService apptCancelledEventService;
+
+    //#region Core Cancellation Methods
 
     /**
      * Updates appointment to CANCELLED status with all related fields.
-     * Does NOT release slot or create refund - caller handles those.
-     *
-     * @param appt               The appointment to cancel
-     * @param reason             Cancellation reason
-     * @param cancelledByStaffId Staff ID who cancelled (null for patient/system)
-     * @param cancelledByPatientId Patient ID who cancelled (null for staff/system)
      */
     public void markAsCancelled(
             ApptEntity appt,
             String reason,
-            Long cancelledByStaffId,
-            Long cancelledByPatientId) {
+            ApptCancelReasonCode reasonCode,
+            Long actorId,
+            UserType actorType) {
 
         LocalDateTime now = LocalDateTime.now();
 
@@ -65,69 +47,124 @@ public class ApptCancellationHelper {
         appt.setCancelledAt(now);
         appt.setCancellationReason(reason);
         appt.setHoldExpiresAt(null);
-        appt.setCancelledByStaffId(cancelledByStaffId);
-        appt.setCancelledByPatientId(cancelledByPatientId);
-
-        if (cancelledByStaffId != null) {
-            appt.setUpdatedBy(cancelledByStaffId);
-        }
+        appt.setCancelledById(actorId);
+        appt.setCancelledByUserType(actorType);
+        appt.setCancellationReasonCode(reasonCode);
+        appt.setUpdatedBy(actorId);
+        appt.setUpdatedByUserType(actorType);
 
         apptRepo.save(appt);
     }
 
     /**
-     * Releases the slot back to AVAILABLE status.
-     * Used by scheduler for system cancellations (no staffId for updatedBy).
-     *
-     * @param appt The appointment whose slot should be released
+     * Releases a slot back to AVAILABLE status with proper audit tracking.
      */
-    public void releaseSlotForSystemCancellation(ApptEntity appt) {
-        Long slotId = appt.getSlotId();
-        if (slotId == null) {
-            return;
+    public void releaseSlotWithAudit(DoctorSlotEntity slot, Long userId, UserType userType) {
+        if (userType == null) {
+            // System cancellation - use system release method
+            appSlotBookingHelper.releaseSlotBySystem(slot);
+        } else {
+            // User-initiated cancellation - track user in audit
+            appSlotBookingHelper.releaseSlot(slot, userId, userType);
+        }
+    }
+
+    //#endregion
+
+    //#region Comprehensive Cancellation with Refund
+
+    /**
+     * Performs complete cancellation including refund creation (database only, no PG call).
+     */
+    public CancellationResult performCancellationWithRefund(
+            ApptEntity appt,
+            DoctorSlotEntity slot,
+            String reason,
+            ApptCancelReasonCode reasonCode,
+            Long actorId,
+            UserType userType,
+            BigDecimal customRefundAmount) {
+
+        // Release slot with proper audit
+        releaseSlotWithAudit(slot, actorId, userType);
+
+        // Mark appointment as cancelled
+        markAsCancelled(appt, reason, reasonCode, actorId, userType);
+
+        // Create refund entity if applicable (database only, no PG call)
+        ApptRefundEntity refund = null;
+        if (shouldCreateRefundForActor(appt, actorId, userType)) {
+            // Build actor context for refund service
+            CurrentActor actor = buildActorContext(actorId, userType, appt.getFacilityId());
+            refund = apptRefundService.createRefundRequest(appt.getApptId(), actor, customRefundAmount);
         }
 
-        DoctorSlotEntity slot = doctorSlotRepo.findById(slotId).orElse(null);
-        if (slot == null) {
-            log.warn("Slot {} not found for apptId: {}", slotId, appt.getApptId());
-            return;
+        boolean refundCreated = (refund != null);
+        if (refundCreated) {
+            log.info("Refund entity created for cancelled appointment {}: {} (PENDING)", 
+                    appt.getApptId(), refund.getRefundAmount());
         }
 
-        // Verify slot belongs to this appointment
-        if (slot.getAppointmentId() != null && !slot.getAppointmentId().equals(appt.getApptId())) {
-            log.warn("Slot {} linked to different appointment {}, skipping release", slotId, slot.getAppointmentId());
-            return;
-        }
-
-        // Release only if ON_HOLD or BOOKED
-        if (SlotStatus.ON_HOLD.equals(slot.getStatus()) || SlotStatus.BOOKED.equals(slot.getStatus())) {
-            slot.setStatus(SlotStatus.AVAILABLE);
-            slot.setHoldExpiresAt(null);
-            slot.setAppointmentId(null);
-            slot.setUpdatedBy(null);
-            doctorSlotRepo.save(slot);
-        }
+        return new CancellationResult(refundCreated, refund);
     }
 
     /**
-     * Performs system-initiated cancellation (no actor).
-     * Used by scheduler for payment timeout cancellations.
-     * Releases slot and updates appointment status.
-     *
-     * @param appt   The appointment to cancel
-     * @param reason System cancellation reason
+     * Performs system-initiated cancellation (no actor) with refund support.
      */
-    public void performSystemCancellation(ApptEntity appt, String reason) {
-        releaseSlotForSystemCancellation(appt);
-        markAsCancelled(appt, reason, null, null);
-        registerCancellationEvent(appt.getApptId());
+    public CancellationResult performSystemCancellation(
+            ApptEntity appt,
+            DoctorSlotEntity slot,
+            String reason,
+            ApptCancelReasonCode reasonCode) {
+        
+        return performCancellationWithRefund(appt, slot, reason, reasonCode, null, null, null);
     }
+
+    //#endregion
+
+    //#region Helper Methods
+
+    /**
+     * Checks if we should attempt to create a refund for this cancellation.
+     */
+    private boolean shouldCreateRefundForActor(ApptEntity appt, Long actorId, UserType userType) {
+        // Free appointments don't need refunds
+        if (Boolean.TRUE.equals(appt.getIsFreeAppointment())) {
+            return false;
+        }
+        // Only create refund if we have payment
+        return appt.getPaymentId() != null;
+    }
+
+    /**
+     * Builds a CurrentActor context for refund processing.
+     */
+    private CurrentActor buildActorContext(Long actorId, UserType userType, Long facilityId) {
+        // Build stub actor - only ID, type, and facility are needed for refund service
+        // Other fields can be null as they're not used in refund creation
+        try {
+            // Try reflection to create instance without full constructor if needed
+            var constructor = CurrentActor.class.getDeclaredConstructors()[0];
+            constructor.setAccessible(true);
+            // Fill only required params, rest null
+            Object[] params = new Object[constructor.getParameterCount()];
+            params[0] = actorId;        // id
+            params[1] = userType;       // type  
+            params[2] = facilityId;     // facilityId
+            // Rest are null
+            return (CurrentActor) constructor.newInstance(params);
+        } catch (Exception e) {
+            log.error("Failed to create actor context", e);
+            throw new RuntimeException("Failed to create actor context for refund", e);
+        }
+    }
+
+    //#endregion
+
+    //#region Event Registration
 
     /**
      * Registers a post-commit synchronization to trigger cancellation events.
-     * Events are processed after the transaction commits successfully.
-     *
-     * @param apptId The cancelled appointment ID
      */
     public void registerCancellationEvent(Long apptId) {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
@@ -137,4 +174,18 @@ public class ApptCancellationHelper {
             }
         });
     }
+
+    //#endregion
+
+    //#region Inner Records
+
+    /**
+     * Result of cancellation operation.
+     */
+    public record CancellationResult(
+            boolean refundCreated,
+            ApptRefundEntity refund
+    ) {}
+
+    //#endregion
 }

@@ -7,7 +7,9 @@ import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
+import sentia.aryamba.clinic_mgmt.i18n.MApptMgmt;
 import sentia.aryamba.clinic_mgmt.i18n.MError;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptMeetingEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.MeetingParticipantEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.*;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptMeetingRepo;
@@ -23,6 +25,7 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.DoctorRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 
 import java.time.LocalDateTime;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -39,14 +42,24 @@ public class ApptMeetingService {
     private final PatientRepo patientRepo;
     private final DoctorSlotRepo doctorSlotRepo;
     private final UIDService uidService;
+    private final ApptMeetingHelper apptMeetingHelper;
 
-    //#region Meeting Details by Token
+    //#region Meeting Details by UID
     /**
-     * Get meeting details by session token.
+     * Get meeting details by meeting UID, participant ID, and password.
+     * Validates credentials and that the participant belongs to the meeting.
      */
-    public MeetingDetails getMeetingDetailsByToken(@NotBlank String sessionToken) {
-        var participant = getParticipantByToken(sessionToken);
-        var meeting = apptMeetingRepo.findById(participant.getMeetingId()).orElseThrow();
+    public MeetingDetails getMeetingDetailsByUid(@NotBlank String meetingUid, Long participantId, @NotBlank String password) {
+        var meeting = getMeetingByUid(meetingUid);
+        var participant = getParticipantByIdAndPassword(participantId, password);
+
+        // Security: Validate participant belongs to this meeting
+        if (!meeting.getApptMeetingId().equals(participant.getApptMeetingId())) {
+            throw HttpException.fromError(
+                    HttpError.forbidden(ms.get(MApptMgmt.meeting_access_denied_title), ms.get(MApptMgmt.meeting_invalid_participant_detail))
+            );
+        }
+
         var appt = apptRepo.findById(meeting.getApptId()).orElseThrow();
         var slot = doctorSlotRepo.findById(appt.getSlotId()).orElseThrow();
 
@@ -76,11 +89,15 @@ public class ApptMeetingService {
     //#region Meeting Token Generation (Join Flow)
     /**
      * Generate meeting token - this is the JOIN action.
-     * Regenerates session token (invalidating old one), sets joinedAt, and returns Zoom JWT + new session token.
+     * Blocks if user is already in an active meeting.
+     * Regenerates session token (invalidating old one), sets joinedAt and isLive=true, and returns Zoom JWT + new session token.
      */
     public MeetingToken generateMeetingToken(@NotBlank String sessionToken) {
         var participant = getParticipantByToken(sessionToken);
-        var meeting = apptMeetingRepo.findById(participant.getMeetingId()).orElseThrow();
+        var meeting = apptMeetingRepo.findById(participant.getApptMeetingId()).orElseThrow();
+
+        // Check if user is already in an active meeting (block join)
+        checkNotAlreadyInMeeting(participant);
 
         // Set meeting startedAt if this is the first join
         if (meeting.getStartedAt() == null) {
@@ -94,6 +111,7 @@ public class ApptMeetingService {
         participant.setJoinedAt(LocalDateTime.now());
         participant.setLeftAt(null);
         participant.setLastActiveAt(LocalDateTime.now());
+        participant.setIsLive(true);
         meetingParticipantRepo.save(participant);
 
         // Generate Zoom JWT
@@ -102,7 +120,7 @@ public class ApptMeetingService {
         req.setSessionId(getMeetingSessionId(meeting.getApptMeetingId()));
         req.setRoleType(role);
         req.setExp(LocalDateTime.now().plusDays(1));
-        req.setUserIdentity(participant.getMeetingParticipantId());
+        req.setUserIdentity(String.valueOf(participant.getMeetingParticipantId()));
 
         var zoomToken = zoomTokenGenerator.generateMeetingToken(req);
 
@@ -112,6 +130,28 @@ public class ApptMeetingService {
         result.setSessionToken(newSessionToken);
         result.setMeetingParticipantId(participant.getMeetingParticipantId());
         return result;
+    }
+
+    /**
+     * Checks if the participant's user (staff or patient) is already in an active meeting.
+     * Throws exception if already live in another meeting.
+     */
+    private void checkNotAlreadyInMeeting(MeetingParticipantEntity participant) {
+        Optional<MeetingParticipantEntity> activeParticipant = Optional.empty();
+        
+        if (participant.getStaffId() != null) {
+            activeParticipant = meetingParticipantRepo.findByStaffIdAndIsLiveTrue(participant.getStaffId());
+        } else if (participant.getPatientId() != null) {
+            activeParticipant = meetingParticipantRepo.findByPatientIdAndIsLiveTrue(participant.getPatientId());
+        }
+
+        // If found and it's a different participant record (different meeting)
+        if (activeParticipant.isPresent() && 
+            !activeParticipant.get().getMeetingParticipantId().equals(participant.getMeetingParticipantId())) {
+            throw HttpException.fromError(
+                    HttpError.conflict(ms.get(MApptMgmt.meeting_already_in_meeting_title), ms.get(MApptMgmt.meeting_already_in_meeting_detail))
+            );
+        }
     }
     //#endregion
 
@@ -143,12 +183,13 @@ public class ApptMeetingService {
 
     //#region Leave Session
     /**
-     * Leave session - sets leftAt timestamp.
+     * Leave session - sets leftAt timestamp, clears session token, and sets isLive=false.
      */
     public void leaveSession(@NotBlank String sessionToken) {
         var participant = getParticipantByToken(sessionToken);
         participant.setLeftAt(LocalDateTime.now());
         participant.setSessionToken(null);
+        participant.setIsLive(false);
         meetingParticipantRepo.save(participant);
     }
     //#endregion
@@ -159,31 +200,106 @@ public class ApptMeetingService {
      * Add a guest participant to the meeting.
      */
     public MeetingParticipantInfo addParticipant(Long meetingId, Long staffId, Long patientId) {
-        var meeting = apptMeetingRepo.findById(meetingId)
+        apptMeetingRepo.findById(meetingId)
                 .orElseThrow(() -> HttpException.fromError(
                         HttpError.notFound(ms.get(MError.resource_not_found_title), ms.get(MError.resource_not_found_details))
                 ));
 
+        String password = this.apptMeetingHelper.generateParticipantPassword();
         var participant = MeetingParticipantEntity.builder()
-                .meetingParticipantId(uidService.generateUID())
-                .meetingId(meetingId)
+                .apptMeetingId(meetingId)
+                .password(password)
                 .staffId(staffId)
                 .patientId(patientId)
                 .sessionToken(uidService.generateUID())
                 .build();
-        meetingParticipantRepo.save(participant);
+        var savedParticipant = meetingParticipantRepo.save(participant);
 
         return new MeetingParticipantInfo(
-                participant.getMeetingParticipantId(),
-                participant.getStaffId(),
-                participant.getPatientId(),
-                participant.getSessionToken()
+                savedParticipant.getMeetingParticipantId(),
+                savedParticipant.getPassword(),
+                savedParticipant.getStaffId(),
+                savedParticipant.getPatientId(),
+                savedParticipant.getSessionToken()
         );
     }
     //#endregion
 
 
+    //#region Active Meeting Management
+    /**
+     * Get the currently active meeting for the authenticated user.
+     * Returns null if user is not in any active meeting.
+     */
+    public ActiveMeetingInfo getActiveMeeting(Long staffId, Long patientId) {
+        Optional<MeetingParticipantEntity> activeParticipant = Optional.empty();
+        
+        if (staffId != null) {
+            activeParticipant = meetingParticipantRepo.findByStaffIdAndIsLiveTrue(staffId);
+        } else if (patientId != null) {
+            activeParticipant = meetingParticipantRepo.findByPatientIdAndIsLiveTrue(patientId);
+        }
+
+        if (activeParticipant.isEmpty()) {
+            return null;
+        }
+
+        var participant = activeParticipant.get();
+        var meeting = apptMeetingRepo.findById(participant.getApptMeetingId()).orElse(null);
+        if (meeting == null) {
+            return null;
+        }
+
+        return new ActiveMeetingInfo(
+                meeting.getApptId(),
+                meeting.getApptMeetingId(),
+                participant.getLastActiveAt()
+        );
+    }
+
+    /**
+     * Force end the current active meeting session for the user.
+     * Sets isLive=false, clears sessionToken, and sets leftAt.
+     * Returns true if a session was ended, false if no active session was found.
+     */
+    public boolean forceEndMeeting(Long staffId, Long patientId) {
+        Optional<MeetingParticipantEntity> activeParticipant = Optional.empty();
+        
+        if (staffId != null) {
+            activeParticipant = meetingParticipantRepo.findByStaffIdAndIsLiveTrue(staffId);
+        } else if (patientId != null) {
+            activeParticipant = meetingParticipantRepo.findByPatientIdAndIsLiveTrue(patientId);
+        }
+
+        if (activeParticipant.isEmpty()) {
+            return false;
+        }
+
+        var participant = activeParticipant.get();
+        participant.setIsLive(false);
+        participant.setSessionToken(null);
+        participant.setLeftAt(LocalDateTime.now());
+        meetingParticipantRepo.save(participant);
+        return true;
+    }
+    //#endregion
+
+
     //#region Helpers
+    private ApptMeetingEntity getMeetingByUid(String meetingUid) {
+        return apptMeetingRepo.findByMeetingUid(meetingUid)
+                .orElseThrow(() -> HttpException.fromError(
+                        HttpError.notFound(ms.get(MApptMgmt.meeting_access_denied_title), ms.get(MApptMgmt.meeting_not_found_detail))
+                ));
+    }
+
+    private MeetingParticipantEntity getParticipantByIdAndPassword(Long meetingParticipantId, String password) {
+        return meetingParticipantRepo.findByMeetingParticipantIdAndPassword(meetingParticipantId, password)
+                .orElseThrow(() -> HttpException.fromError(
+                        HttpError.forbidden(ms.get(MApptMgmt.meeting_access_denied_title), ms.get(MApptMgmt.meeting_invalid_participant_detail))
+                ));
+    }
+
     private MeetingParticipantEntity getParticipantByToken(String sessionToken) {
         return meetingParticipantRepo.findBySessionToken(sessionToken)
                 .orElseThrow(() -> HttpException.fromError(

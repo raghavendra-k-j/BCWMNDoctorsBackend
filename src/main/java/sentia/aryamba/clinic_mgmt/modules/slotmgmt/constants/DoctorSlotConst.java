@@ -16,7 +16,7 @@ public final class DoctorSlotConst {
     public static final String COL_STATUS    = "dtsl_status";
 
     // Slot hold tracking
-    public static final String COL_HOLD_EXPIRES_AT = "hold_expires_at";
+    public static final String COL_HOLD_EXPIRES_AT = "dtsl_hold_expires_at";
     public static final String COL_APPOINTMENT_ID = "appointment_id";
 
 }

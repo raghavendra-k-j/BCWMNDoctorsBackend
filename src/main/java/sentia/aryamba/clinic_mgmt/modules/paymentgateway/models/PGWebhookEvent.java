@@ -14,6 +14,5 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class PGWebhookEvent {
     private PGEventType eventType;
-    private Long createdAt;
     private PGPayment payment;
 }

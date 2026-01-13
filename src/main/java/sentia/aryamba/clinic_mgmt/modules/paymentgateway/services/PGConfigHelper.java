@@ -21,7 +21,7 @@ public class PGConfigHelper {
      */
     private static final String DEFAULT_RAZORPAY_KEY_ID = "rzp_test_RfxXxtymEhNaIH";
     private static final String DEFAULT_RAZORPAY_KEY_SECRET = "VdRFDOWBJYg9PhgNlDEAlPrz";
-    private static final String DEFAULT_RAZORPAY_WEBHOOK_SECRET = "";
+    private static final String DEFAULT_RAZORPAY_WEBHOOK_SECRET = "Env@June05";
     private static final String DEFAULT_RAZORPAY_THEME_COLOR = "#3B82F6";
 
     /**

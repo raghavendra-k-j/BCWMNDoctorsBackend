@@ -6,6 +6,7 @@ import org.springframework.util.CollectionUtils;
 import sentia.aryamba.clinic_mgmt.modules.audit.*;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 
 import java.util.List;
 
@@ -24,6 +25,7 @@ public class AuditHelperService {
         List<AuditValue> changes = newEntity.getAuditData(oldEntity);
         if (!CollectionUtils.isEmpty(changes)) {
             AuditReq auditReq = new AuditReq();
+            auditReq.setUserType(actor.getType());
             auditReq.setUserName(actor.getId().toString());
             auditReq.setAction(AuditActions.UPDATE);
             auditReq.setTableName(newEntity.getTableName());
@@ -45,6 +47,40 @@ public class AuditHelperService {
     }
 
     /**
+     * Audits and saves updates using userId and userType directly
+     */
+    public <T extends AuditTrackable<T>> void auditUpdates(T newEntity, T oldEntity, Long userId, UserType userType) {
+        List<AuditValue> changes = newEntity.getAuditData(oldEntity);
+        if (!CollectionUtils.isEmpty(changes)) {
+            AuditReq auditReq = new AuditReq();
+            auditReq.setUserType(userType);
+            auditReq.setUserName(userId.toString());
+            auditReq.setAction(AuditActions.UPDATE);
+            auditReq.setTableName(newEntity.getTableName());
+            auditReq.setRecordId(newEntity.getAuditRecordId());
+            auditReq.setChanges(changes);
+            auditService.doAudit(auditReq);
+        }
+    }
+
+    /**
+     * Audits and saves updates for system-initiated actions
+     */
+    public <T extends AuditTrackable<T>> void auditUpdatesAsSystem(T newEntity, T oldEntity) {
+        List<AuditValue> changes = newEntity.getAuditData(oldEntity);
+        if (!CollectionUtils.isEmpty(changes)) {
+            AuditReq auditReq = new AuditReq();
+            auditReq.setUserType(null);
+            auditReq.setUserName(null);
+            auditReq.setAction(AuditActions.UPDATE);
+            auditReq.setTableName(newEntity.getTableName());
+            auditReq.setRecordId(newEntity.getAuditRecordId());
+            auditReq.setChanges(changes);
+            auditService.doAudit(auditReq);
+        }
+    }
+
+    /**
      * Prepares audit request for delete without saving
      *
      * @return AuditReq if delete audit data exists, null otherwise
@@ -53,6 +89,7 @@ public class AuditHelperService {
         List<AuditValue> deleteData = entity.getDeleteAuditData();
         if (!CollectionUtils.isEmpty(deleteData)) {
             AuditReq auditReq = new AuditReq();
+            auditReq.setUserType(actor.getType());
             auditReq.setUserName(actor.getId().toString());
             auditReq.setAction(AuditActions.DELETE);
             auditReq.setTableName(entity.getTableName());

@@ -8,6 +8,8 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptMeetingCons
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserTypeConverter;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -45,6 +47,20 @@ public class ApptMeetingEntity implements AuditTrackable<ApptMeetingEntity>, Clo
 
     @Column(name = EntityConst.COL_UPDATED_AT)
     private LocalDateTime updatedAt;
+
+    @Column(name = EntityConst.COL_CREATED_BY)
+    private Long createdBy;
+
+    @Column(name = EntityConst.COL_CREATED_BY_USER_TYPE)
+    @Convert(converter = UserTypeConverter.class)
+    private UserType createdByUserType;
+
+    @Column(name = EntityConst.COL_UPDATED_BY)
+    private Long updatedBy;
+
+    @Column(name = EntityConst.COL_UPDATED_BY_USER_TYPE)
+    @Convert(converter = UserTypeConverter.class)
+    private UserType updatedByUserType;
 
     @PrePersist
     protected void onCreate() {

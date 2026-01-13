@@ -12,6 +12,8 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptPaymentCons
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserTypeConverter;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -50,6 +52,9 @@ public class ApptPaymentEntity implements AuditTrackable<ApptPaymentEntity>, Clo
     @Column(name = ApptPaymentConst.COL_PG_PAYMENT_ID)
     private String pgPaymentId;
 
+    @Column(name = ApptPaymentConst.COL_PG_FEE, precision = EntityConst.AMOUNT_MAX_PRECISION, scale = EntityConst.AMOUNT_MAX_SCALE)
+    private BigDecimal pgFee;
+
     //#region Audit and Versioning Fields
     @Column(name = EntityConst.COL_CREATED_AT, nullable = false)
     private LocalDateTime createdAt;
@@ -57,8 +62,19 @@ public class ApptPaymentEntity implements AuditTrackable<ApptPaymentEntity>, Clo
     @Column(name = EntityConst.COL_CREATED_BY)
     private Long createdBy;
 
+    @Column(name = EntityConst.COL_CREATED_BY_USER_TYPE)
+    @Convert(converter = UserTypeConverter.class)
+    private UserType createdByUserType;
+
     @Column(name = EntityConst.COL_UPDATED_AT, nullable = false)
     private LocalDateTime updatedAt;
+
+    @Column(name = EntityConst.COL_UPDATED_BY)
+    private Long updatedBy;
+
+    @Column(name = EntityConst.COL_UPDATED_BY_USER_TYPE)
+    @Convert(converter = UserTypeConverter.class)
+    private UserType updatedByUserType;
 
     @Version
     @Column(name = EntityConst.COL_VERSION, nullable = false)
@@ -73,11 +89,6 @@ public class ApptPaymentEntity implements AuditTrackable<ApptPaymentEntity>, Clo
     @PreUpdate
     protected void onUpdate() {
         updatedAt = LocalDateTime.now();
-    }
-
-    @PostLoad
-    protected void onLoad() {
-        if (version == null) version = 0L;
     }
 
     @Override

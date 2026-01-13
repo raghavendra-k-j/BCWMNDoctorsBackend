@@ -12,6 +12,7 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptRefundConst
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -35,8 +36,8 @@ public class ApptRefundEntity implements AuditTrackable<ApptRefundEntity>, Clone
     @Column(name = ApptRefundConst.COL_FACILITY_ID)
     private Long facilityId;
 
-    @Column(name = ApptRefundConst.COL_APPOINTMENT_ID)
-    private Long appointmentId;
+    @Column(name = ApptRefundConst.COL_APPT_ID)
+    private Long apptId;
 
     @Column(name = ApptRefundConst.COL_APPT_PAYMENT_ID)
     private Long apptPaymentId;
@@ -47,23 +48,27 @@ public class ApptRefundEntity implements AuditTrackable<ApptRefundEntity>, Clone
     @Column(name = ApptRefundConst.COL_REFUND_AMOUNT, precision = EntityConst.AMOUNT_MAX_PRECISION, scale = EntityConst.AMOUNT_MAX_SCALE)
     private BigDecimal refundAmount;
 
-    @Column(name = ApptRefundConst.COL_REFUND_REASON)
-    private String refundReason;
-
     @Column(name = ApptRefundConst.COL_STATUS)
     @Convert(converter = ApptRefundStatusConverter.class)
     private ApptRefundStatus status;
 
-    /** Razorpay refund ID (e.g., rfnd_...) - populated after PG refund is created */
     @Column(name = ApptRefundConst.COL_PG_REFUND_REF_ID)
     private String pgRefundRefId;
 
     //#region Audit and Versioning Fields
-    @Column(name = ApptRefundConst.COL_INITIATED_BY_STAFF_ID)
-    private Long initiatedByStaffId;
+    @Column(name = EntityConst.COL_CREATED_BY)
+    private Long createdBy;
 
-    @Column(name = ApptRefundConst.COL_INITIATED_BY_PATIENT_ID)
-    private Long initiatedByPatientId;
+    @Enumerated(EnumType.STRING)
+    @Column(name = EntityConst.COL_CREATED_BY_USER_TYPE)
+    private UserType createdByUserType;
+
+    @Column(name = EntityConst.COL_UPDATED_BY)
+    private Long updatedBy;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = EntityConst.COL_UPDATED_BY_USER_TYPE)
+    private UserType updatedByUserType;
 
     @Column(name = EntityConst.COL_CREATED_AT)
     private LocalDateTime createdAt;
@@ -80,7 +85,6 @@ public class ApptRefundEntity implements AuditTrackable<ApptRefundEntity>, Clone
         if (createdAt == null) createdAt = LocalDateTime.now();
         if (updatedAt == null) updatedAt = LocalDateTime.now();
         if (status == null) status = ApptRefundStatus.PENDING;
-        if (version == null) version = 0L;
     }
 
     @PreUpdate

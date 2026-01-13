@@ -49,8 +49,10 @@ public class EntityConst {
     // Common Audit Column Names
     public static final String COL_CREATED_BY = "created_by";
     public static final String COL_CREATED_AT = "created_at";
+    public static final String COL_CREATED_BY_USER_TYPE = "created_by_user_type";
     public static final String COL_UPDATED_BY = "updated_by";
     public static final String COL_UPDATED_AT = "updated_at";
+    public static final String COL_UPDATED_BY_USER_TYPE = "updated_by_user_type";
 
     public static final String COL_CONSENT_ACCEPTED_VERSION = "consent_accepted_version";
     public static final String COL_CONSENT_ACCEPTED_AT = "consent_accepted_at";

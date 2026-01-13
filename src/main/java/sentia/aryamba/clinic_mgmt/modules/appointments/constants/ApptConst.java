@@ -8,16 +8,15 @@ public class ApptConst {
     // Primary Identifier
     public static final String COL_APPT_ID = "appointment_id";
 
-    // Facility / Branch / People
+    // Facility / Branch / People / Slot
     public static final String COL_FACILITY_ID = "facility_id";
     public static final String COL_BRANCH_ID = "branch_id";
     public static final String COL_PATIENT_ID = "patient_id";
     public static final String COL_DOCTOR_ID = "doctor_id";
-
-    // Slot & Appointment Identifiers
     public static final String COL_SLOT_ID = "doctor_timeslots_id";
+
+    // Code
     public static final String COL_APPT_CODE = "apts_code";
-    public static final String COL_APPT_UID = "apts_uid";
 
     // Scheduling Details
     public static final String COL_APPT_DATE = "apts_date";
@@ -30,7 +29,7 @@ public class ApptConst {
 
     // Payment Details
     public static final String COL_TOTAL_AMOUNT = "apts_total_amount";
-    public static final String COL_IS_FREE_APPOINTMENT = "is_free_appointment";
+    public static final String COL_IS_FREE_APPOINTMENT = "apts_is_free_appointment";
     public static final String COL_APTS_PAYMENT_ID = "apts_payment_id";
 
     // Consultation Details
@@ -43,18 +42,22 @@ public class ApptConst {
     public static final String COL_SYMPTOMS = "apts_symptoms";
     public static final String COL_NOTES = "apts_notes";
 
+    // Records Upload Flag
+    public static final String COL_HAS_RECORDS_TO_UPLOAD = "apts_has_records_to_upload";
+
     // Hold Expiry Tracking
-    public static final String COL_HOLD_EXPIRES_AT = "hold_expires_at";
+    public static final String COL_HOLD_EXPIRES_AT = "apts_hold_expires_at";
 
     // Cancellation Tracking
     public static final String COL_CANCELLED_AT = "apts_cancelled_at";
     public static final String COL_CANCELLATION_REASON = "apts_cancellation_reason";
-    public static final String COL_CANCELLED_BY_PATIENT_ID = "apts_cancelled_by_patient_id";
-    public static final String COL_CANCELLED_BY_STAFF_ID = "apts_cancelled_by_staff_id";
+    public static final String COL_CANCELLED_BY_ID = "apts_cancelled_by_id";
+    public static final String COL_CANCELLED_BY_USER_TYPE = "apts_cancelled_by_user_type";
+    public static final String COL_CANCELLATION_REASON_CODE = "apts_cancellation_reason_code";
+
 
     // Data Length Constants
     public static final int APPT_CODE_MAX_LENGTH = 20;
-    public static final int APPT_UID_MAX_LENGTH = 32;
     public static final int REASON_MAX_LENGTH = 500;
     public static final int SYMPTOMS_MAX_LENGTH = 500;
     public static final int CANCELLATION_REASON_MAX_LENGTH = 500;

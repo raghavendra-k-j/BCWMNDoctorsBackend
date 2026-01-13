@@ -24,6 +24,7 @@ public class ApptConfigurations {
 
     // Action lead times
     private Integer staffRescheduleMinLeadTimeMinutes;
-    private Integer patientCancellationMinLeadTimeMinutes;
+    private Integer patientRescheduleMinLeadTimeMinutes;
     private Integer staffCancellationMinLeadTimeMinutes;
+    private Integer patientCancellationMinLeadTimeMinutes;
 }
