@@ -55,6 +55,19 @@ public enum MApptMgmt implements Msg {
     capture_payment_pending_detail("Payment is still pending. Please complete the payment to confirm your appointment."),
     //#endregion
 
+    //#region Capture Appt Payment Errors
+    capture_appt_payment_failed_title("Failed to capture appointment payment"),
+    capture_appt_payment_free_appt_detail("Cannot capture payment for a free appointment."),
+    capture_appt_payment_order_id_mismatch_detail("The provided order ID does not match our records."),
+    capture_appt_payment_signature_verification_failed_detail("Payment signature verification failed. The payment may be invalid or tampered with."),
+    capture_appt_payment_allowed_only_for_tentative_appt_detail("Payment can only be captured for tentative appointments with pending payment status."),
+    //#endregion
+
+
+    //#region Common Appt Errors
+    appt_not_found_common_detail("The specified appointment could not be found."),
+    appt_payment_not_found_common_detail("The payment record for the specified appointment could not be found."),
+    //#endregion
     ;
 
     public static final String PREFIX = "appt-mgmt.";

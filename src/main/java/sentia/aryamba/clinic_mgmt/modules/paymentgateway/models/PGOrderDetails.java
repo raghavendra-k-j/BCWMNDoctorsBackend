@@ -15,10 +15,6 @@ import java.util.List;
 @AllArgsConstructor
 @NoArgsConstructor
 public class PGOrderDetails {
-
-    /** The main order object */
     private PGOrder order;
-
-    /** List of payment attempts for this order */
     private List<PGPayment> payments;
 }

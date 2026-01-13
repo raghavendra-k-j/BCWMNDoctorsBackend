@@ -93,21 +93,21 @@ public class ApptPaymentCaptureService {
         }
 
         // Ensure a valid payment gateway reference exists
-        if (payment.getPgRefId() == null) {
+        if (payment.getPgOrderId() == null) {
             return ResEither.error(HttpError.badRequest(ms.get(MApptMgmt.capture_payment_no_pg_ref_detail)));
         }
 
         // Validate that the order ID from request matches the stored PG reference
-        if (!payment.getPgRefId().equals(req.getPgOrderId())) {
-            log.warn("Order ID mismatch for apptId: {}. Expected: {}, Received: {}", apptId, payment.getPgRefId(), req.getPgOrderId());
+        if (!payment.getPgOrderId().equals(req.getPgOrderId())) {
+            log.warn("Order ID mismatch for apptId: {}. Expected: {}, Received: {}", apptId, payment.getPgOrderId(), req.getPgOrderId());
             return ResEither.error(HttpError.badRequest("Order ID does not match the payment record."));
         }
 
         // Verify payment signature to ensure authenticity
         VerifyPaymentSignatureReq signatureReq = VerifyPaymentSignatureReq.builder()
-                .orderId(payment.getPgRefId())
-                .paymentId(req.getPgPaymentId())
-                .signature(req.getPgSignature())
+                .pgOrderId(payment.getPgOrderId())
+                .pgPaymentId(req.getPgPaymentId())
+                .pgSignature(req.getPgSignature())
                 .build();
 
         boolean isSignatureValid = pgOrderService.verifyPaymentSignature(appt.getFacilityId(), signatureReq);
@@ -125,14 +125,14 @@ public class ApptPaymentCaptureService {
         // Fetch the latest order details directly from the payment gateway
         PGOrder pgOrder;
         try {
-            pgOrder = pgOrderService.getOrderById(appt.getFacilityId(), payment.getPgRefId());
+            pgOrder = pgOrderService.getOrderById(appt.getFacilityId(), payment.getPgOrderId());
         } catch (PaymentGatewayException e) {
-            log.error("Failed to fetch order details for pgRefId: {}, apptId: {}", payment.getPgRefId(), apptId, e);
+            log.error("Failed to fetch order details for pgRefId: {}, apptId: {}", payment.getPgOrderId(), apptId, e);
             return ResEither.error(HttpError.serverError(ms.get(MApptMgmt.capture_payment_pg_error_detail)));
         }
 
         PGOrderStatus pgStatus = pgOrder.getStatus();
-        log.info("PG order status for apptId: {}, pgRefId: {}, status: {}", apptId, payment.getPgRefId(), pgStatus);
+        log.info("PG order status for apptId: {}, pgRefId: {}, status: {}", apptId, payment.getPgOrderId(), pgStatus);
 
         // Verify that the payment has officially completed (PAID) status
         if (pgStatus != PGOrderStatus.PAID) {

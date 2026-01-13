@@ -18,7 +18,7 @@ public class ApptMeetingHelper {
     /**
      * Generates a unique, secure 10-character identifier for an appointment meeting.
      */
-    public String generate() {
+    public String generateMeetingUid() {
         // Generate a cryptographically secure random NanoId
         String rawId = NanoIdUtils.randomNanoId(
                 RANDOM,

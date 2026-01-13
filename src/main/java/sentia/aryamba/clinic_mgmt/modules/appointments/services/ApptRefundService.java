@@ -163,12 +163,12 @@ public class ApptRefundService {
         PGRefund pgRefund = processPGRefund(facilityId, payment.getPgPaymentId(), refundAmount, refund.getRefundUid());
 
         // Update refund record with PG response
-        refund.setPgRefundRefId(pgRefund.getPgRefundRefId());
+        refund.setPgRefundRefId(pgRefund.getPgRefundId());
         refund.setStatus(mapPGRefundStatus(pgRefund.getStatus()));
 
         refundRepo.save(refund);
         log.info("Refund created for apptId: {}, refundId: {}, pgRefundId: {}, status: {}",
-                apptId, refund.getRefundId(), pgRefund.getPgRefundRefId(), refund.getStatus());
+                apptId, refund.getRefundId(), pgRefund.getPgRefundId(), refund.getStatus());
 
         return refund;
     }
@@ -221,11 +221,12 @@ public class ApptRefundService {
         log.info("Processing PG refund - facilityId: {}, paymentId: {}, amount: {}", facilityId, pgPaymentId, amount);
 
         CreatePGRefundReq refundReq = CreatePGRefundReq.builder()
+                .pgPaymentId(pgPaymentId)
                 .amount(amount)
                 .receipt(receipt)
                 .build();
 
-        return pgRefundService.createRefund(facilityId, pgPaymentId, refundReq);
+        return pgRefundService.createRefund(facilityId, refundReq);
     }
 
     /**

@@ -39,6 +39,8 @@ public class AppointmentsController {
     private final ApptMeetingService apptMeetingService;
     private final ApptConfigHelper apptConfigHelper;
     private final ApptPaymentCaptureService apptPaymentCaptureService;
+    private final CaptureApptPaymentService captureApptPaymentService;
+    private final CaptureApptPaymentWebhookService captureApptPaymentWebhookService;
 
 
     @Operation(summary = "Get the shared configurations related to appointments")
@@ -144,12 +146,12 @@ public class AppointmentsController {
 
     @PostMapping("/{apptId}/capture-payment")
     @Operation(summary = "Capture payment success response from the client")
-    public ResponseEntity<ApptDetails> capturePayment(
+    public ResponseEntity<Void> capturePayment(
             @PathVariable Long apptId,
             @Valid @RequestBody CaptureApptPaymentReq req
     ) {
-        var res = apptPaymentCaptureService.capturePayment(apptId, req);
-        return ResponseEntity.ok(res);
+        captureApptPaymentService.capturePayment(req);
+        return ResponseEntity.ok().build();
     }
 
 
@@ -222,4 +224,18 @@ public class AppointmentsController {
         var participant = apptMeetingService.addParticipant(meetingId, staffId, patientId);
         return ResponseEntity.ok(participant);
     }
+
+
+    //#region Payment Gateway Webhooks
+
+    @PostMapping("/pg-webhook/authorized")
+    @Operation(summary = "Handle Razorpay payment.authorized webhook")
+    public ResponseEntity<Void> handleAuthorizedWebhook(
+            @RequestBody String payload,
+            @RequestHeader("X-Razorpay-Signature") String signature
+    ) {
+        captureApptPaymentWebhookService.processWebhook(payload, signature);
+        return ResponseEntity.ok().build();
+    }
+    //#endregion
 }

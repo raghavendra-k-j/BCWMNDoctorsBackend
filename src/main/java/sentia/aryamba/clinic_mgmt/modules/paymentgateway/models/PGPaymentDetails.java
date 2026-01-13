@@ -15,10 +15,6 @@ import java.util.List;
 @AllArgsConstructor
 @NoArgsConstructor
 public class PGPaymentDetails {
-
-    /** The payment object */
     private PGPayment payment;
-
-    /** List of refunds for this payment */
     private List<PGRefund> refunds;
 }

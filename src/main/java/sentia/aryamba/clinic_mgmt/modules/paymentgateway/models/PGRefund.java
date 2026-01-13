@@ -6,7 +6,6 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 
 /**
  * Domain model representing a refund transaction.
@@ -16,19 +15,8 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @NoArgsConstructor
 public class PGRefund {
-
-    /** Refund gateway reference ID (e.g., rfnd_...) */
-    private String pgRefundRefId;
-
-    /** Associated payment ID */
-    private String pgPaymentRefId;
-
-    /** Refund amount in Rupees */
+    private String pgRefundId;
+    private String pgPaymentId;
     private BigDecimal amount;
-
-    /** Current status of the refund */
     private PGRefundStatus status;
-
-    /** Timestamp when the refund was created */
-    private LocalDateTime createdAt;
 }

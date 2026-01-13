@@ -4,18 +4,28 @@ package sentia.aryamba.clinic_mgmt.modules.paymentgateway.models;
  * Represents the lifecycle states of a Payment Gateway Payment.
  */
 public enum PGPaymentStatus {
-    /** Payment details provided but not yet processed. */
-    CREATED,
+    /**
+     * Initial state when payment is created but not yet authorized.
+     */
+    PENDING,
 
-    /** Bank authenticated payment; money deducted but awaiting capture. */
+    /**
+     * Payment has been authorized, but not yet captured.
+     */
     AUTHORIZED,
 
-    /** Payment verified and captured; amount will be settled. */
+    /**
+     * Payment verified and captured; amount will be settled.
+     */
     CAPTURED,
 
-    /** Payment has been fully refunded to the customer. */
+    /**
+     * Payment has been fully refunded to the customer.
+     */
     REFUNDED,
 
-    /** Payment attempt failed. */
+    /**
+     * Payment attempt failed.
+     */
     FAILED
 }

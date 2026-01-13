@@ -1,29 +1,66 @@
 package sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.razorpay;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
+import lombok.Getter;
+
+import java.util.Arrays;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * Represents the various lifecycle states of a Razorpay Payment.
  */
+@Getter
 public enum RazorpayPaymentStatus {
 
-    /** The first state. Payment details provided but not processed. */
-    @JsonProperty("created")
-    CREATED,
+    /**
+     * The first state. Payment details provided but not processed.
+     */
+    CREATED("created"),
 
-    /** Bank successfully authenticated payment. Money deducted but not settled. */
-    @JsonProperty("authorized")
-    AUTHORIZED,
+    /**
+     * Bank authorized the payment. Not yet captured.
+     */
+    AUTHORIZED("authorized"),
 
-    /** Payment verified as complete by Razorpay. Amount settled to account. */
-    @JsonProperty("captured")
-    CAPTURED,
+    /**
+     * Payment successfully captured.
+     */
+    CAPTURED("captured"),
 
-    /** Successfully captured payment has been refunded. */
-    @JsonProperty("refunded")
-    REFUNDED,
+    /**
+     * Full amount refunded to the customer.
+     * If partial refund, status remains {@link #CAPTURED}.
+     */
+    REFUNDED("refunded"),
 
-    /** Unsuccessful payment attempt. Auto-refund in 5-7 days. */
-    @JsonProperty("failed")
-    FAILED
+    /**
+     * Unsuccessful payment attempt.
+     * Any amount deducted will be refunded automatically.
+     */
+    FAILED("failed");
+
+
+    private final String value;
+
+    RazorpayPaymentStatus(String value) {
+        this.value = value;
+    }
+
+    private static final Map<String, RazorpayPaymentStatus> VALUES_MAP = Arrays.stream(values()).collect(Collectors.toMap(RazorpayPaymentStatus::getValue, Function.identity()));
+
+    public static RazorpayPaymentStatus fromValue(String value) {
+        if (value == null) {
+            return null;
+        }
+        return VALUES_MAP.get(value);
+    }
+
+    public static RazorpayPaymentStatus requireFromValue(String value) {
+        RazorpayPaymentStatus status = fromValue(value);
+        if (status == null) {
+            throw new IllegalArgumentException("Unknown RazorpayPaymentStatus value: " + value);
+        }
+        return status;
+    }
 }

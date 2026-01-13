@@ -34,7 +34,7 @@ public class ApptPaymentEntity implements AuditTrackable<ApptPaymentEntity>, Clo
     @Column(name = ApptPaymentConst.COL_APPT_ID)
     private Long apptId;
 
-    @Column(name = ApptPaymentConst.COL_APPT_PAYMENT_UID, length = ApptPaymentConst.APPT_PAYMENT_UID_MAX_LEN)
+    @Column(name = ApptPaymentConst.COL_APPT_PAYMENT_UID)
     private String apptPaymentUid;
 
     @Column(name = ApptPaymentConst.COL_STATUS)
@@ -44,11 +44,10 @@ public class ApptPaymentEntity implements AuditTrackable<ApptPaymentEntity>, Clo
     @Column(name = ApptPaymentConst.COL_TOTAL_AMOUNT, precision = EntityConst.AMOUNT_MAX_PRECISION, scale = EntityConst.AMOUNT_MAX_SCALE)
     private BigDecimal totalAmount;
 
-    @Column(name = ApptPaymentConst.COL_PG_REF_ID, length = ApptPaymentConst.PG_REF_ID_MAX_LEN)
-    private String pgRefId;
+    @Column(name = ApptPaymentConst.COL_PG_ORDER_ID)
+    private String pgOrderId;
 
-    /** Razorpay payment ID (e.g., pay_...) - required for refunds */
-    @Column(name = ApptPaymentConst.COL_PG_PAYMENT_ID, length = ApptPaymentConst.PG_PAYMENT_ID_MAX_LEN)
+    @Column(name = ApptPaymentConst.COL_PG_PAYMENT_ID)
     private String pgPaymentId;
 
     //#region Audit and Versioning Fields
@@ -114,4 +113,6 @@ public class ApptPaymentEntity implements AuditTrackable<ApptPaymentEntity>, Clo
         }
     }
     //#endregion
+
+
 }

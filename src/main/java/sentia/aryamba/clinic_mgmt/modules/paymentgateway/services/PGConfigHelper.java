@@ -30,7 +30,7 @@ public class PGConfigHelper {
     public PGUIConfig getPGUIConfig(Long facilityId) {
         String pgKey = getRazorpayKey(facilityId);
         String themeColor = getRazorpayThemeColor(facilityId);
-        return new PGUIConfig(PGConfigKeys.RAZORPAY_CHECKOUT_BASE_URL, pgKey, themeColor);
+        return new PGUIConfig(PGConfigKeys.PG_RAZORPAY_CHECKOUT_URL, pgKey, themeColor);
     }
 
     /**

@@ -152,7 +152,7 @@ public class CreateApptService {
             PGOrder pgOrder = createPgOrder(apptEntity, paymentEntity);
 
             // Update payment entity with PG order details
-            paymentEntity.setPgRefId(pgOrder.getPgRefId());
+            paymentEntity.setPgOrderId(pgOrder.getPgOrderId());
             apptPaymentRepo.save(paymentEntity);
         } else {
             // For free appointments, directly confirm the appointment

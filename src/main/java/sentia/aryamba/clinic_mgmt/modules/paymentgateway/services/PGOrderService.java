@@ -1,15 +1,11 @@
 package sentia.aryamba.clinic_mgmt.modules.paymentgateway.services;
 
-import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.CreatePGOrderReq;
-import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.PGOrder;
-import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.PGOrderDetails;
-import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.VerifyPaymentSignatureReq;
-
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.validation.annotation.Validated;
+import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.*;
 
-import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.PGPayment;
 import java.util.List;
 
 /**
@@ -21,7 +17,7 @@ public interface PGOrderService {
     /**
      * Creates a new payment order.
      */
-    PGOrder createOrder(@NotNull Long facilityId, @NotNull @Validated CreatePGOrderReq req);
+    PGOrder createOrder(@NotNull Long facilityId, @NotNull @Valid CreatePGOrderReq req);
 
     /**
      * Fetches order details by order ID.
@@ -41,5 +37,9 @@ public interface PGOrderService {
     /**
      * Verifies the payment signature returned by the Checkout to ensure authenticity.
      */
-    boolean verifyPaymentSignature(@NotNull Long facilityId, @NotNull @Validated VerifyPaymentSignatureReq req);
+    boolean verifyPaymentSignature(@NotNull Long facilityId, @NotNull @Valid VerifyPaymentSignatureReq req);
+
+    PGPayment capturePayment(@NotNull Long facilityId, @NotNull @Valid PGCapturePaymentReq req);
+
+    PGPaymentDetails getPaymentDetails(@NotNull Long facilityId, @NotBlank String paymentId);
 }

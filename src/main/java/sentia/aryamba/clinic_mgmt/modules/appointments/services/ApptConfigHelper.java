@@ -1,12 +1,13 @@
 package sentia.aryamba.clinic_mgmt.modules.appointments.services;
 
-import lombok.RequiredArgsConstructor;
+import java.time.LocalDate;
+
 import org.springframework.stereotype.Service;
+
+import lombok.RequiredArgsConstructor;
 import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptCommonConst;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptConfigurations;
 import sentia.aryamba.clinic_mgmt.modules.configmgmt.services.ConfigService;
-
-import java.time.LocalDate;
 
 /**
  * Service for managing appointment-related configurations at facility level.

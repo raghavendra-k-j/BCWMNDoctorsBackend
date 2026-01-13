@@ -6,12 +6,8 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.util.Date;
-
 /**
  * DTO representing a Razorpay Payment.
- * Maps selective fields from the Razorpay API response.
- * https://razorpay.com/docs/api/payments/entity
  */
 @Data
 @AllArgsConstructor
@@ -20,6 +16,9 @@ import java.util.Date;
 public class RazorpayPayment {
 
     private String id;
+
+    @JsonProperty("order_id")
+    private String orderId;
 
     private Integer amount;
 
@@ -33,25 +32,6 @@ public class RazorpayPayment {
     @JsonProperty("refund_status")
     private RazorpayPaymentRefundStatus refundStatus;
 
-    private Boolean captured;
-
     private Integer fee;
-
-    @JsonProperty("error_code")
-    private String errorCode;
-
-    @JsonProperty("error_description")
-    private String errorDescription;
-
-    @JsonProperty("error_source")
-    private String errorSource;
-
-    @JsonProperty("error_step")
-    private String errorStep;
-
-    @JsonProperty("error_reason")
-    private String errorReason;
-
-    @JsonProperty("created_at")
-    private Date createdAt;
 }
+

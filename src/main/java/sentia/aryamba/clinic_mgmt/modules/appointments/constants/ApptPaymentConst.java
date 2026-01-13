@@ -10,7 +10,7 @@ public class ApptPaymentConst {
     public static final String COL_APPT_PAYMENT_UID = "appt_payment_uid";
     public static final String COL_STATUS = "appy_payment_status";
     public static final String COL_TOTAL_AMOUNT = "appy_payment_amount";
-    public static final String COL_PG_REF_ID = "appy_payment_reference";
+    public static final String COL_PG_ORDER_ID = "appy_payment_reference";
     public static final String COL_PG_PAYMENT_ID = "pg_payment_id";
 
     // Length Constants

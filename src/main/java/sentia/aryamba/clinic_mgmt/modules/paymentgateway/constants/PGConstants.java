@@ -11,11 +11,8 @@ public final class PGConstants {
     public static final int MAX_NO_ORDER_NOTES_LENGTH = 15;
     public static final BigDecimal MIN_PG_AMOUNT = BigDecimal.ONE;
     public static final BigDecimal MAX_PG_AMOUNT = new BigDecimal("100000");
-
-    /** Currency code for Indian Rupees */
     public static final String CURRENCY_INR = "INR";
 
     private PGConstants() {
-        // Private constructor to prevent instantiation
     }
 }

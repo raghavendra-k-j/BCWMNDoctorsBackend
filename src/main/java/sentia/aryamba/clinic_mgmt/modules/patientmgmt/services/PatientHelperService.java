@@ -2,6 +2,7 @@ package sentia.aryamba.clinic_mgmt.modules.patientmgmt.services;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import sentia.aryamba.clinic_mgmt.core.exception.DataInConsistentException;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
@@ -88,9 +89,7 @@ public class PatientHelperService {
     }
 
     public ResEither<HttpError, PatientEntity> findActiveEither(Long facilityId, Long patientId) {
-        return findActiveInternal(facilityId, patientId,
-                MPatientMgmt.common_patient_not_found_details,
-                MPatientMgmt.common_patient_not_active_detail);
+        return findActiveInternal(facilityId, patientId, MPatientMgmt.common_patient_not_found_details, MPatientMgmt.common_patient_not_active_detail);
     }
 
     /**
@@ -110,9 +109,7 @@ public class PatientHelperService {
     }
 
     public ResEither<HttpError, PatientEntity> findActiveSelfEither(Long facilityId, Long patientId) {
-        return findActiveInternal(facilityId, patientId,
-                MPatientMgmt.common_self_patient_not_found_details,
-                MPatientMgmt.common_self_patient_not_active_detail);
+        return findActiveInternal(facilityId, patientId, MPatientMgmt.common_self_patient_not_found_details, MPatientMgmt.common_self_patient_not_active_detail);
     }
 
     private ResEither<HttpError, PatientEntity> findActiveInternal(Long facilityId, Long patientId, Msg notFoundKey, Msg inactiveKey) {
@@ -124,5 +121,12 @@ public class PatientHelperService {
         }).orElseGet(() -> ResEither.error(HttpError.notFound(ms.get(notFoundKey))));
     }
 
+
+    /**
+     * Relatives the patient by facility id and patient id, if not found throws {@link DataInConsistentException}
+     */
+    public PatientEntity getByFacilityIdAndPatientId(Long facilityId, Long patientId) {
+        return patientRepo.findByFacilityIdAndPatientId(facilityId, patientId).orElseThrow(() -> new DataInConsistentException("Patient not found for facilityId: " + facilityId + " and patientId: " + patientId));
+    }
 
 }

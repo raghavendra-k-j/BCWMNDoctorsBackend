@@ -15,21 +15,12 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class VerifyPaymentSignatureReq {
 
-    /**
-     * The payment gateway order ID (retrieved from our database, e.g., ApptPaymentEntity.pgRefId).
-     */
     @NotBlank
-    private String orderId;
+    private String pgOrderId;
 
-    /**
-     * The payment ID returned by the Checkout (razorpay_payment_id).
-     */
     @NotBlank
-    private String paymentId;
+    private String pgPaymentId;
 
-    /**
-     * The signature returned by the Checkout (razorpay_signature).
-     */
     @NotBlank
-    private String signature;
+    private String pgSignature;
 }

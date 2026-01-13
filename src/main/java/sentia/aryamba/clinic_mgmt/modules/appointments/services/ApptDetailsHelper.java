@@ -100,7 +100,7 @@ public class ApptDetailsHelper {
         paymentInfo.setApptId(apptPaymentEntity.getApptId());
         paymentInfo.setStatus(apptPaymentEntity.getStatus());
         paymentInfo.setTotalAmount(apptPaymentEntity.getTotalAmount());
-        paymentInfo.setPgRefId(apptPaymentEntity.getPgRefId());
+        paymentInfo.setPgRefId(apptPaymentEntity.getPgOrderId());
         paymentInfo.setUpdatedAt(apptPaymentEntity.getUpdatedAt());
 
         // Populate refund info if exists
