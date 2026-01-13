@@ -19,11 +19,14 @@ import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MPatientMgmt;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.commons.utils.DateFns;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.BranchEntity;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.BranchRepo;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientDetails;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientUpsertContext;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.IDAConfigHelper;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
@@ -60,11 +63,13 @@ public class PatientUpsertService {
     private final UserTokenService userTokenService;
     private final UserTokenNotificationService userTokenNotificationService;
     private final IDAConfigHelper idaConfigHelper;
+    private final BranchRepo branchRepo;
+
 
     //#region Upsert Patient
     @SneakyThrows
     @Transactional
-    public PatientDetails upsertPatient(@NotNull CurrentStaff actor, @Valid PatientUpsertReq req) {
+    public PatientDetails upsertPatient(@NotNull CurrentActor actor, @Valid PatientUpsertReq req) {
         // Trim All String Fields
         StringTrimmer.trimAllStringsToNull(req);
 
@@ -73,12 +78,12 @@ public class PatientUpsertService {
         ctx.setActor(actor);
         ctx.setUpdate(req.getPatientId() != null);
 
-        // Permission Check
+       /* // Permission Check
         if (ctx.isUpdate()) {
             staffAccessService.checkPermission(actor, Permissions.PATIENT_EDIT);
         } else {
             staffAccessService.checkPermission(actor, Permissions.PATIENT_CREATE);
-        }
+        }*/
 
         // Fetch Active Patient for Update
         if (ctx.isUpdate()) {
@@ -120,7 +125,7 @@ public class PatientUpsertService {
     }
 
     @Transactional
-    private ResEither<HttpError, PatientEntity> doUpdatePatient(CurrentStaff actor, PatientUpsertReq req, PatientUpsertContext ctx) {
+    private ResEither<HttpError, PatientEntity> doUpdatePatient(CurrentActor actor, PatientUpsertReq req, PatientUpsertContext ctx) {
         // Perform Db Uniqueness Validation
         var validationError = performUniquenessValidation(req, ctx);
         if (validationError != null) {
@@ -130,13 +135,16 @@ public class PatientUpsertService {
         // Build the Patient Entity
         PatientEntity oldPatientEntity = ctx.isUpdate() ? ctx.getExistingPatient().clone() : null;
 
+        BranchEntity branchEntity = branchRepo.findFirstByFacilityId(actor.getFacilityId());
+
+
 //       26Nov2025 Arpitha
         if (!ctx.isUpdate()) {
-            Long patientId = generateNewPatientId(actor.getBranchId(), actor.getFacilityId());
+            Long patientId = generateNewPatientId(branchEntity.getBranchId(), actor.getFacilityId());
             req.setPatientId(patientId);
         }
 
-        PatientEntity patientEntity = buildPatientEntity(req, ctx);
+        PatientEntity patientEntity = buildPatientEntity(req, ctx,branchEntity.getBranchId());
 
         // Persist Patient Entity
         patientEntity = patientRepo.save(patientEntity);
@@ -208,15 +216,15 @@ public class PatientUpsertService {
 
 
     // Build Patient Entity from Request and Context
-    private PatientEntity buildPatientEntity(PatientUpsertReq req, PatientUpsertContext ctx) {
+    private PatientEntity buildPatientEntity(PatientUpsertReq req, PatientUpsertContext ctx, Long branchId) {
         PatientEntity entity = ctx.isUpdate() ? ctx.getExistingPatient() : new PatientEntity();
 
-        CurrentStaff actor = ctx.getActor();
+        CurrentActor actor = ctx.getActor();
         if (!ctx.isUpdate()) {
             entity.setPatientId(req.getPatientId());
             entity.setFacilityId(actor.getFacilityId());
             // TODO: Branch Id logic is not clear, so not setting it now
-            entity.setBranchId(actor.getBranchId()); // TODO: Remove it once branch logic is clear
+            entity.setBranchId(branchId); // TODO: Remove it once branch logic is clear
             entity.setCreatedBy(actor.getId());
         }
         entity.setUpdatedBy(actor.getId());
@@ -281,9 +289,9 @@ public class PatientUpsertService {
      * Deactivate the patient by patient ID.
      */
     @Transactional
-    public PatientDetails deactivatePatient(@NotNull CurrentStaff actor, @NotNull Long patientId, @NotBlank String reason) {
+    public PatientDetails deactivatePatient(@NotNull CurrentActor actor, @NotNull Long patientId, @NotBlank String reason) {
         // Permission Check
-        staffAccessService.checkPermission(actor, Permissions.PATIENT_DEACTIVATE);
+//        staffAccessService.checkPermission(actor, Permissions.PATIENT_DEACTIVATE);
 
         // Sanitize reason
         reason = StringUtils.trimToNull(reason);

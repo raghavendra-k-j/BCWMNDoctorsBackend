@@ -47,7 +47,8 @@ public class PatientMgmtController {
     @PostMapping
     @Operation(summary = "Create Patient", description = "Create a new patient record")
     public ResponseEntity<PatientDetails> createPatient(HttpServletRequest request, @Valid @RequestBody PatientUpsertReq req) {
-        CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
+//        CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
         PatientDetails patientDetails = patientUpsertService.upsertPatient(actor, req);
         return ResponseEntity.ok(patientDetails);
     }
@@ -55,7 +56,8 @@ public class PatientMgmtController {
     @PostMapping("/{patientId}/update-profile-picture")
     @Operation(summary = "Update Profile Picture", description = "Update a patient's profile picture")
     public ResponseEntity<PatientDetails> updateProfilePicture(HttpServletRequest request, @PathVariable Long patientId, @RequestParam(value = "file", required = false) MultipartFile file) {
-        CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
+//        CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
         PatientDetails updated = patientProfilePictureService.updateProfilePicture(actor, patientId, file);
         return ResponseEntity.ok(updated);
     }
@@ -71,16 +73,18 @@ public class PatientMgmtController {
     @PostMapping("/{patientId}/update")
     @Operation(summary = "Update Patient", description = "Update an existing patient record by patient ID")
     public ResponseEntity<PatientDetails> updatePatient(HttpServletRequest request, @PathVariable("patientId") Long patientId, @Valid @RequestBody PatientUpsertReq req) {
-        CurrentStaff staff = currentActorService.requireStaffFromRequest(request);
+//        CurrentStaff staff = currentActorService.requireStaffFromRequest(request);
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
         req.setPatientId(patientId);
-        PatientDetails patientDetails = patientUpsertService.upsertPatient(staff, req);
+        PatientDetails patientDetails = patientUpsertService.upsertPatient(actor, req);
         return ResponseEntity.ok(patientDetails);
     }
 
     @PostMapping("/{patientId}/deactivate")
     @Operation(summary = "Deactivate Patient", description = "Deactivate a patient with a reason")
     public ResponseEntity<PatientDetails> deactivatePatient(HttpServletRequest request, @PathVariable("patientId") Long patientId, @Valid @RequestBody DeactivateEntityReq req) {
-        CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
+//        CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
         var patientDetails = patientUpsertService.deactivatePatient(actor, patientId, req.getReason());
         return ResponseEntity.ok(patientDetails);
     }
@@ -96,7 +100,8 @@ public class PatientMgmtController {
     @PostMapping("/add-profile-picture")
     @Operation(summary = "add Profile Picture", description = "add a patient's profile picture")
     public String addProfilePicture(HttpServletRequest request,@RequestParam(value = "file", required = false) MultipartFile file) {
-        CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
+//        CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
         String url = patientProfilePictureService.addProfilePicture(actor, file);
         return url;
     }

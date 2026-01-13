@@ -31,13 +31,13 @@ public class PatientHelperService {
     /**
      * Find patient by patientId within the scope of the current staff or return null if not found.
      */
-    public PatientEntity findByIdInScope(CurrentStaff currentStaff, Long patientId) {
+    public PatientEntity findByIdInScope(CurrentActor currentStaff, Long patientId) {
         // TODO: validate currentStaff scope when branch logic is confirmed
         var entity = patientRepo.findById(patientId);
         return entity.orElse(null);
     }
 
-    public PatientEntity findByIdInScopeOrThrow(CurrentStaff currentStaff, Long patientId) {
+    public PatientEntity findByIdInScopeOrThrow(CurrentActor currentStaff, Long patientId) {
         var entity = findByIdInScope(currentStaff, patientId);
         if (entity == null) {
             HttpError error = HttpError.notFound(ms.get(MPatientMgmt.patient_not_found_title, ms.get(MPatientMgmt.patient_not_found_details)));
@@ -46,7 +46,7 @@ public class PatientHelperService {
         return entity;
     }
 
-    public PatientEntity findActiveByIdInScopeOrThrow(CurrentStaff currentStaff, Long patientId) {
+    public PatientEntity findActiveByIdInScopeOrThrow(CurrentActor currentStaff, Long patientId) {
         var entity = findByIdInScopeOrThrow(currentStaff, patientId);
         if (Boolean.FALSE.equals(entity.getIsActive())) {
             HttpError error = HttpError.conflict(ms.get(MPatientMgmt.patient_inactive_title, ms.get(MPatientMgmt.patient_inactive_details)));
