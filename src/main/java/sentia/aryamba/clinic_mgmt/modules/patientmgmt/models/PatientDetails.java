@@ -14,6 +14,7 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffActor;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 
 @NoArgsConstructor
 @AllArgsConstructor
@@ -33,6 +34,7 @@ public class PatientDetails {
 
     // Basic Info
     private String hospitalNo;
+    private String salutation;
     private String name;
     private LocalDate dob;
     private Integer age;
@@ -65,6 +67,7 @@ public class PatientDetails {
     private BloodGroup bloodGroup;
     private RhFactor bloodRhFactor;
     private MenstrualCycle menstrualCycle;
+    private String maritalStatus;
     private Boolean hasRisks;
     private String riskFactors;
     private String planOfManagement;
@@ -81,6 +84,13 @@ public class PatientDetails {
     private Boolean isActive;
     private LocalDateTime inactivatedAt;
     private String inactivatedReason;
+
+    private String accountCreatedBy;
+    private Boolean authorize;
+    private Boolean agree;
+    private LocalDate regDate;
+    private LocalTime regTime;
+
 
     // Audit Info
     private LocalDateTime createdAt;

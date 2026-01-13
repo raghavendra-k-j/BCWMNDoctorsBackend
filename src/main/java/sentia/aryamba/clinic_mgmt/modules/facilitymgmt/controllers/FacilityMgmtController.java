@@ -6,6 +6,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -20,6 +21,8 @@ import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.FacilityLogoServ
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.FacilityUpsertService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
+
+import java.io.IOException;
 
 @RestController
 @RequestMapping("/v2/facilities")
@@ -133,6 +136,41 @@ public class FacilityMgmtController {
         var notificationChannelDetails = facilityDetailsService.deactivateNotificationChannel(actor, facilityId);
         return ResponseEntity.ok(notificationChannelDetails);
     }
+
+
+    @PutMapping(value = "/{facilityId}/logo",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "Update facility logo",
+            description = "Upload and update facility logo")
+    public ResponseEntity<FacilityDetails> updateFacilityLogo(
+            HttpServletRequest request,
+            @PathVariable Long facilityId,
+            @RequestParam("file") MultipartFile logoFile) throws IOException {
+
+        CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
+
+
+      /*  // 🔐 Authorization: Super Admin only (recommended)
+        if (!actor.isSuperAdmin()) {
+            throw HttpException.forbidden(
+                    "Access denied",
+                    "Only Super Admin can update facility logo"
+            );
+        }*/
+
+        if (logoFile == null || logoFile.isEmpty()) {
+            throw HttpException.badRequest(
+                    "Invalid file",
+                    "Logo file is required"
+            );
+        }
+
+        FacilityDetails response =
+                facilityDetailsService.updateFacilityLogo(actor, facilityId, logoFile);
+
+        return ResponseEntity.ok(response);
+    }
+
 
 
 }

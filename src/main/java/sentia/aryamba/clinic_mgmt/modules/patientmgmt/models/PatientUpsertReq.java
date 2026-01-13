@@ -14,6 +14,7 @@ import sentia.aryamba.clinic_mgmt.modules.commons.entities.RhFactor;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.constants.PatientConst;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 
 @AllArgsConstructor
 @NoArgsConstructor
@@ -108,4 +109,12 @@ public class PatientUpsertReq {
 
     @Size(min = EntityConst.PHONE_MIN_LEN, max = EntityConst.PHONE_MAX_LEN)
     private String emergencyContactPhone;
+
+    private String maritalStatus;
+    private String salutation;
+    private String accountCreatedBy;
+    private Boolean agree;
+    private Boolean authorize;
+    private LocalDate regDate;
+    private LocalTime regTime;
 }
