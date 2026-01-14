@@ -26,6 +26,9 @@ public class PatientUpsertReq {
 
     private Integer visitId;
 
+    private Long facilityId;
+
+    private Long branchId;
 
     @Size(max = PatientConst.HOSPITAL_NO_MAX_LEN)
     private String hospitalNo;

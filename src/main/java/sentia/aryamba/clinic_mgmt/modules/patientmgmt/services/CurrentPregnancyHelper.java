@@ -44,6 +44,7 @@ public class CurrentPregnancyHelper {
         entity.setScanEDD(req.getScanEDD());
         entity.setEndDate(req.getEndDate());
         entity.setOutCome(req.getOutCome());
+        entity.setConceptionMode(req.getConceptionMode());
 
 
         entity.setCreatedAt(req.getCreatedAt());
@@ -122,6 +123,7 @@ public class CurrentPregnancyHelper {
 //        detail.setFacilityId(updatedPatient.getFacilityId());
         detail.setBranchId(updatedPatient.getBranchId());
 //        detail.setUserId(patient.getUserId());
+        detail.setCurPregId(updatedPatient.getCurPregId());
         detail.setPatientPregId(updatedPatient.getPatientPregId());
         detail.setLmpDate(updatedPatient.getLmpDate());
         detail.setEddDate(updatedPatient.getEddDate());
@@ -129,6 +131,7 @@ public class CurrentPregnancyHelper {
         detail.setScanEDD(updatedPatient.getScanEDD());
         detail.setEndDate(updatedPatient.getEndDate());
         detail.setOutCome(updatedPatient.getOutCome());
+        detail.setConceptionMode(updatedPatient.getConceptionMode());
 
 
 

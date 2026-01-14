@@ -16,5 +16,7 @@ public class ObstetricSummaryConstants {
     public static final String COL_OSUM_TOTAL_ABORTIONS = "osum_total_abortions";
     public static final String COL_OSUM_TOTAL_LIVING_CHILDREN = "osum_total_living_children";
     public static final String COL_OSUM_TOTAL_MISCARRIAGES = "osum_total_miscarriages";
+    public static final String COL_OSUM_ECTOPIC = "osum_ectopic";
+
 
 }

@@ -2,6 +2,7 @@ package sentia.aryamba.clinic_mgmt.modules.patientmgmt.models;
 
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
+import io.swagger.v3.core.util.Json;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -33,6 +34,11 @@ public class ObstetricHistoryDetails {
     private String babyWeight;
     private String risks;
     private String remarks;
+
+    private String conceptionMode;
+    private Integer fetusCount;
+    private String fetusDetails;
+
 
     // Audit
     private LocalDateTime createdAt;

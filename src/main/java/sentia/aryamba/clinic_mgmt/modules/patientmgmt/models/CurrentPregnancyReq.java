@@ -20,4 +20,5 @@ public class CurrentPregnancyReq {
     private LocalDate scanEDD;
     private LocalDate endDate;
     private String outCome;
+    private String conceptionMode;
 }

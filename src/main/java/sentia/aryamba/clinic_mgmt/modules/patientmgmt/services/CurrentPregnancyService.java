@@ -82,6 +82,7 @@ public class CurrentPregnancyService {
         entity.setScanEDD(req.getScanEDD());
         entity.setEndDate(req.getEndDate());
         entity.setOutCome(req.getOutCome());
+        entity.setConceptionMode(req.getConceptionMode());
 
 
 

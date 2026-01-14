@@ -71,7 +71,7 @@ public class PatientUploadedReportController {
             @Valid @RequestBody List<PatientUploadedReportReq> reqList) {
 
 //        CurrentActor actor = currentActorService.requireActorFromRequest(request);
-        CurrentPatient currentPatient =  currentActorService.patientFromRequest(request);
+        CurrentActor currentPatient =  currentActorService.patientFromRequest(request);
 
 
         List<PatientUploadedReportDetails> details =

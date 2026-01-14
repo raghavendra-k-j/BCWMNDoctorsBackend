@@ -48,8 +48,8 @@ public class PatientMgmtController {
     @Operation(summary = "Create Patient", description = "Create a new patient record")
     public ResponseEntity<PatientDetails> createPatient(HttpServletRequest request, @Valid @RequestBody PatientUpsertReq req) {
 //        CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
-        CurrentActor actor = currentActorService.requireActorFromRequest(request);
-        PatientDetails patientDetails = patientUpsertService.upsertPatient(actor, req);
+//        CurrentActor actor = currentActorService.requireActorFromRequest(request);
+        PatientDetails patientDetails = patientUpsertService.upsertPatient(null, req);
         return ResponseEntity.ok(patientDetails);
     }
 

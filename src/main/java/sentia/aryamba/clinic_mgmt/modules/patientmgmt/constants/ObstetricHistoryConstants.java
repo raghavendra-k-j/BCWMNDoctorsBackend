@@ -17,4 +17,8 @@ public class ObstetricHistoryConstants {
     public static final String COL_OHIS_BABY_WEIGHT = "ohis_baby_weight";
     public static final String COL_OHIS_RISKS = "ohis_risks";
     public static final String COL_OHIS_REMARKS = "ohis_remarks";
+
+    public static final String COL_OHIS_CONCEPTION_MODE = "ohis_conception_mode";
+    public static final String COL_OHIS_FETUS_COUNT = "ohis_fetus_count";
+    public static final String COL_OHIS_FETUS_DETAILS = "ohis_fetus_details";
 }

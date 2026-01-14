@@ -65,6 +65,15 @@ public class ObstetricHistoryEntity extends AuditableEntity implements AuditTrac
     @Column(name = ObstetricHistoryConstants.COL_OHIS_REMARKS)
     private String remarks;
 
+    @Column(name = ObstetricHistoryConstants.COL_OHIS_CONCEPTION_MODE)
+    private String conceptionMode;
+
+    @Column(name = ObstetricHistoryConstants.COL_OHIS_FETUS_COUNT)
+    private Integer fetusCount;
+
+    @Column(name = ObstetricHistoryConstants.COL_OHIS_FETUS_DETAILS)
+    private String fetusDetails;
+
     @Column(name = EntityConst.COL_CREATED_BY)
     private Long createdBy;
 

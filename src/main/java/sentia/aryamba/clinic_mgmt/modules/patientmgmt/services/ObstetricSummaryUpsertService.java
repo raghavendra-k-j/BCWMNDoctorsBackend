@@ -89,6 +89,7 @@ public class ObstetricSummaryUpsertService {
         entity.setTotalMiscarriages(req.getTotalMiscarriages());
         entity.setTotalAbortions(req.getTotalAbortions());
         entity.setTotalLivingChildren(req.getTotalLivingChildren());
+        entity.setEctopic(req.getEctopic());
 
 
 

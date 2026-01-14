@@ -45,7 +45,7 @@ public class PatientUploadedReportUpsertServices {
 
 
     public List<PatientUploadedReportDetails> upsertPatientUploadedReport(
-            CurrentPatient actor,
+            CurrentActor actor,
             @Valid List<PatientUploadedReportReq> reqList) {
 
         // Trim Strings
@@ -53,7 +53,7 @@ public class PatientUploadedReportUpsertServices {
 
         // Prepare Context
         PatientUploadedReportUpsertContext ctx = new PatientUploadedReportUpsertContext();
-        ctx.setCurrentPatient(actor);
+        ctx.setActor(actor);
 
         boolean isUpdate = reqList.stream().anyMatch(r -> r.getPatientUploadedReportId() != null && r.getPatientUploadedReportId() != 0);
         ctx.setUpdate(isUpdate);
@@ -95,13 +95,13 @@ public class PatientUploadedReportUpsertServices {
     }
 
 
-    public PatientUploadedReportDetails upsertPatientUploadedReport(CurrentPatient patient, @Valid PatientUploadedReportReq req) {
+    public PatientUploadedReportDetails upsertPatientUploadedReport(CurrentActor actor, @Valid PatientUploadedReportReq req) {
         // Trim All String Fields
         StringTrimmer.trimAllStringsToNull(req);
 
         // Prepare Context
         PatientUploadedReportUpsertContext ctx = new PatientUploadedReportUpsertContext();
-        ctx.setActor(patient);
+        ctx.setActor(actor);
         ctx.setUpdate(req.getPatientUploadedReportId() != null && req.getPatientUploadedReportId() != 0);
 
         /*// Permission Check
@@ -113,13 +113,13 @@ public class PatientUploadedReportUpsertServices {
 */
         // Fetch Active Patient for Update
         if (ctx.isUpdate()) {
-            PatientUploadedReport existingPatientReport = patientUploadedReportHelperService.findActiveByIdInScopeOrThrow(patient, req.getPatientUploadedReportId());
+            PatientUploadedReport existingPatientReport = patientUploadedReportHelperService.findActiveByIdInScopeOrThrow(actor, req.getPatientUploadedReportId());
             ctx.setExistingPatientUploadedReport(existingPatientReport);
-            ctx.setCurrentPatient(patient);
+            ctx.setActor(actor);
         }
 
         // Do Update
-        ResEither<HttpError, PatientUploadedReport> upsertEither = doUpdatePatientUploadedReport(patient, req, ctx);
+        ResEither<HttpError, PatientUploadedReport> upsertEither = doUpdatePatientUploadedReport(actor, req, ctx);
         if (upsertEither.isError()) {
             String title = ctx.isUpdate() ? ms.get(MPatientUploadedReport.update_patient_uploaded_report_failed_title) : ms.get(MPatientUploadedReport.create_patient_uploaded_report_failed_title);
             throw HttpException.fromError(title, upsertEither.getError());
@@ -135,7 +135,7 @@ public class PatientUploadedReportUpsertServices {
 
 
     @Transactional
-    private ResEither<HttpError, PatientUploadedReport> doUpdatePatientUploadedReport(CurrentPatient actor, PatientUploadedReportReq req, PatientUploadedReportUpsertContext ctx) {
+    private ResEither<HttpError, PatientUploadedReport> doUpdatePatientUploadedReport(CurrentActor actor, PatientUploadedReportReq req, PatientUploadedReportUpsertContext ctx) {
         // Perform Db Uniqueness Validation
        /* var validationError = performUniquenessValidation(req, ctx);
         if (validationError != null) {
@@ -170,7 +170,7 @@ public class PatientUploadedReportUpsertServices {
     private PatientUploadedReport buildPatientUploadedReport(PatientUploadedReportReq req, PatientUploadedReportUpsertContext ctx) {
         PatientUploadedReport entity = ctx.isUpdate() ? ctx.getExistingPatientUploadedReport() : new PatientUploadedReport();
 
-        CurrentPatient actor = ctx.getCurrentPatient();
+        CurrentActor actor = ctx.getActor();
         if (!ctx.isUpdate()) {
 //            entity.setAvailabilityId(req.getDoctorAvailabilityId()); AUto increment column
             // TODO: Branch Id logic is not clear, so not setting it now
@@ -196,18 +196,19 @@ public class PatientUploadedReportUpsertServices {
         entity.setDoctorId(req.getDoctorId());
         entity.setReviewedAt(req.getReviewedAt());
         entity.setDoctorComments(req.getDoctorComments());
+        entity.setReportOriginalName(req.getReportOriginalName());
 
 
         return entity;
     }
 
-    public PatientUploadedReportDetails deactivatePatientReport(CurrentPatient patient, Long id, @Valid DeactivateEntityRequestPatientReport req) {
+    public PatientUploadedReportDetails deactivatePatientReport(CurrentActor actor, Long id, @Valid DeactivateEntityRequestPatientReport req) {
         // Check Permission
 //        staffAccessService.checkPermission(staff, Permissions.REPORT_DEACTIVATE);
         StringTrimmer.trimAllStringsToNull(req);
 
         // Fetch the role
-        PatientUploadedReport patientUploadedReportEntity = patientUploadedReportHelperService.findByIdInScopeOrThrow(patient, id);
+        PatientUploadedReport patientUploadedReportEntity = patientUploadedReportHelperService.findByIdInScopeOrThrow(actor, id);
 
         // Check if status change is needed
         if (!Boolean.TRUE.equals(patientUploadedReportEntity.getIsActive())) {
@@ -222,20 +223,20 @@ public class PatientUploadedReportUpsertServices {
         if(req != null)
         patientUploadedReportEntity.setInactivatedReason(req.getReason());
         patientUploadedReportEntity.setInactivatedAt(LocalDateTime.now());
-        patientUploadedReportEntity.setUpdatedBy(patient.getId());
+        patientUploadedReportEntity.setUpdatedBy(actor.getId());
 
         // Save
         patientUploadedReportEntity = patientUploadedReportRepository.save(patientUploadedReportEntity);
 
         // Audit Changes
-        auditHelperService.auditUpdates(patientUploadedReportEntity, oldEntity, patient);
+        auditHelperService.auditUpdates(patientUploadedReportEntity, oldEntity, actor);
         return patientUploadedReportDetailService.buildPatientUploadedReport(patientUploadedReportEntity);
     }
 
 
     @Transactional
     private ResEither<HttpError, List<PatientUploadedReport>> doUpdatePatientUploadedReports(
-            CurrentPatient actor,
+            CurrentActor actor,
             List<PatientUploadedReportReq> reqList,
             PatientUploadedReportUpsertContext ctx) {
 
@@ -268,7 +269,7 @@ public class PatientUploadedReportUpsertServices {
             List<PatientUploadedReportReq> reqList,
             PatientUploadedReportUpsertContext ctx) {
 
-        CurrentPatient actor = ctx.getCurrentPatient();
+        CurrentActor actor = ctx.getActor();
 
         //TODO: Use proper branch fetching logic
         BranchEntity branchEntity = branchRepo.findFirstByFacilityId(actor.getFacilityId());

@@ -75,6 +75,7 @@ public class PatientUpsertService {
 
         // Prepare Context
         PatientUpsertContext ctx = new PatientUpsertContext();
+        if(actor != null)
         ctx.setActor(actor);
         ctx.setUpdate(req.getPatientId() != null);
 
@@ -126,6 +127,7 @@ public class PatientUpsertService {
 
     @Transactional
     private ResEither<HttpError, PatientEntity> doUpdatePatient(CurrentActor actor, PatientUpsertReq req, PatientUpsertContext ctx) {
+//        BranchEntity branchEntity  = null;
         // Perform Db Uniqueness Validation
         var validationError = performUniquenessValidation(req, ctx);
         if (validationError != null) {
@@ -135,16 +137,17 @@ public class PatientUpsertService {
         // Build the Patient Entity
         PatientEntity oldPatientEntity = ctx.isUpdate() ? ctx.getExistingPatient().clone() : null;
 
-        BranchEntity branchEntity = branchRepo.findFirstByFacilityId(actor.getFacilityId());
-
+        /*if(actor != null)
+         branchEntity = branchRepo.findFirstByFacilityId(actor.getFacilityId());
+*/
 
 //       26Nov2025 Arpitha
         if (!ctx.isUpdate()) {
-            Long patientId = generateNewPatientId(branchEntity.getBranchId(), actor.getFacilityId());
+            Long patientId = generateNewPatientId(req.getBranchId(), actor.getFacilityId());
             req.setPatientId(patientId);
         }
 
-        PatientEntity patientEntity = buildPatientEntity(req, ctx,branchEntity.getBranchId());
+        PatientEntity patientEntity = buildPatientEntity(req, ctx,req.getBranchId());
 
         // Persist Patient Entity
         patientEntity = patientRepo.save(patientEntity);
