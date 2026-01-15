@@ -380,3 +380,57 @@ ALTER TABLE appointment_refund
     DROP COLUMN initiated_by_staff_id,
     DROP COLUMN initiated_by_patient_id;
 
+
+-- ============================================
+-- Refund Enhancement: Two-tier system with PG fee tracking
+-- ============================================
+
+-- Add payment breakdown columns
+ALTER TABLE appointment_refund
+    ADD COLUMN amount_paid DECIMAL(10,2) NULL AFTER refund_uid,
+    ADD COLUMN pg_fee_deducted DECIMAL(10,2) NULL DEFAULT 0 AFTER amount_paid,
+    ADD COLUMN amount_after_pg_fee DECIMAL(10,2) NULL AFTER pg_fee_deducted;
+
+-- Add refund tier columns
+ALTER TABLE appointment_refund
+    ADD COLUMN refund_tier VARCHAR(10) NULL AFTER amount_after_pg_fee,
+    ADD COLUMN refund_percentage INT NULL AFTER refund_tier;
+
+-- Add calculated amount (keep existing refund_amount, add calculated)
+ALTER TABLE appointment_refund
+    ADD COLUMN calculated_refund_amount DECIMAL(10,2) NULL AFTER refund_percentage;
+
+-- Rename refund_amount to final_refund_amount
+ALTER TABLE appointment_refund
+    CHANGE COLUMN refund_amount final_refund_amount DECIMAL(10,2) NULL;
+
+-- Add staff edit tracking columns
+ALTER TABLE appointment_refund
+    ADD COLUMN is_amount_edited BOOLEAN NULL DEFAULT FALSE AFTER final_refund_amount,
+    ADD COLUMN amount_edited_reason VARCHAR(500) NULL AFTER is_amount_edited;
+
+
+ALTER TABLE appointment_refund
+    DROP COLUMN `is_amount_edited`;
+
+
+-- Rearranged and removed redundant columns
+ALTER TABLE `appointment_refund`
+DROP COLUMN `refund_reason`,
+DROP COLUMN `refund_uid`,
+CHANGE COLUMN `pg_refund_ref_id` `pg_refund_id` VARCHAR(64) NULL DEFAULT NULL AFTER `appointment_payment_id`,
+CHANGE COLUMN `status` `status` VARCHAR(20) NULL DEFAULT NULL AFTER `pg_refund_id`,
+CHANGE COLUMN `created_by` `created_by` BIGINT NULL DEFAULT NULL AFTER `created_at`,
+CHANGE COLUMN `created_by_user_type` `created_by_user_type` VARCHAR(20) NULL DEFAULT NULL AFTER `created_by`;
+
+-- Remove redundant payment breakdown columns
+ALTER TABLE `appointment_refund`
+  DROP COLUMN `amount_paid`,
+  DROP COLUMN `pg_fee_deducted`,
+  DROP COLUMN `amount_after_pg_fee`;
+
+ALTER TABLE `appointment_meeting`
+CHANGE COLUMN `started_at` `aptm_started_at` DATETIME NULL DEFAULT NULL ,
+CHANGE COLUMN `ended_at` `aptm_ended_at` DATETIME NULL DEFAULT NULL ;
+
+

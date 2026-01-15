@@ -18,7 +18,6 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
-
 @Entity
 @Table(name = ApptRefundConst.TBL_APPT_REFUND)
 @Getter
@@ -42,26 +41,61 @@ public class ApptRefundEntity implements AuditTrackable<ApptRefundEntity>, Clone
     @Column(name = ApptRefundConst.COL_APPT_PAYMENT_ID)
     private Long apptPaymentId;
 
-    @Column(name = ApptRefundConst.COL_REFUND_UID)
-    private String refundUid;
-
-    @Column(name = ApptRefundConst.COL_REFUND_AMOUNT, precision = EntityConst.AMOUNT_MAX_PRECISION, scale = EntityConst.AMOUNT_MAX_SCALE)
-    private BigDecimal refundAmount;
+    @Column(name = ApptRefundConst.COL_PG_REFUND_ID)
+    private String pgRefundId;
 
     @Column(name = ApptRefundConst.COL_STATUS)
     @Convert(converter = ApptRefundStatusConverter.class)
     private ApptRefundStatus status;
 
-    @Column(name = ApptRefundConst.COL_PG_REFUND_REF_ID)
-    private String pgRefundRefId;
+    //#region Payment Information
+    /**
+     * EARLY or LATE based on cancellation timing.
+     */
+    @Column(name = ApptRefundConst.COL_REFUND_TIER)
+    @Convert(converter = RefundTierConverter.class)
+    private RefundTier refundTier;
+
+    /**
+     * Refund percentage applied (0-100).
+     */
+    @Column(name = ApptRefundConst.COL_REFUND_PERCENTAGE)
+    private Integer refundPercentage;
+
+    /**
+     * System-calculated refund amount.
+     */
+    @Column(name = ApptRefundConst.COL_CALCULATED_REFUND_AMOUNT, precision = EntityConst.AMOUNT_MAX_PRECISION, scale = EntityConst.AMOUNT_MAX_SCALE)
+    private BigDecimal calculatedRefundAmount;
+
+    /**
+     * Final refund amount (maybe edited by staff).
+     */
+    @Column(name = ApptRefundConst.COL_FINAL_REFUND_AMOUNT, precision = EntityConst.AMOUNT_MAX_PRECISION, scale = EntityConst.AMOUNT_MAX_SCALE)
+    private BigDecimal finalRefundAmount;
+
+    /**
+     * Reason for staff editing the amount.
+     */
+    @Column(name = ApptRefundConst.COL_AMOUNT_EDITED_REASON)
+    private String amountEditedReason;
+
+    //#endregion
 
     //#region Audit and Versioning Fields
+
+    @Column(name = EntityConst.COL_CREATED_AT)
+    private LocalDateTime createdAt;
+
     @Column(name = EntityConst.COL_CREATED_BY)
     private Long createdBy;
 
     @Enumerated(EnumType.STRING)
     @Column(name = EntityConst.COL_CREATED_BY_USER_TYPE)
     private UserType createdByUserType;
+
+    @Column(name = EntityConst.COL_UPDATED_AT)
+    private LocalDateTime updatedAt;
 
     @Column(name = EntityConst.COL_UPDATED_BY)
     private Long updatedBy;
@@ -70,15 +104,9 @@ public class ApptRefundEntity implements AuditTrackable<ApptRefundEntity>, Clone
     @Column(name = EntityConst.COL_UPDATED_BY_USER_TYPE)
     private UserType updatedByUserType;
 
-    @Column(name = EntityConst.COL_CREATED_AT)
-    private LocalDateTime createdAt;
-
-    @Column(name = EntityConst.COL_UPDATED_AT)
-    private LocalDateTime updatedAt;
-
     @Version
     @Column(name = EntityConst.COL_VERSION)
-    private Long version;
+    private Integer version;
 
     @PrePersist
     protected void onCreate() {
@@ -124,5 +152,6 @@ public class ApptRefundEntity implements AuditTrackable<ApptRefundEntity>, Clone
             throw new AssertionError("Clone not supported", e);
         }
     }
+
     //#endregion
 }

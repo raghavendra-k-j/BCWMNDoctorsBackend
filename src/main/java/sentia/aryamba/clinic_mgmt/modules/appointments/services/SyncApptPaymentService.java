@@ -52,7 +52,7 @@ public class SyncApptPaymentService {
         // Acquire pessimistic lock on appointment
         ApptEntity appt = apptRepo.findByIdWithLock(apptId).orElse(null);
         if (appt == null) {
-            throw failSync(HttpError.notFound(ms.get(MApptMgmt.appt_not_found_common_detail)));
+            throw failSync(HttpError.notFound(ms.get(MApptMgmt.common_appt_not_found_detail)));
         }
 
         // Validate: Not a free appointment
@@ -63,7 +63,7 @@ public class SyncApptPaymentService {
         // Acquire pessimistic lock on payment
         ApptPaymentEntity payment = apptPaymentRepo.findByIdWithLock(appt.getPaymentId()).orElse(null);
         if (payment == null) {
-            throw failSync(HttpError.notFound(ms.get(MApptMgmt.appt_payment_not_found_common_detail)));
+            throw failSync(HttpError.notFound(ms.get(MApptMgmt.common_appt_payment_not_found_detail)));
         }
 
         // Idempotency: Already captured, return success

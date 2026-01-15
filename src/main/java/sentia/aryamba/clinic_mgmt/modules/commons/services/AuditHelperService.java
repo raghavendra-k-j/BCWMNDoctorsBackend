@@ -36,6 +36,24 @@ public class AuditHelperService {
         return null;
     }
 
+    public <T extends AuditTrackable<T>> AuditReq prepareAuditUpdates(T newEntity, T oldEntity, Long userId, UserType userType) {
+        List<AuditValue> changes = newEntity.getAuditData(oldEntity);
+        if (!CollectionUtils.isEmpty(changes)) {
+            AuditReq auditReq = new AuditReq();
+            if (userId != null && userType != null) {
+                auditReq.setUserType(userType);
+                auditReq.setUserName(userId.toString());
+            }
+            auditReq.setAction(AuditActions.UPDATE);
+            auditReq.setTableName(newEntity.getTableName());
+            auditReq.setRecordId(newEntity.getAuditRecordId());
+            auditReq.setChanges(changes);
+            return auditReq;
+        }
+        return null;
+    }
+
+
     /**
      * Audits and saves updates if changes are detected
      */
@@ -53,8 +71,10 @@ public class AuditHelperService {
         List<AuditValue> changes = newEntity.getAuditData(oldEntity);
         if (!CollectionUtils.isEmpty(changes)) {
             AuditReq auditReq = new AuditReq();
-            auditReq.setUserType(userType);
-            auditReq.setUserName(userId.toString());
+            if (userId != null && userType != null) {
+                auditReq.setUserType(userType);
+                auditReq.setUserName(userId.toString());
+            }
             auditReq.setAction(AuditActions.UPDATE);
             auditReq.setTableName(newEntity.getTableName());
             auditReq.setRecordId(newEntity.getAuditRecordId());
@@ -99,6 +119,7 @@ public class AuditHelperService {
         }
         return null;
     }
+
 
     /**
      * Audits and saves delete if delete audit data exists

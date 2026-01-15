@@ -11,20 +11,20 @@ import java.util.Optional;
 public interface MeetingParticipantRepo extends JpaRepository<MeetingParticipantEntity, Long> {
 
     Optional<MeetingParticipantEntity> findByMeetingParticipantId(Long meetingParticipantId);
-
-    Optional<MeetingParticipantEntity> findByMeetingParticipantIdAndPassword(Long meetingParticipantId, String password);
-
-    Optional<MeetingParticipantEntity> findBySessionToken(String sessionToken);
-
-    List<MeetingParticipantEntity> findByMeetingId(Long meetingId);
-
-    Optional<MeetingParticipantEntity> findByMeetingIdAndStaffId(Long meetingId, Long staffId);
-
-    Optional<MeetingParticipantEntity> findByMeetingIdAndPatientId(Long meetingId, Long patientId);
-
-    // Find active meeting by staff or patient
-    Optional<MeetingParticipantEntity> findByStaffIdAndIsLiveTrue(Long staffId);
-    Optional<MeetingParticipantEntity> findByPatientIdAndIsLiveTrue(Long patientId);
+//
+//    Optional<MeetingParticipantEntity> findByMeetingParticipantIdAndPassword(Long meetingParticipantId, String password);
+//
+//    Optional<MeetingParticipantEntity> findBySessionToken(String sessionToken);
+//
+    List<MeetingParticipantEntity> findAllByApptMeetingId(Long meetingId);
+//
+//    Optional<MeetingParticipantEntity> findByMeetingIdAndStaffId(Long meetingId, Long staffId);
+//
+//    Optional<MeetingParticipantEntity> findByMeetingIdAndPatientId(Long meetingId, Long patientId);
+//
+//    // Find active meeting by staff or patient
+//    Optional<MeetingParticipantEntity> findByStaffIdAndIsLiveTrue(Long staffId);
+//    Optional<MeetingParticipantEntity> findByPatientIdAndIsLiveTrue(Long patientId);
 }
 
 

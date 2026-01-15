@@ -7,6 +7,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.config.ApptConfig;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
@@ -17,11 +19,10 @@ import sentia.aryamba.clinic_mgmt.i18n.MApptMgmt;
 import sentia.aryamba.clinic_mgmt.i18n.MError;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.*;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDetails;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptMeetingDto;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.CreateApptReq;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AppAmtUtils;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.DateTimeUtils;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.UIDService;
@@ -44,7 +45,6 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffHelperService;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -74,7 +74,7 @@ public class CreateApptService {
     private final ApptConfirmHelper apptConfirmHelper;
     private final BranchHelperService branchHelperService;
     private final FacilityHelper facilityHelper;
-    private final ApptCreatedEventService apptCreatedEventService;
+    private final ApptNotificationSender apptNotificationSender;
 
 
     //#region Public Entry Point
@@ -95,55 +95,28 @@ public class CreateApptService {
         validateAmount(req);
 
         // Acquire resources and validate entities
-        SlotContext slotContext = validateSlotAndEntities(actor, req);
+        SlotDto slotDto = validateSlotAndEntities(actor, req);
 
         // Fetch facility and branch (fetch-once pattern)
         FacilityEntity facilityEntity = facilityHelper.getActiveFacilityOrThrow(actor.getFacilityId());
-        BranchEntity branchEntity = req.getBranchId() != null
-                ? branchHelperService.getActiveBranchOrThrow(actor.getFacilityId(), req.getBranchId())
-                : null;
+        BranchEntity branchEntity = req.getBranchId() != null ? branchHelperService.getActiveBranchOrThrow(actor.getFacilityId(), req.getBranchId()) : null;
 
         // Persist appointment and hold the slot
-        ApptEntity apptEntity = createApptEntity(actor, req, slotContext);
+        ApptEntity apptEntity = createApptEntity(actor, req, slotDto);
         apptRepo.save(apptEntity);
-        appSlotBookingHelper.holdSlot(
-                slotContext.slotEntity(),
-                slotContext.holdExpiresAt(),
-                apptEntity.getApptId(),
-                actor.getType(),
-                actor.getId()
-        );
+        appSlotBookingHelper.holdSlot(slotDto.slotEntity(), slotDto.holdExpiresAt(), apptEntity.getApptId(), actor.getType(), actor.getId());
 
-        // Handle payment or free confirmation (returns meeting context if confirmed)
-        MeetingContext meetingContext = processPaymentOrConfirmation(
-                actor,
-                apptEntity,
-                slotContext.slotEntity(),
-                slotContext.staffEntity(),
-                slotContext.patientEntity()
-        );
+        // Handle payment or free confirmation
+        ProcessPaymentResult paymentResult = processPaymentOrConfirmation(actor, apptEntity, slotDto.slotEntity(), slotDto.staffEntity(), slotDto.patientEntity());
 
-        // Determine confirmation status
-        boolean isConfirmed = apptEntity.getStatus() == ApptStatus.CONFIRMED;
+        // Build event dto with all fetched data
+        final ApptCreatedEventDto eventDto = new ApptCreatedEventDto(actor, slotDto.staffEntity(), slotDto.patientEntity(), slotDto.slotEntity(), branchEntity, facilityEntity, apptEntity, paymentResult.paymentEntity(), paymentResult.meetingDto());
 
-        // Build event context with all fetched data
-        final ApptCreatedEventService.ApptCreatedEventContext eventContext =
-                new ApptCreatedEventService.ApptCreatedEventContext(
-                        actor,
-                        slotContext.staffEntity(),
-                        slotContext.patientEntity(),
-                        slotContext.slotEntity(),
-                        branchEntity,
-                        facilityEntity,
-                        meetingContext != null ? meetingContext.meeting() : null,
-                        meetingContext != null ? meetingContext.participants() : null
-                );
-
-        // Register post-commit callback for event handling
+        // Register post-commit callback for sending notifications
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                apptCreatedEventService.handle(apptEntity.getApptId(), eventContext, isConfirmed);
+                handleApptCreatedEvent(apptEntity.getApptId(), eventDto);
             }
         });
 
@@ -242,7 +215,7 @@ public class CreateApptService {
     /**
      * Validates and acquires slot, doctor, patient entities and checks for overlaps.
      */
-    private SlotContext validateSlotAndEntities(CurrentActor actor, CreateApptReq req) {
+    private SlotDto validateSlotAndEntities(CurrentActor actor, CreateApptReq req) {
         LocalDateTime now = LocalDateTime.now();
         boolean isFreeAppt = req.getTotalAmount().compareTo(BigDecimal.ZERO) == 0;
 
@@ -279,7 +252,7 @@ public class CreateApptService {
         int timeoutMinutes = apptConfigHelper.getSlotHoldDurationMinutes(actor.getFacilityId());
         LocalDateTime holdExpiresAt = LocalDateTime.now().plusMinutes(timeoutMinutes);
 
-        return new SlotContext(slotEntity, staffEntity, patientEntity, holdExpiresAt, isFreeAppt);
+        return new SlotDto(slotEntity, staffEntity, patientEntity, holdExpiresAt, isFreeAppt);
     }
 
     //#endregion
@@ -289,23 +262,16 @@ public class CreateApptService {
 
     /**
      * Handles payment entity creation for paid appointments or confirms free appointments.
-     * Returns meeting context if meeting was created (free appointments only).
+     *
+     * @return ProcessPaymentResult containing either:
+     * - paymentEntity (for paid appointments, meetingDto is null)
+     * - meetingDto (for free appointments, paymentEntity is null)
      */
-    private MeetingContext processPaymentOrConfirmation(CurrentActor actor, ApptEntity apptEntity, DoctorSlotEntity slotEntity, StaffEntity staffEntity, PatientEntity patientEntity) {
+    private ProcessPaymentResult processPaymentOrConfirmation(CurrentActor actor, ApptEntity apptEntity, DoctorSlotEntity slotEntity, StaffEntity staffEntity, PatientEntity patientEntity) {
         if (apptEntity.getIsFreeAppointment()) {
             // Free appointment - directly confirm and get meeting result
-            ApptConfirmHelper.CreateMeetingResult meetingResult = apptConfirmHelper.confirmFreeAppt(
-                    apptEntity, slotEntity, actor.getId(), actor.getType(), staffEntity, patientEntity
-            );
-
-            // Return meeting context if meeting was created
-            if (meetingResult != null) {
-                return new MeetingContext(
-                        meetingResult.meetingEntity(),
-                        java.util.List.of(meetingResult.patientParticipant(), meetingResult.staffParticipant())
-                );
-            }
-            return null;
+            ApptMeetingDto meetingResult = apptConfirmHelper.confirmFreeAppt(apptEntity, slotEntity, actor.getId(), actor.getType(), staffEntity, patientEntity);
+            return new ProcessPaymentResult(null, meetingResult);
         } else {
             // Paid appointment - create payment entity and PG order (no meeting yet)
             ApptPaymentEntity paymentEntity = createApptPaymentEntity(actor, apptEntity);
@@ -322,9 +288,10 @@ public class CreateApptService {
             paymentEntity.setPgOrderId(pgOrder.getPgOrderId());
             apptPaymentRepo.save(paymentEntity);
 
-            return null;
+            return new ProcessPaymentResult(paymentEntity, null);
         }
     }
+
 
     /**
      * Creates a payment gateway order for the appointment.
@@ -334,10 +301,7 @@ public class CreateApptService {
         notes.put(ApptConfig.APPT_PG_APPT_ID_KEY, apptEntity.getApptId().toString());
         notes.put(ApptConfig.APPT_PG_PAYMENT_ID_KEY, paymentEntity.getApptPaymentId().toString());
 
-        CreatePGOrderReq req = CreatePGOrderReq.builder()
-                .amount(apptEntity.getTotalAmount())
-                .receiptId(paymentEntity.getApptPaymentUid())
-                .notes(notes).build();
+        CreatePGOrderReq req = CreatePGOrderReq.builder().amount(apptEntity.getTotalAmount()).receiptId(paymentEntity.getApptPaymentUid()).notes(notes).build();
         return pgOrderService.createOrder(apptEntity.getFacilityId(), req);
     }
 
@@ -349,28 +313,28 @@ public class CreateApptService {
     /**
      * Constructs and initializes a new appointment entity from the request and context.
      */
-    private ApptEntity createApptEntity(CurrentActor actor, CreateApptReq req, SlotContext ctx) {
+    private ApptEntity createApptEntity(CurrentActor actor, CreateApptReq req, SlotDto slotDto) {
         ApptEntity appt = new ApptEntity();
 
         // Core Identifiers
         appt.setFacilityId(actor.getFacilityId());
         appt.setBranchId(req.getBranchId());
         appt.setPatientId(req.getPatientId());
-        appt.setDoctorId(ctx.staffEntity().getStaffId());
-        appt.setSlotId(ctx.slotEntity().getSlotId());
+        appt.setDoctorId(slotDto.staffEntity().getStaffId());
+        appt.setSlotId(slotDto.slotEntity().getSlotId());
 
         // Generated Codes
         appt.setApptCode(apptCodeService.generateApptCode());
 
         // Appointment Timing and Status
-        appt.setApptDate(ctx.slotEntity().getStartsAt().toLocalDate());
-        appt.setStartsAt(ctx.slotEntity().getStartsAt());
-        appt.setEndsAt(ctx.slotEntity().getEndsAt());
+        appt.setApptDate(slotDto.slotEntity().getStartsAt().toLocalDate());
+        appt.setStartsAt(slotDto.slotEntity().getStartsAt());
+        appt.setEndsAt(slotDto.slotEntity().getEndsAt());
         appt.setStatus(ApptStatus.TENTATIVE);
 
         // Payment Details
         appt.setTotalAmount(req.getTotalAmount());
-        appt.setIsFreeAppointment(ctx.isFreeAppt());
+        appt.setIsFreeAppointment(slotDto.isFreeAppt());
 
         // Mode, Type, Category, Reason, Symptoms
         appt.setConsultationMode(req.getConsultationMode());
@@ -383,7 +347,7 @@ public class CreateApptService {
         appt.setHasRecordsToUpload(req.getHasRecordsToUpload());
 
         // Hold Expiry
-        appt.setHoldExpiresAt(ctx.holdExpiresAt());
+        appt.setHoldExpiresAt(slotDto.holdExpiresAt());
 
         // Audit fields
         appt.setCreatedBy(actor.getId());
@@ -415,6 +379,23 @@ public class CreateApptService {
     //#endregion
 
 
+    //#region Post-Commit Event Handling
+
+    /**
+     * Handles post-commit tasks for newly created appointments.
+     * Sends appropriate notification based on appointment status.
+     */
+    private void handleApptCreatedEvent(Long apptId, ApptCreatedEventDto eventDto) {
+        if (ApptStatus.CONFIRMED.equals(eventDto.apptEntity().getStatus())) {
+            apptNotificationSender.sendConfirmedNotification(apptId);
+        } else {
+            apptNotificationSender.sendCreatedNotification(apptId);
+        }
+    }
+
+    //#endregion
+
+
     //#region Error Helper
 
     /**
@@ -430,24 +411,28 @@ public class CreateApptService {
     //#region Inner Records
 
     /**
-     * Context record holding validated slot, doctor, patient entities and computed values.
+     * Dto holding validated slot, doctor, patient entities and computed values.
      */
-    private record SlotContext(
-            DoctorSlotEntity slotEntity,
-            StaffEntity staffEntity,
-            PatientEntity patientEntity,
-            LocalDateTime holdExpiresAt,
-            boolean isFreeAppt
-    ) {
+    private record SlotDto(DoctorSlotEntity slotEntity, StaffEntity staffEntity, PatientEntity patientEntity,
+                           LocalDateTime holdExpiresAt, boolean isFreeAppt) {
     }
 
     /**
-     * Context record holding meeting and participants created during free appointment confirmation.
+     * Result of payment processing or free appointment confirmation.
+     * Exactly one of the fields will be non-null:
+     * - paymentEntity: for paid appointments (pending payment)
+     * - meetingDto: for free appointments (immediately confirmed)
      */
-    private record MeetingContext(
-            ApptMeetingEntity meeting,
-            List<MeetingParticipantEntity> participants
-    ) {
+    private record ProcessPaymentResult(ApptPaymentEntity paymentEntity, ApptMeetingDto meetingDto) {
+    }
+
+    /**
+     * Context record containing all entities needed for appointment creation event.
+     */
+    private record ApptCreatedEventDto(CurrentActor actor, StaffEntity staffEntity, PatientEntity patientEntity,
+                                       DoctorSlotEntity slotEntity, BranchEntity branchEntity,
+                                       FacilityEntity facilityEntity, ApptEntity apptEntity,
+                                       ApptPaymentEntity apptPaymentEntity, ApptMeetingDto apptMeetingDto) {
     }
 
     //#endregion

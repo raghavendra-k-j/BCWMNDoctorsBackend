@@ -4,9 +4,13 @@ import jakarta.persistence.*;
 import lombok.*;
 import sentia.aryamba.clinic_mgmt.constants.EntityConst;
 import sentia.aryamba.clinic_mgmt.modules.appointments.constants.MeetingParticipantConst;
+import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
+import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
+import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Entity
 @Table(name = MeetingParticipantConst.TBL_APPT_MEETING_PARTICIPANT)
@@ -15,7 +19,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class MeetingParticipantEntity {
+public class MeetingParticipantEntity implements AuditTrackable<MeetingParticipantEntity>, Cloneable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -71,6 +75,35 @@ public class MeetingParticipantEntity {
      */
     public boolean isGuest() {
         return userId == null;
+    }
+
+    @Override
+    public List<AuditValue> getAuditData(MeetingParticipantEntity oldEntity) {
+        return AuditUtils.compareEntities(oldEntity, this);
+    }
+
+    @Override
+    public List<AuditValue> getDeleteAuditData() {
+        return AuditUtils.getDeleteAuditData(this);
+    }
+
+    @Override
+    public String getAuditRecordId() {
+        return meetingParticipantId != null ? meetingParticipantId.toString() : null;
+    }
+
+    @Override
+    public String getTableName() {
+        return MeetingParticipantConst.TBL_APPT_MEETING_PARTICIPANT;
+    }
+
+    @Override
+    public MeetingParticipantEntity clone() {
+        try {
+            return (MeetingParticipantEntity) super.clone();
+        } catch (CloneNotSupportedException e) {
+            throw new AssertionError();
+        }
     }
 }
 

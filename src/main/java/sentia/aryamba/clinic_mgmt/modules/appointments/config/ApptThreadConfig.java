@@ -14,6 +14,7 @@ public class ApptThreadConfig {
     public static final String APPT_RESCHEDULE_NOTIFICATION_EXECUTOR = "apptRescheduleNotificationExecutor";
     public static final String APPT_CANCEL_NOTIFICATION_EXECUTOR = "apptCancelNotificationExecutor";
     public static final String APPT_COMPLETED_NOTIFICATION_EXECUTOR = "apptCompletedNotificationExecutor";
+    public static final String APPT_CANCEL_EVENT_EXECUTOR = "apptCancelEventExecutor";
 
     @Bean(name = APPT_CREATE_NOTIFICATION_EXECUTOR)
     public Executor apptCreateNotificationExecutor() {
@@ -38,6 +39,11 @@ public class ApptThreadConfig {
     @Bean(name = APPT_COMPLETED_NOTIFICATION_EXECUTOR)
     public Executor apptCompletedNotificationExecutor() {
         return createExecutor("Appt-Completed-Notification-");
+    }
+
+    @Bean(name = APPT_CANCEL_EVENT_EXECUTOR)
+    public Executor apptCancelEventExecutor() {
+        return createExecutor("Appt-Cancel-Event-");
     }
 
     private Executor createExecutor(String threadNamePrefix) {

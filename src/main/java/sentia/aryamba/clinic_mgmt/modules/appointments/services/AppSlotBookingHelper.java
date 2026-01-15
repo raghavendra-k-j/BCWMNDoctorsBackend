@@ -186,27 +186,13 @@ public class AppSlotBookingHelper {
         slot.setStatus(SlotStatus.AVAILABLE);
         slot.setHoldExpiresAt(null);
         slot.setAppointmentId(null);
-        slot.setUpdatedBy(userId);
-        slot.setUpdatedByUserType(userType);
+        if (userId != null && userType != null) {
+            slot.setUpdatedBy(userId);
+            slot.setUpdatedByUserType(userType);
+        }
         doctorSlotRepo.save(slot);
         auditHelperService.auditUpdates(slot, oldSlot, userId, userType);
     }
-
-    /**
-     * Marks a slot as AVAILABLE and clears booking details (system-initiated).
-     * Used for automated processes where no user context exists (e.g., scheduled jobs, timeouts).
-     */
-    public void releaseSlotBySystem(@NotNull DoctorSlotEntity slot) {
-        DoctorSlotEntity oldSlot = slot.clone();
-        slot.setStatus(SlotStatus.AVAILABLE);
-        slot.setHoldExpiresAt(null);
-        slot.setAppointmentId(null);
-        slot.setUpdatedBy(null);
-        slot.setUpdatedByUserType(null);
-        doctorSlotRepo.save(slot);
-        auditHelperService.auditUpdatesAsSystem(slot, oldSlot);
-    }
-
     //#endregion
 
 }

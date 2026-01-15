@@ -1,10 +1,9 @@
 package sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services;
 
-import org.springframework.stereotype.Service;
-import org.springframework.validation.annotation.Validated;
-
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
@@ -60,5 +59,13 @@ public class BranchHelperService {
         }
 
         return branch;
+    }
+
+    public BranchEntity getBranchOrThrow(@NotNull Long facilityId, @NotNull Long branchId) {
+        return branchRepo.findByFacilityIdAndBranchId(facilityId, branchId)
+                .orElseThrow(() -> HttpException.fromError(
+                        ms.get(MFacilityMgmt.common_branch_not_found_title),
+                        HttpError.notFound(ms.get(MFacilityMgmt.common_branch_not_found_details)
+                        )));
     }
 }

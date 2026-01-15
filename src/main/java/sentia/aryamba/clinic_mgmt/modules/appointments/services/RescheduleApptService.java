@@ -62,7 +62,7 @@ public class RescheduleApptService {
     private final ApptConfigHelper apptConfigHelper;
     private final AppMessageSource ms;
     private final DateTimeUtils dateTimeUtils;
-    private final ApptRescheduledEventService apptRescheduledEventService;
+    private final ApptNotificationSender apptNotificationSender;
     private final StaffHelperService staffHelperService;
     private final PatientHelperService patientHelperService;
     private final FacilityHelper facilityHelper;
@@ -112,7 +112,7 @@ public class RescheduleApptService {
         }
 
         // Validate and acquire new slot and entities
-        RescheduleContext context = validateSlotAndEntities(actor, apptEntity, req, now);
+        RescheduleDto rescheduleDto = validateSlotAndEntities(actor, apptEntity, req, now);
 
         // Fetch facility and branch (fetch-once pattern)
         FacilityEntity facilityEntity = facilityHelper.getActiveFacilityOrThrow(actor.getFacilityId());
@@ -121,39 +121,37 @@ public class RescheduleApptService {
                 : null;
 
         // Fetch meeting and participants if present
-        MeetingContext meetingContext = fetchMeetingIfPresent(apptEntity.getApptId());
+        MeetingDto meetingDto = fetchMeetingIfPresent(apptEntity.getApptId());
 
         // Save reschedule history before updating
-        saveApptReschedule(apptEntity, context.newSlot(), req.getRescheduleReason(), actor.getId(), actor.getType());
+        saveApptReschedule(apptEntity, rescheduleDto.newSlot(), req.getRescheduleReason(), actor.getId(), actor.getType());
 
         // Release old slot and book new slot
-        appSlotBookingHelper.releaseSlot(context.oldSlot(), actor.getId(), actor.getType());
-        appSlotBookingHelper.bookSlot(context.newSlot(), actor.getId(), actor.getType());
+        appSlotBookingHelper.releaseSlot(rescheduleDto.oldSlot(), actor.getId(), actor.getType());
+        appSlotBookingHelper.bookSlot(rescheduleDto.newSlot(), actor.getId(), actor.getType());
 
         // Update appointment with new slot details
-        updateApptWithNewSlot(apptEntity, context.newSlot(), actor.getId(), actor.getType());
+        updateApptWithNewSlot(apptEntity, rescheduleDto.newSlot(), actor.getId(), actor.getType());
         apptRepo.save(apptEntity);
 
-        // Build event context with all fetched data
-        final ApptRescheduledEventService.ApptRescheduledEventContext eventContext =
-                new ApptRescheduledEventService.ApptRescheduledEventContext(
-                        actor,
-                        context.oldSlot(),
-                        context.newSlot(),
-                        context.oldStaff(),
-                        context.newStaff(),
-                        context.patient(),
-                        branchEntity,
-                        facilityEntity,
-                        meetingContext != null ? meetingContext.meeting() : null,
-                        meetingContext != null ? meetingContext.participants() : null
-                );
+        // Build event dto with all fetched data
+        final ApptRescheduledEventDto eventDto = new ApptRescheduledEventDto(
+                actor,
+                rescheduleDto.oldSlot(),
+                rescheduleDto.newSlot(),
+                rescheduleDto.oldStaff(),
+                rescheduleDto.newStaff(),
+                rescheduleDto.patient(),
+                branchEntity,
+                facilityEntity,
+                meetingDto
+        );
 
-        // Register post-commit callback for event handling
+        // Register post-commit callback for sending notifications
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                apptRescheduledEventService.handle(apptEntity.getApptId(), eventContext);
+                handleApptRescheduledEvent(apptEntity.getApptId(), eventDto);
             }
         });
 
@@ -227,7 +225,7 @@ public class RescheduleApptService {
     /**
      * Validates and acquires old slot, new slot, and related entities.
      */
-    private RescheduleContext validateSlotAndEntities(CurrentActor actor, ApptEntity apptEntity, RescheduleApptReq req, LocalDateTime now) {
+    private RescheduleDto validateSlotAndEntities(CurrentActor actor, ApptEntity apptEntity, RescheduleApptReq req, LocalDateTime now) {
         // Get old slot for release
         DoctorSlotEntity oldSlot = doctorSlotRepo.findById(apptEntity.getSlotId())
                 .orElseThrow(() -> new DataInConsistentException("Old slot not found for slotId: " + apptEntity.getSlotId()));
@@ -273,20 +271,20 @@ public class RescheduleApptService {
             throw failRescheduleAppt(HttpError.conflict(ms.get(MApptMgmt.common_patient_overlap_detail, formattedStart, formattedEnd)));
         }
 
-        return new RescheduleContext(oldSlot, newSlot, oldStaff, newStaff, patient);
+        return new RescheduleDto(oldSlot, newSlot, oldStaff, newStaff, patient);
     }
 
     /**
      * Fetches meeting and participants if the appointment has an associated meeting.
      */
-    private MeetingContext fetchMeetingIfPresent(Long apptId) {
+    private MeetingDto fetchMeetingIfPresent(Long apptId) {
         ApptMeetingEntity meeting = apptMeetingRepo.findByApptId(apptId).orElse(null);
         if (meeting == null) {
             return null;
         }
 
-        List<MeetingParticipantEntity> participants = meetingParticipantRepo.findByMeetingId(meeting.getApptMeetingId());
-        return new MeetingContext(meeting, participants);
+        List<MeetingParticipantEntity> participants = meetingParticipantRepo.findAllByApptMeetingId(meeting.getApptMeetingId());
+        return new MeetingDto(meeting, participants);
     }
 
     //#endregion
@@ -337,6 +335,19 @@ public class RescheduleApptService {
     //#endregion
 
 
+    //#region Post-Commit Event Handling
+
+    /**
+     * Handles post-commit tasks for rescheduled appointments.
+     * Logs event details and sends reschedule notification.
+     */
+    private void handleApptRescheduledEvent(Long apptId, ApptRescheduledEventDto eventDto) {
+        apptNotificationSender.sendRescheduledNotification(apptId);
+    }
+
+    //#endregion
+
+
     //#region Error Helper
 
     /**
@@ -352,9 +363,9 @@ public class RescheduleApptService {
     //#region Inner Records
 
     /**
-     * Context record holding validated slots, doctors, and patient entities.
+     * Dto record holding validated slots, doctors, and patient entities.
      */
-    private record RescheduleContext(
+    private record RescheduleDto(
             DoctorSlotEntity oldSlot,
             DoctorSlotEntity newSlot,
             StaffEntity oldStaff,
@@ -364,11 +375,27 @@ public class RescheduleApptService {
     }
 
     /**
-     * Context record holding meeting and participants if present.
+     * Dto record holding meeting and participants if present.
      */
-    private record MeetingContext(
+    private record MeetingDto(
             ApptMeetingEntity meeting,
             List<MeetingParticipantEntity> participants
+    ) {
+    }
+
+    /**
+     * Dto record containing all entities needed for appointment reschedule event.
+     */
+    private record ApptRescheduledEventDto(
+            CurrentActor actor,
+            DoctorSlotEntity oldSlot,
+            DoctorSlotEntity newSlot,
+            StaffEntity oldStaff,
+            StaffEntity newStaff,
+            PatientEntity patient,
+            BranchEntity branch,
+            FacilityEntity facility,
+            MeetingDto meetingDto
     ) {
     }
 

@@ -21,7 +21,7 @@ public class ApptConfig {
      * Default: ₹1
      */
     @Value("${appointment.payment.min-pg-amount:1}")
-    private final BigDecimal apptMinPgAmt = BigDecimal.ONE;
+    private BigDecimal apptMinPgAmt;
 
     /**
      * Maximum amount in INR allowed for payment gateway order.
@@ -29,7 +29,19 @@ public class ApptConfig {
      * Default: ₹1,00,000
      */
     @Value("${appointment.payment.max-pg-amount:100000}")
-    private final BigDecimal apptMaxPgAmt = new BigDecimal("100000");
+    private BigDecimal apptMaxPgAmt;
 
+    //#region Scheduler Configuration
+
+    /**
+     * SpEL expression for slot auto-release scheduler interval.
+     * Property: appointments.scheduler.slot-release-interval-ms
+     * Default: 120000ms (2 minutes)
+     * 
+     * Note: Must be a compile-time constant for @Scheduled annotation.
+     */
+    public static final String SLOT_RELEASE_INTERVAL_SPEL = "${appointments.scheduler.slot-release-interval-ms:120000}";
+
+    //#endregion
 
 }

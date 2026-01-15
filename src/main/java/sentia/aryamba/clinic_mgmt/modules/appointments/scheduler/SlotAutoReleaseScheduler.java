@@ -7,11 +7,13 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import sentia.aryamba.clinic_mgmt.config.ApptConfig;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptCancelReasonCode;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptCancellationHelper;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptConfigHelper;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.entity.DoctorSlotEntity;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.repos.DoctorSlotRepo;
 
@@ -28,19 +30,15 @@ public class SlotAutoReleaseScheduler {
 
     private final ApptRepo apptRepo;
     private final ApptCancellationHelper apptCancellationHelper;
+    private final ApptConfigHelper apptConfigHelper;
     private final DoctorSlotRepo doctorSlotRepo;
-
-    public static final String CONFIG_KEY_INTERVAL_MS = "appointments.scheduler.slot-release-interval-ms";
-    public static final String DEFAULT_INTERVAL_MS = "120000";
-
-    private static final String SYSTEM_CANCELLATION_REASON = "Payment timeout - auto-cancelled";
 
     //#region Scheduled Jobs
 
     /**
      * Scheduled job that finds and processes expired tentative appointments.
      */
-    @Scheduled(fixedRateString = "${" + CONFIG_KEY_INTERVAL_MS + ":" + DEFAULT_INTERVAL_MS + "}")
+    @Scheduled(fixedRateString = ApptConfig.SLOT_RELEASE_INTERVAL_SPEL)
     public void releaseExpiredSlots() {
         LocalDateTime now = LocalDateTime.now();
         List<Long> expiredApptIds = apptRepo.findExpiredTentativeAppointmentIds(now);
@@ -104,18 +102,21 @@ public class SlotAutoReleaseScheduler {
             }
         }
 
+        // Get cancellation reason from config (facility-specific with default fallback)
+        String cancellationReason = apptConfigHelper.getSystemCancellationReasonPaymentTimeout(appt.getFacilityId());
+
         // Perform system cancellation
         var result = apptCancellationHelper.performSystemCancellation(
-                appt, 
+                appt,
                 slot,
-                SYSTEM_CANCELLATION_REASON, 
+                cancellationReason,
                 ApptCancelReasonCode.PAYMENT_TIMEOUT
         );
 
         // Log refund creation details
         if (result.refundCreated()) {
-            log.info("System auto-cancellation: Created refund for appointment {}: {}", 
-                    apptId, result.refund().getRefundAmount());
+            log.info("System auto-cancellation: Created refund for appointment {}: {}",
+                    apptId, result.refund().getFinalRefundAmount());
         }
 
         // Register post-commit event for notifications

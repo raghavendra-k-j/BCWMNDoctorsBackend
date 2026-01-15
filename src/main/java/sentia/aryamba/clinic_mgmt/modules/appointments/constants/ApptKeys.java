@@ -30,13 +30,24 @@ public class ApptKeys {
 
     /**
      * Whether patients can create their own appointments.
+     * Purpose: Toggles the ability for patients to use the self-service booking portal.
+     * Example: true -> 'Book Appointment' button is visible to patients; false -> visible only to staff.
      */
     public static final String PATIENT_SELF_BOOKING_ENABLED = "appointments.patient-self-booking-enabled";
 
     /**
      * Whether patients can reschedule their own appointments.
+     * Purpose: Controls if patients can modify existing bookings without staff intervention.
+     * Example: true -> Reschedule actions are enabled in the patient app.
      */
     public static final String PATIENT_SELF_RESCHEDULE_ENABLED = "appointments.patient-self-reschedule-enabled";
+
+    /**
+     * Whether patients can cancel their own appointments.
+     * Purpose: Controls if patients can cancel existing bookings without staff intervention.
+     * Example: true -> Cancel actions are enabled in the patient app.
+     */
+    public static final String PATIENT_SELF_CANCEL_ENABLED = "appointments.patient-self-cancel-enabled";
 
     //#endregion
 
@@ -86,23 +97,30 @@ public class ApptKeys {
     //#region Refunds
 
     /**
-     * Notice period required to get a 100% refund.
-     * Purpose: Defines the "penalty-free" cancellation window.
-     * Example: 1440 mins (24h) -> To get a full refund for tomorrow 10 AM, cancel by today 10 AM.
+     * Refund percentage for early cancellation (before cutoff).
+     * Purpose: Determines the refund amount when the user cancels well in advance.
+     * Example: 100 -> Full refund; 80 -> 80% refund.
      */
-    public static final String FULL_REFUND_WINDOW_MINUTES = "appointments.full-refund-window-minutes";
+    public static final String EARLY_REFUND_PERCENTAGE = "appointments.early-refund-percentage";
 
     /**
-     * Refund percentage if cancelled late (after the full refund window).
-     * Purpose: Determines the penalty fee retained by the clinic for late cancellations.
-     * Example: 50 -> A ₹100 appointment refunds ₹50 if cancelled late.
+     * Refund percentage for late cancellation (after cutoff).
+     * Purpose: Determines the refund amount when the user cancels close to the appointment time.
+     * Example: 50 -> 50% refund; 0 -> No refund.
      */
-    public static final String PARTIAL_REFUND_PERCENTAGE = "appointments.partial-refund-percentage";
+    public static final String LATE_REFUND_PERCENTAGE = "appointments.late-refund-percentage";
 
     /**
-     * Whether staff can manually override the calculated refund amount.
-     * Purpose: Grants frontend permission to show an editable refund input field for exceptions.
-     * Example: true -> Staff sees an input field to change a ₹50 refund to ₹80.
+     * Time before appointment (in minutes) that separates early from late cancellation.
+     * Purpose: Defines the threshold between the "Early" and "Late" refund policies.
+     * Example: 1440 (24h) -> Cancelling 25 hours prior is "Early"; cancelling 23 hours prior is "Late".
+     */
+    public static final String EARLY_REFUND_CUTOFF_MINUTES = "appointments.early-refund-cutoff-minutes";
+
+    /**
+     * Whether staff can manually edit the calculated refund amount.
+     * Purpose: Allows administrative override of the automated refund policy for special cases.
+     * Example: true -> Staff can change a 50% refund to 100% manually.
      */
     public static final String STAFF_CAN_EDIT_REFUND = "appointments.staff-can-edit-refund";
 
@@ -111,14 +129,49 @@ public class ApptKeys {
     //#region Notification Configuration
 
     /**
-     * Comma-separated list of active channels (e.g., "EMAIL,SMS,WHATSAPP") for specific events.
-     * Used by the notification service to determine which adapters to trigger.
+     * Active channels for appointment creation events.
+     * Purpose: Configures which adapters are triggered when an appointment is created.
+     * Example: "EMAIL,SMS,WHATSAPP"
      */
     public static final String APPOINTMENT_CREATE_CHANNELS = "appointments.notifications.create.channels";
+
+    /**
+     * Active channels for appointment confirmation events.
+     * Purpose: Configures which adapters are triggered when an appointment is confirmed by the system or staff.
+     * Example: "EMAIL,SMS"
+     */
     public static final String APPOINTMENT_CONFIRM_CHANNELS = "appointments.notifications.confirm.channels";
+
+    /**
+     * Active channels for appointment reschedule events.
+     * Purpose: Configures which adapters are triggered when an appointment time is changed.
+     * Example: "SMS,WHATSAPP"
+     */
     public static final String APPOINTMENT_RESCHEDULE_CHANNELS = "appointments.notifications.reschedule.channels";
+
+    /**
+     * Active channels for appointment cancellation events.
+     * Purpose: Configures which adapters are triggered when an appointment is cancelled.
+     * Example: "EMAIL,SMS"
+     */
     public static final String APPOINTMENT_CANCEL_CHANNELS = "appointments.notifications.cancel.channels";
+
+    /**
+     * Active channels for appointment completion events.
+     * Purpose: Configures which adapters are triggered when an appointment is marked as completed (e.g., for feedback requests).
+     * Example: "EMAIL,WHATSAPP"
+     */
     public static final String APPOINTMENT_COMPLETED_CHANNELS = "appointments.notifications.completed.channels";
+
+    //#endregion
+
+    //#region System Messages
+
+    /**
+     * System-generated cancellation reason for payment timeout auto-cancellations.
+     * Purpose: Configurable message shown when appointments are auto-cancelled due to payment timeout.
+     */
+    public static final String SYSTEM_CANCELLATION_REASON_PAYMENT_TIMEOUT = "appointments.system-cancellation-reason-payment-timeout";
 
     //#endregion
 }

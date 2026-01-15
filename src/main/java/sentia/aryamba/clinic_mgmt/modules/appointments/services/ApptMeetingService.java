@@ -115,10 +115,10 @@ public class ApptMeetingService {
         meetingParticipantRepo.save(participant);
 
         // Generate Zoom JWT
-        var role = participant.getStaffId() != null ? ZoomRoleType.HOST : ZoomRoleType.PARTICIPANT;
+//        var role = participant.getStaffId() != null ? ZoomRoleType.HOST : ZoomRoleType.PARTICIPANT;
         var req = new ZoomTokenReq();
         req.setSessionId(getMeetingSessionId(meeting.getApptMeetingId()));
-        req.setRoleType(role);
+//        req.setRoleType(role);
         req.setExp(LocalDateTime.now().plusDays(1));
         req.setUserIdentity(String.valueOf(participant.getMeetingParticipantId()));
 
@@ -139,11 +139,11 @@ public class ApptMeetingService {
     private void checkNotAlreadyInMeeting(MeetingParticipantEntity participant) {
         Optional<MeetingParticipantEntity> activeParticipant = Optional.empty();
         
-        if (participant.getStaffId() != null) {
-            activeParticipant = meetingParticipantRepo.findByStaffIdAndIsLiveTrue(participant.getStaffId());
-        } else if (participant.getPatientId() != null) {
-            activeParticipant = meetingParticipantRepo.findByPatientIdAndIsLiveTrue(participant.getPatientId());
-        }
+//        if (participant.getStaffId() != null) {
+//            activeParticipant = meetingParticipantRepo.findByStaffIdAndIsLiveTrue(participant.getStaffId());
+//        } else if (participant.getPatientId() != null) {
+//            activeParticipant = meetingParticipantRepo.findByPatientIdAndIsLiveTrue(participant.getPatientId());
+//        }
 
         // If found and it's a different participant record (different meeting)
         if (activeParticipant.isPresent() && 
@@ -162,21 +162,22 @@ public class ApptMeetingService {
      * Returns validity and updates lastActiveAt if valid.
      */
     public ValidateSessionRes validateSession(@NotBlank String sessionToken) {
-        var participantOpt = meetingParticipantRepo.findBySessionToken(sessionToken);
-        var res = new ValidateSessionRes();
-        
-        if (participantOpt.isEmpty()) {
-            res.setValid(false);
-            return res;
-        }
-
-        var participant = participantOpt.get();
-        participant.setLastActiveAt(LocalDateTime.now());
-        meetingParticipantRepo.save(participant);
-
-        res.setValid(true);
-        res.setLastActiveAt(participant.getLastActiveAt());
-        return res;
+//        var participantOpt = meetingParticipantRepo.findBySessionToken(sessionToken);
+//        var res = new ValidateSessionRes();
+//
+//        if (participantOpt.isEmpty()) {
+//            res.setValid(false);
+//            return res;
+//        }
+//
+//        var participant = participantOpt.get();
+//        participant.setLastActiveAt(LocalDateTime.now());
+//        meetingParticipantRepo.save(participant);
+//
+//        res.setValid(true);
+//        res.setLastActiveAt(participant.getLastActiveAt());
+//        return res;
+        return null;
     }
     //#endregion
 
@@ -205,23 +206,24 @@ public class ApptMeetingService {
                         HttpError.notFound(ms.get(MError.resource_not_found_title), ms.get(MError.resource_not_found_details))
                 ));
 
-        String password = this.apptMeetingHelper.generateParticipantPassword();
-        var participant = MeetingParticipantEntity.builder()
-                .apptMeetingId(meetingId)
-                .password(password)
-                .staffId(staffId)
-                .patientId(patientId)
-                .sessionToken(uidService.generateUID())
-                .build();
-        var savedParticipant = meetingParticipantRepo.save(participant);
-
-        return new MeetingParticipantInfo(
-                savedParticipant.getMeetingParticipantId(),
-                savedParticipant.getPassword(),
-                savedParticipant.getStaffId(),
-                savedParticipant.getPatientId(),
-                savedParticipant.getSessionToken()
-        );
+//        String password = this.apptMeetingHelper.generateParticipantPassword();
+//        var participant = MeetingParticipantEntity.builder()
+//                .apptMeetingId(meetingId)
+//                .password(password)
+//                .staffId(staffId)
+//                .patientId(patientId)
+//                .sessionToken(uidService.generateUID())
+//                .build();
+//        var savedParticipant = meetingParticipantRepo.save(participant);
+//
+//        return new MeetingParticipantInfo(
+//                savedParticipant.getMeetingParticipantId(),
+//                savedParticipant.getPassword(),
+//                savedParticipant.getStaffId(),
+//                savedParticipant.getPatientId(),
+//                savedParticipant.getSessionToken()
+//        );
+        return null;
     }
     //#endregion
 
@@ -234,11 +236,11 @@ public class ApptMeetingService {
     public ActiveMeetingInfo getActiveMeeting(Long staffId, Long patientId) {
         Optional<MeetingParticipantEntity> activeParticipant = Optional.empty();
         
-        if (staffId != null) {
-            activeParticipant = meetingParticipantRepo.findByStaffIdAndIsLiveTrue(staffId);
-        } else if (patientId != null) {
-            activeParticipant = meetingParticipantRepo.findByPatientIdAndIsLiveTrue(patientId);
-        }
+//        if (staffId != null) {
+//            activeParticipant = meetingParticipantRepo.findByStaffIdAndIsLiveTrue(staffId);
+//        } else if (patientId != null) {
+//            activeParticipant = meetingParticipantRepo.findByPatientIdAndIsLiveTrue(patientId);
+//        }
 
         if (activeParticipant.isEmpty()) {
             return null;
@@ -265,15 +267,15 @@ public class ApptMeetingService {
     public boolean forceEndMeeting(Long staffId, Long patientId) {
         Optional<MeetingParticipantEntity> activeParticipant = Optional.empty();
         
-        if (staffId != null) {
-            activeParticipant = meetingParticipantRepo.findByStaffIdAndIsLiveTrue(staffId);
-        } else if (patientId != null) {
-            activeParticipant = meetingParticipantRepo.findByPatientIdAndIsLiveTrue(patientId);
-        }
-
-        if (activeParticipant.isEmpty()) {
-            return false;
-        }
+//        if (staffId != null) {
+//            activeParticipant = meetingParticipantRepo.findByStaffIdAndIsLiveTrue(staffId);
+//        } else if (patientId != null) {
+//            activeParticipant = meetingParticipantRepo.findByPatientIdAndIsLiveTrue(patientId);
+//        }
+//
+//        if (activeParticipant.isEmpty()) {
+//            return false;
+//        }
 
         var participant = activeParticipant.get();
         participant.setIsLive(false);
@@ -294,27 +296,30 @@ public class ApptMeetingService {
     }
 
     private MeetingParticipantEntity getParticipantByIdAndPassword(Long meetingParticipantId, String password) {
-        return meetingParticipantRepo.findByMeetingParticipantIdAndPassword(meetingParticipantId, password)
-                .orElseThrow(() -> HttpException.fromError(
-                        HttpError.forbidden(ms.get(MApptMgmt.meeting_access_denied_title), ms.get(MApptMgmt.meeting_invalid_participant_detail))
-                ));
+//        return meetingParticipantRepo.findByMeetingParticipantIdAndPassword(meetingParticipantId, password)
+//                .orElseThrow(() -> HttpException.fromError(
+//                        HttpError.forbidden(ms.get(MApptMgmt.meeting_access_denied_title), ms.get(MApptMgmt.meeting_invalid_participant_detail))
+//                ));
+        return null;
     }
 
     private MeetingParticipantEntity getParticipantByToken(String sessionToken) {
-        return meetingParticipantRepo.findBySessionToken(sessionToken)
-                .orElseThrow(() -> HttpException.fromError(
-                        HttpError.notFound(ms.get(MError.resource_not_found_title), ms.get(MError.resource_not_found_details))
-                ));
+//        return meetingParticipantRepo.findBySessionToken(sessionToken)
+//                .orElseThrow(() -> HttpException.fromError(
+//                        HttpError.notFound(ms.get(MError.resource_not_found_title), ms.get(MError.resource_not_found_details))
+//                ));
+        return null;
     }
 
     private AttendeeRole getAttendeeRole(MeetingParticipantEntity participant) {
-        if (participant.getStaffId() != null) {
-            return AttendeeRole.DOCTOR;
-        } else if (participant.getPatientId() != null) {
-            return AttendeeRole.PATIENT;
-        } else {
-            return AttendeeRole.CO_PARTICIPANT; // Guest
-        }
+//        if (participant.getStaffId() != null) {
+//            return AttendeeRole.DOCTOR;
+//        } else if (participant.getPatientId() != null) {
+//            return AttendeeRole.PATIENT;
+//        } else {
+//            return AttendeeRole.CO_PARTICIPANT; // Guest
+//        }
+        return null;
     }
 
     private String getMeetingSessionId(Long apptMeetingId) {

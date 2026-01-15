@@ -1,15 +1,79 @@
 package sentia.aryamba.clinic_mgmt.modules.appointments.services;
 
+import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
+import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
+import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
+import sentia.aryamba.clinic_mgmt.i18n.MApptMgmt;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptMeetingEntity;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptPaymentEntity;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.MeetingParticipantEntity;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptSchedulingPolicy;
+import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptMeetingRepo;
+import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
+import sentia.aryamba.clinic_mgmt.modules.appointments.repos.MeetingParticipantRepo;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
+
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
 @Validated
 public class ApptHelper {
 
+    private final ApptConfigHelper apptConfigHelper;
+    private final ApptRepo apptRepo;
+    private final ApptPaymentRepo apptPaymentRepo;
+    private final AppMessageSource ms;
+    private final ApptMeetingRepo apptMeetingRepo;
+    private final MeetingParticipantRepo meetingParticipantRepo;
+
+    public ApptSchedulingPolicy getApptSchedulingPolicy(@NotNull Long facilityId, @NotNull UserType userType) {
+        ApptSchedulingPolicy configs = new ApptSchedulingPolicy();
+        configs.setBookingDateLimit(apptConfigHelper.getBookingLimitDate(facilityId));
+        configs.setBookingMinAdvanceMinutes(apptConfigHelper.getMinAdvanceBookingMinutes(facilityId, false));
+        configs.setRescheduleMinAdvanceMinutes(apptConfigHelper.getMinAdvanceBookingMinutes(facilityId, true));
+        if (userType.isStaff()) {
+            configs.setRescheduleMinLeadTimeMinutes(apptConfigHelper.getStaffRescheduleMinLeadTimeMinutes(facilityId));
+            configs.setCancellationMinLeadTimeMinutes(apptConfigHelper.getStaffCancellationMinLeadTimeMinutes(facilityId));
+        } else if (userType.isPatient()) {
+            configs.setRescheduleMinLeadTimeMinutes(apptConfigHelper.getPatientRescheduleMinLeadTimeMinutes(facilityId));
+            configs.setCancellationMinLeadTimeMinutes(apptConfigHelper.getPatientCancellationMinLeadTimeMinutes(facilityId));
+        } else {
+            throw new IllegalStateException("Invalid user type" + userType);
+        }
+        return configs;
+    }
+
+    public ApptEntity getApptByFacilityIdAndApptIdOrThrow(@NotNull Long facilityId, @NotNull Long apptId) {
+        ApptEntity apptEntity = apptRepo.findByFacilityIdAndApptId(facilityId, apptId).orElse(null);
+        if (apptEntity == null) {
+            HttpError error = HttpError.notFound(ms.get(MApptMgmt.common_appt_not_found_detail));
+            throw HttpException.fromError(ms.get(MApptMgmt.common_appt_not_found_title), error);
+        }
+        return apptEntity;
+    }
+
+    public ApptPaymentEntity getApptPaymentByIdOrThrow(@NotNull Long apptPaymentId) {
+        ApptPaymentEntity apptPaymentEntity = apptPaymentRepo.findById(apptPaymentId).orElse(null);
+        if (apptPaymentEntity == null) {
+            HttpError error = HttpError.notFound(ms.get(MApptMgmt.common_appt_payment_not_found_detail));
+            throw HttpException.fromError(ms.get(MApptMgmt.common_appt_payment_not_found_title), error);
+        }
+        return apptPaymentEntity;
+    }
+
+
+    public List<MeetingParticipantEntity> getMeetingParticipantsByApptId(@NotNull Long apptId) {
+        ApptMeetingEntity meetingEntity = apptMeetingRepo.findByApptId(apptId).orElse(null);
+        if (meetingEntity == null) {
+            return List.of();
+        }
+        return meetingParticipantRepo.findAllByApptMeetingId(meetingEntity.getApptMeetingId());
+    }
 }

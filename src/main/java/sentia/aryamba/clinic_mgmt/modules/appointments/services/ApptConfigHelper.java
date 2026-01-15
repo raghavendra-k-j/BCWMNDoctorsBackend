@@ -1,95 +1,97 @@
 package sentia.aryamba.clinic_mgmt.modules.appointments.services;
 
+import lombok.RequiredArgsConstructor;
+
+import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
+
+import jakarta.validation.constraints.NotNull;
+import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptKeys;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.RefundTier;
+import sentia.aryamba.clinic_mgmt.modules.configmgmt.services.ConfigService;
+import sentia.aryamba.clinic_mgmt.modules.messaging.core.Channel;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
+
 import java.time.LocalDate;
 import java.util.List;
 
-import org.springframework.stereotype.Service;
-
-import lombok.RequiredArgsConstructor;
-import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptKeys;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptConfigurations;
-import sentia.aryamba.clinic_mgmt.modules.configmgmt.services.ConfigService;
-import sentia.aryamba.clinic_mgmt.modules.messaging.core.Channel;
-
-/**
- * Service for managing appointment-related configurations at facility level.
- */
 @Service
 @RequiredArgsConstructor
+@Validated
 public class ApptConfigHelper {
 
     private final ConfigService configService;
 
     //#region Booking Configuration
 
-
-    public int getMinAdvanceBookingMinutes(Long facilityId, boolean isRescheduling) {
+    public int getMinAdvanceBookingMinutes(@NotNull Long facilityId, boolean isRescheduling) {
         int minAdvanceMinutes;
 
-        // Fetch the appropriate configuration based on the operation type
         if (isRescheduling) {
             minAdvanceMinutes = configService.getIntegerValue(facilityId, ApptKeys.RESCHEDULE_MIN_ADVANCE_MINUTES).orElse(0);
         } else {
             minAdvanceMinutes = configService.getIntegerValue(facilityId, ApptKeys.BOOKING_MIN_ADVANCE_MINUTES).orElse(30);
         }
 
-        // Validate that the retrieved value is valid
         if (minAdvanceMinutes < 0) {
             throw new IllegalStateException(String.format("Invalid minimum advance booking time: %d minutes for facility %s. Value must be non-negative.", minAdvanceMinutes, facilityId));
         }
         return minAdvanceMinutes;
     }
 
-
-    public int getMaxFutureBookingDays(Long facilityId) {
+    public int getMaxFutureBookingDays(@NotNull Long facilityId) {
         return configService.getIntegerValue(facilityId, ApptKeys.MAX_FUTURE_BOOKING_DAYS).orElse(7);
     }
 
-
-    public LocalDate getBookingLimitDate(Long facilityId) {
+    public LocalDate getBookingLimitDate(@NotNull Long facilityId) {
         return LocalDate.now().plusDays(getMaxFutureBookingDays(facilityId));
     }
 
-
-    public boolean isPatientSelfBookingEnabled(Long facilityId) {
+    public boolean isPatientSelfBookingEnabled(@NotNull Long facilityId) {
         return configService.getBooleanValue(facilityId, ApptKeys.PATIENT_SELF_BOOKING_ENABLED).orElse(true);
     }
 
-
-    public boolean isPatientSelfRescheduleEnabled(Long facilityId) {
+    public boolean isPatientSelfRescheduleEnabled(@NotNull Long facilityId) {
         return configService.getBooleanValue(facilityId, ApptKeys.PATIENT_SELF_RESCHEDULE_ENABLED).orElse(false);
     }
 
+    public boolean isPatientSelfCancellationEnabled(@NotNull Long facilityId) {
+        return configService.getBooleanValue(facilityId, ApptKeys.PATIENT_SELF_CANCEL_ENABLED).orElse(false);
+    }
     //#endregion
 
-    //#region Rescheduling & Cancellation Support
+    //#region Rescheduling & Cancellation
 
-
-    public int getStaffRescheduleMinLeadTimeMinutes(Long facilityId) {
+    public int getStaffRescheduleMinLeadTimeMinutes(@NotNull Long facilityId) {
         return configService.getIntegerValue(facilityId, ApptKeys.STAFF_RESCHEDULE_MIN_LEAD_TIME_MINUTES).orElse(0);
     }
 
-
-    public int getPatientRescheduleMinLeadTimeMinutes(Long facilityId) {
+    public int getPatientRescheduleMinLeadTimeMinutes(@NotNull Long facilityId) {
         return configService.getIntegerValue(facilityId, ApptKeys.PATIENT_RESCHEDULE_MIN_LEAD_TIME_MINUTES).orElse(0);
     }
 
-
-    public int getPatientCancellationMinLeadTimeMinutes(Long facilityId) {
+    public int getPatientCancellationMinLeadTimeMinutes(@NotNull Long facilityId) {
         return configService.getIntegerValue(facilityId, ApptKeys.PATIENT_CANCEL_MIN_LEAD_TIME_MINUTES).orElse(120);
     }
 
-
-    public int getStaffCancellationMinLeadTimeMinutes(Long facilityId) {
+    public int getStaffCancellationMinLeadTimeMinutes(@NotNull Long facilityId) {
         return configService.getIntegerValue(facilityId, ApptKeys.STAFF_CANCEL_MIN_LEAD_TIME_MINUTES).orElse(0);
     }
 
+    public int getCancellationMinLeadTimeMinutes(@NotNull Long facilityId, @NotNull UserType userType) {
+        if (userType.isStaff()) {
+            return getStaffCancellationMinLeadTimeMinutes(facilityId);
+        } else if(userType.isPatient()) {
+            return getPatientCancellationMinLeadTimeMinutes(facilityId);
+        } else {
+            throw new IllegalArgumentException("Invalid user type: " + userType);
+        }
+    }
     //#endregion
 
     //#region Slot Management
 
-
-    public int getSlotHoldDurationMinutes(Long facilityId) {
+    public int getSlotHoldDurationMinutes(@NotNull Long facilityId) {
         return configService.getIntegerValue(facilityId, ApptKeys.SLOT_HOLD_DURATION_MINUTES).orElse(15);
     }
 
@@ -97,18 +99,23 @@ public class ApptConfigHelper {
 
     //#region Refund Configuration
 
-
-    public int getFullRefundWindowMinutes(Long facilityId) {
-        return configService.getIntegerValue(facilityId, ApptKeys.FULL_REFUND_WINDOW_MINUTES).orElse(1440);
+    public int getEarlyRefundPercentage(@NotNull Long facilityId) {
+        return configService.getIntegerValue(facilityId, ApptKeys.EARLY_REFUND_PERCENTAGE).orElse(100);
     }
 
-
-    public int getPartialRefundPercentage(Long facilityId) {
-        return configService.getIntegerValue(facilityId, ApptKeys.PARTIAL_REFUND_PERCENTAGE).orElse(50);
+    public int getLateRefundPercentage(@NotNull Long facilityId) {
+        return configService.getIntegerValue(facilityId, ApptKeys.LATE_REFUND_PERCENTAGE).orElse(50);
+    }
+    
+    public int getRefundPercentage(@NotNull Long facilityId, @NotNull RefundTier tier) {
+        return tier == RefundTier.EARLY ? getEarlyRefundPercentage(facilityId) : getLateRefundPercentage(facilityId);
     }
 
+    public int getEarlyRefundCutoffMinutes(@NotNull Long facilityId) {
+        return configService.getIntegerValue(facilityId, ApptKeys.EARLY_REFUND_CUTOFF_MINUTES).orElse(1440);
+    }
 
-    public boolean isStaffCanEditRefund(Long facilityId) {
+    public boolean canStaffEditRefund(@NotNull Long facilityId) {
         return configService.getBooleanValue(facilityId, ApptKeys.STAFF_CAN_EDIT_REFUND).orElse(true);
     }
 
@@ -116,21 +123,17 @@ public class ApptConfigHelper {
 
     //#region Notification Configuration
 
-
     public List<Channel> getCreateNotificationChannels(Long facilityId) {
         return getNotificationChannels(facilityId, ApptKeys.APPOINTMENT_CREATE_CHANNELS);
     }
-
 
     public List<Channel> getConfirmNotificationChannels(Long facilityId) {
         return getNotificationChannels(facilityId, ApptKeys.APPOINTMENT_CONFIRM_CHANNELS);
     }
 
-
     public List<Channel> getRescheduleNotificationChannels(Long facilityId) {
         return getNotificationChannels(facilityId, ApptKeys.APPOINTMENT_RESCHEDULE_CHANNELS);
     }
-
 
     public List<Channel> getCancelNotificationChannels(Long facilityId) {
         return getNotificationChannels(facilityId, ApptKeys.APPOINTMENT_CANCEL_CHANNELS);
@@ -140,26 +143,18 @@ public class ApptConfigHelper {
         return getNotificationChannels(facilityId, ApptKeys.APPOINTMENT_COMPLETED_CHANNELS);
     }
 
+    
     //#endregion
-
-    //#region Data Providers
-
-
-    public ApptConfigurations getApptConfigurations(Long facilityId) {
-        ApptConfigurations configs = new ApptConfigurations();
-        configs.setBookingDateLimit(getBookingLimitDate(facilityId));
-        configs.setBookingMinAdvanceMinutes(getMinAdvanceBookingMinutes(facilityId, false));
-        configs.setRescheduleMinAdvanceMinutes(getMinAdvanceBookingMinutes(facilityId, true));
-        configs.setStaffRescheduleMinLeadTimeMinutes(getStaffRescheduleMinLeadTimeMinutes(facilityId));
-        configs.setPatientRescheduleMinLeadTimeMinutes(getPatientRescheduleMinLeadTimeMinutes(facilityId));
-        configs.setPatientCancellationMinLeadTimeMinutes(getPatientCancellationMinLeadTimeMinutes(facilityId));
-        configs.setStaffCancellationMinLeadTimeMinutes(getStaffCancellationMinLeadTimeMinutes(facilityId));
-        return configs;
+    
+    //#region Auto Cancellation
+    public String getSystemCancellationReasonPaymentTimeout(@NotNull Long facilityId) {
+        return configService.getStringValue(facilityId, ApptKeys.SYSTEM_CANCELLATION_REASON_PAYMENT_TIMEOUT)
+                .orElse("Payment timeout - auto-cancelled");
     }
 
     //#endregion
 
-    //#region Private Helper Methods
+    //#region Helpers
 
     private List<Channel> getNotificationChannels(Long facilityId, String configKey) {
         var channelsStr = configService.getList(facilityId, configKey);
@@ -171,5 +166,4 @@ public class ApptConfigHelper {
     }
 
     //#endregion
-
 }

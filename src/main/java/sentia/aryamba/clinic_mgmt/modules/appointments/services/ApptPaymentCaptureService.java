@@ -42,7 +42,7 @@ public class ApptPaymentCaptureService {
         // Acquire pessimistic lock on the Appointment to prevent concurrent modifications
         ApptEntity apptEntity = apptRepo.findByIdWithLock(req.getApptId()).orElse(null);
         if (apptEntity == null) {
-            throw failCapturePayment(HttpError.notFound(ms.get(MApptMgmt.appt_not_found_common_detail)));
+            throw failCapturePayment(HttpError.notFound(ms.get(MApptMgmt.common_appt_not_found_detail)));
         }
 
         // Validate appointment is eligible for payment
@@ -53,7 +53,7 @@ public class ApptPaymentCaptureService {
         // Acquire pessimistic lock on the Payment to prevent concurrent modifications
         ApptPaymentEntity apptPaymentEntity = apptPaymentRepo.findByIdWithLock(apptEntity.getPaymentId()).orElse(null);
         if (apptPaymentEntity == null) {
-            throw failCapturePayment(HttpError.notFound(ms.get(MApptMgmt.appt_payment_not_found_common_detail)));
+            throw failCapturePayment(HttpError.notFound(ms.get(MApptMgmt.common_appt_payment_not_found_detail)));
         }
 
         // Compare the OrderID from request with the one stored

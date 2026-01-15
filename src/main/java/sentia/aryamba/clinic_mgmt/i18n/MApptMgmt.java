@@ -10,6 +10,15 @@ public enum MApptMgmt implements Msg {
     cancel_appt_completed_cannot_cancel_detail("Completed appointments cannot be cancelled."),
 
 
+    //#region Common Appt Errors
+    common_appt_not_found_title("Appointment Not Found"),
+    common_appt_not_found_detail("We could not find this appointment."),
+
+    common_appt_payment_not_found_title("Payment Not Found"),
+    common_appt_payment_not_found_detail("We are unable to find any payment details associated with this appointment."),
+    //#endregion
+
+
     //#region Create Appointment Errors
     create_appt_failed_title("Failed to create appointment"),
     create_appt_self_booking_disabled_detail("Self-booking is currently disabled. Please contact staff to book an appointment."),
@@ -40,11 +49,19 @@ public enum MApptMgmt implements Msg {
 
 
     //#region Cancel Appointment Errors
+    get_cancellation_preview_failed_title("Failed to Retrieve Cancellation Preview"),
     cancel_appt_failed_title("Failed to cancel appointment"),
     cancel_appt_not_found_detail("We couldn't find this appointment. It may have been deleted or the appointment ID is incorrect."),
     cancel_appt_invalid_status_detail("This appointment cannot be cancelled because it has already been completed, cancelled, or is no longer active."),
-    cancel_appt_outside_window_detail("Cancellation deadline has passed. Appointments must be cancelled at least {0} minutes before the scheduled time."),
+    cancel_appt_outside_window_detail_patient("We are unable to cancel this appointment because the cancellation deadline has passed. To ensure smooth scheduling for our doctors, we require notice of at least {0} in advance. The last opportunity to cancel this appointment was {1}."),
+    cancel_appt_outside_window_detail_staff("Cancellation deadline has passed. This appointment required at least {0} notice in advance. The cancellation deadline was {1}."),
     cancel_appt_not_own_appointment_detail("You can only cancel appointments that belong to you."),
+    cancel_appt_self_cancellation_disabled_detail("Self-cancellation is currently not available. Please contact staff for assistance."),
+    //#endregion
+
+    //#region Refund Validation Errors
+    refund_amount_cannot_be_negative("Refund amount cannot be negative."),
+    refund_amount_exceeds_maximum("Refund amount cannot exceed the maximum allowed amount of {0}."),
     //#endregion
 
 
@@ -65,12 +82,6 @@ public enum MApptMgmt implements Msg {
     capture_appt_payment_order_id_mismatch_detail("The provided order ID does not match our records."),
     capture_appt_payment_signature_verification_failed_detail("Payment signature verification failed. The payment may be invalid or tampered with."),
     capture_appt_payment_allowed_only_for_tentative_appt_detail("Payment can only be captured for tentative appointments with pending payment status."),
-    //#endregion
-
-
-    //#region Common Appt Errors
-    appt_not_found_common_detail("The specified appointment could not be found."),
-    appt_payment_not_found_common_detail("The payment record for the specified appointment could not be found."),
     //#endregion
 
 

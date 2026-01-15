@@ -29,28 +29,33 @@ public class AppointmentsController {
     private final QueryDoctorSlotsService queryDoctorSlotsService;
     private final CurrentActorService currentActorService;
     private final CreateApptService createApptService;
-    private final CancelApptService cancelApptService;
+    private final ApptCancelService apptCancelService;
+    private final ApptCancellationHelper apptCancellationHelper;
     private final RescheduleApptService rescheduleApptService;
     private final ApptRescheduleHistoryService apptRescheduleHistoryService;
     private final QueryApptService queryApptService;
     private final ApptDetailsService apptDetailsService;
-    private final ConfirmApptService confirmApptService;
     private final CompleteApptService completeApptService;
     private final ApptMeetingService apptMeetingService;
-    private final ApptConfigHelper apptConfigHelper;
+    private final ApptHelper apptHelper;
     private final ApptPaymentCaptureService apptPaymentCaptureService;
     private final CaptureApptPaymentWebhookService captureApptPaymentWebhookService;
     private final SyncApptPaymentService syncApptPaymentService;
 
 
-    @Operation(summary = "Get the shared configurations related to appointments")
-    @GetMapping("/configurations")
-    public ResponseEntity<?> getApptConfigurations(HttpServletRequest servletRequest) {
+    //#region Scheduling Policy
+
+    @Operation(summary = "Get the shared scheduling policy related to appointments")
+    @GetMapping("/scheduling-policy")
+    public ResponseEntity<?> getSchedulingPolicy(HttpServletRequest servletRequest) {
         CurrentActor actor = currentActorService.requireActorFromRequest(servletRequest);
-        var configurations = apptConfigHelper.getApptConfigurations(actor.getFacilityId());
+        ApptSchedulingPolicy configurations = apptHelper.getApptSchedulingPolicy(actor.getFacilityId(), actor.getType());
         return ResponseEntity.ok(configurations);
     }
+    //#endregion
 
+
+    //#region Availability
 
     @PostMapping("/availability/search")
     @Operation(summary = "Search available doctor slots")
@@ -59,6 +64,10 @@ public class AppointmentsController {
         PagedRes<DoctorSlotListItem> result = queryDoctorSlotsService.queryDoctorSlots(actor, req);
         return ResponseEntity.ok(result);
     }
+    //#endregion
+
+
+    //#region Create Appointment
 
     @PostMapping("/create")
     @Operation(summary = "Create a new appointment")
@@ -67,22 +76,30 @@ public class AppointmentsController {
         var res = createApptService.createAppt(actor, req);
         return ResponseEntity.ok(res);
     }
+    //#endregion
 
-    @GetMapping("/{apptId}/cancellation-context")
-    @Operation(summary = "Get cancellation context including refund details for UI preview")
-    public ResponseEntity<CancellationContext> getCancellationContext(HttpServletRequest request, @Parameter(description = "ID of the appointment") @PathVariable Long apptId) {
+
+    //#region Cancellation
+    @GetMapping("/{apptId}/cancellation-preview")
+    @Operation(summary = "Get cancellation preview including refund details for UI preview")
+    public ResponseEntity<ApptCancellationPreview> getApptCancellationPreview(HttpServletRequest request, @PathVariable Long apptId) {
         CurrentActor actor = currentActorService.requireActorFromRequest(request);
-        CancellationContext ctx = cancelApptService.getCancellationContext(actor, apptId);
-        return ResponseEntity.ok(ctx);
+        ApptCancellationPreview apptCancellationPreview = apptCancellationHelper.getApptCancellationPreview(actor, apptId);
+        return ResponseEntity.ok(apptCancellationPreview);
     }
 
     @PostMapping("/{apptId}/cancel")
     @Operation(summary = "Cancel an appointment")
-    public ResponseEntity<?> cancelAppointment(HttpServletRequest request, @Parameter(description = "ID of the appointment") @PathVariable Long apptId, @Valid @RequestBody CancelApptReq req) {
+    public ResponseEntity<?> cancelAppointment(HttpServletRequest request, @PathVariable Long apptId, @Valid @RequestBody ApptCancelReq req) {
         CurrentActor actor = currentActorService.requireActorFromRequest(request);
-        var res = cancelApptService.cancelAppt(actor, apptId, req);
-        return ResponseEntity.ok(res);
+        req.setApptId(apptId);
+        ApptDetails apptDetails = apptCancelService.cancelAppt(actor, req);
+        return ResponseEntity.ok(apptDetails);
     }
+    //#endregion
+
+
+    //#region Reschedule Appointment
 
     @PostMapping("/{apptId}/reschedule")
     @Operation(summary = "Reschedule an appointment to a new time slot")
@@ -91,6 +108,10 @@ public class AppointmentsController {
         var res = rescheduleApptService.rescheduleAppt(actor, apptId, req);
         return ResponseEntity.ok(res);
     }
+    //#endregion
+
+
+    //#region Query & Details
 
     @PostMapping("/query")
     @Operation(summary = "Search existing appointments")
@@ -115,6 +136,10 @@ public class AppointmentsController {
         var history = apptRescheduleHistoryService.getRescheduleHistory(actor, apptId);
         return ResponseEntity.ok(history);
     }
+    //#endregion
+
+
+    //#region Payment Operations
 
     @GetMapping("/{apptId}/payment-info")
     @Operation(summary = "Get payment information")
@@ -130,16 +155,13 @@ public class AppointmentsController {
         apptPaymentCaptureService.capturePayment(req);
         return ResponseEntity.ok().build();
     }
+    //#endregion
 
 
-    @PostMapping("/{apptId}/confirm")
-    @Operation(summary = "Confirm appointment")
-    public ResponseEntity<?> confirmAppt(HttpServletRequest request, @Parameter(description = "ID of the appointment") @PathVariable Long apptId) {
-        CurrentStaff actor = currentActorService.requireFromRequest(request);
-        var res = confirmApptService.confirmAppt(actor, apptId);
-        return ResponseEntity.ok(res);
-    }
 
+
+
+    //#region Appointment Completion
     @PostMapping("/{apptId}/complete")
     @Operation(summary = "Complete appointment - marks appointment as completed and records meeting end time")
     public ResponseEntity<?> completeAppt(HttpServletRequest request, @Parameter(description = "ID of the appointment") @PathVariable Long apptId) {
@@ -147,6 +169,10 @@ public class AppointmentsController {
         var res = completeApptService.completeAppt(actor, apptId);
         return ResponseEntity.ok(res);
     }
+    //#endregion
+
+
+    //#region Meeting Operations
 
     @GetMapping("/meeting/{meetingUid}/detail")
     @Operation(summary = "Get video meeting details by meeting UID, participant ID, and password")
@@ -182,6 +208,7 @@ public class AppointmentsController {
         var participant = apptMeetingService.addParticipant(meetingId, staffId, patientId);
         return ResponseEntity.ok(participant);
     }
+    //#endregion
 
 
     //#region Active Meeting Management

@@ -7,6 +7,7 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.*;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptMeetingDto;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptMeetingRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
@@ -66,7 +67,7 @@ public class ApptConfirmHelper {
         markApptConfirmed(appt);
 
         // Create meeting
-        createMeetingForAppt(appt, patient, staff);
+        createMeetingForAppt(appt, staff, patient);
 
         // Notify after transaction commits
         final Long apptId = appt.getApptId();
@@ -82,7 +83,7 @@ public class ApptConfirmHelper {
      * Confirms a free appointment: updates status, books slot, creates meeting.
      * Used when appointment has zero amount and can be confirmed immediately.
      */
-    public CreateMeetingResult confirmFreeAppt(
+    public ApptMeetingDto confirmFreeAppt(
             @NotNull ApptEntity apptEntity,
             @NotNull DoctorSlotEntity slotEntity,
             @NotNull Long updatedById,
@@ -102,40 +103,11 @@ public class ApptConfirmHelper {
 
         if (ConsultationMode.ONLINE.equals(apptEntity.getConsultationMode())) {
             // Create meeting and participants for online appointment
-            return createMeetingForAppt(apptEntity, patientEntity, staffEntity);
+            return createMeetingForAppt(apptEntity, staffEntity,  patientEntity);
         }
 
         return null;
     }
-
-
-    /**
-     * Confirms a paid appointment after payment is captured: updates status, books slot, creates meeting.
-     * Notification is NOT sent here - caller should handle notification via ApptConfirmedEventService.
-     * Used by ApptPaymentCaptureService after successful payment verification.
-     */
-    public void confirmPaidAppt(ApptEntity apptEntity, DoctorSlotEntity slotEntity, Long updatedById) {
-        Long facilityId = apptEntity.getFacilityId();
-
-        // Fetch staff and patient entities
-        PatientEntity patient = patientHelperService.getByFacilityIdAndPatientId(facilityId, apptEntity.getPatientId());
-        StaffEntity staff = staffHelperService.getByFacilityIdAndStaffId(facilityId, apptEntity.getDoctorId());
-
-        // Update appointment status
-        apptEntity.setStatus(ApptStatus.CONFIRMED);
-        apptEntity.setHoldExpiresAt(null);
-        if (updatedById != null) {
-            apptEntity.setUpdatedBy(updatedById);
-        }
-        apptRepo.save(apptEntity);
-
-        // Book the slot
-        appSlotBookingHelper.bookSlot(slotEntity, slotEntity.getDoctorId());
-
-        // Create meeting and participants
-        createMeetingForAppt(apptEntity, patient, staff);
-    }
-    //#endregion
 
 
     // #region Status Update Methods
@@ -153,13 +125,6 @@ public class ApptConfirmHelper {
     }
 
     /**
-     * Updates payment entity status to SUCCESS and saves (without fee).
-     */
-    public void markPaymentSuccess(ApptPaymentEntity paymentEntity, String pgPaymentId) {
-        markPaymentSuccess(paymentEntity, pgPaymentId, null);
-    }
-
-    /**
      * Updates appointment entity status to CONFIRMED and saves.
      */
     public void markApptConfirmed(ApptEntity apptEntity) {
@@ -174,7 +139,7 @@ public class ApptConfirmHelper {
     /**
      * Creates a new meeting entity for the given appointment.
      */
-    public CreateMeetingResult createMeetingForAppt(ApptEntity apptEntity, PatientEntity patientEntity, StaffEntity staffEntity) {
+    public ApptMeetingDto createMeetingForAppt(ApptEntity apptEntity, StaffEntity staffEntity, PatientEntity patientEntity) {
         // Create Meeting Entity
         ApptMeetingEntity meetingEntity = new ApptMeetingEntity();
         meetingEntity.setMeetingUid(apptMeetingHelper.generateMeetingUid());
@@ -186,18 +151,11 @@ public class ApptConfirmHelper {
         MeetingParticipantEntity staffParticipant = createMeetingParticipant(meetingEntity, UserType.STAFF, staffEntity.getStaffId());
         meetingParticipantRepo.saveAll(List.of(patientParticipant, staffParticipant));
 
-        return new CreateMeetingResult(
+        return new ApptMeetingDto(
                 meetingEntity,
-                patientParticipant,
-                staffParticipant
+                staffParticipant,
+                patientParticipant
         );
-    }
-
-    public record CreateMeetingResult(
-            ApptMeetingEntity meetingEntity,
-            MeetingParticipantEntity patientParticipant,
-            MeetingParticipantEntity staffParticipant
-    ) {
     }
 
 

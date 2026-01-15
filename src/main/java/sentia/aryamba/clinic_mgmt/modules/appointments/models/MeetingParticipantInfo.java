@@ -15,7 +15,4 @@ public class MeetingParticipantInfo {
     @JsonSerialize(using = ToStringSerializer.class)
     private Long meetingParticipantId;
     private String password;
-    private Long staffId;
-    private Long patientId;
-    private String sessionToken;
 }
