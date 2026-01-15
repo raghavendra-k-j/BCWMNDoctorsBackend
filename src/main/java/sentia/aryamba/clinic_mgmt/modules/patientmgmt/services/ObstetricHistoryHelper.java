@@ -42,6 +42,9 @@ public class ObstetricHistoryHelper {
         entity.setBabyWeight(req.getBabyWeight());
         entity.setRisks(req.getRisks());
         entity.setRemarks(req.getRemarks());
+        entity.setConceptionMode(req.getConceptionMode());
+        entity.setFetusCount(req.getFetusCount());
+        entity.setFetusDetails(req.getFetusDetails());
 
         entity.setCreatedAt(req.getCreatedAt());
         entity.setUpdatedAt(req.getUpdatedAt());
@@ -132,6 +135,9 @@ public class ObstetricHistoryHelper {
         detail.setRisks(obstetricHistoryEntity.getRisks());
         detail.setRemarks(obstetricHistoryEntity.getRemarks());
         detail.setBabyWeight(obstetricHistoryEntity.getBabyWeight());
+        detail.setConceptionMode(obstetricHistoryEntity.getConceptionMode());
+        detail.setFetusCount(obstetricHistoryEntity.getFetusCount());
+        detail.setFetusDetails(obstetricHistoryEntity.getFetusDetails());
 
 
         /*patient.setCreatedBy(dto.getCreated_by());

@@ -14,7 +14,12 @@ public final class MedicalHistoryDataConstants {
     public static final String FACILITY_ID = "facility_id";
     public static final String BRANCH_ID = "branch_id";
     public static final String PATIENT_ID = "patient_id";
+    public static final String VISIT_ID = "visit_id";
+    public static final String VISIT_TYPE = "visit_type";
+    public static final String MEDD_PREGNANCY_NUMBER = "medd_pregnancy_number";
     public static final String MEDICAL_HISTORY_MASTER_ID = "medical_history_master_id";
+    public static final String MEDD_CATEGORY = "medd_category";
+    public static final String MEDD_NAME = "medd_name";
     public static final String MEDD_SELECTED_OPTION = "medd_selected_option";
     public static final String MEDD_SINCE = "medd_since";
     public static final String MEDD_NOTES = "medd_notes";

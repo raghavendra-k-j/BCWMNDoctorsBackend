@@ -12,7 +12,7 @@ import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.BranchEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.BranchRepo;
-import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.MedicalHistoryDataUpsertContext;
+import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.context.MedicalHistoryDataUpsertContext;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.entity.MedicalHistoryData;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.models.MedicalHistoryDataCreateReq;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.models.MedicalHistoryDataDetails;
@@ -146,9 +146,14 @@ public class MedicalHistoryDataUpsertService {
                 entity.setBranchId(branchEntity.getBranchId());
                 entity.setCreatedBy(actor.getId());
                 entity.setPatientId(req.getPatientId());
+                entity.setVisitId(req.getVisitId());
+                entity.setVisitType(req.getVisitType());
+                entity.setPregnancyNo(req.getPregnancyNumber());
                 entity.setFacilityId(req.getFacilityId());
                 entity.setMedicalHistoryMasterId(req.getMedicalHistoryMasterId());
                 entity.setFacilityId(req.getFacilityId());
+                entity.setName(req.getName());
+                entity.setCategory(req.getCategory());
             }
             entity.setUpdatedBy(actor.getId());
             entity.setMeddSelectedOption(req.getMeddSelectedOption());
@@ -164,6 +169,7 @@ public class MedicalHistoryDataUpsertService {
 
         return entities;
     }
+
 
 
 }

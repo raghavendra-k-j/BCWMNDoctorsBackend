@@ -108,13 +108,17 @@ public class ObstetricHistoryService {
         entity.setPatientId(req.getPatientId());
         entity.setPregnancyNo(req.getPregnancyNo());
         entity.setPregnancyYear(req.getPregnancyYear());
-        entity.setPregnancyOutcome(req.getPregnancyOutcome());
-        entity.setModeOfDelivery(req.getModeOfDelivery());
-        entity.setBabyWeight(req.getBabyWeight());
-        entity.setBabyGender(req.getBabyGender());
+//        entity.setPregnancyOutcome(req.getPregnancyOutcome());
+//        entity.setModeOfDelivery(req.getModeOfDelivery());
+//        entity.setBabyWeight(req.getBabyWeight());
+//        entity.setBabyGender(req.getBabyGender());
         entity.setGestationalAge(req.getGestationalAge());
         entity.setRisks(req.getRisks());
         entity.setRemarks(req.getRemarks());
+
+        entity.setFetusCount(req.getFetusCount());
+        entity.setFetusDetails(req.getFetusDetails());
+        entity.setConceptionMode(req.getConceptionMode());
 
 
         return entity;

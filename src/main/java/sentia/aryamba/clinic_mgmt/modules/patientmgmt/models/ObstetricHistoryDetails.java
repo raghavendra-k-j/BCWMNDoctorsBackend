@@ -7,11 +7,14 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.dto.FetusDTO;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.dto.RiskDTO;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffActor;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.Year;
+import java.util.List;
 
 @NoArgsConstructor
 @AllArgsConstructor
@@ -32,12 +35,12 @@ public class ObstetricHistoryDetails {
     private String modeOfDelivery;
     private String babyGender;
     private String babyWeight;
-    private String risks;
+    private List<RiskDTO> risks;
     private String remarks;
 
     private String conceptionMode;
     private Integer fetusCount;
-    private String fetusDetails;
+    private List<FetusDTO> fetusDetails;
 
 
     // Audit

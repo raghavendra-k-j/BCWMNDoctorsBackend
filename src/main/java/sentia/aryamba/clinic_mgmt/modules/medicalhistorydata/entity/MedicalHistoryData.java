@@ -34,8 +34,23 @@ public class MedicalHistoryData   extends AuditableEntity implements AuditTracka
     @Column(name = MedicalHistoryDataConstants.PATIENT_ID)
     private Long patientId;
 
+    @Column(name = MedicalHistoryDataConstants.VISIT_ID)
+    private Integer visitId;
+
+    @Column(name = MedicalHistoryDataConstants.VISIT_TYPE)
+    private String visitType;
+
+    @Column(name = MedicalHistoryDataConstants.MEDD_PREGNANCY_NUMBER)
+    private Integer pregnancyNo;
+
     @Column(name = MedicalHistoryDataConstants.MEDICAL_HISTORY_MASTER_ID)
     private Integer medicalHistoryMasterId;
+
+    @Column(name = MedicalHistoryDataConstants.MEDD_CATEGORY, length = 250)
+    private String category;
+
+    @Column(name = MedicalHistoryDataConstants.MEDD_NAME, length = 250)
+    private String name;
 
     @Column(name = MedicalHistoryDataConstants.MEDD_SELECTED_OPTION, length = 250)
     private String meddSelectedOption;
@@ -44,7 +59,7 @@ public class MedicalHistoryData   extends AuditableEntity implements AuditTracka
     private String meddSince;
 
     @Column(name = MedicalHistoryDataConstants.MEDD_IS_RISK, length = 500)
-    private String meddIsRisk;
+    private Boolean meddIsRisk;
 
     @Column(name = MedicalHistoryDataConstants.MEDD_NOTES, length = 500)
     private String meddNotes;
