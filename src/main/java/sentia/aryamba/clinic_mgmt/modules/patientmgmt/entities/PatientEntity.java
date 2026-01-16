@@ -13,6 +13,7 @@ import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
 import sentia.aryamba.clinic_mgmt.modules.commons.entities.*;
+import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.message_builder.MessageTemplateData;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.constants.PatientConst;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.UserEntity;
 
@@ -28,7 +29,7 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
-public class PatientEntity implements AuditTrackable<PatientEntity>, Cloneable, UserEntity {
+public class PatientEntity extends MessageTemplateData implements AuditTrackable<PatientEntity>, Cloneable, UserEntity {
 
     @Id
     @Column(name = PatientConst.COL_PATIENT_ID)
