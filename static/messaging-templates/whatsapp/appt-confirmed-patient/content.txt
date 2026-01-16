@@ -1,1 +1,13 @@
-Placeholder content for whatsapp appt-confirmed-patient
+*Appointment Confirmed*
+
+Hi [[${patientName}]],
+
+Your appointment is confirmed!
+- Date: [[${appointmentDate}]]
+- Time: [[${startTime}]] - [[${endTime}]]
+- Doctor: Dr. [[${doctorName}]]
+- Mode: [[${consultationMode}]]
+
+View Details: [[${appointmentLink}]]
+
+- [[${facilityName}]]

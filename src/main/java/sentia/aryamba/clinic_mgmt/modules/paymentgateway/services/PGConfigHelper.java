@@ -4,7 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.modules.configmgmt.services.ConfigService;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.constants.PGConfigKeys;
-import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.PGUIConfig;
+import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.PgUiConfig;
 
 /**
  * Service helper for Payment Gateway configurations.
@@ -27,10 +27,10 @@ public class PGConfigHelper {
     /**
      * Get payment gateway ui configuration for a facility.
      */
-    public PGUIConfig getPGUIConfig(Long facilityId) {
+    public PgUiConfig getPgUiConfig(Long facilityId) {
         String pgKey = getRazorpayKey(facilityId);
         String themeColor = getRazorpayThemeColor(facilityId);
-        return new PGUIConfig(PGConfigKeys.PG_RAZORPAY_CHECKOUT_URL, pgKey, themeColor);
+        return new PgUiConfig(PGConfigKeys.PG_RAZORPAY_CHECKOUT_URL, pgKey, themeColor);
     }
 
     /**

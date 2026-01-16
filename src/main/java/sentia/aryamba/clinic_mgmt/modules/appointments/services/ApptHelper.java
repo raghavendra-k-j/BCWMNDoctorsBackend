@@ -76,4 +76,38 @@ public class ApptHelper {
         }
         return meetingParticipantRepo.findAllByApptMeetingId(meetingEntity.getApptMeetingId());
     }
+
+    public String formatHoldExpiryNote(java.time.LocalDateTime holdExpiresAt) {
+        if (holdExpiresAt == null) {
+            return "";
+        }
+        long minutesRemaining = java.time.Duration.between(java.time.LocalDateTime.now(), holdExpiresAt).toMinutes();
+        if (minutesRemaining <= 0) {
+            return ms.get(MApptMgmt.payment_deadline_passed);
+        }
+        String expiryTime = holdExpiresAt.format(java.time.format.DateTimeFormatter.ofPattern("hh:mm a"));
+        String durationText = formatMinutesHumanReadable((int) minutesRemaining);
+        return ms.get(MApptMgmt.payment_deadline_note, expiryTime, durationText);
+    }
+
+    private String formatMinutesHumanReadable(int totalMinutes) {
+        if (totalMinutes <= 0) {
+            return "0 minutes";
+        }
+        int hours = totalMinutes / 60;
+        int minutes = totalMinutes % 60;
+        StringBuilder sb = new StringBuilder();
+        if (hours > 0) {
+            sb.append(hours);
+            sb.append(hours == 1 ? " hour" : " hours");
+        }
+        if (hours > 0 && minutes > 0) {
+            sb.append(" and ");
+        }
+        if (minutes > 0) {
+            sb.append(minutes);
+            sb.append(minutes == 1 ? " minute" : " minutes");
+        }
+        return sb.toString();
+    }
 }

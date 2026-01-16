@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.FacilityConfig;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.FacilityBranchService;
-import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.PGUIConfig;
+import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.PgUiConfig;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.PGConfigHelper;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
@@ -42,9 +42,9 @@ public class ConfigController {
      */
     @Operation(summary = "Get Payment Gateway UI Configuration for Checkout")
     @GetMapping("/pg-ui-config")
-    public ResponseEntity<PGUIConfig> getPGUIConfig(HttpServletRequest servletRequest) {
+    public ResponseEntity<PgUiConfig> getPgUiConfig(HttpServletRequest servletRequest) {
         CurrentActor actor = currentActorService.actorFromRequest(servletRequest);
-        var config = pgConfigHelper.getPGUIConfig(actor.getFacilityId());
+        var config = pgConfigHelper.getPgUiConfig(actor.getFacilityId());
         return ResponseEntity.ok(config);
     }
 

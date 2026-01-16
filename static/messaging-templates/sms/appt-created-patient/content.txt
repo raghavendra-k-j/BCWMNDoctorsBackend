@@ -1,1 +1,1 @@
-Placeholder content for sms appt-created-patient
+[[${facilityName}]]: Appt booked with Dr. [[${doctorName}]] on [[${appointmentDate}]] at [[${startTime}]]. Pay before [[${holdExpiresAtFormatted}]] to confirm. [[${paymentLink}]]

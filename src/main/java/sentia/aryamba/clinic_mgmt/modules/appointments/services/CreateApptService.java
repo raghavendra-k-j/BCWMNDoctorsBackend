@@ -20,7 +20,9 @@ import sentia.aryamba.clinic_mgmt.i18n.MError;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.*;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDetails;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptMeetingDto;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptNotificationDto;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.CreateApptReq;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.UserContactInfo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AppAmtUtils;
@@ -386,11 +388,73 @@ public class CreateApptService {
      * Sends appropriate notification based on appointment status.
      */
     private void handleApptCreatedEvent(Long apptId, ApptCreatedEventDto eventDto) {
-        if (ApptStatus.CONFIRMED.equals(eventDto.apptEntity().getStatus())) {
-            apptNotificationSender.sendConfirmedNotification(apptId);
-        } else {
-            apptNotificationSender.sendCreatedNotification(apptId);
+        try {
+            ApptNotificationDto notificationDto = buildNotificationDto(eventDto);
+            if (ApptStatus.CONFIRMED.equals(eventDto.apptEntity().getStatus())) {
+                apptNotificationSender.sendConfirmedNotification(notificationDto);
+            } else {
+                apptNotificationSender.sendCreatedNotification(notificationDto);
+            }
+        } catch (Exception e) {
+            log.error("Failed to trigger notification for apptId: {}", apptId, e);
         }
+    }
+
+    private ApptNotificationDto buildNotificationDto(ApptCreatedEventDto event) {
+        ApptEntity appt = event.apptEntity();
+        PatientEntity patient = event.patientEntity();
+        StaffEntity doctor = event.staffEntity();
+        FacilityEntity facility = event.facilityEntity();
+        BranchEntity branch = event.branchEntity();
+        ApptPaymentEntity payment = event.apptPaymentEntity();
+
+        UserContactInfo patientContact = new UserContactInfo(
+            patient.getEmail(),
+            patient.getPhone(),
+            patient.getResolvedWhatsappNo()
+        );
+
+        String branchAddress = null;
+        if (branch != null) {
+            // Simple address composition
+            branchAddress = String.format("%s, %s - %s", 
+                branch.getAddressLine1(), 
+                branch.getCity(), 
+                branch.getPincode());
+        }
+
+        return new ApptNotificationDto(
+            appt.getApptId(),
+            appt.getApptCode(),
+            appt.getStartsAt(),
+            appt.getEndsAt(),
+            appt.getHoldExpiresAt(),
+            appt.getIsFreeAppointment(),
+            appt.getTotalAmount(),
+            
+            appt.getConsultationMode(),
+            
+            facility.getFacilityId(),
+            facility.getName(),
+            facility.getPhone(),
+            facility.getEmail(),
+            
+            branch != null ? branch.getBranchId() : null,
+            branch != null ? branch.getName() : null,
+            branchAddress,
+            branch != null ? branch.getPhone() : null,
+            
+            doctor.getStaffId(),
+            doctor.getFirstName() + " " + doctor.getLastName(),
+            doctor.getEmail(),
+            
+            patient.getPatientId(),
+            patient.getName(),
+            patientContact,
+            
+            payment != null ? payment.getApptPaymentId() : null,
+            payment != null ? payment.getApptPaymentUid() : null
+        );
     }
 
     //#endregion

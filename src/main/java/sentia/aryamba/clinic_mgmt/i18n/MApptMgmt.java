@@ -99,6 +99,11 @@ public enum MApptMgmt implements Msg {
     meeting_already_in_meeting_title("Already In Meeting"),
     meeting_already_in_meeting_detail("You are already in an active meeting. Please end your current meeting session before joining a new one."),
     //#endregion
+
+    //#region Payment Deadline Messages
+    payment_deadline_passed("Payment deadline has passed"),
+    payment_deadline_note("Complete payment before {0} ({1} remaining)"),
+    //#endregion
     ;
 
     public static final String PREFIX = "appt-mgmt.";
