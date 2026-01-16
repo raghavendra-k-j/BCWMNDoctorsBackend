@@ -13,10 +13,13 @@ import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MFacilityMgmt;
+import sentia.aryamba.clinic_mgmt.i18n.MPatientMgmt;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.FacilityUpsertContext;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.FacilityEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.FacilityDetails;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.FacilityUpdateReq;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.UpsertFacilityRequest;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.FacilityRepo;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
@@ -126,4 +129,105 @@ public class FacilityUpsertService {
     }
 
     //#endregion
+
+//    upsert facility
+    public FacilityDetails upsertFacility(CurrentStaff actor, @Valid UpsertFacilityRequest req) {
+        // Trim All String Fields
+        StringTrimmer.trimAllStringsToNull(req);
+
+        // Prepare Context
+        FacilityUpsertContext ctx = new FacilityUpsertContext();
+        ctx.setActor(actor);
+        ctx.setUpdate(req.getFacilityId() != null && req.getFacilityId() != 0);
+
+        // Permission Check
+        if (ctx.isUpdate()) {
+            staffAccessService.checkPermission(actor, Permissions.FACILITY_EDIT);
+        } else {
+            staffAccessService.checkPermission(actor, Permissions.FACILITY_CREATE);
+        }
+
+        // Fetch Active facility for Update
+        if (ctx.isUpdate()) {
+            FacilityEntity existingPatient = facilityHelper.findByIdAndScope(actor, req.getFacilityId());
+            ctx.setExistingFacility(existingPatient);
+        }
+
+        // Do Update
+        ResEither<HttpError, FacilityEntity> upsertEither = doUpdatePatient(actor, req, ctx);
+        if (upsertEither.isError()) {
+            String title = ctx.isUpdate() ? ms.get(MPatientMgmt.update_patient_failed_title) : ms.get(MPatientMgmt.create_patient_failed_title);
+            throw HttpException.fromError(title, upsertEither.getError());
+        }
+
+
+
+        // Build and Return patient Detail
+        FacilityEntity savedEntity = upsertEither.getValue();
+
+        return facilityDetailsHelper.buildFacilityDetailsFromEntity(savedEntity);
+    }
+
+    @Transactional
+    private ResEither<HttpError, FacilityEntity> doUpdatePatient(CurrentStaff actor, UpsertFacilityRequest req, FacilityUpsertContext ctx) {
+        // Perform Db Uniqueness Validation
+        /*var validationError = performUniquenessValidation(req);
+        if (validationError != null) {
+            return ResEither.error(validationError);
+        }*/
+
+        // Build the Patient Entity
+        FacilityEntity oldPatientEntity = ctx.isUpdate() ? ctx.getExistingFacility().clone() : null;
+
+/*//       26Nov2025 Arpitha
+        if(!ctx.isUpdate())
+        {
+            Long patientId = generateNewPatientId(actor.getBranchId(),actor.getFacilityId());
+            req.setPatientId(patientId);
+        }*/
+
+        FacilityEntity patientEntity = buildFacilityEntity(req, ctx);
+
+        // Persist Patient Entity
+        patientEntity = facilityRepo.save(patientEntity);
+
+        // Audit Changes
+        if (ctx.isUpdate()) {
+            auditHelperService.auditUpdates(patientEntity, oldPatientEntity, actor);
+        }
+
+        return ResEither.value(patientEntity);
+    }
+
+    // Build Patient Entity from Request and Context
+    private FacilityEntity buildFacilityEntity(UpsertFacilityRequest req, FacilityUpsertContext ctx) {
+        FacilityEntity entity = ctx.isUpdate() ? ctx.getExistingFacility() : new FacilityEntity();
+
+        CurrentStaff actor = ctx.getActor();
+        if (!ctx.isUpdate()) {
+//            entity.setFacilityId(actor.getFacilityId());
+//            entity.setFacilityId(actor.getBranchId()); // TODO: Remove it once branch logic is clear
+            entity.setCreatedBy(actor.getId());
+        }
+        entity.setUpdatedBy(actor.getId());
+        entity.setFacilityCode(req.getFacilityCode());
+        entity.setName(req.getName());
+        entity.setType(req.getType());
+        entity.setLogoUrl(req.getLogoUrl());
+        entity.setCity(req.getCity());
+        entity.setCountry(req.getCountry());
+        entity.setAddressLine1(req.getAddressLine1());
+        entity.setAddressLandmark(req.getAddressLandmark());
+        entity.setCity(req.getCity());
+        entity.setState(req.getState());
+        entity.setPhone(req.getPhone());
+        entity.setEmail(req.getEmail());
+        entity.setWebsite(req.getWebsite());
+        entity.setTeleconsultationPhone(req.getTeleconsultationPhone());
+        entity.setPincode(req.getPincode());
+
+        return entity;
+    }
+
+
 }

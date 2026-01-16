@@ -35,7 +35,7 @@ public class CurrentPregnancyUpsertService {
         // Do Update
         ResEither<HttpError, CurrentPregnancyEntity> updateEither = doUpdateCurrentPregnancy(actor, req);
         if (updateEither.isError()) {
-            throw HttpException.fromError(ms.get(MCurrentPregnancy.update_patient_failed_title), updateEither.getError());
+            throw HttpException.fromError(ms.get(MCurrentPregnancy.update_patientpregnancy_failed_title), updateEither.getError());
         }
 
         // Build and Return patient Detail
@@ -51,7 +51,7 @@ public class CurrentPregnancyUpsertService {
                 .orElse(null);
 
         if (entity == null) {
-            return ResEither.error(HttpError.notFound(ms.get(MCurrentPregnancy.patient_not_found_title, MCurrentPregnancy.patient_not_found_details)));
+            return ResEither.error(HttpError.notFound(ms.get(MCurrentPregnancy.patientpregnancy_not_found_title, MCurrentPregnancy.patientpregnancy_not_found_details)));
         }
 
         // Clone for Audit
@@ -88,6 +88,7 @@ public class CurrentPregnancyUpsertService {
         entity.setEddDate(req.getEddDate());
         entity.setScanEDD(req.getScanEDD());
         entity.setOutCome(req.getOutCome());
+        entity.setConceptionMode(req.getConceptionMode());
 
 
 

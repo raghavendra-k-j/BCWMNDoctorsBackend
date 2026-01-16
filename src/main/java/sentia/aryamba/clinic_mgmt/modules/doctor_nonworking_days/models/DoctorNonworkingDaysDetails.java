@@ -15,12 +15,13 @@ public class DoctorNonworkingDaysDetails {
     private Long leaveId;
     private Long branchId;
     private Long batchId;
-    private Long doctorNonworkingDaysId;
+//    private Long doctorNonworkingDaysId;
     private Long doctorId;
     private LocalDate leaveDate;
     private LocalTime fromTime;
     private LocalTime toTime;
     private String description;
+    private String reason;
 
     private LocalDate fromDate;
     private LocalDate toDate;

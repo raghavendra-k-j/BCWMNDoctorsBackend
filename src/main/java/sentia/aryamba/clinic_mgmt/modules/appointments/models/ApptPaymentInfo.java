@@ -9,6 +9,7 @@ import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptPaymentStatus;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 @AllArgsConstructor
 @NoArgsConstructor
@@ -27,4 +28,6 @@ public class ApptPaymentInfo {
     private ApptPaymentStatus status;
     private BigDecimal totalAmount;
     private String pgRefId;
+    private ApptRefundInfo refundInfo;
+    private LocalDateTime updatedAt;
 }

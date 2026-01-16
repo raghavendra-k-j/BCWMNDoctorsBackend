@@ -28,7 +28,7 @@ public class FacilityBranch_ServiceImpl implements FacilityBranch_CRUDService,Fa
             throw new FacilityBranchAlreadyExistsException("branch_name", branch.getBranchName());
         }
 
-        branch.setBranchId(null); // let DB auto-generate
+        branch.setBranchId(null); // let DB auto-generateMeetingUid
         branch.setCreatedDate(LocalDateTime.now());
         return facilityBranchRepository.save(branch);
     }

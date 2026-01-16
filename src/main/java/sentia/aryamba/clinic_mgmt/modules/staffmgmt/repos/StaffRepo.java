@@ -1,5 +1,6 @@
 package sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos;
 
+import jakarta.validation.constraints.NotNull;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -20,6 +21,8 @@ public interface StaffRepo extends JpaRepository<StaffEntity, Long>, QueryStaffs
 
     Optional<StaffEntity> findFirstByFacilityIdAndBranchIdAndUsernameIgnoreCase(Long facilityId, Long branchId, String username);
 
+
+
     @Query("SELECT new sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffActor(s.staffId, s.firstName, s.lastName, s.email) FROM StaffEntity s WHERE s.staffId = :staffId")
     Optional<StaffActor> findStaffActorById(Long staffId);
 
@@ -32,12 +35,26 @@ public interface StaffRepo extends JpaRepository<StaffEntity, Long>, QueryStaffs
 
     Optional<StaffEntity> findByFacilityIdAndBranchIdAndStaffId(Long facilityId, Long branchId, Long staffId);
 
-    Optional<StaffEntity> findByStaffIdAndFacilityId(Long staffId, Long facilityId);
+    Optional<StaffEntity> findByFacilityIdAndStaffId(Long facilityId, Long staffId);
 
+    boolean existsByFacilityIdAndStaffId(@NotNull Long facilityId, @NotNull Long doctorId);
     boolean existsByFacilityIdAndUsernameIgnoreCase(Long facilityId, String username);
     boolean existsByFacilityIdAndUsernameIgnoreCaseAndStaffIdNot(Long facilityId, String username, Long staffId);
     boolean existsByFacilityIdAndEmail(Long facilityId, String email);
     boolean existsByFacilityIdAndEmailAndStaffIdNot(Long facilityId, String email, Long staffId);
     boolean existsByFacilityIdAndPhone(Long facilityId, String phone);
     boolean existsByFacilityIdAndPhoneAndStaffIdNot(Long facilityId, String phone, Long staffId);
+
+    Optional<StaffEntity> findFirstByFacilityIdAndEmailIgnoreCase(Long facilityId, String email);
+    Optional<StaffEntity> findFirstByFacilityIdAndPhone(Long facilityId, String phone);
+    Optional<StaffEntity> findFirstByFacilityIdAndUsernameIgnoreCase(Long facilityId, String username);
+
+
+    Optional<StaffEntity> findByFacilityIdAndStaffIdAndIsActiveTrue(@NotNull Long facilityId, @NotNull Long staffId);
+
+    Optional<StaffEntity> findByStaffIdAndRoleId(Long userId,Integer roleId);
+
+    @Query("SELECT s FROM StaffEntity s WHERE s.staffId = :staffId AND s.isActive = true")
+    Optional<StaffEntity> findByStaffIdAndIsActiveTrue(@NotNull Long staffId);
+
 }

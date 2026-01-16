@@ -29,4 +29,15 @@ public class DoctorAvailabilityDTO {
     private LocalDateTime createdDate;
     private String updatedBy;
     private LocalDateTime updatedDate;
+
+
+    public static DoctorAvailabilityDTO from(DoctorAvailability entity) {
+        DoctorAvailabilityDTO dto = new DoctorAvailabilityDTO();
+        dto.setAvailabilityId(entity.getAvailabilityId());
+        dto.setStartTime(entity.getStartTime());
+        dto.setEndTime(entity.getEndTime());
+        dto.setSlotDuration(entity.getSlotDuration());
+        return dto;
+    }
 }
+

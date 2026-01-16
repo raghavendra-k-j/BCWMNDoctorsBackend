@@ -91,6 +91,14 @@ public class PatientDetailHelper {
         details.setInactivatedAt(entity.getInactivatedAt());
         details.setInactivatedReason(entity.getInactivatedReason());
 
+        details.setAccountCreatedBy(entity.getAccountCreatedBy());
+        details.setSalutation(entity.getSalutation());
+        details.setMaritalStatus(entity.getMarriageStatus());
+        details.setAgree(entity.getAgree());
+        details.setAuthorize(entity.getAuthorize());
+        details.setRegDate(entity.getRegDate());
+        details.setRegTime(entity.getRegTime());
+
         // Audit Info
         details.setCreatedAt(entity.getCreatedAt());
         details.setUpdatedAt(entity.getUpdatedAt());

@@ -45,7 +45,7 @@ public class NotificationChannelServiceImpl implements NotificationChannelServic
 
     @Override
     public NotificationChannelDTO updateNotificationChannel(String code, NotificationChannelDTO dto) {
-        NotificationChannel entity = notificationChannelRepository.findByNotifCode(""+code)
+        NotificationChannel entity = notificationChannelRepository.findTopByNotifCodeOrderByNotificationChannelIdDesc(""+code)
                 .orElseThrow(() -> new NotificationChannelNotFoundException("Notification channel not found with code: " + code));
 
         if (!entity.getNotifCode().equals(dto.getNotifCode()) && notificationChannelRepository.existsByNotifCode(dto.getNotifCode())) {
@@ -70,14 +70,14 @@ public class NotificationChannelServiceImpl implements NotificationChannelServic
 
     @Override
     public NotificationChannelDTO getNotificationChannelById(String id) {
-        NotificationChannel entity = notificationChannelRepository.findByNotifCode(id)
+        NotificationChannel entity = notificationChannelRepository.findTopByNotifCodeOrderByNotificationChannelIdDesc(id)
                 .orElseThrow(() -> new NotificationChannelNotFoundException("Notification channel not found with id: " + id));
         return NotificationChannelResponseDto.toDTO(entity);
     }
 
     @Override
     public void deleteNotificationChannel(String id) {
-        NotificationChannel entity = notificationChannelRepository.findByNotifCode(id)
+        NotificationChannel entity = notificationChannelRepository.findTopByNotifCodeOrderByNotificationChannelIdDesc(id)
                 .orElseThrow(() -> new NotificationChannelNotFoundException("Notification channel not found with id: " + id));
         notificationChannelRepository.delete(entity);
     }
@@ -104,6 +104,8 @@ public class NotificationChannelServiceImpl implements NotificationChannelServic
                     request.getOperators(),
                     NotificationChannelSearchFields.ALLOWED_SEARCH_FIELDS
             );
+            // Add active = true
+            predicates.add(cb.equal(root.get("isActive"), true));
             return cb.and(predicates.toArray(new Predicate[0]));
         };
 

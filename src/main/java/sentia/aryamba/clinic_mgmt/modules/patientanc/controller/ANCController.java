@@ -11,7 +11,7 @@ import sentia.aryamba.clinic_mgmt.modules.patientanc.models.UpsertANCReq;
 import sentia.aryamba.clinic_mgmt.modules.patientanc.service.ANCQueryService;
 import sentia.aryamba.clinic_mgmt.modules.patientanc.service.ANCUpsertServices;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
-import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentStaffService;
+import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 
 import java.util.List;
 
@@ -21,14 +21,14 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ANCController {
 
-    private final CurrentStaffService currentStaffService;
+    private final CurrentActorService currentActorService;
     private final ANCQueryService roleQueryService;
     private final ANCUpsertServices roleUpsertService;
 
     // Create a new role
     @PostMapping
     public ResponseEntity<ANCDetails> create(HttpServletRequest request, @RequestBody UpsertANCReq req) {
-        CurrentStaff staff = currentStaffService.requireFromRequest(request);
+        CurrentStaff staff = currentActorService.requireFromRequest(request);
         ANCDetails res = roleUpsertService.createANC(staff, req);
         return ResponseEntity.ok(res);
     }
@@ -37,7 +37,7 @@ public class ANCController {
     // Get role details by id
     @GetMapping("/{ancWomanid}")
     public ResponseEntity<List<ANC>> getById(HttpServletRequest request, @PathVariable("ancWomanid") String ancWomanid) {
-        CurrentStaff staff = currentStaffService.requireFromRequest(request);
+        CurrentStaff staff = currentActorService.requireFromRequest(request);
         List<ANC> res = roleQueryService.getANCDetailById(staff, ancWomanid);
         return ResponseEntity.ok(res);
     }

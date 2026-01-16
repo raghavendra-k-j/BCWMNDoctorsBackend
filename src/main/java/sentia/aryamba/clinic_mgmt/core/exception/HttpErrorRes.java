@@ -6,11 +6,10 @@ import lombok.Getter;
 import lombok.Setter;
 import org.springframework.http.HttpStatus;
 
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.time.LocalDateTime;
 
-/**
- * HTTP error response following RFC 9457 Problem Details format.
- */
 @Getter
 @Setter
 @Builder
@@ -24,10 +23,9 @@ public class HttpErrorRes {
     private String path;
     private LocalDateTime timestamp;
     private Object data;
+    private String exceptionMessage;
+    private Object stackTrace;
 
-    /**
-     * Create error response from HttpException
-     */
     public static HttpErrorRes from(HttpException exception, String path) {
         return HttpErrorRes.builder()
                 .title(exception.getTitle())
@@ -36,13 +34,12 @@ public class HttpErrorRes {
                 .errorCode(exception.getErrorCode())
                 .path(path)
                 .data(exception.getData())
+                .exceptionMessage(exception.getMessage())
+                .stackTrace(convertStackTraceToString(exception))
                 .timestamp(LocalDateTime.now())
                 .build();
     }
 
-    /**
-     * Create error response from HttpStatus and message
-     */
     public static HttpErrorRes from(HttpStatus status, String title, String path) {
         return HttpErrorRes.builder()
                 .title(title)
@@ -52,9 +49,6 @@ public class HttpErrorRes {
                 .build();
     }
 
-    /**
-     * Create error response with all details
-     */
     public static HttpErrorRes from(HttpStatus status, String title, String detail, String errorCode, String path) {
         return HttpErrorRes.builder()
                 .title(title)
@@ -64,5 +58,25 @@ public class HttpErrorRes {
                 .path(path)
                 .timestamp(LocalDateTime.now())
                 .build();
+    }
+
+    public static HttpErrorRes from(HttpStatus status, String title, String detail, String errorCode, String path, Exception exception) {
+        return HttpErrorRes.builder()
+                .title(title)
+                .detail(detail)
+                .status(status.value())
+                .errorCode(errorCode)
+                .path(path)
+                .exceptionMessage(exception.getMessage())
+                .stackTrace(convertStackTraceToString(exception))
+                .timestamp(LocalDateTime.now())
+                .build();
+    }
+
+    private static String convertStackTraceToString(Exception exception) {
+        StringWriter sw = new StringWriter();
+        PrintWriter pw = new PrintWriter(sw);
+        exception.printStackTrace(pw);
+        return sw.toString();
     }
 }

@@ -61,8 +61,46 @@ public final class Permissions {
 
 
     // Doctor non workingdays
-    public static final String DOCTOR_NONWORKING_DAYS_CREATE = "doctor_nonworking_days_create";
+    public static final String DOCTOR_NONWORKING_DAYS_CREATE = "doctor_unavailability_create";
+    public static final String DOCTOR_NONWORKING_DAYS_EDIT = "doctor_unavailability_edit";
     public static final String DOCTOR_NONWORKING_DAYS_DELETE = "doctor_nonworking_days_delete";
+
+    // Facility Holiday
+    public static final String FACILITY_HOLIDAY_CREATE = "facility_holiday_create";
+    public static final String FACILITY_HOLIDAY_EDIT = "facility_holiday_edit";
+    public static final String FACILITY_HOLIDAY_DELETE = "facility_holiday_delete";
+
+    // Doctor Availability
+    public static final String DOCTOR_AVAILABILITY_CREATE = "doctor_availability_create";
+    public static final String DOCTOR_AVAILABILITY_EDIT = "doctor_availability_edit";
+    public static final String DOCTOR_AVAILABILITY_DELETE = "doctor_availability_delete";
+
+    // visit
+    public static final String VISIT_CREATE = "visit_create";
+    public static final String VISIT_EDIT = "visit_edit";
+
+
+    // patient report upload
+    public static final String REPORT_CREATE = "report_create";
+    public static final String REPORT_EDIT = "report_edit";
+    public static final String REPORT_DEACTIVATE = "report_delete";
+
+    // Notification channel
+    public static final String NOTIFICATION_CHANNEL_CREATE = "notification_channel_create";
+    public static final String NOTIFICATION_CHANNEL_EDIT = "notification_channel_edit";
+    public static final String NOTIFICATION_CHANNEL_DEACTIVATE = "notification_channel_deactivate";
+
+    // Facility
+    public static final String FACILITY_CREATE = "facility_create";
+    public static final String FACILITY_EDIT = "facility_edit";
+    public static final String FACILITY_DELETE = "facility_delete";
+
+    // Medical History Master
+    public static final String MEDICAL_HISTORY_MASTER_CREATE = "medical_history_master_create";
+    public static final String  MEDICAL_HISTORY_MASTER_EDIT = "medical_history_master_edit";
+    public static final String  MEDICAL_HISTORY_MASTER_DELETE = "medical_history_master_delete";
+
+
 
 
 }

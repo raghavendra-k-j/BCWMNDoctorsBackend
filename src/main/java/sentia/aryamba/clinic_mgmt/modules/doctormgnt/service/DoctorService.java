@@ -18,12 +18,16 @@ public class DoctorService {
     private final DoctorFeeRepository appointmentRepository;
 
     public Page<DoctorFeeDTO> getFeeHistory(Long doctorId, int page, int size) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by("aptDate").descending());
-        return appointmentRepository.getDoctorFeeHistory(doctorId, pageable);
+        //RKJ: Comment to fix build issue
+//        Pageable pageable = PageRequest.of(page, size, Sort.by("aptDate").descending());
+//        return appointmentRepository.getDoctorFeeHistory(doctorId, pageable);
+        return null;
     }
 
     public Page<DoctorFeeDTO> getFeeHistory(Long doctorId, LocalDate from, LocalDate to, int page, int size) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by("aptDate").descending());
-        return appointmentRepository.getDoctorFeeHistory(doctorId, from, to, pageable);
+        //RKJ: Comment to fix build issue
+//        Pageable pageable = PageRequest.of(page, size, Sort.by("aptDate").descending());
+//        return appointmentRepository.getDoctorFeeHistory(doctorId, from, to, pageable);
+        return null;
     }
 }

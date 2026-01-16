@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserTypeConverter;
 
 @Entity
 @Table(name = AuditConst.TBL_AUDIT)
@@ -19,6 +21,10 @@ public class AuditEntity {
 
     @Column(name = AuditConst.COL_ACTION, length = AuditConst.ACTION_MAX_LEN)
     private String action;
+
+    @Column(name = AuditConst.COL_USER_TYPE, length = AuditConst.AUDIT_USERNAME_MAX_LEN)
+    @Convert(converter = UserTypeConverter.class)
+    private UserType userType;
 
     @Column(name = AuditConst.COL_USER_NAME, length = AuditConst.AUDIT_USERNAME_MAX_LEN)
     private String userName;

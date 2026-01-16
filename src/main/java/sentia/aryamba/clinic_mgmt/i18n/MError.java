@@ -15,6 +15,7 @@ public enum MError implements Msg {
     field_length_too_short("Field: {0} is shorter than minimum length of {1}."),
     field_length_range_invalid("Field: {0} length must be between {1} and {2}."),
     field_not_allowed_to_update("Field: {0} is not allowed to be updated."),
+    field_already_exists("Field: {0} already exists."),
     field_invalid_format("Field: {0} has an invalid format."),
     validation_failed("Validation failed."),
     //endregion

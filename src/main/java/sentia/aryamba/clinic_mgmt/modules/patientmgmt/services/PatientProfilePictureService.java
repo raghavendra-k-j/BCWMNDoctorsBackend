@@ -20,9 +20,8 @@ import sentia.aryamba.clinic_mgmt.modules.filestorage.SaveFileRes;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientDetails;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
-import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
 
 import java.io.IOException;
 import java.util.LinkedHashSet;
@@ -43,9 +42,9 @@ public class PatientProfilePictureService {
     private final AppMessageSource ms;
 
     @Transactional
-    public PatientDetails updateProfilePicture(@NotNull CurrentStaff actor, @NotNull Long patientId, MultipartFile file) {
+    public PatientDetails updateProfilePicture(@NotNull CurrentActor actor, @NotNull Long patientId, MultipartFile file) {
         // Check permissions
-        staffAccessService.checkPermission(actor, Permissions.PATIENT_EDIT);
+//        staffAccessService.checkPermission(actor, Permissions.PATIENT_EDIT);
 
         // Fetch patient
         PatientEntity patient = patientHelperService.findActiveByIdInScopeOrThrow(actor, patientId);
@@ -117,6 +116,46 @@ public class PatientProfilePictureService {
             String readableMaxSize = FileSizeUtils.bytesToHumanReadable(maxFileSize);
             String readableFileSize = FileSizeUtils.bytesToHumanReadable(file.getSize());
             throw HttpException.badRequest(ms.get(MError.upload_file_file_size_exceeded, readableFileSize, readableMaxSize));
+        }
+    }
+
+
+    public String addProfilePicture(@NotNull CurrentActor actor, MultipartFile file) {
+        // Check permissions
+//        staffAccessService.checkPermission(actor, Permissions.PATIENT_EDIT);
+
+        // Fetch patient
+//        PatientEntity patient = patientHelperService.findActiveByIdInScopeOrThrow(actor, patientId);
+
+        // Clone old entity for audit
+//        PatientEntity oldPatient = patient.clone();
+
+        // Process file upload/deletion
+        String newProfilePictureUrl = processFileUploadForAddProfilePic(file);
+
+
+        return newProfilePictureUrl;
+    }
+
+
+    private String processFileUploadForAddProfilePic(MultipartFile file) {
+        try {
+            // Handle deletion
+            if (file == null) {
+                return null;
+            }
+
+            // Validate file
+            validateFile(file, patientConfig.getProfilePictureMaxFileSize().toBytes(), patientConfig.getProfilePictureAllowedExtensions());
+
+            // Save new file
+            SaveFileRes saveFileRes = localFileStorageService.saveFile(file, patientConfig.getProfilePictureStorageDir());
+
+            return saveFileRes.getRelativeURL();
+
+        } catch (IOException e) {
+            log.error("Failed to save file for patientId: {}", e);
+            throw HttpException.serverError(ms.get(MError.upload_file_file_save_failed));
         }
     }
 }

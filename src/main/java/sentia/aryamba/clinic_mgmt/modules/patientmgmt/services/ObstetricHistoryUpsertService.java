@@ -99,11 +99,11 @@ public class ObstetricHistoryUpsertService {
         entity.setPatientId(req.getPatientId());
         entity.setPregnancyNo(req.getPregnancyNo());
         entity.setPregnancyYear(req.getPregnancyYear());
-        entity.setPregnancyOutcome(req.getPregnancyOutcome());
-        entity.setModeOfDelivery(req.getModeOfDelivery());
+//        entity.setPregnancyOutcome(req.getPregnancyOutcome());
+//        entity.setModeOfDelivery(req.getModeOfDelivery());
         entity.setGestationalAge(req.getGestationalAge());
-        entity.setBabyGender(req.getBabyGender());
-        entity.setBabyWeight(req.getBabyWeight());
+//        entity.setBabyGender(req.getBabyGender());
+//        entity.setBabyWeight(req.getBabyWeight());
         entity.setRisks(req.getRisks());
         entity.setRemarks(req.getRemarks());
 

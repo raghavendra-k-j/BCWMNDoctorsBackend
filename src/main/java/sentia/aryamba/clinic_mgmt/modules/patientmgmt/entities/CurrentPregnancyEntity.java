@@ -3,7 +3,6 @@ package sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
-import sentia.aryamba.clinic_mgmt.constants.EntityConst;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
@@ -11,7 +10,6 @@ import sentia.aryamba.clinic_mgmt.modules.commons.entities.AuditableEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.constants.CurrentPregnancyConstants;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.List;
 
 @EqualsAndHashCode(callSuper = true)
@@ -54,6 +52,9 @@ public class CurrentPregnancyEntity extends AuditableEntity implements AuditTrac
     @Lob
     @Column(name = CurrentPregnancyConstants.COL_CPRG_PREGNANCY_OUTCOME, columnDefinition = "TEXT")
     private String outCome;
+
+    @Column(name = CurrentPregnancyConstants.COL_PRGE_CONTRACEPTION_MODE)
+    private String conceptionMode;
 
    /* @Column(name = EntityConst.COL_CREATED_BY)
     private Long createdBy;

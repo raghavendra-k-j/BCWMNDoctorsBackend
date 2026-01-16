@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.unit.DataSize;
 
 import java.io.File;
+import java.time.Duration;
 import java.util.LinkedHashSet;
 
 @Component
@@ -18,6 +19,17 @@ public class PatientConfig {
 
     private final FileStorageConfig fileStorageConfig;
 
+    //region Auth Config
+
+    @Value("${auth.patient.logout-all-sessions-on-new-login:false}")
+    private boolean logoutAllSessionsOnNewLogin;
+
+    @Value("${auth.patient.session-ttl:PT24H}")
+    private Duration sessionTtl;
+
+    //endregion
+
+    //region Media Config - Profile Picture
     @Value("${patient.profile-picture.max-file-size:2MB}")
     private DataSize profilePictureMaxFileSize;
 

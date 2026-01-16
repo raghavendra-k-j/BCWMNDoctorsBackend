@@ -33,7 +33,7 @@ public class HttpException extends AppException {
     }
 
     public static HttpException badRequest(String title, String detail) {
-        return new HttpException(HttpStatus.BAD_REQUEST, title);
+        return new HttpException(HttpStatus.BAD_REQUEST, title, detail);
     }
 
     public static HttpException unauthorized(String title) {
@@ -46,6 +46,10 @@ public class HttpException extends AppException {
 
     public static HttpException unauthorized(String title, String detail) {
         return new HttpException(HttpStatus.UNAUTHORIZED, title, detail);
+    }
+
+    public static HttpException forbidden() {
+        return new HttpException(HttpStatus.FORBIDDEN, "Forbidden");
     }
 
     public static HttpException forbidden(String title) {

@@ -6,16 +6,23 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
+import sentia.aryamba.clinic_mgmt.constants.DBConstants;
 import sentia.aryamba.clinic_mgmt.constants.EntityConst;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
 import sentia.aryamba.clinic_mgmt.modules.commons.entities.AuditableEntity;
+import sentia.aryamba.clinic_mgmt.modules.doctor_availability.converter.BreakSlotConverter;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.constants.PatientConst;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.constants.ObstetricHistoryConstants;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.converter.FetusDetailsConverter;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.converter.RiskConverter;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.dto.FetusDTO;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.dto.RiskDTO;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.Year;
 import java.util.List;
 
 @Entity
@@ -41,7 +48,7 @@ public class ObstetricHistoryEntity extends AuditableEntity implements AuditTrac
     private Integer pregnancyNo;
 
     @Column(name = ObstetricHistoryConstants.COL_OHIS_PREGNANCY_YEAR)
-    private LocalDate pregnancyYear;
+    private Year pregnancyYear;
 
     @Column(name = ObstetricHistoryConstants.COL_OHIS_PREGNANCY_OUTCOME)
     private String pregnancyOutcome;
@@ -58,11 +65,22 @@ public class ObstetricHistoryEntity extends AuditableEntity implements AuditTrac
     @Column(name = ObstetricHistoryConstants.COL_OHIS_BABY_WEIGHT)
     private String babyWeight;
 
-    @Column(name = ObstetricHistoryConstants.COL_OHIS_RISKS)
-    private String risks;
+    @Convert(converter = RiskConverter.class)
+    @Column(name = ObstetricHistoryConstants.COL_OHIS_RISKS, columnDefinition = "JSON" , length = 255)
+    private List<RiskDTO> risks;
 
     @Column(name = ObstetricHistoryConstants.COL_OHIS_REMARKS)
     private String remarks;
+
+    @Column(name = ObstetricHistoryConstants.COL_OHIS_CONCEPTION_MODE)
+    private String conceptionMode;
+
+    @Column(name = ObstetricHistoryConstants.COL_OHIS_FETUS_COUNT)
+    private Integer fetusCount;
+
+    @Convert(converter = FetusDetailsConverter.class)
+    @Column(name = ObstetricHistoryConstants.COL_OHIS_FETUS_DETAILS, columnDefinition = "JSON" , length = 255)
+    private List<FetusDTO> fetusDetails;
 
     @Column(name = EntityConst.COL_CREATED_BY)
     private Long createdBy;

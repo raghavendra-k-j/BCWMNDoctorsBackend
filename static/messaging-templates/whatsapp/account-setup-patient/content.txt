@@ -1,0 +1,9 @@
+*[[${facilityName}]]*
+
+Hello [[${userName}]]! 👋
+
+Your patient account is ready. Click below to log in and complete your account setup:
+
+[[${loginLink}]]
+
+We look forward to serving you!

@@ -18,6 +18,6 @@ public class ApptSlotInfo {
     private Long slotId;
     private LocalDateTime startsAt;
     private LocalDateTime endsAt;
-
-    
+    private LocalDateTime holdExpiresAt;
+    private Boolean isHoldExpired;
 }

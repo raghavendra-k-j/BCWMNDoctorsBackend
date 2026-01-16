@@ -1,0 +1,35 @@
+package sentia.aryamba.clinic_mgmt.modules.patientvisit.models;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.validation.constraints.NotNull;
+import lombok.Data;
+
+import java.time.LocalDateTime;
+
+@Data
+public class PrescriptionReq {
+
+    private Integer id;
+
+    @NotNull
+    private Long patientId;
+
+    @NotNull
+    private Integer doctorId;
+
+    private Integer visitId;
+    private Integer noteId;
+
+    private LocalDateTime visitDate;
+
+    private String medName;
+    private String dose;
+    private String frequency;
+
+    private String duration;
+    private String instructions;
+    private String url;
+
+    @JsonProperty(value = "medIntakeTiming")
+    private String mealTime;
+}

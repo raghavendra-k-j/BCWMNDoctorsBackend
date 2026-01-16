@@ -7,17 +7,18 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.SuperBuilder;
+import org.apache.commons.lang3.StringUtils;
 import sentia.aryamba.clinic_mgmt.constants.EntityConst;
-import sentia.aryamba.clinic_mgmt.constants.MedicalConst;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
 import sentia.aryamba.clinic_mgmt.modules.commons.entities.*;
-import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.message_builder.MessageTemplateData;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.constants.PatientConst;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.UserEntity;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 
 @Entity
@@ -27,25 +28,26 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
-public class PatientEntity extends MessageTemplateData implements AuditTrackable<PatientEntity>, Cloneable  {
+public class PatientEntity implements AuditTrackable<PatientEntity>, Cloneable, UserEntity {
 
-    // IDS
     @Id
-//    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = PatientConst.COL_PATIENT_ID, nullable = false)
+    @Column(name = PatientConst.COL_PATIENT_ID)
     private Long patientId;
 
-    @Column(name = PatientConst.COL_FACILITY_ID, nullable = false)
+    @Column(name = PatientConst.COL_FACILITY_ID)
     private Long facilityId;
 
-    @Column(name = PatientConst.COL_BRANCH_ID, nullable = false)
+    @Column(name = PatientConst.COL_BRANCH_ID)
     private Long branchId;
 
-    // Basic Info
-    @Column(name = PatientConst.COL_HOSPITAL_NO, length = PatientConst.HOSPITAL_NO_MAX_LEN)
+    @Column(name = PatientConst.COL_SALUTATION)
+    private String salutation;
+
+    //#region Basic Info
+    @Column(name = PatientConst.COL_HOSPITAL_NO)
     private String hospitalNo;
 
-    @Column(name = PatientConst.COL_NAME, nullable = false, length = EntityConst.PERSON_FULL_NAME_MAX_LEN)
+    @Column(name = PatientConst.COL_NAME)
     private String name;
 
     @Column(name = PatientConst.COL_DOB)
@@ -54,61 +56,62 @@ public class PatientEntity extends MessageTemplateData implements AuditTrackable
     @Column(name = PatientConst.COL_AGE)
     private Integer age;
 
-    // Contact
-    @Column(name = PatientConst.COL_PHONE, length = EntityConst.PHONE_MAX_LEN)
+    @Column(name = PatientConst.COL_PHONE)
     private String phone;
 
-    @Column(name = PatientConst.COL_PHONE_SECONDARY, length = EntityConst.PHONE_MAX_LEN)
+    @Column(name = PatientConst.COL_PHONE_SECONDARY)
     private String phoneSecondary;
 
-    @Column(name = PatientConst.COL_WHATSAPP_NO, length = EntityConst.PHONE_MAX_LEN)
+    @Column(name = PatientConst.COL_WHATSAPP_NO)
     private String whatsappNo;
 
-    @Column(name = PatientConst.COL_EMAIL, length = EntityConst.EMAIL_MAX_LEN)
+    @Column(name = PatientConst.COL_EMAIL)
     private String email;
 
     // Additional Fields
-    @Column(name = PatientConst.COL_PROFILE_PICTURE_URL, length = EntityConst.FILE_URL_MAX_LEN)
+    @Column(name = PatientConst.COL_PROFILE_PICTURE_URL)
     private String profilePictureUrl;
 
-    @Column(name = PatientConst.COL_OCCUPATION, length = EntityConst.OCCUPATION_MAX_LEN)
+    @Column(name = PatientConst.COL_OCCUPATION)
     private String occupation;
 
     // Address
-    @Column(name = PatientConst.COL_ADDRESS_LINE_1, length = EntityConst.ADDRESS_LINE_MAX_LEN)
+    @Column(name = PatientConst.COL_ADDRESS_LINE_1)
     private String addressLine1;
 
-    @Column(name = PatientConst.COL_ADDRESS_LINE_2, length = EntityConst.ADDRESS_LINE_MAX_LEN)
+    @Column(name = PatientConst.COL_ADDRESS_LINE_2)
     private String addressLine2;
 
-    @Column(name = PatientConst.COL_CITY, length = EntityConst.CITY_NAME_MAX_LEN)
+    @Column(name = PatientConst.COL_CITY)
     private String city;
 
-    @Column(name = PatientConst.COL_STATE, length = EntityConst.STATE_NAME_MAX_LEN)
+    @Column(name = PatientConst.COL_STATE)
     private String state;
 
-    @Column(name = PatientConst.COL_COUNTRY, length = EntityConst.COUNTRY_NAME_MAX_LEN)
+    @Column(name = PatientConst.COL_COUNTRY)
     private String country;
 
-    @Column(name = PatientConst.COL_PINCODE, length = EntityConst.PINCODE_LEN)
+    @Column(name = PatientConst.COL_PINCODE)
     private String pincode;
+    //#endregion
 
-    // Husband Details
-    @Column(name = PatientConst.COL_HUSBAND_NAME, length = EntityConst.PERSON_FULL_NAME_MAX_LEN)
+    //#region Husband Info
+    @Column(name = PatientConst.COL_HUSBAND_NAME)
     private String husbandName;
 
-    @Column(name = PatientConst.COL_HUSBAND_OCCUPATION, length = EntityConst.OCCUPATION_MAX_LEN)
+    @Column(name = PatientConst.COL_HUSBAND_OCCUPATION)
     private String husbandOccupation;
 
-    @Column(name = PatientConst.COL_HUSBAND_BLOOD_GROUP, length = MedicalConst.BLOOD_GROUP_MAX_LEN)
+    @Column(name = PatientConst.COL_HUSBAND_BLOOD_GROUP)
     @Convert(converter = BloodGroupConverter.class)
     private BloodGroup husbandBloodGroup;
 
-    @Column(name = PatientConst.COL_HUSBAND_BLOOD_RH_FACTOR, length = MedicalConst.BLOOD_RH_FACTOR_MAX_LEN)
+    @Column(name = PatientConst.COL_HUSBAND_BLOOD_RH_FACTOR)
     @Convert(converter = RhFactorConverter.class)
     private RhFactor husbandBloodRhFactor;
+    //#endregion
 
-    // Medical Details
+    //#region Medical Details
     @Column(name = PatientConst.COL_BLOOD_GROUP)
     @Convert(converter = BloodGroupConverter.class)
     private BloodGroup bloodGroup;
@@ -117,9 +120,12 @@ public class PatientEntity extends MessageTemplateData implements AuditTrackable
     @Convert(converter = RhFactorConverter.class)
     private RhFactor bloodRhFactor;
 
-    @Column(name = PatientConst.COL_MENSTRUAL_CYCLE, length = MedicalConst.MENSTRUAL_CYCLE_MAX_LEN)
+    @Column(name = PatientConst.COL_MENSTRUAL_CYCLE)
     @Convert(converter = MenstrualCycleConverter.class)
     private MenstrualCycle menstrualCycle;
+
+    @Column(name = PatientConst.COL_MARRIAGE_STATUS)
+    private String marriageStatus;
 
     @Column(name = PatientConst.COL_HAS_RISKS)
     private Boolean hasRisks;
@@ -136,45 +142,94 @@ public class PatientEntity extends MessageTemplateData implements AuditTrackable
     @Column(name = PatientConst.COL_BASIC_COMMENTS)
     private String basicComments;
 
-    @Column(name = PatientConst.COL_PREGNANCY_STATUS, length = MedicalConst.PREGNANCY_STATUS_MAX_LEN)
+    @Column(name = PatientConst.COL_PREGNANCY_STATUS)
     @Convert(converter = PregnancyStatusConverter.class)
     private PregnancyStatus pregnancyStatus;
 
     @Column(name = PatientConst.COL_CONSULTANT_INCHARGE)
     private String consultantIncharge;
+    //#endregion
 
-    // Emergency Contact
-    @Column(name = PatientConst.COL_EMERGENCY_CONTACT_NAME, length = EntityConst.PERSON_FULL_NAME_MAX_LEN)
+    //#region Emergency Contact
+    @Column(name = PatientConst.COL_EMERGENCY_CONTACT_NAME)
     private String emergencyContactName;
 
-    @Column(name = PatientConst.COL_EMERGENCY_CONTACT_RELATIONSHIP, length = PatientConst.EMERGENCY_CONTACT_RELATIONSHIP_MAX_LEN)
+    @Column(name = PatientConst.COL_EMERGENCY_CONTACT_RELATIONSHIP)
     private String emergencyContactRelationship;
 
-    @Column(name = PatientConst.COL_EMERGENCY_CONTACT_PHONE, length = EntityConst.PHONE_MAX_LEN)
+    @Column(name = PatientConst.COL_EMERGENCY_CONTACT_PHONE)
     private String emergencyContactPhone;
+    //#endregion
 
-    // Password and TAC
+    //#region Password
     @JsonIgnore
-    @Column(name = PatientConst.COL_PASSWORD_HASH, length = EntityConst.PASSWORD_HASH_MAX_LEN)
+    @Column(name = PatientConst.COL_PASSWORD_HASH)
     private String passwordHash;
 
-    @Column(name = PatientConst.COL_IS_INIT_PASSWORD_CHANGED)
-    private Boolean isInitPasswordChanged;
+    @Column(name = PatientConst.COL_INIT_PASSWORD_CHANGED)
+    private Boolean initPasswordChanged;
+    //#endregion
 
-    @Column(name = EntityConst.COL_TAC_ACCEPTED)
-    private Boolean tacAccepted;
+    //#region Email and Phone Verification
+    @Column(name = PatientConst.COL_PHONE_VERIFIED)
+    private Boolean isPhoneVerified;
 
-    @Column(name = EntityConst.COL_TAC_ACCEPTED_AT)
-    private LocalDateTime tacAcceptedAt;
+    @Column(name = PatientConst.COL_PHONE_VERIFIED_AT)
+    private LocalDateTime phoneVerifiedAt;
 
-    // Status and Audit
-    @Column(name = EntityConst.COL_IS_ACTIVE, nullable = false)
+    @Column(name = PatientConst.COL_PHONE_VERIFICATION_SKIPPED_AT)
+    private LocalDateTime phoneVerificationSkippedAt;
+
+
+    @Column(name = PatientConst.COL_EMAIL_VERIFIED)
+    private Boolean isEmailVerified;
+
+    @Column(name = PatientConst.COL_EMAIL_VERIFIED_AT)
+    private LocalDateTime emailVerifiedAt;
+
+    @Column(name = PatientConst.COL_EMAIL_VERIFICATION_SKIPPED_AT)
+    private LocalDateTime emailVerificationSkippedAt;
+    //#endregion
+
+    //#region Consent
+    @Column(name = EntityConst.COL_CONSENT_ACCEPTED_VERSION)
+    private Integer consentAcceptedVersion;
+
+    @Column(name = EntityConst.COL_CONSENT_ACCEPTED_AT)
+    private LocalDateTime consentAcceptedAt;
+    //#endregion
+
+    //#region Computed Account Setup and Onboarding
+    @Column(name = PatientConst.COL_ACCOUNT_SETUP_COMPLETED)
+    private Boolean accountSetupCompleted;
+
+    @Column(name = PatientConst.COL_ONBOARDING_COMPLETED)
+    private Boolean onboardingCompleted;
+
+    @Column(name = PatientConst.COL_AUTHORIZE)
+    private Boolean authorize;
+
+    @Column(name = PatientConst.COL_AGREE)
+    private Boolean agree;
+
+    @Column(name = PatientConst.COL_ACCOUNT_CREATED_BY)
+    private String accountCreatedBy;
+
+    @Column(name = PatientConst.COL_REGDATE)
+    private LocalDate regDate;
+
+    @Column(name = PatientConst.COL_REGTIME)
+    private LocalTime regTime;
+    //#endregion
+
+    //#region Status and Audit Fields
+    @Column(name = EntityConst.COL_IS_ACTIVE)
     private Boolean isActive;
 
     @Column(name = EntityConst.COL_INACTIVATED_AT)
     private LocalDateTime inactivatedAt;
 
-    @Column(name = EntityConst.COL_INACTIVATED_REASON, length = EntityConst.INACTIVE_REASON_MAX_LEN)
+    @Column(name = EntityConst.COL_INACTIVATED_REASON)
     private String inactivatedReason;
 
     @Column(name = EntityConst.COL_CREATED_BY)
@@ -188,19 +243,22 @@ public class PatientEntity extends MessageTemplateData implements AuditTrackable
 
     @Column(name = EntityConst.COL_UPDATED_AT)
     private LocalDateTime updatedAt;
+    //#endregion
 
-    // Audit and Defaults
+    //#region Audit and Defaults
     @PrePersist
     protected void onCreate() {
+        if (initPasswordChanged == null) initPasswordChanged = Boolean.FALSE;
+        if (accountSetupCompleted == null) accountSetupCompleted = Boolean.FALSE;
+        if (onboardingCompleted == null) onboardingCompleted = Boolean.FALSE;
         if (isActive == null) isActive = Boolean.TRUE;
-        if (isInitPasswordChanged == null) isInitPasswordChanged = Boolean.FALSE;
-        if (tacAccepted == null) tacAccepted = Boolean.FALSE;
         if (createdAt == null) createdAt = LocalDateTime.now();
         if (updatedAt == null) updatedAt = LocalDateTime.now();
     }
 
     @PreUpdate
     protected void onUpdate() {
+        if (isActive == null) isActive = Boolean.TRUE;
         updatedAt = LocalDateTime.now();
     }
 
@@ -236,4 +294,14 @@ public class PatientEntity extends MessageTemplateData implements AuditTrackable
             throw new AssertionError("Clone not supported", e);
         }
     }
+    //#endregion
+
+    public String getResolvedWhatsappNo() {
+        if (!StringUtils.isBlank(this.whatsappNo)) {
+            return this.whatsappNo;
+        } else {
+            return this.phone;
+        }
+    }
+
 }

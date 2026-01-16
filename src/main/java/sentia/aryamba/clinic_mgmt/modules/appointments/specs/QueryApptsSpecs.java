@@ -2,9 +2,10 @@ package sentia.aryamba.clinic_mgmt.modules.appointments.specs;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
-import sentia.aryamba.clinic_mgmt.modules.commons.models.SortCriteria;
-import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptPaymentStatus;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
+import sentia.aryamba.clinic_mgmt.modules.commons.models.SortCriteria;
+
 import java.time.LocalDateTime;
 import java.util.List;
 

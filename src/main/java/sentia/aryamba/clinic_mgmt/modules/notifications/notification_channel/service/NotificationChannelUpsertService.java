@@ -1,7 +1,6 @@
 package sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.service;
 
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
@@ -48,13 +47,13 @@ public class NotificationChannelUpsertService {
         // Prepare Context
         NotificationChannelUpsertContext ctx = new NotificationChannelUpsertContext();
         ctx.setActor(actor);
-        ctx.setUpdate(req.getNotifCode() != null );
+        ctx.setUpdate(req.getId() != null && (req.getId()!=null && req.getId() != 0));
 
         // Permission Check
         if (ctx.isUpdate()) {
-            staffAccessService.checkPermission(actor, Permissions.FACILITY_SETTINGS_EDIT);
+            staffAccessService.checkPermission(actor, Permissions.NOTIFICATION_CHANNEL_EDIT);
         } else {
-            staffAccessService.checkPermission(actor, Permissions.FACILITY_SETTINGS_EDIT);//TODO
+            staffAccessService.checkPermission(actor, Permissions.NOTIFICATION_CHANNEL_CREATE);//TODO
         }
 
         // Fetch Active Notification for Update
@@ -105,15 +104,15 @@ public class NotificationChannelUpsertService {
 
         CurrentStaff actor = ctx.getActor();
         if (!ctx.isUpdate()) {
-            entity.setId(req.getId());
+//            entity.setNotificationChannelId(req.getId());
             entity.setBranchId(actor.getBranchId());
             // TODO: Branch Id logic is not clear, so not setting it now
             entity.setCreatedBy(actor.getId());
+            entity.setNotifCode(generateCode(req.getNotifName()));
         }
         entity.setUpdatedBy(actor.getId());
 
         // Basic Fields
-        entity.setNotifCode(req.getNotifCode());
         entity.setNotifName(req.getNotifName());
         entity.setNotifDescription(req.getNotifDescription());
         entity.setNotifSmsEnabled(req.getNotifSmsEnabled());
@@ -131,19 +130,22 @@ public class NotificationChannelUpsertService {
         boolean existsByHospitalNo = false;
         Long branchId;
 
-        if (StringUtils.isBlank(req.getNotifCode())) {
-            return HttpError.conflict(ms.get(MNotificationChannel.NotificationChannel_code_required));
+        if (StringUtils.isBlank(req.getNotifName())) {
+            return HttpError.conflict(ms.get(MNotificationChannel.NotificationChannel_name_required));
 
         }
 
         if (!ctx.isUpdate()) {
 //            branchId = ctx.getExistingNotificationChannel().getBranchId();
             branchId = ctx.getActor().getBranchId();
-            existsByHospitalNo = notificationChannelRepository.existsByBranchIdAndNotifCode(
+            existsByHospitalNo = notificationChannelRepository.existsByBranchIdAndNotifName(
                     branchId,
                     req.getNotifCode()
             );
-        } /*else {
+        }else
+
+
+        /*else {
             branchId = ctx.getActor().getBranchId();
             existsByHospitalNo = patientRepo.existsByBranchIdAndNotifCode( branchId,
                     req.getNotifCode());
@@ -160,12 +162,14 @@ public class NotificationChannelUpsertService {
      * Deactivate the notification channel by code
      */
     @Transactional
-    public NotificationChannelDetails deactivateNotificationChannel(@NotNull CurrentStaff actor, @NotNull String notiCode, @NotBlank String reason) {
+    public NotificationChannelDetails deactivateNotificationChannel(@NotNull CurrentStaff actor, @NotNull String notiCode) {
         // Permission Check
         staffAccessService.checkPermission(actor, Permissions.FACILITY_SETTINGS_EDIT);
 
         // Sanitize reason
-        reason = StringUtils.trimToNull(reason);
+//        reason = StringUtils.trimToNull(reason);
+
+        performValidationforDeactivation(notiCode);
 
         // Fetch notification channel
         var notificationChannelEntity = notificationChannelHelperService.findByIdInScopeOrThrow(actor, notiCode);
@@ -182,7 +186,7 @@ public class NotificationChannelUpsertService {
         LocalDateTime now = LocalDateTime.now();
         notificationChannelEntity.setIsActive(false);
         notificationChannelEntity.setInactivatedAt(now);
-        notificationChannelEntity.setInActivatedReason(reason);
+//        notificationChannelEntity.setInActivatedReason(reason);
         notificationChannelEntity.setUpdatedBy(actor.getId());
 
         // Persist notification channel
@@ -197,4 +201,41 @@ public class NotificationChannelUpsertService {
         return notificationChannelDetailHelper.buildNotificationChannelDetailsFromId(notificationChannelEntity.getNotifCode());
     }
 
+
+      String generateCode(String text) {
+            if (text == null || text.isBlank()) {
+                return "";
+            }
+
+            StringBuilder code = new StringBuilder();
+
+            // Split the sentence into words
+            String[] words = text.trim().split("\\s+");
+
+            for (int i = 0; i < words.length; i++) {
+                String w = words[i].toUpperCase();
+
+                // take first 3 characters or full word if shorter
+                String part = w.length() <= 3 ? w : w.substring(0, 3);
+
+                if (i > 0) code.append("_");
+                code.append(part);
+            }
+
+            return code.toString();
+        }
+
+    private HttpError performValidationforDeactivation(String notifCode) {
+
+
+        if (notifCode == null || StringUtils.isBlank(notifCode)) {
+            return HttpError.conflict(ms.get(MNotificationChannel.NotificationChannel_code_required));
+        }
+
+        if(!notificationChannelRepository.existsByNotifCodeAndIsActiveTrue(notifCode))
+            return HttpError.conflict(ms.get(MNotificationChannel.deactivate_NotificationChannel_failed_details));
+
+
+        return null;
+    }
 }

@@ -22,23 +22,23 @@ public class DoctorAvailHelperService {
 
 
     private final StaffAccessService staffAccessService;
-    private final DoctorAvailabilityRepository currentPregnancyRepo;
+    private final DoctorAvailabilityRepository doctorAvailabilityRepository;
     private final AppMessageSource ms;
     private final StaffActorService staffActorService;
 
-    public List<DoctorAvailabilityDetails> buildScopedPregnancyDetails(Long patientId) {
+    public List<DoctorAvailabilityDetails> buildScopedDoctorAvailabilityDetails(Long patientId) {
         if (  patientId == null) {
             return null;
         }
-        List<DoctorAvailability> currentPregOpt =
-                currentPregnancyRepo.findByDoctorId(patientId);
-        return currentPregOpt.stream()
-                .map(this::mapToPregDetails)
+        List<DoctorAvailability> doctorAvailabilityOpt =
+                doctorAvailabilityRepository.findByDoctorId(patientId);
+        return doctorAvailabilityOpt.stream()
+                .map(this::mapToDoctorAvailabilityDetails)
                 .collect(Collectors.toList());
 
     }
 
-    private DoctorAvailabilityDetails mapToPregDetails(DoctorAvailability req) {
+    private DoctorAvailabilityDetails mapToDoctorAvailabilityDetails(DoctorAvailability req) {
         DoctorAvailabilityDetails entity = new DoctorAvailabilityDetails();
 
         entity.setDoctorId(req.getDoctorId());
@@ -75,5 +75,15 @@ public class DoctorAvailHelperService {
         entity.setCreator(createdById != null ? actors.get(createdById) : null);
         entity.setUpdater(updatedById != null ? actors.get(updatedById) : null);
         return entity;
+    }
+
+    public DoctorAvailabilityDetails buildScopedDoctorAvailabilityDetailsById(Long patientId,Integer availabilityId) {
+        if (  patientId == null) {
+            return null;
+        }
+        DoctorAvailability doctorAvailabilityOpt =
+                doctorAvailabilityRepository.findByDoctorIdAndAvailabilityId(patientId,availabilityId);
+        return mapToDoctorAvailabilityDetails(doctorAvailabilityOpt);
+
     }
 }

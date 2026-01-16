@@ -22,6 +22,8 @@ public class MeetingDetails {
 
     private AttendeeRole attendeeRole;
     private String sessionId;
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long meetingParticipantId;
 
     private MeetingDoctorInfo doctorInfo;
     private MeetingPatientInfo patientInfo;
@@ -30,3 +32,4 @@ public class MeetingDetails {
     private LocalDateTime endsAt;
     private Integer durationInMinutes;
 }
+

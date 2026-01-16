@@ -27,6 +27,7 @@ public class ObstetricSummaryDetails {
 
     private Integer totalLivingChildren;
     private Integer totalMiscarriages;
+    private Integer ectopic;
 
 
 

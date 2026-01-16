@@ -1,0 +1,43 @@
+package sentia.aryamba.clinic_mgmt.modules.patientvisit.repository;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.InvestigationHistoryEntity;
+
+import java.util.List;
+
+@Repository
+public interface InvestigationHistoryRepository    extends JpaRepository<InvestigationHistoryEntity, Integer> {
+
+    @Query("""
+    SELECT i
+    FROM InvestigationHistoryEntity i
+    WHERE i.visitId = :visitId and i.patientId = :patientId   ORDER BY i.investigationId
+""")
+    List<InvestigationHistoryEntity> findByVisitId(Long patientId, @Param("visitId") Integer visitId);
+
+    @Query("""
+    SELECT i
+    FROM InvestigationHistoryEntity i
+    WHERE  i.patientId = :patientId
+""")
+    List<InvestigationHistoryEntity> findByVisitId(Long patientId);
+
+    InvestigationHistoryEntity findByInvestigationId(Integer investigationId);
+
+
+    @Modifying
+    @Query("""
+    UPDATE InvestigationHistoryEntity i
+    SET i.test = '',
+        i.scans = ''
+    WHERE i.visitId = :visitId
+""")
+    void clearInvestigationFields(@Param("visitId") Integer visitId);
+
+
+}
+

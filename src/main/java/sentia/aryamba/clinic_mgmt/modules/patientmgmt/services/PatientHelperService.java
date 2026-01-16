@@ -1,13 +1,18 @@
 package sentia.aryamba.clinic_mgmt.modules.patientmgmt.services;
 
+import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import sentia.aryamba.clinic_mgmt.core.exception.DataInConsistentException;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
+import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MPatientMgmt;
+import sentia.aryamba.clinic_mgmt.i18n.Msg;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffActorService;
 
@@ -28,13 +33,13 @@ public class PatientHelperService {
     /**
      * Find patient by patientId within the scope of the current staff or return null if not found.
      */
-    public PatientEntity findByIdInScope(CurrentStaff currentStaff, Long patientId) {
+    public PatientEntity findByIdInScope(CurrentActor currentStaff, Long patientId) {
         // TODO: validate currentStaff scope when branch logic is confirmed
         var entity = patientRepo.findById(patientId);
         return entity.orElse(null);
     }
 
-    public PatientEntity findByIdInScopeOrThrow(CurrentStaff currentStaff, Long patientId) {
+    public PatientEntity findByIdInScopeOrThrow(CurrentActor currentStaff, Long patientId) {
         var entity = findByIdInScope(currentStaff, patientId);
         if (entity == null) {
             HttpError error = HttpError.notFound(ms.get(MPatientMgmt.patient_not_found_title, ms.get(MPatientMgmt.patient_not_found_details)));
@@ -43,7 +48,7 @@ public class PatientHelperService {
         return entity;
     }
 
-    public PatientEntity findActiveByIdInScopeOrThrow(CurrentStaff currentStaff, Long patientId) {
+    public PatientEntity findActiveByIdInScopeOrThrow(CurrentActor currentStaff, Long patientId) {
         var entity = findByIdInScopeOrThrow(currentStaff, patientId);
         if (Boolean.FALSE.equals(entity.getIsActive())) {
             HttpError error = HttpError.conflict(ms.get(MPatientMgmt.patient_inactive_title, ms.get(MPatientMgmt.patient_inactive_details)));
@@ -51,5 +56,109 @@ public class PatientHelperService {
         }
         return entity;
     }
+
+    public PatientEntity findByIdOrThrow(Long patientId) {
+        var entity = patientRepo.findById(patientId);
+        if (entity.isEmpty()) {
+            HttpError error = HttpError.notFound(ms.get(MPatientMgmt.patient_not_found_title, ms.get(MPatientMgmt.patient_not_found_details)));
+            throw HttpException.fromError(error);
+        }
+        return entity.get();
+    }
+
+    public PatientEntity findByFacilityIdAndPatientId(Long facilityId, Long patientId) {
+        var entity = patientRepo.findByFacilityIdAndPatientId(facilityId, patientId);
+        return entity.orElse(null);
+    }
+
+    public PatientEntity findByFacilityIdAndPatientIdOrThrow(Long facilityId, Long patientId) {
+        var entity = findByFacilityIdAndPatientId(facilityId, patientId);
+        if (entity == null) {
+            HttpError error = HttpError.notFound(ms.get(MPatientMgmt.patient_not_found_title, ms.get(MPatientMgmt.patient_not_found_details)));
+            throw HttpException.fromError(error);
+        }
+        return entity;
+    }
+
+    public PatientEntity findActiveByFacilityIdAndPatientIdOrThrow(Long facilityId, Long patientId) {
+        var entity = findByFacilityIdAndPatientIdOrThrow(facilityId, patientId);
+        if (Boolean.FALSE.equals(entity.getIsActive())) {
+            HttpError error = HttpError.conflict(ms.get(MPatientMgmt.patient_inactive_title, ms.get(MPatientMgmt.patient_inactive_details)));
+            throw HttpException.fromError(error);
+        }
+        return entity;
+    }
+
+    public ResEither<HttpError, PatientEntity> findActiveEither(Long facilityId, Long patientId) {
+        return findActiveInternal(facilityId, patientId, MPatientMgmt.common_patient_not_found_details, MPatientMgmt.common_patient_not_active_detail);
+    }
+
+    /**
+     * Retrieves a patient entity's record based on the current actor's context
+     * If the actor is requesting their own record, a personalized error message is used.
+     *
+     * @param actor     The current actor context
+     * @param patientId The target patient identifier
+     * @return A {@link ResEither} with the entity or an appropriate error
+     */
+    public ResEither<HttpError, PatientEntity> findActiveEither(CurrentActor actor, Long patientId) {
+        if (actor.getType().isPatient() && actor.getId().equals(patientId)) {
+            return findActiveSelfEither(actor.getFacilityId(), patientId);
+        } else {
+            return findActiveEither(actor.getFacilityId(), patientId);
+        }
+    }
+
+    public ResEither<HttpError, PatientEntity> findActiveSelfEither(Long facilityId, Long patientId) {
+        return findActiveInternal(facilityId, patientId, MPatientMgmt.common_self_patient_not_found_details, MPatientMgmt.common_self_patient_not_active_detail);
+    }
+
+    private ResEither<HttpError, PatientEntity> findActiveInternal(Long facilityId, Long patientId, Msg notFoundKey, Msg inactiveKey) {
+        return patientRepo.findByFacilityIdAndPatientId(facilityId, patientId).map(entity -> {
+            if (Boolean.FALSE.equals(entity.getIsActive())) {
+                return ResEither.<HttpError, PatientEntity>error(HttpError.conflict(ms.get(inactiveKey)));
+            }
+            return ResEither.<HttpError, PatientEntity>value(entity);
+        }).orElseGet(() -> ResEither.error(HttpError.notFound(ms.get(notFoundKey))));
+    }
+
+
+    /**
+     * Relatives the patient by facility id and patient id, if not found throws {@link DataInConsistentException}
+     */
+    public PatientEntity getByFacilityIdAndPatientId(Long facilityId, Long patientId) {
+        return patientRepo.findByFacilityIdAndPatientId(facilityId, patientId).orElseThrow(() -> new DataInConsistentException("Patient not found for facilityId: " + facilityId + " and patientId: " + patientId));
+    }
+
+
+
+
+    //#region GetActivePatient
+    /**
+     * Fetches and validates that the patient exists and is active.
+     * Returns error if patient not found or inactive.
+     */
+    public ResEither<HttpError, PatientEntity> getActivePatient(@NotNull Long facilityId, @NotNull Long patientId) {
+        // 1. Fetch Patient
+        PatientEntity patientEntity = patientRepo.findByFacilityIdAndPatientId(facilityId, patientId).orElse(null);
+
+        if (patientEntity == null) {
+            return ResEither.error(HttpError.notFound(
+                    ms.get(MPatientMgmt.common_patient_not_found_title),
+                    ms.get(MPatientMgmt.common_patient_not_found_details)
+            ));
+        }
+
+        // 2. Validate Active Status
+        if (!Boolean.TRUE.equals(patientEntity.getIsActive())) {
+            return ResEither.error(HttpError.badRequest(
+                    ms.get(MPatientMgmt.common_patient_not_active_title),
+                    ms.get(MPatientMgmt.common_patient_not_active_detail)
+            ));
+        }
+        return ResEither.value(patientEntity);
+    }
+    //#endregion
+
 
 }

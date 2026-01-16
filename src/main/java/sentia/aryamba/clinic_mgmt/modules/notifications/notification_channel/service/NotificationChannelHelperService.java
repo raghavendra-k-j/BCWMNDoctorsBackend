@@ -24,7 +24,7 @@ public class NotificationChannelHelperService {
      */
     public NotificationChannel findByIdInScope(CurrentStaff currentStaff, String notiCode) {
         // TODO: validate currentStaff scope when branch logic is confirmed
-        var entity = notificationChannelRepository.findByNotifCode(notiCode);
+        var entity = notificationChannelRepository.findTopByNotifCodeOrderByNotificationChannelIdDesc(notiCode);
         return entity.orElse(null);
     }
 

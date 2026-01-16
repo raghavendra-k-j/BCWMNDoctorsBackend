@@ -8,12 +8,12 @@ public class SlotStatusConverter implements AttributeConverter<SlotStatus, Strin
 
     @Override
     public String convertToDatabaseColumn(SlotStatus status) {
-        return status == null ? null : status.toJson();
+        return status == null ? null : status.getValue();
     }
 
     @Override
     public SlotStatus convertToEntityAttribute(String dbValue) {
         if (dbValue == null || dbValue.isBlank()) return null;
-        return SlotStatus.fromValueOrLabel(dbValue);
+        return SlotStatus.fromValue(dbValue);
     }
 }

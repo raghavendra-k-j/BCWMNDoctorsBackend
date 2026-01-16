@@ -1,0 +1,1 @@
+[[${facilityName}]]: Appt confirmed with Dr. [[${doctorName}]] on [[${appointmentDate}]] at [[${startTime}]]. View: [[${appointmentLink}]]

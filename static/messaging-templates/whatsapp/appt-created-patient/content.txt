@@ -1,0 +1,17 @@
+*Appointment Booked - Payment Pending*
+
+Hi [[${patientName}]],
+
+Your appointment has been reserved:
+- Date: [[${appointmentDate}]]
+- Time: [[${startTime}]] - [[${endTime}]]
+- Doctor: Dr. [[${doctorName}]]
+- Mode: [[${consultationMode}]]
+
+*Action Required*
+Please complete payment before [[${holdExpiresAtFormatted}]].
+Amount: [[${totalAmount}]]
+
+Pay Now: [[${paymentLink}]]
+
+- [[${facilityName}]]

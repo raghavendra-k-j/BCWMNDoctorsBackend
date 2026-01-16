@@ -10,7 +10,6 @@ import sentia.aryamba.clinic_mgmt.constants.DBConstants;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -27,7 +26,7 @@ public class NotificationChannel  implements AuditTrackable<NotificationChannel>
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = DBConstants.NotificationChannelDBConstants.ID)
-    private Integer id;
+    private Integer notificationChannelId;
 
     @Column(name = DBConstants.NotificationChannelDBConstants.BRANCH_ID)
     private Long branchId;
@@ -103,7 +102,7 @@ public class NotificationChannel  implements AuditTrackable<NotificationChannel>
 
     @Override
     public String getAuditRecordId() {
-        return id.toString();
+        return notificationChannelId.toString();
 
     }
 

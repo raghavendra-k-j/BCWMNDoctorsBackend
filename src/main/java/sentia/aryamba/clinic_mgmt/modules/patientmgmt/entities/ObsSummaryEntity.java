@@ -52,6 +52,8 @@ public class ObsSummaryEntity  extends AuditableEntity implements AuditTrackable
     @Column(name = ObstetricSummaryConstants.COL_OSUM_TOTAL_MISCARRIAGES)
     private Integer totalMiscarriages;
 
+    @Column(name = ObstetricSummaryConstants.COL_OSUM_ECTOPIC)
+    private Integer ectopic;
 
     @Override
     public List<AuditValue> getAuditData(ObsSummaryEntity oldEntity) {

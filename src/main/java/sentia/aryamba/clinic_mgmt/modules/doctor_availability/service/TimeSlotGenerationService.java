@@ -79,44 +79,61 @@ public class TimeSlotGenerationService {
                 if (holidays.contains(date)) continue;
 
                 // Parse break slots for this specific day
-                List<LocalTime[]> breakSlots = parseBreakSlotsForDay(
+                List<LocalDateTime[]> breakSlots = parseBreakSlotsForDay(
                         availability.getBreakSlots(),
-                        DoctorAvailability.DayOfWeek.valueOf(date.getDayOfWeek().name())
+                        DoctorAvailability.DayOfWeek.valueOf(date.getDayOfWeek().name()),date
                 );
 
                 // Check if doctor has leave on this date
                 List<DoctorNonWorkingDay> leavesToday = leaveMap.getOrDefault(date, List.of());
 
                 // Convert leaves into time intervals
-                List<LocalTime[]> leaveIntervals = new ArrayList<>();
+                List<LocalDateTime[]> leaveIntervals = new ArrayList<>();
                 for (DoctorNonWorkingDay leave : leavesToday) {
-                    leaveIntervals.add(new LocalTime[]{
-                            leave.getFromDateTime(),
-                            leave.getToDateTime()
+                    LocalDateTime fromDateTime,toDateTime;
+
+                    if(leave.getFromDateTime()!=null)
+                    fromDateTime = leave.getLeaveDate().atTime(leave.getFromDateTime());
+                    else
+                        fromDateTime = leave.getLeaveDate().atStartOfDay();
+
+                    if(leave.getToDateTime() != null)
+                    toDateTime = leave.getLeaveDate().atTime(leave.getToDateTime());
+                    else
+                        toDateTime = leave.getLeaveDate().atStartOfDay();
+
+                    leaveIntervals.add(new LocalDateTime[]{
+                           fromDateTime,
+                            toDateTime
                     });
                 }
 
                 LocalTime time = availability.getStartTime();
 
+//                LocalDate slotDate = LocalDate.now();
+
+                LocalDateTime dateTime = date.atTime(time);
+                LocalDateTime slotEndDateTime = date.atTime(availability.getEndTime());
+
                 while (true) {
-                    LocalTime slotEnd = time.plusMinutes(availability.getSlotDuration());
-                    if (slotEnd.isAfter(availability.getEndTime())) break;
+                    LocalDateTime slotEnd = dateTime.plusMinutes(availability.getSlotDuration());
+                    if (slotEnd.isAfter(slotEndDateTime)) break;
 
                    /* boolean insideBreak = isInBreak(breakSlots, time, slotEnd);
                     boolean insideLeave = isInBreak(leaveIntervals, time, slotEnd);
 */
 
                     // Check break overlap
-                    LocalTime breakEnd = getBlockedIntervalEnd(breakSlots, time, slotEnd);
+                    LocalDateTime breakEnd = getBlockedIntervalEnd(breakSlots, dateTime, slotEnd);
                     if (breakEnd != null) {
-                        time = breakEnd;  // jump to end of break
+                        dateTime = breakEnd;  // jump to end of break
                         continue;
                     }
 
 // Check leave overlap (partial leave)
-                    LocalTime leaveEnd = getBlockedIntervalEnd(leaveIntervals, time, slotEnd);
+                    LocalDateTime leaveEnd = getBlockedIntervalEnd(leaveIntervals, dateTime, slotEnd);
                     if (leaveEnd != null) {
-                        time = leaveEnd;  // jump to end of leave
+                        dateTime = leaveEnd;  // jump to end of leave
                         continue;
                     }
 
@@ -131,7 +148,7 @@ public class TimeSlotGenerationService {
                             .branchId(availability.getBranchId())
                             .doctorId(availability.getDoctorId())
                             .slotDate(date)
-                            .slotStart(time)
+                            .slotStart(dateTime)
                             .slotEnd(slotEnd)
                             .isBooked(false)
                             .status("Available")
@@ -148,7 +165,7 @@ public class TimeSlotGenerationService {
 //                    time = slotEnd;
 
                     // ---- Move to Next Slot = End + Buffer
-                    time = slotEnd.plusMinutes(availability.getBufferTime());
+                    dateTime = slotEnd.plusMinutes(availability.getBufferTime());
                 }
             }
 
@@ -160,7 +177,7 @@ public class TimeSlotGenerationService {
             log.info("✔ Slots generated for doctor: {}", availability.getDoctorId());
 
         } catch (Exception ex) {
-            log.error("Failed to generate slots: {}", ex.getMessage(), ex);
+            log.error("Failed to generateMeetingUid slots: {}", ex.getMessage(), ex);
         }
     }
 
@@ -183,10 +200,10 @@ public class TimeSlotGenerationService {
         return false;
     }*/
 
-    private LocalTime getBlockedIntervalEnd(List<LocalTime[]> intervals, LocalTime start, LocalTime end) {
-        for (LocalTime[] interval : intervals) {
-            LocalTime intervalStart = interval[0];
-            LocalTime intervalEnd = interval[1];
+    private LocalDateTime getBlockedIntervalEnd(List<LocalDateTime[]> intervals, LocalDateTime start, LocalDateTime end) {
+        for (LocalDateTime[] interval : intervals) {
+            LocalDateTime intervalStart = interval[0];
+            LocalDateTime intervalEnd = interval[1];
 
             // Overlap logic (slot overlaps interval)
             if (start.isBefore(intervalEnd) && end.isAfter(intervalStart)) {
@@ -196,21 +213,32 @@ public class TimeSlotGenerationService {
         return null;
     }
 
-    private List<LocalTime[]> parseBreakSlotsForDay(
+    private List<LocalDateTime[]> parseBreakSlotsForDay(
             List<BreakSlotDTO> breakSlots,
-            DoctorAvailability.DayOfWeek targetDay
+            DoctorAvailability.DayOfWeek targetDay,LocalDate slotDate
     ) {
+        LocalDateTime startDateTime = null,endDateTime = null;
         if (breakSlots == null || breakSlots.isEmpty()) {
             return Collections.emptyList();
         }
 
-        List<LocalTime[]> breaks = new ArrayList<>();
+        List<LocalDateTime[]> breaks = new ArrayList<>();
 
         for (BreakSlotDTO slot : breakSlots) {
-            if (slot.getDay().equalsIgnoreCase(targetDay.name())) {
-                breaks.add(new LocalTime[]{
-                        LocalTime.parse(slot.getStart()),
-                        LocalTime.parse(slot.getEnd())
+
+            String startTime = slot.getStart();
+            String endTime = slot.getEnd();
+
+            if(startTime != null && !startTime.isBlank())
+             startDateTime = slotDate.atTime(LocalTime.parse(startTime));
+            if(endTime != null && !endTime.isBlank())
+             endDateTime = slotDate.atTime(LocalTime.parse(endTime));
+
+
+            if (slot.getDay().equalsIgnoreCase(targetDay.name()) && startDateTime!=null && endDateTime != null) {
+                breaks.add(new LocalDateTime[]{
+                        startDateTime,
+                        endDateTime
                 });
             }
         }
@@ -220,7 +248,7 @@ public class TimeSlotGenerationService {
 
 
     @Async("asyncExecutor")
-    public void inactivateDoctorTimeslots(CurrentStaff actor, Long doctorId, LocalDate leaveDate, LocalTime fromTime, LocalTime toTime) {
+    public void inactivateDoctorTimeslots(CurrentStaff actor, Long doctorId, LocalDate leaveDate, LocalDateTime fromTime, LocalDateTime toTime) {
 
         staffAccessService.ensureAuthorized(actor);
 
@@ -249,8 +277,9 @@ public class TimeSlotGenerationService {
 
     @Transactional
     private ResEither<HttpError, List<DoctorTimeslot>> doInactivateDoctorTimeslots(
-            CurrentStaff actor, Long doctorId, LocalDate leaveDate, LocalTime fromTime, LocalTime toTime) {
+            CurrentStaff actor, Long doctorId, LocalDate leaveDate, LocalDateTime fromTime, LocalDateTime toTime) {
 
+//        List<DoctorTimeslot> slots = new ArrayList<>();
         // 1. fetch slots for given date & doctor
         List<DoctorTimeslot> slots = timeslotRepo
                 .findByDoctorIdAndIsActiveAndSlotDateAndSlotStartBetweenAndSlotEndBetween(doctorId, true, leaveDate, fromTime, toTime, fromTime, toTime);
@@ -412,7 +441,7 @@ public class TimeSlotGenerationService {
             log.info("✔ Slots generated for doctor: {}", availability.getDoctorId());
 
         } catch (Exception ex) {
-            log.error("Failed to generate slots: {}", ex.getMessage(), ex);
+            log.error("Failed to generateMeetingUid slots: {}", ex.getMessage(), ex);
         }
     }*/
 

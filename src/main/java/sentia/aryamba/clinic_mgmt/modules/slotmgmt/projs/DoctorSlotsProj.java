@@ -10,7 +10,7 @@ import lombok.Setter;
 @Getter
 @Setter
 public class DoctorSlotsProj {
-    private Long staffId;
+    private Long doctorId;
     private String firstName;
     private String lastName;
     private String profilePictureUrl;

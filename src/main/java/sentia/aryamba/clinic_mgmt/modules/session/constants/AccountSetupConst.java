@@ -1,0 +1,18 @@
+package sentia.aryamba.clinic_mgmt.modules.session.constants;
+
+public final class AccountSetupConst {
+
+    private AccountSetupConst() {
+    }
+
+    public static final String TBL_ACCOUNT_SETUP_ID = "account_setup";
+
+    public static final String ACCOUNT_SETUP_ID = "account_setup_id";
+    public static final String COL_FACILITY_ID = "facility_id";
+    public static final String COL_STAFF_ID = "staff_id";
+    public static final String COL_PATIENT_ID = "patient_id";
+    public static final String COL_PARENT_SETUP_ID = "parent_setup_id";
+    public static final String COL_TOKEN = "token";
+    public static final String COL_EXPIRES_AT = "expires_at";
+    public static final String COL_IS_INVALIDATED = "is_invalidated";
+}

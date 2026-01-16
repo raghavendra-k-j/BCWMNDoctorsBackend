@@ -8,13 +8,12 @@ public class ApptPaymentStatusConverter implements AttributeConverter<ApptPaymen
 
     @Override
     public String convertToDatabaseColumn(ApptPaymentStatus status) {
-        return status == null ? null : status.value();
+        return status == null ? null : status.getValue();
     }
 
     @Override
     public ApptPaymentStatus convertToEntityAttribute(String dbValue) {
         if (dbValue == null || dbValue.isBlank()) return null;
-        ApptPaymentStatus s = ApptPaymentStatus.fromValue(dbValue);
-        return (s != null) ? s : ApptPaymentStatus.fromLabel(dbValue);
+        return ApptPaymentStatus.fromValue(dbValue);
     }
 }

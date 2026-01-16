@@ -43,6 +43,7 @@ public class ObstetricSummaryHelper {
         entity.setTotalLivingChildren(req.getTotalLivingChildren());
         entity.setTotalMiscarriages(req.getTotalMiscarriages());
         entity.setTotalPretermBirths(req.getTotalPretermBirths());
+        entity.setEctopic(req.getEctopic());
 
         entity.setCreatedAt(req.getCreatedAt());
         entity.setUpdatedAt(req.getUpdatedAt());
@@ -113,6 +114,7 @@ public class ObstetricSummaryHelper {
         detail.setTotalMiscarriages(obsSummaryEntity.getTotalMiscarriages());
         detail.setTotalTermBirths(obsSummaryEntity.getTotalTermBirths());
         detail.setTotalPretermBirths(obsSummaryEntity.getTotalPretermBirths());
+        detail.setEctopic(obsSummaryEntity.getEctopic());
 
 
         detail.setCreatedAt(obsSummaryEntity.getCreatedAt());

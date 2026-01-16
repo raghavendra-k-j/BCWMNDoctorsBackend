@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            margin: 0;
+            padding: 0;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 520px;
+            margin: 20px auto;
+            padding: 32px;
+            background-color: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #eee;
+        }
+        .header h2 {
+            margin: 0;
+            color: #2c3e50;
+            font-size: 20px;
+            font-weight: 600;
+        }
+        .message {
+            color: #555;
+            font-size: 15px;
+        }
+        .button-container {
+            text-align: center;
+            margin: 32px 0;
+        }
+        .login-button {
+            display: inline-block;
+            padding: 14px 32px;
+            background-color: #3498db;
+            color: #ffffff;
+            text-decoration: none;
+            font-size: 16px;
+            font-weight: 600;
+            border-radius: 6px;
+        }
+        .login-button:hover {
+            background-color: #2980b9;
+        }
+        .token-section {
+            text-align: center;
+            margin: 24px 0;
+            padding: 16px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+        }
+        .token-label {
+            font-size: 12px;
+            color: #888;
+            margin-bottom: 4px;
+        }
+        .token-code {
+            font-size: 14px;
+            font-weight: bold;
+            color: #2c3e50;
+            font-family: 'Courier New', monospace;
+            word-break: break-all;
+        }
+        .warning {
+            font-size: 13px;
+            color: #888;
+            margin-top: 24px;
+        }
+        .regards {
+            margin-top: 32px;
+            padding-top: 16px;
+            border-top: 1px solid #eee;
+            font-size: 14px;
+            color: #666;
+        }
+        .facility-name {
+            font-weight: 600;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h2>Welcome to the Team!</h2>
+        </div>
+        
+        <p class="message">Hello <span th:text="${userName}">Staff Member</span>,</p>
+        <p class="message">Your staff account has been created. Click the button below to log in and complete your account setup:</p>
+        
+        <div class="button-container">
+            <a th:href="${loginLink}" class="login-button">Log In to Your Account</a>
+        </div>
+        
+        <div class="token-section">
+            <div class="token-label">Or use this one-time login token:</div>
+            <div class="token-code" th:text="${token}">abc123xyz</div>
+        </div>
+        
+        <p class="warning">This login link is valid for a limited time. If you did not expect this email, please contact your administrator.</p>
+        
+        <div class="regards">
+            <p>Welcome aboard,<br>
+            <span class="facility-name" th:text="${facilityName}">Clinic Name</span></p>
+        </div>
+    </div>
+</body>
+</html>

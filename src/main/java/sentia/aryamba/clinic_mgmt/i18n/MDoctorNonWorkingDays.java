@@ -13,6 +13,8 @@ public enum MDoctorNonWorkingDays  implements Msg {
 
     doctor_not_found_title("Doctor Non Working days Not Found"),
     doctor_not_found_details("The requested Doctor Non Working days could not be found."),
+    doctorunavailability_exists_for_selecteddates_details("The Doctor Unavailability exists for selected dates"),
+
     upsert_doctor_noworking_days_details("The Doctor Non Working days number provided is already exists"),;
 
     public static final String PREFIX = "Doctor_NonWorking_days.";

@@ -2,6 +2,7 @@ package sentia.aryamba.clinic_mgmt.modules.doctor_nonworking_days.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.DoctorNonWorkingDay;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.CurrentPregnancyEntity;
@@ -23,4 +24,19 @@ public interface DoctorNonWorkingDayRepository extends JpaRepository<DoctorNonWo
     Long findMaxBatchId(Long doctorId);
 
     Optional<DoctorNonWorkingDay> findByDoctorIdAndBatchIdAndLeaveId(Long doctorId, Long batchId, Long leaveId);
+
+    List<DoctorNonWorkingDay> findByBranchIdAndDoctorIdAndBatchIdAndIsActiveTrue(Long branchId, Long doctorId, Long batchId);
+
+    @Query("""
+    SELECT CASE WHEN COUNT(n) > 0 THEN true ELSE false END
+    FROM DoctorNonWorkingDay n
+    WHERE n.doctorId = :doctorId
+      AND n.isActive = true
+        AND n.leaveDate BETWEEN :startDate AND :endDate
+     """)
+    boolean existsOverlappingDoctorNonWorkingDays(
+            @Param("doctorId") Long doctorId,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate
+    );
 }

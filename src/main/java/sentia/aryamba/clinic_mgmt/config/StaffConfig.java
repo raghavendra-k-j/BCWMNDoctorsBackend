@@ -22,13 +22,10 @@ public class StaffConfig {
 
     //region Auth Config
 
-    @Value("${staff.auth.logout-all-sessions-on-new-login:true}")
+    @Value("${auth.staff.logout-all-sessions-on-new-login:true}")
     private boolean logoutAllSessionsOnNewLogin;
 
-    @Value("${staff.auth.auth-header-prefix:Bearer }")
-    private String authHeaderPrefix;
-
-    @Value("${staff.auth.session-ttl:PT12H}")
+    @Value("${auth.staff.session-ttl:PT12H}")
     private Duration sessionTtl;
 
     //endregion

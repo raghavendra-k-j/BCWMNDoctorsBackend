@@ -20,7 +20,7 @@ public class ZoomConfigController {
 
     private final ZoomTokenGenerator zoomTokenGenerator;
 
-    @PostMapping("/generate-link")
+    @PostMapping("/generateMeetingUid-link")
     public ResponseEntity<?> generateLink(@Valid @RequestBody ZoomTokenReq req) {
         String token = zoomTokenGenerator.generateMeetingToken(req);
         Map<String, String> response = new HashMap<>();

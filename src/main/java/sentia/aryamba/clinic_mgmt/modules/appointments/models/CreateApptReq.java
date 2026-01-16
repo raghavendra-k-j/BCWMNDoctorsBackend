@@ -2,12 +2,15 @@ package sentia.aryamba.clinic_mgmt.modules.appointments.models;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptConst;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ConsultationMode;
+
 import java.math.BigDecimal;
 
 @AllArgsConstructor
@@ -16,18 +19,29 @@ import java.math.BigDecimal;
 @Setter
 public class CreateApptReq {
 
-    @NotNull
+    /**
+     * Patient ID for the appointment.
+     * Required for staff actors, optional for patient actors.
+     */
     private Long patientId;
+
+    /**
+     * ID of the branch where the appointment will take place.
+     * Required if consultation mode is not ONLINE.
+     */
+    private Long branchId;
 
     @NotNull
     private Long slotId;
 
     @NotNull
-    private Long feeId;
+    private Long clinicalCategoryId;
 
-    @NotBlank
-    @Size(max = ApptConst.CONSULTATION_TYPE_MAX_LENGTH)
-    private String consultationType;
+    @NotNull
+    private ConsultationMode consultationMode;
+
+    @NotNull
+    private Long apptTypeId;
 
     @NotBlank
     @Size(max = ApptConst.REASON_MAX_LENGTH)
@@ -36,6 +50,10 @@ public class CreateApptReq {
     @Size(max = ApptConst.SYMPTOMS_MAX_LENGTH)
     private String symptoms;
 
-    private BigDecimal customFeeAmount;
+    private Boolean hasRecordsToUpload;
+
+    @NotNull
+    @PositiveOrZero
+    private BigDecimal totalAmount;
 
 }

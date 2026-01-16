@@ -23,4 +23,5 @@ public class ObstetricSumaryReq {
 
     private Integer totalLivingChildren;
     private Integer totalMiscarriages;
+    private Integer ectopic;
 }

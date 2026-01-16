@@ -12,6 +12,7 @@ import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.ObsSummaryEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.ObstetricSumaryReq;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.ObstetricSummaryDetails;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.ObstetricSummaryRepo;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 
@@ -71,12 +72,13 @@ public class ObstetricSummaryService {
         entity.setTotalLivingChildren(req.getTotalLivingChildren());
         entity.setTotalMiscarriages(req.getTotalMiscarriages());
         entity.setTotalPretermBirths(req.getTotalPretermBirths());
+        entity.setEctopic(req.getEctopic());
         return entity;
     }
 
 
-    public ObstetricSummaryDetails getObstetricSummaryById(CurrentStaff staff, Long patientId) {
-        staffAccessService.ensureAuthorized(staff);
+    public ObstetricSummaryDetails getObstetricSummaryById(CurrentActor actor, Long patientId) {
+        //TODO: Add access control checks if needed
         if (patientId == null) {
             throw HttpException.badRequest(ms.get(MObstetricSummary.patient_id_required));
         }

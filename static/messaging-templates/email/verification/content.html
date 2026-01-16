@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            margin: 0;
+            padding: 0;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 520px;
+            margin: 20px auto;
+            padding: 32px;
+            background-color: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #eee;
+        }
+        .header h2 {
+            margin: 0;
+            color: #2c3e50;
+            font-size: 20px;
+            font-weight: 600;
+        }
+        .otp-section {
+            text-align: center;
+            margin: 32px 0;
+            padding: 24px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+        }
+        .otp-label {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+        .otp-code {
+            font-size: 36px;
+            font-weight: bold;
+            color: #2c3e50;
+            letter-spacing: 8px;
+            font-family: 'Courier New', monospace;
+        }
+        .message {
+            color: #555;
+            font-size: 15px;
+        }
+        .warning {
+            font-size: 13px;
+            color: #888;
+            margin-top: 24px;
+        }
+        .regards {
+            margin-top: 32px;
+            padding-top: 16px;
+            border-top: 1px solid #eee;
+            font-size: 14px;
+            color: #666;
+        }
+        .facility-name {
+            font-weight: 600;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h2>Email Verification</h2>
+        </div>
+        
+        <p class="message">Hello,</p>
+        <p class="message">Please use the verification code below to complete your request:</p>
+        
+        <div class="otp-section">
+            <div class="otp-label">Your Verification Code</div>
+            <div class="otp-code" th:text="${otp}">123456</div>
+        </div>
+        
+        <p class="warning">This code is valid for a limited time. If you did not request this code, please ignore this email.</p>
+        
+        <div class="regards">
+            <p>Warm regards,<br>
+            <span class="facility-name" th:text="${facilityName}">Clinic Name</span></p>
+        </div>
+    </div>
+</body>
+</html>

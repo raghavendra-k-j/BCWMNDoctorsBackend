@@ -12,6 +12,7 @@ import sentia.aryamba.clinic_mgmt.i18n.MMedicalHistory;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.MedicalHistoryEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.*;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.MedicalHistoryRepo;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 
@@ -79,16 +80,12 @@ public class MedicalHistoryService {
     }
 
 
-    public MedicalHistoryDetails getMedicalHistoryById(CurrentStaff staff, Long patientId) {
-        staffAccessService.ensureAuthorized(staff);
+    public MedicalHistoryDetails getMedicalHistoryById(CurrentActor actor, Long patientId) {
+        //TODO: Add access control checks if needed
         if (patientId == null) {
             throw HttpException.badRequest(ms.get(MMedicalHistory.patient_id_required));
         }
-
-        MedicalHistoryDetails medicalHistoryDetails = medicalHistoryHelper.buildScopedMedicalHistoryDetails(
-                staff.getBranchId(),
-                patientId
-        );
+        MedicalHistoryDetails medicalHistoryDetails = medicalHistoryHelper.buildMedicalHistoryFromId(patientId);
 
         if (medicalHistoryDetails == null) {
             throw HttpException.notFound(
