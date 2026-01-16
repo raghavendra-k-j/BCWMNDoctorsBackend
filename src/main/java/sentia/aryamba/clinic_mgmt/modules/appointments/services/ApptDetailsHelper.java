@@ -136,6 +136,7 @@ public class ApptDetailsHelper {
             MeetingParticipantInfo participantInfo = new MeetingParticipantInfo();
             participantInfo.setMeetingParticipantId(participantEntity.getMeetingParticipantId());
             participantInfo.setPassword(participantEntity.getPassword());
+            participantInfo.setUserType(participantEntity.getUserType());
             participantInfoList.add(participantInfo);
         }
         meetingDetails.setParticipants(participantInfoList);
