@@ -17,6 +17,8 @@ public interface MeetingParticipantRepo extends JpaRepository<MeetingParticipant
 //    Optional<MeetingParticipantEntity> findBySessionToken(String sessionToken);
 //
     List<MeetingParticipantEntity> findAllByApptMeetingId(Long meetingId);
+
+    Optional<MeetingParticipantEntity> findByMeetingParticipantIdAndPassword(Long meetingParticipantId, String password);
 //
 //    Optional<MeetingParticipantEntity> findByMeetingIdAndStaffId(Long meetingId, Long staffId);
 //

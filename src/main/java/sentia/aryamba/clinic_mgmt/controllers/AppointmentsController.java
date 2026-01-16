@@ -158,9 +158,6 @@ public class AppointmentsController {
     //#endregion
 
 
-
-
-
     //#region Appointment Completion
     @PostMapping("/{apptId}/complete")
     @Operation(summary = "Complete appointment - marks appointment as completed and records meeting end time")
@@ -174,17 +171,24 @@ public class AppointmentsController {
 
     //#region Meeting Operations
 
-    @GetMapping("/meeting/{meetingUid}/detail")
+    @GetMapping("/meeting/{meetingUid}/details")
     @Operation(summary = "Get video meeting details by meeting UID, participant ID, and password")
-    public ResponseEntity<?> getMeetingDetails(@Parameter(description = "Meeting UID") @PathVariable String meetingUid, @Parameter(description = "Participant ID for security validation") @RequestParam Long participantId, @Parameter(description = "Participant password for security validation") @RequestParam String password) {
-        var meetingDetails = apptMeetingService.getMeetingDetailsByUid(meetingUid, participantId, password);
+    public ResponseEntity<?> getMeetingDetails(@PathVariable String meetingUid, @RequestParam Long participantId, @RequestParam String password) {
+        MeetingDetails meetingDetails = apptMeetingService.getMeetingDetailsByUid(meetingUid, participantId, password);
         return ResponseEntity.ok(meetingDetails);
     }
 
+    @PostMapping("/meeting/{meetingUid}/token")
+    @Operation(summary = "Generate meeting token using meeting UID, participant ID, and password")
+    public ResponseEntity<?> getMeetingToken(@PathVariable String meetingUid, @RequestParam Long participantId, @RequestParam String password) {
+        MeetingToken meetingToken = apptMeetingService.generateMeetingTokenByCredentials(meetingUid, participantId, password);
+        return ResponseEntity.ok(meetingToken);
+    }
+
     @PostMapping("/meeting/join")
-    @Operation(summary = "Join meeting - generates Zoom token and new session token")
+    @Operation(summary = "Join meeting - generates Zoom token and new session token (deprecated: use /meeting/{meetingUid}/token instead)")
     public ResponseEntity<?> joinMeeting(@Parameter(description = "Session token") @RequestParam String token) {
-        var meetingToken = apptMeetingService.generateMeetingToken(token);
+        MeetingToken meetingToken = apptMeetingService.generateMeetingToken(token);
         return ResponseEntity.ok(meetingToken);
     }
 
