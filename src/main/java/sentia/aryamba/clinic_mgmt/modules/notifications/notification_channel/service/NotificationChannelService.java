@@ -20,5 +20,6 @@ public interface NotificationChannelService {
 
     Page<NotificationChannel> searchNotificationChannels(NotificationChannelSearchRequest request);
 
+    NotificationChannelDTO getNotificationChannelByName(String ntcm_name);
 
 }

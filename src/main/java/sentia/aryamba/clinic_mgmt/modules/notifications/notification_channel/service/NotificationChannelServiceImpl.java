@@ -112,4 +112,12 @@ public class NotificationChannelServiceImpl implements NotificationChannelServic
         return notificationChannelRepository.findAll(spec, pageable);
     }
 
+    @Override
+    public NotificationChannelDTO getNotificationChannelByName(String ntcm_name) {
+        NotificationChannel entity = notificationChannelRepository.findByNotifName(ntcm_name)
+                                                                  .orElseThrow(
+                                                                          () -> new NotificationChannelNotFoundException("Notification channel not found with Name: " + ntcm_name));
+        return NotificationChannelResponseDto.toDTO(entity);
+    }
+
 }

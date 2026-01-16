@@ -26,6 +26,11 @@ public class NotificationChannelResponseDto {
         dto.setCreatedDate(entity.getCreatedDate());
         dto.setUpdatedBy(entity.getUpdatedBy());
         dto.setUpdatedDate(entity.getUpdatedDate());
+        dto.setWaTemplateName(entity.getNotifWhatsappTemplateName());
+        dto.setWaTemplateId(entity.getNotifWhatsappTemplateId());
+        dto.setSmsTemplateName(entity.getNotifSmsTemplateName());
+        dto.setSmsTemplateId(entity.getNotifSmsTemplateId());
+        dto.setTemplateParamsPath(entity.getNotifTemplateParamsPath());
         return dto;
     }
 
