@@ -1,5 +1,6 @@
 package sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services;
 
+import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
@@ -43,6 +44,25 @@ public class FacilityHelper {
         return facility;
     }
 
+    /**
+     * Fetches facility by ID with existence and active status validation.
+     */
+    public FacilityEntity getActiveFacilityOrThrow(@NotNull Long facilityId) {
+        FacilityEntity facility = facilityRepo.findById(facilityId)
+                .orElseThrow(() -> HttpException.fromError(
+                        ms.get(MFacilityMgmt.facility_not_found_title),
+                        HttpError.notFound(ms.get(MFacilityMgmt.facility_not_found_details))
+                ));
+
+        if (Boolean.FALSE.equals(facility.getIsActive())) {
+            throw HttpException.fromError(
+                    ms.get(MFacilityMgmt.common_facility_not_active_title),
+                    HttpError.conflict(ms.get(MFacilityMgmt.common_facility_not_active_detail))
+            );
+        }
+
+        return facility;
+    }
 
 
 }

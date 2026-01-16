@@ -11,6 +11,8 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptConst;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserTypeConverter;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -92,6 +94,9 @@ public class ApptEntity implements AuditTrackable<ApptEntity>, Cloneable {
     @Column(name = ApptConst.COL_NOTES)
     private String notes;
 
+    @Column(name = ApptConst.COL_HAS_RECORDS_TO_UPLOAD)
+    private Boolean hasRecordsToUpload;
+
     @Column(name = ApptConst.COL_HOLD_EXPIRES_AT)
     private LocalDateTime holdExpiresAt;
 
@@ -101,11 +106,16 @@ public class ApptEntity implements AuditTrackable<ApptEntity>, Cloneable {
     @Column(name = ApptConst.COL_CANCELLATION_REASON)
     private String cancellationReason;
 
-    @Column(name = ApptConst.COL_CANCELLED_BY_PATIENT_ID)
-    private Long cancelledByPatientId;
+    @Column(name = ApptConst.COL_CANCELLED_BY_ID)
+    private Long cancelledById;
 
-    @Column(name = ApptConst.COL_CANCELLED_BY_STAFF_ID)
-    private Long cancelledByStaffId;
+    @Column(name = ApptConst.COL_CANCELLED_BY_USER_TYPE)
+    @Convert(converter = UserTypeConverter.class)
+    private UserType cancelledByUserType;
+
+    @Column(name = ApptConst.COL_CANCELLATION_REASON_CODE)
+    @Convert(converter = ApptCancelReasonCodeConverter.class)
+    private ApptCancelReasonCode cancellationReasonCode;
 
     @Column(name = EntityConst.COL_CREATED_AT)
     private LocalDateTime createdAt;
@@ -113,11 +123,19 @@ public class ApptEntity implements AuditTrackable<ApptEntity>, Cloneable {
     @Column(name = EntityConst.COL_CREATED_BY)
     private Long createdBy;
 
+    @Column(name = EntityConst.COL_CREATED_BY_USER_TYPE)
+    @Convert(converter = UserTypeConverter.class)
+    private UserType createdByUserType;
+
     @Column(name = EntityConst.COL_UPDATED_AT)
     private LocalDateTime updatedAt;
 
     @Column(name = EntityConst.COL_UPDATED_BY)
     private Long updatedBy;
+
+    @Column(name = EntityConst.COL_UPDATED_BY_USER_TYPE)
+    @Convert(converter = UserTypeConverter.class)
+    private UserType updatedByUserType;
 
     @Version
     @Column(name = EntityConst.COL_VERSION)
@@ -132,11 +150,6 @@ public class ApptEntity implements AuditTrackable<ApptEntity>, Cloneable {
     @PreUpdate
     protected void onUpdate() {
         updatedAt = LocalDateTime.now();
-    }
-
-    @PostLoad
-    protected void onLoad() {
-        if (version == null) version = 0L;
     }
 
     @Override

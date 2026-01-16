@@ -4,7 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.modules.configmgmt.services.ConfigService;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.constants.PGConfigKeys;
-import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.PGUIConfig;
+import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.PgUiConfig;
 
 /**
  * Service helper for Payment Gateway configurations.
@@ -21,16 +21,16 @@ public class PGConfigHelper {
      */
     private static final String DEFAULT_RAZORPAY_KEY_ID = "rzp_test_RfxXxtymEhNaIH";
     private static final String DEFAULT_RAZORPAY_KEY_SECRET = "VdRFDOWBJYg9PhgNlDEAlPrz";
-    private static final String DEFAULT_RAZORPAY_WEBHOOK_SECRET = "";
+    private static final String DEFAULT_RAZORPAY_WEBHOOK_SECRET = "Env@June05";
     private static final String DEFAULT_RAZORPAY_THEME_COLOR = "#3B82F6";
 
     /**
      * Get payment gateway ui configuration for a facility.
      */
-    public PGUIConfig getPGUIConfig(Long facilityId) {
+    public PgUiConfig getPgUiConfig(Long facilityId) {
         String pgKey = getRazorpayKey(facilityId);
         String themeColor = getRazorpayThemeColor(facilityId);
-        return new PGUIConfig(PGConfigKeys.PG_RAZORPAY_CHECKOUT_URL, pgKey, themeColor);
+        return new PgUiConfig(PGConfigKeys.PG_RAZORPAY_CHECKOUT_URL, pgKey, themeColor);
     }
 
     /**

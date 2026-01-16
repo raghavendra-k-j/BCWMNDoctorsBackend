@@ -15,15 +15,10 @@ import java.time.LocalDate;
 @NoArgsConstructor
 @Getter
 @Setter
-public class ApptConfigurations {
-
-    // Booking window constraints
+public class ApptSchedulingPolicy {
     private LocalDate bookingDateLimit;
     private Integer bookingMinAdvanceMinutes;
     private Integer rescheduleMinAdvanceMinutes;
-
-    // Action lead times
-    private Integer staffRescheduleMinLeadTimeMinutes;
-    private Integer patientCancellationMinLeadTimeMinutes;
-    private Integer staffCancellationMinLeadTimeMinutes;
+    private Integer rescheduleMinLeadTimeMinutes;
+    private Integer cancellationMinLeadTimeMinutes;
 }

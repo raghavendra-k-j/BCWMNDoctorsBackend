@@ -4,168 +4,201 @@
     <meta charset="UTF-8">
     <style>
         body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-            line-height: 1.6;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+            line-height: 1.5;
             color: #333;
             margin: 0;
             padding: 0;
             background-color: #f5f5f5;
         }
         .container {
-            max-width: 600px;
-            margin: 20px auto;
-            padding: 32px;
+            max-width: 560px;
+            margin: 16px auto;
+            padding: 24px;
             background-color: #ffffff;
-            border-radius: 12px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            border: 1px solid #e0e0e0;
         }
         .header {
-            text-align: center;
-            margin-bottom: 24px;
-            padding-bottom: 20px;
-            border-bottom: 2px solid #4CAF50;
+            border-bottom: 2px solid #d97706;
+            padding-bottom: 12px;
+            margin-bottom: 16px;
         }
         .header h2 {
             margin: 0;
-            color: #2c3e50;
-            font-size: 24px;
-            font-weight: 600;
-        }
-        .header .subtitle {
-            color: #4CAF50;
-            font-size: 14px;
-            margin-top: 8px;
-        }
-        .appointment-card {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            border-radius: 12px;
-            padding: 24px;
-            margin: 24px 0;
-            color: white;
-        }
-        .appointment-card .date {
+            color: #1f2937;
             font-size: 20px;
             font-weight: 600;
-            margin-bottom: 8px;
         }
-        .appointment-card .time {
+        .status-badge {
+            display: inline-block;
+            background-color: #fef3c7;
+            color: #92400e;
+            padding: 4px 10px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-top: 8px;
+        }
+        .appointment-box {
+            background-color: #4f46e5;
+            padding: 16px;
+            margin: 16px 0;
+            color: white;
+        }
+        .appointment-box .date {
             font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        .appointment-box .time {
+            font-size: 14px;
             opacity: 0.9;
         }
-        .appointment-card .type {
-            font-size: 14px;
-            opacity: 0.8;
-            margin-top: 12px;
-            padding-top: 12px;
+        .appointment-box .info {
+            font-size: 13px;
+            margin-top: 10px;
+            padding-top: 10px;
             border-top: 1px solid rgba(255,255,255,0.3);
         }
-        .details {
-            background-color: #f8f9fa;
-            border-radius: 8px;
-            padding: 20px;
-            margin: 20px 0;
+        .details-section {
+            background-color: #f9fafb;
+            padding: 12px;
+            margin: 12px 0;
         }
         .details-row {
             display: flex;
             justify-content: space-between;
-            padding: 8px 0;
-            border-bottom: 1px solid #eee;
-        }
-        .details-row:last-child {
-            border-bottom: none;
+            padding: 6px 0;
+            font-size: 13px;
         }
         .details-label {
-            color: #666;
-            font-size: 14px;
+            color: #6b7280;
         }
         .details-value {
             font-weight: 500;
-            color: #333;
+            color: #1f2937;
         }
-        .button-container {
-            text-align: center;
-            margin: 28px 0;
+        .alert-box {
+            background-color: #fef3c7;
+            border-left: 4px solid #d97706;
+            padding: 12px;
+            margin: 16px 0;
+        }
+        .alert-title {
+            color: #92400e;
+            font-weight: 600;
+            font-size: 14px;
+            margin-bottom: 6px;
+        }
+        .alert-text {
+            color: #78350f;
+            font-size: 13px;
+            margin: 0;
+        }
+        .button-section {
+            margin: 20px 0;
         }
         .button {
             display: inline-block;
-            padding: 14px 32px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 10px 24px;
+            background-color: #4f46e5;
             color: white !important;
             text-decoration: none;
-            border-radius: 8px;
             font-weight: 600;
-            font-size: 16px;
-            margin: 8px;
+            font-size: 14px;
+            margin-right: 8px;
+            margin-bottom: 8px;
         }
-        .button-secondary {
-            background: #28a745;
+        .button-pay {
+            background-color: #d97706;
         }
         .message {
-            color: #555;
-            font-size: 15px;
-        }
-        .payment-notice {
-            background-color: #fff3cd;
-            border: 1px solid #ffc107;
-            border-radius: 8px;
-            padding: 16px;
-            margin: 20px 0;
-            text-align: center;
-        }
-        .payment-notice strong {
-            color: #856404;
-        }
-        .regards {
-            margin-top: 32px;
-            padding-top: 20px;
-            border-top: 1px solid #eee;
+            color: #4b5563;
             font-size: 14px;
-            color: #666;
+            margin: 8px 0;
+        }
+        .location-box {
+            background-color: #eff6ff;
+            border-left: 4px solid #3b82f6;
+            padding: 12px;
+            margin: 12px 0;
+        }
+        .location-title {
+            color: #1d4ed8;
+            font-weight: 600;
+            font-size: 13px;
+            margin-bottom: 4px;
+        }
+        .location-text {
+            color: #1e40af;
+            font-size: 13px;
+            margin: 0;
+        }
+        .footer {
+            margin-top: 20px;
+            padding-top: 12px;
+            border-top: 1px solid #e5e7eb;
+            font-size: 13px;
+            color: #6b7280;
         }
         .facility-name {
             font-weight: 600;
-            color: #333;
+            color: #374151;
+        }
+        .note {
+            font-size: 12px;
+            color: #9ca3af;
+            margin-top: 12px;
         }
     </style>
 </head>
 <body>
     <div class="container">
         <div class="header">
-            <h2>Appointment Booked!</h2>
-            <div class="subtitle">Your appointment has been successfully scheduled</div>
+            <h2>Appointment Booked</h2>
+            <div class="status-badge">PAYMENT PENDING</div>
         </div>
         
-        <p class="message">Dear <span th:text="${patientName}">Patient Name</span>,</p>
-        <p class="message">Thank you for booking an appointment with us. Here are your appointment details:</p>
+        <p class="message">Dear <span th:text="${patientName}">Patient</span>,</p>
+        <p class="message">Your appointment has been reserved. Please complete payment to confirm.</p>
         
-        <div class="appointment-card">
-            <div class="date" th:text="${appointmentDate}">Monday, 06 January 2026</div>
+        <div class="appointment-box">
+            <div class="date" th:text="${appointmentDate}">Thursday, 16 January 2026</div>
             <div class="time" th:text="${startTime} + ' - ' + ${endTime}">10:30 AM - 11:00 AM</div>
-            <div class="type">
-                <strong>Doctor:</strong> Dr. <span th:text="${doctorName}">Doctor Name</span><br>
-                <strong>Type:</strong> <span th:text="${appointmentType}">Consultation</span>
+            <div class="info">
+                Doctor: Dr. <span th:text="${doctorName}">Doctor Name</span><br>
+                Mode: <span th:text="${consultationMode}">Online Consultation</span>
             </div>
         </div>
 
-        <div th:if="${hasPayment}" class="payment-notice">
-            <strong>⚠️ Payment Required</strong>
-            <p style="margin: 8px 0 0 0; color: #856404; font-size: 14px;">
-                Please complete the payment to confirm your appointment.
+        <div th:if="${!isOnline}" class="location-box">
+            <div class="location-title">Visit Location</div>
+            <p class="location-text">
+                <span th:text="${branchName}">Branch</span><br>
+                <span th:text="${branchAddress}">Address</span>
             </p>
         </div>
 
-        <div class="button-container">
-            <a th:href="${appointmentLink}" class="button">View Appointment</a>
-            <a th:if="${hasPayment}" th:href="${paymentLink}" class="button button-secondary">Complete Payment</a>
+        <div th:if="${hasPayment}" class="alert-box">
+            <div class="alert-title">Action Required</div>
+            <p class="alert-text" th:text="${holdExpiryNote}">Complete payment before 10:45 AM</p>
+            <div class="details-section" style="margin-top: 8px; margin-bottom: 0;">
+                <div class="details-row">
+                    <span class="details-label">Amount Due</span>
+                    <span class="details-value" th:text="${totalAmount}">Rs. 500</span>
+                </div>
+            </div>
         </div>
 
-        <p class="message" style="font-size: 13px; color: #888; text-align: center;">
-            If you need to reschedule or cancel, please do so at least 24 hours in advance.
-        </p>
+        <div class="button-section">
+            <a th:href="${appointmentLink}" class="button">View Appointment</a>
+            <a th:if="${hasPayment}" th:href="${paymentLink}" class="button button-pay">Pay Now</a>
+        </div>
+
+        <p class="note">If you need to reschedule or cancel, please do so before completing payment.</p>
         
-        <div class="regards">
-            <p>Warm regards,<br>
-            <span class="facility-name" th:text="${facilityName}">Clinic Name</span></p>
+        <div class="footer">
+            Regards,<br>
+            <span class="facility-name" th:text="${facilityName}">Clinic</span>
         </div>
     </div>
 </body>

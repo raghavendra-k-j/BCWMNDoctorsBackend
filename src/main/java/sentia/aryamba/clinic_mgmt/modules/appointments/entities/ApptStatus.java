@@ -29,6 +29,15 @@ public enum ApptStatus {
         return VALUES.get(value);
     }
 
+    public static ApptStatus requireFromValue(String value) {
+        var status = fromValue(value);
+        if (status == null) {
+            throw new IllegalArgumentException("Invalid appointment status: " + value);
+        }
+        return status;
+    }
+
+
     @JsonValue
     public String getValue() {
         return value;

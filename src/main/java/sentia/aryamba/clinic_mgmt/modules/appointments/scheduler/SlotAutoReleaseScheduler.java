@@ -7,42 +7,21 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import sentia.aryamba.clinic_mgmt.config.ApptConfig;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptCancelReasonCode;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptCancellationHelper;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptConfigHelper;
+import sentia.aryamba.clinic_mgmt.modules.slotmgmt.entity.DoctorSlotEntity;
+import sentia.aryamba.clinic_mgmt.modules.slotmgmt.repos.DoctorSlotRepo;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
 /**
  * Scheduler for automatically releasing slots held by expired tentative appointments.
- *
- * <h2>Purpose</h2>
- * <p>When an appointment is created, it enters TENTATIVE status with a hold expiry time.
- * If payment is not completed before the hold expires, this scheduler releases the slot
- * back to available pool and cancels the appointment.</p>
- *
- * <h2>Configuration</h2>
- * <p>The scheduler interval is configurable via application properties:</p>
- * <pre>
- * appointments.scheduler.slot-release-interval-ms=120000
- * </pre>
- * <p>Default: 120000ms (2 minutes)</p>
- *
- * <h2>Transaction Safety</h2>
- * <p>Uses PESSIMISTIC_WRITE lock on appointments to handle race conditions with payment webhooks:</p>
- * <ul>
- *   <li><b>Scheduler first:</b> Cancels appointment → Payment sees CANCELLED status</li>
- *   <li><b>Payment first:</b> Confirms appointment → Scheduler sees CONFIRMED (skips)</li>
- * </ul>
- *
- * <h2>Shared Logic</h2>
- * <p>Uses {@link ApptCancellationHelper} for core cancellation operations (slot release,
- * status update, notification events) to maintain consistency with manual cancellations.</p>
- *
- * @see ApptCancellationHelper
- * @see ApptEntity#getHoldExpiresAt()
  */
 @Component
 @Slf4j
@@ -51,23 +30,15 @@ public class SlotAutoReleaseScheduler {
 
     private final ApptRepo apptRepo;
     private final ApptCancellationHelper apptCancellationHelper;
+    private final ApptConfigHelper apptConfigHelper;
+    private final DoctorSlotRepo doctorSlotRepo;
 
-    /**
-     * Configuration property key for scheduler interval in milliseconds.
-     */
-    public static final String CONFIG_KEY_INTERVAL_MS = "appointments.scheduler.slot-release-interval-ms";
-
-    /**
-     * Default interval: 2 minutes (120000 ms)
-     */
-    public static final String DEFAULT_INTERVAL_MS = "120000";
-
-    private static final String SYSTEM_CANCELLATION_REASON = "Payment timeout - auto-cancelled";
+    //#region Scheduled Jobs
 
     /**
      * Scheduled job that finds and processes expired tentative appointments.
      */
-    @Scheduled(fixedRateString = "${" + CONFIG_KEY_INTERVAL_MS + ":" + DEFAULT_INTERVAL_MS + "}")
+    @Scheduled(fixedRateString = ApptConfig.SLOT_RELEASE_INTERVAL_SPEL)
     public void releaseExpiredSlots() {
         LocalDateTime now = LocalDateTime.now();
         List<Long> expiredApptIds = apptRepo.findExpiredTentativeAppointmentIds(now);
@@ -96,9 +67,12 @@ public class SlotAutoReleaseScheduler {
         }
     }
 
+    //#endregion
+
+    //#region Processing Logic
+
     /**
      * Processes a single expired appointment in its own transaction.
-     * Uses ApptCancellationHelper for the actual cancellation operations.
      */
     @Transactional(isolation = Isolation.READ_COMMITTED, propagation = Propagation.REQUIRES_NEW)
     public void processExpiredAppointment(Long apptId) {
@@ -119,7 +93,35 @@ public class SlotAutoReleaseScheduler {
             return; // Hold not expired or already cleared
         }
 
-        // Use shared cancellation helper
-        apptCancellationHelper.performSystemCancellation(appt, SYSTEM_CANCELLATION_REASON);
+        // Fetch slot entity
+        DoctorSlotEntity slot = null;
+        if (appt.getSlotId() != null) {
+            slot = doctorSlotRepo.findById(appt.getSlotId()).orElse(null);
+            if (slot == null) {
+                log.warn("Slot {} not found for appointment {}", appt.getSlotId(), apptId);
+            }
+        }
+
+        // Get cancellation reason from config (facility-specific with default fallback)
+        String cancellationReason = apptConfigHelper.getSystemCancellationReasonPaymentTimeout(appt.getFacilityId());
+
+        // Perform system cancellation
+        var result = apptCancellationHelper.performSystemCancellation(
+                appt,
+                slot,
+                cancellationReason,
+                ApptCancelReasonCode.PAYMENT_TIMEOUT
+        );
+
+        // Log refund creation details
+        if (result.refundCreated()) {
+            log.info("System auto-cancellation: Created refund for appointment {}: {}",
+                    apptId, result.refund().getFinalRefundAmount());
+        }
+
+        // Register post-commit event for notifications
+        apptCancellationHelper.registerCancellationEvent(apptId);
     }
+
+    //#endregion
 }

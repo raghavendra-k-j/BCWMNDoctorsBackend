@@ -7,6 +7,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
+/**
+ * Application level date and time formatting service
+ */
+
 @Service
 public class DateTimeUtils {
 
@@ -75,4 +79,30 @@ public class DateTimeUtils {
         }
     }
 
+
+    public String formatMinutesHumanReadable(int totalMinutes) {
+        if (totalMinutes <= 0) {
+            return "0 minutes";
+        }
+        int hours = totalMinutes / 60;
+        int minutes = totalMinutes % 60;
+        StringBuilder sb = new StringBuilder();
+        // 1. Handle Hours
+        if (hours > 0) {
+            sb.append(hours);
+            sb.append(hours == 1 ? " hour" : " hours");
+        }
+        // 2. Handle Separator
+        if (hours > 0 && minutes > 0) {
+            sb.append(" and ");
+        }
+        // 3. Handle Minutes
+        if (minutes > 0) {
+            sb.append(minutes);
+            sb.append(minutes == 1 ? " minute" : " minutes");
+        }
+        return sb.toString();
+    }
+
 }
+

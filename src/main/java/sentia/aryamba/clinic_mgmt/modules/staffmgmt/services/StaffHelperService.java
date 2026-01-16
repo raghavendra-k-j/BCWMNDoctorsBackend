@@ -1,5 +1,6 @@
 package sentia.aryamba.clinic_mgmt.modules.staffmgmt.services;
 
+import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.core.exception.DataInConsistentException;
@@ -17,6 +18,8 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.DoctorRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.RoleRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
+
+import java.util.Optional;
 
 /**
  * Helper class
@@ -156,4 +159,75 @@ public class StaffHelperService {
     public StaffEntity getByFacilityIdAndStaffId(Long facilityId, Long doctorId) {
         return staffRepo.findByFacilityIdAndStaffId(facilityId, doctorId).orElseThrow(() -> new DataInConsistentException("Staff not found for facilityId: " + facilityId + " and staffId: " + doctorId));
     }
+
+
+
+    //#region GetActiveDoctor
+
+    /**
+     * Fetches and validates that the doctor (staff) is active and valid.
+     * Returns error if staff not found, inactive, or not a doctor.
+     */
+    public ResEither<HttpError, StaffEntity> getActiveDoctor(@NotNull Long facilityId, @NotNull Long doctorId) {
+        // Fetch Staff
+        Optional<StaffEntity> staffOpt = staffRepo.findByFacilityIdAndStaffId(facilityId, doctorId);
+        if (staffOpt.isEmpty()) {
+            return ResEither.error(HttpError.notFound(
+                    ms.get(MStaffMgmt.common_staff_not_found_title),
+                    ms.get(MStaffMgmt.common_staff_not_found_details)
+            ));
+        }
+
+        StaffEntity staffEntity = staffOpt.get();
+
+        // Validate Active Status
+        if (!Boolean.TRUE.equals(staffEntity.getIsActive())) {
+            return ResEither.error(HttpError.badRequest(
+                    ms.get(MStaffMgmt.common_staff_not_active_title),
+                    ms.get(MStaffMgmt.common_staff_not_active_detail)
+            ));
+        }
+
+        // Verify this staff is actually a doctor
+        boolean isDoctor = doctorRepo.existsById(staffEntity.getStaffId());
+        if (!isDoctor) {
+            return ResEither.error(HttpError.badRequest(
+                    ms.get(MStaffMgmt.common_staff_not_doctor_title),
+                    ms.get(MStaffMgmt.common_staff_not_doctor_detail)
+            ));
+        }
+
+        return ResEither.value(staffEntity);
+    }
+
+    /**
+     * Fetches and validates that the doctor (staff) exists and is a valid doctor.
+     * Does NOT check active status - useful for historical data (e.g., old doctor in reschedule).
+     * Returns error if staff not found or not a doctor.
+     */
+    public ResEither<HttpError, StaffEntity> getDoctor(@NotNull Long facilityId, @NotNull Long doctorId) {
+        // Fetch Staff
+        Optional<StaffEntity> staffOpt = staffRepo.findByFacilityIdAndStaffId(facilityId, doctorId);
+        if (staffOpt.isEmpty()) {
+            return ResEither.error(HttpError.notFound(
+                    ms.get(MStaffMgmt.common_staff_not_found_title),
+                    ms.get(MStaffMgmt.common_staff_not_found_details)
+            ));
+        }
+
+        StaffEntity staffEntity = staffOpt.get();
+
+        // Verify this staff is actually a doctor (no active status check)
+        boolean isDoctor = doctorRepo.existsById(staffEntity.getStaffId());
+        if (!isDoctor) {
+            return ResEither.error(HttpError.badRequest(
+                    ms.get(MStaffMgmt.common_staff_not_doctor_title),
+                    ms.get(MStaffMgmt.common_staff_not_doctor_detail)
+            ));
+        }
+
+        return ResEither.value(staffEntity);
+    }
+    //#endregion
+
 }

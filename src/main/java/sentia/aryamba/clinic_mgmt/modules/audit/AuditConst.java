@@ -7,6 +7,7 @@ public class AuditConst {
     // Column Names
     public static final String COL_ID = "audit_log__id";
     public static final String COL_ACTION = "audt_action";
+    public static final String COL_USER_TYPE = "audt_user_type";
     public static final String COL_USER_NAME = "audt_user_name";
     public static final String COL_TBL_NAME = "audt_tbl_name";
     public static final String COL_COLUMN_NAME = "audt_column_name";

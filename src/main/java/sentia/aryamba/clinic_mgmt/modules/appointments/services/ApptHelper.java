@@ -1,95 +1,113 @@
 package sentia.aryamba.clinic_mgmt.modules.appointments.services;
 
+import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import sentia.aryamba.clinic_mgmt.core.exception.DataInConsistentException;
+import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
-import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
+import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
-import sentia.aryamba.clinic_mgmt.i18n.MPatientMgmt;
-import sentia.aryamba.clinic_mgmt.i18n.MStaffMgmt;
+import sentia.aryamba.clinic_mgmt.i18n.MApptMgmt;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptMeetingEntity;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptPaymentEntity;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.MeetingParticipantEntity;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptSchedulingPolicy;
+import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptMeetingRepo;
+import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.DoctorEntity;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.DoctorRepo;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
+import sentia.aryamba.clinic_mgmt.modules.appointments.repos.MeetingParticipantRepo;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
+
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
+@Validated
 public class ApptHelper {
 
+    private final ApptConfigHelper apptConfigHelper;
     private final ApptRepo apptRepo;
-    private final StaffRepo staffRepo;
-    private final DoctorRepo doctorRepo;
-    private final PatientRepo patientRepo;
+    private final ApptPaymentRepo apptPaymentRepo;
     private final AppMessageSource ms;
+    private final ApptMeetingRepo apptMeetingRepo;
+    private final MeetingParticipantRepo meetingParticipantRepo;
 
-    public ApptEntity findById(Long apptId) {
-        return apptRepo.findById(apptId).orElse(null);
+    public ApptSchedulingPolicy getApptSchedulingPolicy(@NotNull Long facilityId, @NotNull UserType userType) {
+        ApptSchedulingPolicy configs = new ApptSchedulingPolicy();
+        configs.setBookingDateLimit(apptConfigHelper.getBookingLimitDate(facilityId));
+        configs.setBookingMinAdvanceMinutes(apptConfigHelper.getMinAdvanceBookingMinutes(facilityId, false));
+        configs.setRescheduleMinAdvanceMinutes(apptConfigHelper.getMinAdvanceBookingMinutes(facilityId, true));
+        if (userType.isStaff()) {
+            configs.setRescheduleMinLeadTimeMinutes(apptConfigHelper.getStaffRescheduleMinLeadTimeMinutes(facilityId));
+            configs.setCancellationMinLeadTimeMinutes(apptConfigHelper.getStaffCancellationMinLeadTimeMinutes(facilityId));
+        } else if (userType.isPatient()) {
+            configs.setRescheduleMinLeadTimeMinutes(apptConfigHelper.getPatientRescheduleMinLeadTimeMinutes(facilityId));
+            configs.setCancellationMinLeadTimeMinutes(apptConfigHelper.getPatientCancellationMinLeadTimeMinutes(facilityId));
+        } else {
+            throw new IllegalStateException("Invalid user type" + userType);
+        }
+        return configs;
     }
 
-    public ApptEntity requiredById(Long apptId) {
-        var appEntity = findById(apptId);
-        if (appEntity == null) {
-            throw new RuntimeException("Appointment not found with ID: " + apptId);
+    public ApptEntity getApptByFacilityIdAndApptIdOrThrow(@NotNull Long facilityId, @NotNull Long apptId) {
+        ApptEntity apptEntity = apptRepo.findByFacilityIdAndApptId(facilityId, apptId).orElse(null);
+        if (apptEntity == null) {
+            HttpError error = HttpError.notFound(ms.get(MApptMgmt.common_appt_not_found_detail));
+            throw HttpException.fromError(ms.get(MApptMgmt.common_appt_not_found_title), error);
         }
-        return appEntity;
+        return apptEntity;
     }
 
-    /**
-     * Fetches and validates that the doctor (staff) is active.
-     * Returns error if staff not found or inactive.
-     */
-    public ResEither<HttpError, StaffEntity> getActiveDoctor(Long facilityId, Long doctorId) {
-        StaffEntity staffEntity = staffRepo.findByFacilityIdAndStaffId(facilityId, doctorId)
-                .orElseThrow(() -> new DataInConsistentException("Staff not found for doctorId: " + doctorId));
-
-        if (!Boolean.TRUE.equals(staffEntity.getIsActive())) {
-            return ResEither.error(HttpError.badRequest(ms.get(MStaffMgmt.common_staff_not_active_detail)));
+    public ApptPaymentEntity getApptPaymentByIdOrThrow(@NotNull Long apptPaymentId) {
+        ApptPaymentEntity apptPaymentEntity = apptPaymentRepo.findById(apptPaymentId).orElse(null);
+        if (apptPaymentEntity == null) {
+            HttpError error = HttpError.notFound(ms.get(MApptMgmt.common_appt_payment_not_found_detail));
+            throw HttpException.fromError(ms.get(MApptMgmt.common_appt_payment_not_found_title), error);
         }
-
-        // Verify this staff is actually a doctor
-        @SuppressWarnings("unused")
-        DoctorEntity doctorEntity = doctorRepo.findById(staffEntity.getStaffId())
-                .orElseThrow(() -> new DataInConsistentException("Doctor not found for staffId: " + staffEntity.getStaffId()));
-
-        return ResEither.value(staffEntity);
+        return apptPaymentEntity;
     }
 
-    /**
-     * Fetches and validates that the patient exists and is active.
-     * Returns error if patient not found or inactive.
-     */
-    public ResEither<HttpError, PatientEntity> getActivePatient(Long facilityId, Long patientId) {
-        PatientEntity patientEntity = patientRepo.findByFacilityIdAndPatientId(facilityId, patientId).orElse(null);
 
-        if (patientEntity == null) {
-            return ResEither.error(HttpError.notFound(ms.get(MPatientMgmt.common_patient_not_found_details)));
+    public List<MeetingParticipantEntity> getMeetingParticipantsByApptId(@NotNull Long apptId) {
+        ApptMeetingEntity meetingEntity = apptMeetingRepo.findByApptId(apptId).orElse(null);
+        if (meetingEntity == null) {
+            return List.of();
         }
-
-        if (!Boolean.TRUE.equals(patientEntity.getIsActive())) {
-            return ResEither.error(HttpError.badRequest(ms.get(MPatientMgmt.common_patient_not_active_detail)));
-        }
-
-        return ResEither.value(patientEntity);
+        return meetingParticipantRepo.findAllByApptMeetingId(meetingEntity.getApptMeetingId());
     }
 
-    /**
-     * Fetches and validates that the patient is active.
-     * Throws DataInConsistentException if patient not found (use for reschedule where patient must exist).
-     * Returns error if patient is inactive.
-     */
-    public ResEither<HttpError, PatientEntity> getActivePatientOrThrow(Long facilityId, Long patientId) {
-        PatientEntity patientEntity = patientRepo.findByFacilityIdAndPatientId(facilityId, patientId)
-                .orElseThrow(() -> new DataInConsistentException("Patient not found for patientId: " + patientId));
-
-        if (!Boolean.TRUE.equals(patientEntity.getIsActive())) {
-            return ResEither.error(HttpError.badRequest(ms.get(MPatientMgmt.common_patient_not_active_detail)));
+    public String formatHoldExpiryNote(java.time.LocalDateTime holdExpiresAt) {
+        if (holdExpiresAt == null) {
+            return "";
         }
+        long minutesRemaining = java.time.Duration.between(java.time.LocalDateTime.now(), holdExpiresAt).toMinutes();
+        if (minutesRemaining <= 0) {
+            return ms.get(MApptMgmt.payment_deadline_passed);
+        }
+        String expiryTime = holdExpiresAt.format(java.time.format.DateTimeFormatter.ofPattern("hh:mm a"));
+        String durationText = formatMinutesHumanReadable((int) minutesRemaining);
+        return ms.get(MApptMgmt.payment_deadline_note, expiryTime, durationText);
+    }
 
-        return ResEither.value(patientEntity);
+    private String formatMinutesHumanReadable(int totalMinutes) {
+        if (totalMinutes <= 0) {
+            return "0 minutes";
+        }
+        int hours = totalMinutes / 60;
+        int minutes = totalMinutes % 60;
+        StringBuilder sb = new StringBuilder();
+        if (hours > 0) {
+            sb.append(hours);
+            sb.append(hours == 1 ? " hour" : " hours");
+        }
+        if (hours > 0 && minutes > 0) {
+            sb.append(" and ");
+        }
+        if (minutes > 0) {
+            sb.append(minutes);
+            sb.append(minutes == 1 ? " minute" : " minutes");
+        }
+        return sb.toString();
     }
 }

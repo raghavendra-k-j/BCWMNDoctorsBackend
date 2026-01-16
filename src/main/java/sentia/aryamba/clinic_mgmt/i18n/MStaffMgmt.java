@@ -40,11 +40,20 @@ public enum MStaffMgmt implements Msg {
     upsert_staff_phone_conflict_details("The phone number is already taken within this facility and branch."),
 
     //#region Common Staff Errors
-    common_staff_not_found_details("The requested staff could not be found."),
-    common_staff_not_active_detail("The requested staff account is inactive."),
+    common_staff_not_found_title("Staff Not Found"),
+    common_staff_not_found_details("Staff member does not exist."),
 
-    common_self_account_not_found_details("Your staff account could not be found."),
-    common_self_account_not_active_detail("Your staff account is inactive."),
+    common_staff_not_active_title("Staff Not Active"),
+    common_staff_not_active_detail("Staff member is not active."),
+
+    common_staff_not_doctor_title("Staff Is Not A Doctor"),
+    common_staff_not_doctor_detail("This staff member is not registered as a doctor."),
+
+    common_self_account_not_found_title("Account Not Found"),
+    common_self_account_not_found_details("Your account does not exist."),
+
+    common_self_account_not_active_title("Account Not Active"),
+    common_self_account_not_active_detail("Your account is not active."),
     //#endregion
 
 

@@ -20,18 +20,24 @@ public enum ConsultationMode {
 
     private static final Map<String, ConsultationMode> BY_VALUE = Stream.of(values()).collect(Collectors.toMap(ConsultationMode::getValue, s -> s));
 
+    @JsonCreator
     public static ConsultationMode fromValue(String value) {
         if (value == null || value.isBlank()) return null;
         return BY_VALUE.get(value);
     }
 
+    public static ConsultationMode requireFromValue(String value) {
+        var mode = fromValue(value);
+        if (mode == null) {
+            throw new IllegalArgumentException("Invalid consultation mode: " + value);
+        }
+        return mode;
+    }
+
+
     @JsonValue
-    public String toJson() {
+    public String getValue() {
         return value;
     }
 
-    @JsonCreator
-    public static ConsultationMode fromJson(String value) {
-        return fromValue(value);
-    }
 }

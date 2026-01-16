@@ -16,6 +16,8 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.DoctorRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -104,11 +106,11 @@ public class ApptDetailsHelper {
         paymentInfo.setUpdatedAt(apptPaymentEntity.getUpdatedAt());
 
         // Populate refund info if exists
-        Optional<ApptRefundEntity> refundOpt = apptRefundRepo.findByAppointmentId(apptPaymentEntity.getApptId());
+        Optional<ApptRefundEntity> refundOpt = apptRefundRepo.findByApptId(apptPaymentEntity.getApptId());
         if (refundOpt.isPresent()) {
             ApptRefundEntity refundEntity = refundOpt.get();
             ApptRefundInfo refundInfo = new ApptRefundInfo();
-            refundInfo.setRefundAmount(refundEntity.getRefundAmount() != null ? refundEntity.getRefundAmount().doubleValue() : null);
+            refundInfo.setRefundAmount(refundEntity.getFinalRefundAmount() != null ? refundEntity.getFinalRefundAmount().doubleValue() : null);
             refundInfo.setStatus(refundEntity.getStatus());
             refundInfo.setUpdatedAt(refundEntity.getUpdatedAt());
             paymentInfo.setRefundInfo(refundInfo);
@@ -127,20 +129,16 @@ public class ApptDetailsHelper {
         meetingDetails.setApptMeetingId(apptMeetingEntity.getApptMeetingId());
         meetingDetails.setApptId(apptMeetingEntity.getApptId());
         meetingDetails.setMeetingUid(apptMeetingEntity.getMeetingUid());
-
-
         // Fetch participants for this meeting
-        var participants = meetingParticipantRepo.findByMeetingId(apptMeetingEntity.getApptMeetingId());
-        meetingDetails.setParticipants(
-                participants.stream()
-                        .map(p -> new MeetingParticipantInfo(
-                                p.getMeetingParticipantId(),
-                                p.getStaffId(),
-                                p.getPatientId(),
-                                p.getSessionToken()
-                        ))
-                        .toList()
-        );
+        var participants = meetingParticipantRepo.findAllByApptMeetingId(apptMeetingEntity.getApptMeetingId());
+        List<MeetingParticipantInfo> participantInfoList = new ArrayList<>();
+        for (MeetingParticipantEntity participantEntity : participants) {
+            MeetingParticipantInfo participantInfo = new MeetingParticipantInfo();
+            participantInfo.setMeetingParticipantId(participantEntity.getMeetingParticipantId());
+            participantInfo.setPassword(participantEntity.getPassword());
+            participantInfoList.add(participantInfo);
+        }
+        meetingDetails.setParticipants(participantInfoList);
         return meetingDetails;
     }
 

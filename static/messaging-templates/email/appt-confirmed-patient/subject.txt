@@ -1,1 +1,1 @@
-Appointment Confirmed - [[${facilityName}]]
+Appointment Confirmed | [[${facilityName}]]
