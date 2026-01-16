@@ -1,26 +1,13 @@
 package sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.mode;
 
-import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.message_builder.MessageTemplateData;
-import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.message_builder.NotificationMessageBuilder;
-import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.service.MessengerService;
+import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.service.MessengerParams;
 
+// Base Class for Any type of Platform Ex: Whatsapp, SMS to Integrate the API calls
 public abstract class NotificationMode {
+    protected final MessengerParams messengerParams;
 
-    protected final NotificationMessageBuilder messageBuilder;
-    protected final MessageTemplateData entity;
-    protected final String phoneNumber;
-    protected final MessengerService messengerService;
-
-    protected NotificationMode(
-            NotificationMessageBuilder messageBuilder,
-            MessageTemplateData entity,
-            String phoneNumber,
-            MessengerService messengerService
-    ) {
-        this.messageBuilder = messageBuilder;
-        this.entity = entity;
-        this.phoneNumber = phoneNumber;
-        this.messengerService = messengerService;
+    protected NotificationMode(MessengerParams messengerParams) {
+        this.messengerParams = messengerParams;
     }
 
     public abstract void send();

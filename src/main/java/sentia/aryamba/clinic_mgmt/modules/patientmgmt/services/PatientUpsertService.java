@@ -6,8 +6,6 @@ import java.time.format.DateTimeFormatter;
 
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -27,7 +25,7 @@ import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.commons.utils.DateFns;
 import sentia.aryamba.clinic_mgmt.modules.facility.repository.FacilityRepository;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.handler.NotificationMessageHandler;
-import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.handler.NotificationType;
+import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.use_case.NotificationUseCase;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientDetails;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientUpsertContext;
@@ -54,6 +52,7 @@ public class PatientUpsertService {
     private final PatientDetailHelper patientDetailHelper;
     private final PatientRepo patientRepo;
     private final FacilityRepository facilityRepository;
+    private final NotificationMessageHandler notificationMessageHandler;
 
     //#region Upsert Patient
     @SneakyThrows
@@ -128,7 +127,7 @@ public class PatientUpsertService {
             if(patientPhoneNumber == null || patientPhoneNumber.isEmpty()){
                 log.error("Phone Number Not found for Patient {} So, Unable to Send Notification", patientEntity.getPatientId());
             }
-            new NotificationMessageHandler().triggerNotification(patientEntity, NotificationType.REGISTRATION, patientPhoneNumber);
+            notificationMessageHandler.triggerNotification(patientEntity, NotificationUseCase.PatientRegistration, patientPhoneNumber);
         }
 
         return ResEither.value(patientEntity);

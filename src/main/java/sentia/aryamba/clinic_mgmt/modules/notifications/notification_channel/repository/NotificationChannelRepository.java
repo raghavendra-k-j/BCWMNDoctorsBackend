@@ -14,6 +14,9 @@ import java.util.Optional;
 @Repository
 public interface NotificationChannelRepository extends JpaRepository<NotificationChannel, String>, JpaSpecificationExecutor<NotificationChannel> {
     Optional<NotificationChannel> findByNotifCode(String notifCode);
+
+    Optional<NotificationChannel> findByNotifName(String notifCode);
+
     boolean existsByNotifCode(String notifCode);
 
     boolean existsByBranchIdAndNotifCode(Long branchId, @NotBlank @Size(max = EntityConst.PERSON_NAME_PART_MAX_LEN) String notifCode);

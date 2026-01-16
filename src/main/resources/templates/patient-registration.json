@@ -1,0 +1,48 @@
+{
+  "templateCode": "PATIENT_REGISTRATION",
+  "templateName": "PatientRegistration",
+  "notificationMode": {
+    "whatsapp": [
+      {
+        "variable": 1,
+        "description": "The Patient name value will be fetched from the PatientEntity ",
+        "type": "ENTITY_COLUMN_NAME",
+        "value": "name"
+      },
+      {
+        "type": "STATIC_TEXT",
+        "value": "WMN Doctors"
+      },
+      {
+        "type": "ENTITY_COLUMN_NAME",
+        "value": "patientId"
+      },
+      {
+        "type": "STATIC_TEXT",
+        "value": "9876543210"
+      },
+      {
+        "type": "STATIC_TEXT",
+        "value": "wmnhealthcareservices.com"
+      }
+    ],
+    "sms": [
+      {
+        "type": "ENTITY_COLUMN_NAME",
+        "value": "name"
+      },
+      {
+        "type": "STATIC_TEXT",
+        "value": "WMN Doctors"
+      },
+      {
+        "type": "ENTITY_COLUMN_NAME",
+        "value": "patientId"
+      },
+      {
+        "type": "STATIC_URL",
+        "value": "wmnhealthcareservices.com"
+      }
+    ]
+  }
+}

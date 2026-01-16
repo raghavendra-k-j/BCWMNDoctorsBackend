@@ -225,6 +225,11 @@ public class DBConstants {
         public static final String WHATSAPP_ENABLED = "ntcm_whatsapp_enabled";
         public static final String EMAIL_ENABLED = "ntcm_email_enabled";
         public static final String INAPP_ENABLED = "ntcm_inapp_enabled";
+        public static final String WHATSAPP_TEMPLATE_NAME = "ntcm_wa_template_name";
+        public static final String WHATSAPP_TEMPLATE_ID = "ntcm_wa_template_id";
+        public static final String SMS_TEMPLATE_NAME = "ntcm_sms_template_name";
+        public static final String SMS_TEMPLATE_ID = "ntcm_sms_template_id";
+        public static final String TEMPLATE_PARAMS_PATH = "ntcm_template_params_path";
         /*public static final String IS_ACTIVE = "is_active";
         public static final String INACTIVATED_AT = "inactivated_at";
         public static final String CREATED_BY = "created_by";
