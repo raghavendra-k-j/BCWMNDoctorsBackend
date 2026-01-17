@@ -6,17 +6,10 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import sentia.aryamba.clinic_mgmt.modules.doctor_availability.models.DoctorAvailabilityDetails;
-import sentia.aryamba.clinic_mgmt.modules.doctor_availability.service.AvailabilityService;
-import sentia.aryamba.clinic_mgmt.modules.doctor_nonworking_days.models.DoctorNonWorkingDaysUpsertReq;
-import sentia.aryamba.clinic_mgmt.modules.doctor_nonworking_days.models.DoctorNonworkingDaysDetails;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.models.MedicalHistoryDataCreateReq;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.models.MedicalHistoryDataDetails;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.services.MedicalHistoryDataService;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.services.MedicalHistoryDataUpsertService;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.MedicalHistoryDetails;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.ObstetricHistoryDetails;
-import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 
@@ -31,15 +24,11 @@ public class MedicalHistoryDataController {
     private final MedicalHistoryDataUpsertService medicalHistoryDataUpsertService;
     private final MedicalHistoryDataService doctorAvailService;
 
-
-
-
-
     @PostMapping
     @Operation(summary = "Create medical history data", description = "Create new medical history data")
     public ResponseEntity<List<MedicalHistoryDataDetails>> createMedicalHistoryData(HttpServletRequest request, @Valid @RequestBody List<MedicalHistoryDataCreateReq> req) {
         CurrentStaff actor = currentActorService.requireFromRequest(request);
-        List<MedicalHistoryDataDetails> medicalHistoryDataDetails = medicalHistoryDataUpsertService.upsertPatientUploadedReport(actor, req);
+        List<MedicalHistoryDataDetails> medicalHistoryDataDetails = medicalHistoryDataUpsertService.upsertMedicalHistoryData(actor, req);
         return ResponseEntity.ok(medicalHistoryDataDetails);
     }
 
@@ -51,6 +40,20 @@ public class MedicalHistoryDataController {
         return ResponseEntity.ok(pregnancyDetails);
     }
 
+    // Update an existing medical history data
+    @PostMapping("/{patientId}/{visitId}/{visitType}")
+    public ResponseEntity<List<MedicalHistoryDataDetails>> update(HttpServletRequest request, @PathVariable("patientId") Long patientId, @PathVariable("visitId") Integer visitId,@PathVariable("visitType") String visitType, @RequestBody List<MedicalHistoryDataCreateReq> req) {
+        CurrentStaff staff = currentActorService.requireStaffFromRequest(request);
+
+        // set values into each request item
+        req.forEach(r -> {
+            r.setPatientId(patientId);
+            r.setVisitId(visitId);
+            r.setVisitType(visitType);
+        });
+        List<MedicalHistoryDataDetails> res = medicalHistoryDataUpsertService.upsertMedicalHistoryData(staff, req);
+        return ResponseEntity.ok(res);
+    }
 
 
 }

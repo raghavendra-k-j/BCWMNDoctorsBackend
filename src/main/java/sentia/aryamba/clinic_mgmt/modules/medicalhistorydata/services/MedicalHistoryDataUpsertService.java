@@ -36,7 +36,7 @@ public class MedicalHistoryDataUpsertService {
     private final MedicalHistoryDataRepository patientUploadedReportRepository;
 
 
-    public List<MedicalHistoryDataDetails> upsertPatientUploadedReport(
+    public List<MedicalHistoryDataDetails> upsertMedicalHistoryData(
             CurrentStaff actor,
             @Valid List<MedicalHistoryDataCreateReq> reqList) {
 
