@@ -71,7 +71,7 @@ public class PatientUpsertService {
     //#region Upsert Patient
     @SneakyThrows
     @Transactional
-    public PatientDetails upsertPatient(@NotNull CurrentActor actor, @Valid PatientUpsertReq req) {
+    public PatientDetails upsertPatient(CurrentActor actor, @Valid PatientUpsertReq req) {
         // Trim All String Fields
         StringTrimmer.trimAllStringsToNull(req);
 
@@ -160,7 +160,7 @@ public class PatientUpsertService {
             if(patientPhoneNumber == null || patientPhoneNumber.isEmpty()){
                 log.error("Phone Number Not found for Patient {} So, Unable to Send Notification", patientEntity.getPatientId());
             }
-            notificationMessageHandler.triggerNotification(patientEntity, NotificationUseCase.PatientRegistration, patientPhoneNumber);
+//            notificationMessageHandler.triggerNotification(patientEntity, NotificationUseCase.PatientRegistration, patientPhoneNumber);
         }
         // Persist Patient Entity
         patientEntity = patientRepo.save(patientEntity);

@@ -34,23 +34,22 @@ public class QueryPatientsService {
 
     //#region Query Patients
     public PagedRes<PatientListItem> queryPatients(CurrentStaff staff, QueryPatientsReq req) {
-        staffAccessService.ensureAuthorized(staff);
         if (req == null) {
             req = new QueryPatientsReq();
         }
 
         req.normalizePageParams();
 
-        QueryPatientsSpecs specs = new QueryPatientsSpecs(
-                req.getSort(),
-                req.getPageNumber(),
-                req.getPageSize(),
-                StringUtils.trimToNull(req.getSearchQuery()),
-                req.getIsActive(),
-                req.getHasRisks(),
-                staff.getFacilityId(),
-                staff.getBranchId()
-        );
+        QueryPatientsSpecs specs = new QueryPatientsSpecs();
+        specs.setSort(req.getSort());
+        specs.setPageNumber(req.getPageNumber());
+        specs.setPageSize(req.getPageSize());
+        specs.setSearchQuery(StringUtils.trimToNull(req.getSearchQuery()));
+        specs.setIsActive(req.getIsActive());
+        specs.setHasRisks(req.getHasRisks());
+        specs.setFacilityId(staff.getFacilityId());
+
+
 
         PagedDbRes<PatientListItem> dbRes = patientRepo.queryPatients(specs);
 
