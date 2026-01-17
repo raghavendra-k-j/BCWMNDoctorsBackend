@@ -53,11 +53,9 @@ public class StaffAccessService {
         if (actor == null) {
             throw HttpException.unauthorized();
         }
-
         if (permission == null || permission.trim().isEmpty()) {
             throw new IllegalArgumentException("Permission must be provided");
-    }
-
+        }
         if (!staffHasPermission(actor, permission)) {
             throw HttpException.forbidden(ms.get(MIdentityAccess.forbidden_title), ms.get(MIdentityAccess.forbidden_detail));
         }

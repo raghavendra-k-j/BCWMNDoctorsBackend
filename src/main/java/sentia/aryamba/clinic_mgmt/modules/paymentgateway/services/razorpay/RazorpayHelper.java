@@ -370,40 +370,16 @@ public class RazorpayHelper {
     //#region Webhook Signature Verification
 
     /**
-     * Verifies Razorpay webhook signature using HMAC-SHA256.
+     * Verifies Razorpay webhook signature using SDK's built-in utility.
      */
     public boolean verifyWebhookSignature(String payload, String signature, String webhookSecret) {
         try {
-            String generatedSignature = generateHmacSha256(payload, webhookSecret);
-            return generatedSignature.equals(signature);
-        } catch (Exception e) {
+            return Utils.verifyWebhookSignature(payload, signature, webhookSecret);
+        } catch (RazorpayException e) {
             log.error("Webhook signature verification failed", e);
             return false;
         }
     }
-
-    /**
-     * Generates HMAC-SHA256 signature for the given payload.
-     */
-    private String generateHmacSha256(String payload, String secret) throws Exception {
-        javax.crypto.Mac sha256Hmac = javax.crypto.Mac.getInstance("HmacSHA256");
-        javax.crypto.spec.SecretKeySpec secretKey = new javax.crypto.spec.SecretKeySpec(
-                secret.getBytes(java.nio.charset.StandardCharsets.UTF_8), "HmacSHA256"
-        );
-        sha256Hmac.init(secretKey);
-        byte[] hash = sha256Hmac.doFinal(payload.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        return bytesToHex(hash);
-    }
-
-    /**
-     * Converts byte array to hex string.
-     */
-    private String bytesToHex(byte[] bytes) {
-        StringBuilder sb = new StringBuilder();
-        for (byte b : bytes) {
-            sb.append(String.format("%02x", b));
-        }
-        return sb.toString();
-    }
     //#endregion
 }
+

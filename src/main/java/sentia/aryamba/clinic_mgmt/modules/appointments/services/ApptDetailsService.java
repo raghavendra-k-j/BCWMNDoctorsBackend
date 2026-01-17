@@ -38,8 +38,18 @@ public class ApptDetailsService {
      * Staff can view any appointment in their facility with ONLINE_APPOINTMENTS_VIEW permission.
      * Patient can only view their own appointments.
      */
-    public ApptDetails getApptDetailsById(@NotNull CurrentActor actor, @NotNull Long apptId) {
+    public ApptDetails getApptDetailsById(CurrentActor actor, @NotNull Long apptId) {
         Objects.requireNonNull(apptId, "apptId is required");
+
+        // If actor is null, return full details without restrictions (temporary)
+        if (actor == null) {
+            ApptEntity appt = apptRepo.findById(apptId).orElse(null);
+            if (appt == null) {
+                throw HttpException.fromError(HttpError.notFound(ms.get(MApptMgmt.appt_not_found_error_detail)));
+            }
+            return apptDetailsHelper.buildApptDetails(appt);
+        }
+
         Long facilityId = actor.getFacilityId();
 
         // Fetch appointment and validate access
@@ -69,7 +79,20 @@ public class ApptDetailsService {
      * Staff can view any appointment in their facility.
      * Patient can only view their own appointments.
      */
-    public ApptPaymentInfo getApptPaymentInfo(@NotNull CurrentActor actor, @NotNull Long apptId) {
+    public ApptPaymentInfo getApptPaymentInfo(CurrentActor actor, @NotNull Long apptId) {
+        // If actor is null, return payment info without restrictions (temporary)
+        if (actor == null) {
+            ApptEntity appt = apptRepo.findById(apptId).orElse(null);
+            if (appt == null) {
+                throw HttpException.fromError(HttpError.notFound(ms.get(MApptMgmt.appt_not_found_error_detail)));
+            }
+            ApptPaymentEntity apptPaymentEntity = apptPaymentRepo.findFirstByApptId(apptId).orElse(null);
+            if (apptPaymentEntity == null) {
+                return null;
+            }
+            return apptDetailsHelper.buildPaymentInfo(apptPaymentEntity);
+        }
+
         Long facilityId = actor.getFacilityId();
 
         // Fetch appointment and validate access

@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,18 +20,17 @@ import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MPatientMgmt;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.commons.utils.DateFns;
-import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.BranchEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.BranchRepo;
+import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.handler.NotificationMessageHandler;
+import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.use_case.NotificationUseCase;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientDetails;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientUpsertContext;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
-import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.IDAConfigHelper;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 import sentia.aryamba.clinic_mgmt.modules.userpassword.UserPasswordEntity;
 import sentia.aryamba.clinic_mgmt.modules.userpassword.UserPasswordHelper;
@@ -50,6 +50,7 @@ import java.time.format.DateTimeFormatter;
 @Service
 @RequiredArgsConstructor
 @Validated
+@Slf4j
 public class PatientUpsertService {
 
     private final StaffAccessService staffAccessService;
@@ -64,6 +65,7 @@ public class PatientUpsertService {
     private final UserTokenNotificationService userTokenNotificationService;
     private final IDAConfigHelper idaConfigHelper;
     private final BranchRepo branchRepo;
+    private final NotificationMessageHandler notificationMessageHandler;
 
 
     //#region Upsert Patient
@@ -149,6 +151,17 @@ public class PatientUpsertService {
 
         PatientEntity patientEntity = buildPatientEntity(req, ctx,req.getBranchId());
 
+        if(!ctx.isUpdate()){
+            /// Todo When its only Registration of the Patient - Send Whatsapp Notification
+            String patientPhoneNumber = patientEntity.getPhone();
+            if(patientPhoneNumber == null || patientPhoneNumber.isEmpty()){
+                patientPhoneNumber = patientEntity.getPhoneSecondary();
+            }
+            if(patientPhoneNumber == null || patientPhoneNumber.isEmpty()){
+                log.error("Phone Number Not found for Patient {} So, Unable to Send Notification", patientEntity.getPatientId());
+            }
+            notificationMessageHandler.triggerNotification(patientEntity, NotificationUseCase.PatientRegistration, patientPhoneNumber);
+        }
         // Persist Patient Entity
         patientEntity = patientRepo.save(patientEntity);
 

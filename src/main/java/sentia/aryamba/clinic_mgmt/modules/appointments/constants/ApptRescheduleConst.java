@@ -27,6 +27,7 @@ public class ApptRescheduleConst {
     // Reschedule Metadata
     public static final String COL_RESCHEDULE_REASON = "reschedule_reason";
     public static final String COL_RESCHEDULED_BY = "rescheduled_by";
+    public static final String COL_RESCHEDULED_BY_USER_TYPE = "rescheduled_by_user_type";
     public static final String COL_RESCHEDULED_AT = "rescheduled_at";
 
     // Data Length Constants

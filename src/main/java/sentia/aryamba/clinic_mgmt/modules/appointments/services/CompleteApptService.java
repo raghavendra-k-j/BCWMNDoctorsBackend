@@ -34,7 +34,7 @@ public class CompleteApptService {
      */
     @Transactional
     public ApptDetails completeAppt(CurrentStaff actor, Long apptId) {
-        ApptEntity apptEntity = apptHelper.requiredById(apptId);
+        ApptEntity apptEntity = apptHelper.getApptByFacilityIdAndApptIdOrThrow(actor.getFacilityId(), apptId);
 
         // Update appointment status to COMPLETED
         apptEntity.setStatus(ApptStatus.COMPLETED);
@@ -56,7 +56,7 @@ public class CompleteApptService {
     }
 
     private void markAllParticipantsAsLeft(Long meetingId) {
-        List<MeetingParticipantEntity> participants = meetingParticipantRepo.findByMeetingId(meetingId);
+        List<MeetingParticipantEntity> participants = meetingParticipantRepo.findAllByApptMeetingId(meetingId);
         LocalDateTime now = LocalDateTime.now();
 
         for (MeetingParticipantEntity participant : participants) {

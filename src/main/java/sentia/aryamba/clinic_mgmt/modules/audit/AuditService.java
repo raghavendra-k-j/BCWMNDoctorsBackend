@@ -17,6 +17,7 @@ public class AuditService {
         for (AuditValue change : req.getChanges()) {
             AuditEntity audit = new AuditEntity();
             audit.setUserName(req.getUserName());
+            audit.setUserType(req.getUserType());
             audit.setTableName(req.getTableName());
             audit.setColumnName(change.getColumnName());
             audit.setRecordId(req.getRecordId());
@@ -33,6 +34,7 @@ public class AuditService {
             for (AuditValue change : req.getChanges()) {
                 AuditEntity audit = new AuditEntity();
                 audit.setUserName(req.getUserName());
+                audit.setUserType(req.getUserType());
                 audit.setTableName(req.getTableName());
                 audit.setColumnName(change.getColumnName());
                 audit.setRecordId(req.getRecordId());

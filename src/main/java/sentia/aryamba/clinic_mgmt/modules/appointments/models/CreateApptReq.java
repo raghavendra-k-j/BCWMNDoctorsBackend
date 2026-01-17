@@ -19,8 +19,17 @@ import java.math.BigDecimal;
 @Setter
 public class CreateApptReq {
 
-    @NotNull
+    /**
+     * Patient ID for the appointment.
+     * Required for staff actors, optional for patient actors.
+     */
     private Long patientId;
+
+    /**
+     * ID of the branch where the appointment will take place.
+     * Required if consultation mode is not ONLINE.
+     */
+    private Long branchId;
 
     @NotNull
     private Long slotId;
@@ -40,6 +49,8 @@ public class CreateApptReq {
 
     @Size(max = ApptConst.SYMPTOMS_MAX_LENGTH)
     private String symptoms;
+
+    private Boolean hasRecordsToUpload;
 
     @NotNull
     @PositiveOrZero

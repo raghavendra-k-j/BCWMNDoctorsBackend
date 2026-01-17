@@ -1,6 +1,7 @@
 package sentia.aryamba.clinic_mgmt.modules.appointments.repos;
 
 import jakarta.persistence.LockModeType;
+import jakarta.validation.constraints.NotNull;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -116,6 +117,8 @@ public interface ApptRepo extends JpaRepository<ApptEntity, Long>, QueryApptsRep
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT a FROM ApptEntity a WHERE a.apptId = :apptId")
     Optional<ApptEntity> findByIdWithLock(@Param("apptId") Long apptId);
+
+
     //#endregion
 
 }

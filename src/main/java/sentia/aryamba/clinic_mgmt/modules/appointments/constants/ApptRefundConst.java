@@ -14,24 +14,21 @@ public final class ApptRefundConst {
     // Core Columns
     public static final String COL_APP_REFUND_ID = "appointment_refund_id";
     public static final String COL_FACILITY_ID = "facility_id";
-    public static final String COL_APPOINTMENT_ID = "appointment_id";
+    public static final String COL_APPT_ID = "appointment_id";
     public static final String COL_APPT_PAYMENT_ID = "appointment_payment_id";
-    public static final String COL_REFUND_UID = "refund_uid";
-
-    // Refund Details
-    public static final String COL_REFUND_AMOUNT = "refund_amount";
-    public static final String COL_REFUND_REASON = "refund_reason";
-
-    // Status Tracking
+    public static final String COL_PG_REFUND_ID = "pg_refund_id";
     public static final String COL_STATUS = "status";
-    public static final String COL_PG_REFUND_REF_ID = "pg_refund_ref_id";
 
-    // Initiated By
-    public static final String COL_INITIATED_BY_STAFF_ID = "initiated_by_staff_id";
-    public static final String COL_INITIATED_BY_PATIENT_ID = "initiated_by_patient_id";
+    // Payment Information
+    public static final String COL_REFUND_TIER = "refund_tier";
+    public static final String COL_REFUND_PERCENTAGE = "refund_percentage";
+    public static final String COL_CALCULATED_REFUND_AMOUNT = "calculated_refund_amount";
+    public static final String COL_FINAL_REFUND_AMOUNT = "final_refund_amount";
+    public static final String COL_AMOUNT_EDITED_REASON = "amount_edited_reason";
+
 
     // Data Length Constants
-    public static final int REFUND_UID_MAX_LEN = 32;
     public static final int STATUS_MAX_LEN = 20;
-    public static final int REFUND_REASON_MAX_LEN = 500;
+    public static final int REFUND_TIER_MAX_LEN = 10;
+    public static final int AMOUNT_EDITED_REASON_MAX_LEN = 500;
 }

@@ -49,11 +49,12 @@ public class AppException extends RuntimeException {
         }
     }
 
-    public void addDataItem(String key, Object value) {
+    public AppException addDataItem(String key, Object value) {
         ensureDataMapInitialized();
         @SuppressWarnings("unchecked")
         HashSet<Object> dataMap = (HashSet<Object>) this.data;
         dataMap.add(value);
+        return this;
     }
 
 }

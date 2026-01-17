@@ -43,8 +43,23 @@ public class NotificationChannel  implements AuditTrackable<NotificationChannel>
     @Column(name = DBConstants.NotificationChannelDBConstants.SMS_ENABLED)
     private Boolean notifSmsEnabled  = true;
 
+    @Column(name = DBConstants.NotificationChannelDBConstants.SMS_TEMPLATE_NAME)
+    private String notifSmsTemplateName;
+
+    @Column(name = DBConstants.NotificationChannelDBConstants.SMS_TEMPLATE_ID)
+    private String notifSmsTemplateId;
+
     @Column(name = DBConstants.NotificationChannelDBConstants.WHATSAPP_ENABLED)
     private Boolean notifWhatsappEnabled = true;
+
+    @Column(name = DBConstants.NotificationChannelDBConstants.WHATSAPP_TEMPLATE_NAME)
+    private String notifWhatsappTemplateName;
+
+    @Column(name = DBConstants.NotificationChannelDBConstants.WHATSAPP_TEMPLATE_ID)
+    private String notifWhatsappTemplateId;
+
+    @Column(name = DBConstants.NotificationChannelDBConstants.TEMPLATE_PARAMS_PATH)
+    private String notifTemplateParamsPath;
 
     @Column(name = DBConstants.NotificationChannelDBConstants.EMAIL_ENABLED)
     private Boolean notifEmailEnabled  = true;

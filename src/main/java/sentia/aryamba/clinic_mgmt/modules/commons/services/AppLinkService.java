@@ -36,11 +36,25 @@ public class AppLinkService {
         return URLUtils.buildUrl(getBaseUrl(facilityId), "/meeting", null);
     }
 
+    // Deprecated - Use getPatientApptUrl instead
     public String getAppointmentUrl(Long facilityId) {
         return URLUtils.buildUrl(getBaseUrl(facilityId), "/appointments", null);
     }
 
+    // Deprecated - Use getApptPaymentUrl instead
     public String getAppointmentPaymentUrl(Long facilityId, String apptId) {
         return URLUtils.buildUrl(getBaseUrl(facilityId), "/pay-appointment/" + apptId, null);
+    }
+
+    public String getStaffApptUrl(Long facilityId, String apptId) {
+        return URLUtils.buildUrl(getBaseUrl(facilityId), "/admin/appointments/" + apptId, null);
+    }
+
+    public String getPatientApptUrl(Long facilityId, String apptId) {
+        return URLUtils.buildUrl(getBaseUrl(facilityId), "/patient/appointments/" + apptId, null);
+    }
+
+    public String getApptPaymentUrl(Long facilityId, String apptId) {
+        return URLUtils.buildUrl(getBaseUrl(facilityId), "/pay/appointments/" + apptId, null);
     }
 }

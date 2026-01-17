@@ -60,6 +60,19 @@ public class ApptNotificationContext {
     private BigDecimal refundAmount;
 
     // Payment Info
-    /** Flag indicating if appointment requires payment (amount > 0) */
     private boolean hasPayment;
+    private String totalAmount;
+
+    // Branch Info
+    private Long branchId;
+    private String branchName;
+    private String branchAddress;
+
+    // Consultation Mode
+    private String consultationMode;
+    private boolean isOnline;
+
+    // Hold Expiry (for payment pending)
+    private String holdExpiresAtFormatted;
+    private String holdExpiryNote;
 }

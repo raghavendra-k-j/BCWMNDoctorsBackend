@@ -12,6 +12,8 @@ import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.constants.DoctorSlotConst;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserTypeConverter;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -59,11 +61,19 @@ public class DoctorSlotEntity implements AuditTrackable<DoctorSlotEntity>, Clone
     @Column(name = EntityConst.COL_CREATED_AT)
     private LocalDateTime createdAt;
 
+    @Column(name = EntityConst.COL_CREATED_BY_USER_TYPE)
+    @Convert(converter = UserTypeConverter.class)
+    private UserType createdByUserType;
+
     @Column(name = EntityConst.COL_UPDATED_BY)
     private Long updatedBy;
 
     @Column(name = EntityConst.COL_UPDATED_AT)
     private LocalDateTime updatedAt;
+
+    @Column(name = EntityConst.COL_UPDATED_BY_USER_TYPE)
+    @Convert(converter = UserTypeConverter.class)
+    private UserType updatedByUserType;
 
     @Version
     @Column(name = EntityConst.COL_VERSION)
@@ -74,17 +84,11 @@ public class DoctorSlotEntity implements AuditTrackable<DoctorSlotEntity>, Clone
         if (createdAt == null) createdAt = LocalDateTime.now();
         if (updatedAt == null) updatedAt = LocalDateTime.now();
         if (status == null) status = SlotStatus.AVAILABLE;
-        if (version == null) version = 0L;
     }
 
     @PreUpdate
     protected void onUpdate() {
         updatedAt = LocalDateTime.now();
-    }
-
-    @PostLoad
-    protected void onLoad() {
-        if (version == null) version = 0L;
     }
 
     @Override

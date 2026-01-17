@@ -4,30 +4,39 @@ import jakarta.persistence.*;
 import lombok.*;
 import sentia.aryamba.clinic_mgmt.constants.EntityConst;
 import sentia.aryamba.clinic_mgmt.modules.appointments.constants.MeetingParticipantConst;
+import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
+import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
+import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Entity
-@Table(name = MeetingParticipantConst.TBL_MEETING_PARTICIPANT)
+@Table(name = MeetingParticipantConst.TBL_APPT_MEETING_PARTICIPANT)
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class MeetingParticipantEntity {
+public class MeetingParticipantEntity implements AuditTrackable<MeetingParticipantEntity>, Cloneable {
 
     @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = MeetingParticipantConst.COL_MEETING_PARTICIPANT_ID)
-    private String meetingParticipantId;
+    private Long meetingParticipantId;
 
-    @Column(name = MeetingParticipantConst.COL_MEETING_ID)
-    private Long meetingId;
+    @Column(name = MeetingParticipantConst.COL_APPT_MEETING_ID)
+    private Long apptMeetingId;
 
-    @Column(name = MeetingParticipantConst.COL_STAFF_ID)
-    private Long staffId;
+    @Column(name = MeetingParticipantConst.COL_USER_TYPE)
+    private UserType userType;
 
-    @Column(name = MeetingParticipantConst.COL_PATIENT_ID)
-    private Long patientId;
+    @Column(name = MeetingParticipantConst.COL_USER_ID)
+    private Long userId;
+
+    @Column(name = MeetingParticipantConst.COL_PASSWORD)
+    private String password;
 
     @Column(name = MeetingParticipantConst.COL_SESSION_TOKEN)
     private String sessionToken;
@@ -40,6 +49,9 @@ public class MeetingParticipantEntity {
 
     @Column(name = MeetingParticipantConst.COL_LAST_ACTIVE_AT)
     private LocalDateTime lastActiveAt;
+
+    @Column(name = MeetingParticipantConst.COL_IS_LIVE)
+    private Boolean isLive;
 
     @Column(name = EntityConst.COL_CREATED_AT)
     private LocalDateTime createdAt;
@@ -62,7 +74,36 @@ public class MeetingParticipantEntity {
      * Check if this participant is a guest (both staffId and patientId are null).
      */
     public boolean isGuest() {
-        return staffId == null && patientId == null;
+        return userId == null;
+    }
+
+    @Override
+    public List<AuditValue> getAuditData(MeetingParticipantEntity oldEntity) {
+        return AuditUtils.compareEntities(oldEntity, this);
+    }
+
+    @Override
+    public List<AuditValue> getDeleteAuditData() {
+        return AuditUtils.getDeleteAuditData(this);
+    }
+
+    @Override
+    public String getAuditRecordId() {
+        return meetingParticipantId != null ? meetingParticipantId.toString() : null;
+    }
+
+    @Override
+    public String getTableName() {
+        return MeetingParticipantConst.TBL_APPT_MEETING_PARTICIPANT;
+    }
+
+    @Override
+    public MeetingParticipantEntity clone() {
+        try {
+            return (MeetingParticipantEntity) super.clone();
+        } catch (CloneNotSupportedException e) {
+            throw new AssertionError();
+        }
     }
 }
 

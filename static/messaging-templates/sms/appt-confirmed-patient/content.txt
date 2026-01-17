@@ -1,1 +1,1 @@
-Placeholder content for sms appt-confirmed-patient
+[[${facilityName}]]: Appt confirmed with Dr. [[${doctorName}]] on [[${appointmentDate}]] at [[${startTime}]]. View: [[${appointmentLink}]]

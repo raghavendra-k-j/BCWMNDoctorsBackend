@@ -22,7 +22,8 @@ public class MeetingDetails {
 
     private AttendeeRole attendeeRole;
     private String sessionId;
-    private String meetingParticipantId;
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long meetingParticipantId;
 
     private MeetingDoctorInfo doctorInfo;
     private MeetingPatientInfo patientInfo;

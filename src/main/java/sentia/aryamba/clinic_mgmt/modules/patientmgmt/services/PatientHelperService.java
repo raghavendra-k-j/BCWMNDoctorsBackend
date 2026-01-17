@@ -1,5 +1,6 @@
 package sentia.aryamba.clinic_mgmt.modules.patientmgmt.services;
 
+import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.core.exception.DataInConsistentException;
@@ -128,5 +129,36 @@ public class PatientHelperService {
     public PatientEntity getByFacilityIdAndPatientId(Long facilityId, Long patientId) {
         return patientRepo.findByFacilityIdAndPatientId(facilityId, patientId).orElseThrow(() -> new DataInConsistentException("Patient not found for facilityId: " + facilityId + " and patientId: " + patientId));
     }
+
+
+
+
+    //#region GetActivePatient
+    /**
+     * Fetches and validates that the patient exists and is active.
+     * Returns error if patient not found or inactive.
+     */
+    public ResEither<HttpError, PatientEntity> getActivePatient(@NotNull Long facilityId, @NotNull Long patientId) {
+        // 1. Fetch Patient
+        PatientEntity patientEntity = patientRepo.findByFacilityIdAndPatientId(facilityId, patientId).orElse(null);
+
+        if (patientEntity == null) {
+            return ResEither.error(HttpError.notFound(
+                    ms.get(MPatientMgmt.common_patient_not_found_title),
+                    ms.get(MPatientMgmt.common_patient_not_found_details)
+            ));
+        }
+
+        // 2. Validate Active Status
+        if (!Boolean.TRUE.equals(patientEntity.getIsActive())) {
+            return ResEither.error(HttpError.badRequest(
+                    ms.get(MPatientMgmt.common_patient_not_active_title),
+                    ms.get(MPatientMgmt.common_patient_not_active_detail)
+            ));
+        }
+        return ResEither.value(patientEntity);
+    }
+    //#endregion
+
 
 }

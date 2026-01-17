@@ -1,12 +1,20 @@
 package sentia.aryamba.clinic_mgmt.modules.commons.services;
 
 import jakarta.validation.constraints.NotNull;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import sentia.aryamba.clinic_mgmt.config.PaymentConfig;
 
 import java.math.BigDecimal;
 
+/**
+ * Application level amount utility service
+ */
 @Service
-public class AmtUtils {
+@RequiredArgsConstructor
+public class AppAmtUtils {
+
+    private final PaymentConfig paymentConfig;
 
     /**
      * Formats the amount for display.
@@ -25,9 +33,9 @@ public class AmtUtils {
     /**
      * Formats the amount with the Indian Rupee symbol for display.
      * Example: 100.00 -> "₹100", 99.50 -> "₹99.50"
-     * */
+     */
     public String fmtAmountWithSymbol(@NotNull BigDecimal amount) {
-        return "₹" + fmtAmount(amount);
+        return paymentConfig.getCurrencySymbol() + fmtAmount(amount);
     }
 
 }

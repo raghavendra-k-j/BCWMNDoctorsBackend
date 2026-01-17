@@ -12,7 +12,7 @@ import lombok.Setter;
 @NoArgsConstructor
 @Getter
 @Setter
-public class PGUIConfig {
+public class PgUiConfig {
 
     /**
      * Base URL for the payment gateway

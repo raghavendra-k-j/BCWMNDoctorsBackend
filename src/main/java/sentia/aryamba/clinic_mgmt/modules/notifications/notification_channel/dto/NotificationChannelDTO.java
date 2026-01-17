@@ -24,4 +24,9 @@ public class NotificationChannelDTO {
     private LocalDateTime createdDate;
     private Long updatedBy;
     private LocalDateTime updatedDate;
+    private String waTemplateId;
+    private String waTemplateName;
+    private String smsTemplateId;
+    private String smsTemplateName;
+    private String templateParamsPath;
 }

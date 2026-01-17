@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptRescheduleConst;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 
 import java.time.LocalDateTime;
 
@@ -56,6 +57,10 @@ public class ApptRescheduleEntity {
 
     @Column(name = ApptRescheduleConst.COL_RESCHEDULED_BY)
     private Long rescheduledBy;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = ApptRescheduleConst.COL_RESCHEDULED_BY_USER_TYPE)
+    private UserType rescheduledByUserType;
 
     @Column(name = ApptRescheduleConst.COL_RESCHEDULED_AT)
     private LocalDateTime rescheduledAt;

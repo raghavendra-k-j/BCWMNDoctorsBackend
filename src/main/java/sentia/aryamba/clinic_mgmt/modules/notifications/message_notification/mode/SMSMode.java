@@ -1,0 +1,67 @@
+package sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.mode;
+
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.client.RestTemplate;
+import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.config.SmsMessengerConfig;
+import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.message_builder.ParamAndType;
+import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.message_builder.ParamType;
+import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.service.MessengerParams;
+
+import java.util.HashMap;
+import java.util.Map;
+
+// Class of SMS API Integration
+@Slf4j
+public class SMSMode extends NotificationMode {
+
+    final private SmsMessengerConfig smsMessengerConfig = new SmsMessengerConfig();
+
+    public SMSMode(MessengerParams messengerParams) {
+        super(messengerParams);
+    }
+
+    @Override
+    public void send() {
+        try {
+            final RestTemplate restTemplate = new RestTemplate();
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            Map<String, Object> body = new HashMap<>();
+            body.put("apikey", smsMessengerConfig.getApiKey());                 // OOJ9FJsG8Lp8HnEj
+            body.put("senderid", smsMessengerConfig.getSenderId());
+            body.put("number", messengerParams.receiverPhoneNumber);
+            body.put("template_id", messengerParams.templateName);
+            body.put("format", "json");
+
+            Map<String, Object> custom = new HashMap<>();
+            for (int i = 0; i < messengerParams.params.size(); i++) {
+                ParamAndType paramAndType = messengerParams.params.get(i);
+                String value = paramAndType.getValue();
+                if (paramAndType.getType()==ParamType.STATIC_URL) {
+                    custom.put("var" + (i + 1), smsMessengerConfig.getRedirectUrl());
+                } else {
+                    custom.put("var" + (i + 1), value);
+                }
+            }
+            body.put("custom", custom);
+            body.put("shortlink", 1);
+            String deepLinkUrl = messengerParams.getDeeplinkUrl();
+            if (deepLinkUrl!=null) {
+                body.put("originalurl", messengerParams.getDeeplinkUrl());
+            }
+
+            HttpEntity<Map<String, Object>> request = new HttpEntity<>(body, headers);
+            String url = smsMessengerConfig.getBaseUrl() + smsMessengerConfig.getSubUrl();
+            ResponseEntity<String> response = restTemplate.postForEntity(url, request, String.class);
+
+            log.info("SMS sent successfully: {}", response.getBody());
+
+        } catch (Exception e) {
+            log.error("SMS sending failed: {}", e.getMessage(), e);
+        }
+    }
+}

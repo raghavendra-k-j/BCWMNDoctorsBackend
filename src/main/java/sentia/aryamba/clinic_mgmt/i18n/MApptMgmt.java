@@ -10,8 +10,19 @@ public enum MApptMgmt implements Msg {
     cancel_appt_completed_cannot_cancel_detail("Completed appointments cannot be cancelled."),
 
 
+    //#region Common Appt Errors
+    common_appt_not_found_title("Appointment Not Found"),
+    common_appt_not_found_detail("We could not find this appointment."),
+
+    common_appt_payment_not_found_title("Payment Not Found"),
+    common_appt_payment_not_found_detail("We are unable to find any payment details associated with this appointment."),
+    //#endregion
+
+
     //#region Create Appointment Errors
     create_appt_failed_title("Failed to create appointment"),
+    create_appt_self_booking_disabled_detail("Self-booking is currently disabled. Please contact staff to book an appointment."),
+    create_appt_self_booking_patient_mismatch_detail("You can only book appointments for yourself."),
     create_appt_amount_not_within_pg_limits("The payment amount must be between %s and %s to proceed."),
     //#endregion
 
@@ -19,28 +30,38 @@ public enum MApptMgmt implements Msg {
     //#region Common Slot Errors
     common_slot_not_found_detail("We couldn't find this appointment slot. It may have been removed or is no longer available."),
     common_slot_not_available_detail("This time slot is no longer available. Please choose another appointment time."),
-    common_slot_in_past_detail("This appointment time ({0}) has already passed. Current time is {1}. Please select a future time slot."),
-    common_slot_too_soon_detail("This appointment is too soon. Please book at least {0} minutes in advance. The earliest available time is {1}."),
-    common_slot_too_far_ahead_detail("This appointment date is too far in the future. Please select a date on or before {0}."),
+    common_slot_in_past_detail("This slot time ({0}) has already passed. Current time is {1}. Please select a future time slot."),
+    common_slot_too_soon_detail("This slot is too soon. Please book at least {0} minutes in advance. The earliest available time is {1}."),
+    common_slot_too_far_ahead_detail("This slot date is too far in the future. Please select a date on or before {0}."),
     common_patient_overlap_detail("Patient already has an appointment scheduled from {0} to {1}. Please select a different time slot."),
     //#endregion
 
 
     //#region Reschedule Appointment Errors
     reschedule_appt_failed_title("Failed to reschedule appointment"),
-    reschedule_appt_not_found_detail("The appointment to reschedule was not found."),
-    reschedule_appt_invalid_status_detail("Only tentative or confirmed appointments can be rescheduled."),
-    reschedule_appt_same_slot_detail("Cannot reschedule to the same time slot. Please select a different slot."),
+    reschedule_appt_not_found_detail("We couldn't find this appointment. It may have been cancelled or the reference is incorrect."),
+    reschedule_appt_invalid_status_detail("This appointment cannot be rescheduled at this time. Only pending payment or confirmed appointments can be rescheduled."),
+    reschedule_appt_same_slot_detail("You've selected the same time slot. Please choose a different time to reschedule your appointment."),
     reschedule_appt_outside_window_detail("This appointment cannot be rescheduled at this time. Please reschedule at least {0} minutes before the appointment start time."),
+    reschedule_appt_self_reschedule_disabled_detail("Self-rescheduling is currently not available. Please contact staff for assistance."),
+    reschedule_appt_self_reschedule_patient_mismatch_detail("You can only reschedule your own appointments."),
     //#endregion
 
 
     //#region Cancel Appointment Errors
+    get_cancellation_preview_failed_title("Failed to Retrieve Cancellation Preview"),
     cancel_appt_failed_title("Failed to cancel appointment"),
     cancel_appt_not_found_detail("We couldn't find this appointment. It may have been deleted or the appointment ID is incorrect."),
     cancel_appt_invalid_status_detail("This appointment cannot be cancelled because it has already been completed, cancelled, or is no longer active."),
-    cancel_appt_outside_window_detail("Cancellation deadline has passed. Appointments must be cancelled at least {0} minutes before the scheduled time."),
+    cancel_appt_outside_window_detail_patient("We are unable to cancel this appointment because the cancellation deadline has passed. To ensure smooth scheduling for our doctors, we require notice of at least {0} in advance. The last opportunity to cancel this appointment was {1}."),
+    cancel_appt_outside_window_detail_staff("Cancellation deadline has passed. This appointment required at least {0} notice in advance. The cancellation deadline was {1}."),
     cancel_appt_not_own_appointment_detail("You can only cancel appointments that belong to you."),
+    cancel_appt_self_cancellation_disabled_detail("Self-cancellation is currently not available. Please contact staff for assistance."),
+    //#endregion
+
+    //#region Refund Validation Errors
+    refund_amount_cannot_be_negative("Refund amount cannot be negative."),
+    refund_amount_exceeds_maximum("Refund amount cannot exceed the maximum allowed amount of {0}."),
     //#endregion
 
 
@@ -64,9 +85,24 @@ public enum MApptMgmt implements Msg {
     //#endregion
 
 
-    //#region Common Appt Errors
-    appt_not_found_common_detail("The specified appointment could not be found."),
-    appt_payment_not_found_common_detail("The payment record for the specified appointment could not be found."),
+    //#region Sync Payment
+    sync_appt_payment_failed_title("Failed to sync payment"),
+    sync_appt_payment_invalid_status_detail("Payment sync is only allowed for pending payments."),
+    //#endregion
+
+
+    //#region Meeting Access Errors
+    meeting_access_denied_title("Meeting Access Denied"),
+    meeting_invalid_participant_detail("You are not a participant of this meeting."),
+    meeting_not_found_detail("The requested meeting could not be found."),
+    meeting_participant_not_found_detail("The specified meeting participant could not be found."),
+    meeting_already_in_meeting_title("Already In Meeting"),
+    meeting_already_in_meeting_detail("You are already in an active meeting. Please end your current meeting session before joining a new one."),
+    //#endregion
+
+    //#region Payment Deadline Messages
+    payment_deadline_passed("Payment deadline has passed"),
+    payment_deadline_note("Complete payment before {0} ({1} remaining)"),
     //#endregion
     ;
 
