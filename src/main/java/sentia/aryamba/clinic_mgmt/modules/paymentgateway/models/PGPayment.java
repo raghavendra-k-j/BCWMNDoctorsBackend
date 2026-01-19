@@ -9,6 +9,7 @@ import java.math.BigDecimal;
 
 /**
  * Domain model representing a single payment transaction.
+ * Code Review: COMPLETED
  */
 @Data
 @Builder
@@ -16,7 +17,7 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 public class PGPayment {
 
-    private String pgPaymentRefId;
+    private String pgPaymentId;
     private String pgOrderId;
 
     private BigDecimal amount;

@@ -106,7 +106,7 @@ public class SyncApptPaymentService {
         // If authorized at Razorpay, capture it
         if (PGPaymentStatus.AUTHORIZED.equals(targetPayment.getStatus())) {
             log.info("Capturing authorized payment for orderId: {}", pgOrderId);
-            apptConfirmHelper.finalizePaymentCapture(appt, payment, targetPayment.getPgPaymentRefId());
+            apptConfirmHelper.finalizePaymentCapture(appt, payment, targetPayment.getPgPaymentId());
             return SyncApptPaymentRes.builder().success(true).build();
         }
 
@@ -153,7 +153,7 @@ public class SyncApptPaymentService {
      * Updates payment and appointment status without calling Razorpay capture API.
      */
     private void syncLocalRecordsOnly(ApptEntity appt, ApptPaymentEntity payment, PGPayment pgPayment) {
-        apptConfirmHelper.markPaymentSuccess(payment, pgPayment.getPgPaymentRefId(), pgPayment.getFee());
+        apptConfirmHelper.markPaymentSuccess(payment, pgPayment.getPgPaymentId(), pgPayment.getFee());
         apptConfirmHelper.markApptConfirmed(appt);
     }
 

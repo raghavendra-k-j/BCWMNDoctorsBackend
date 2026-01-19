@@ -1,4 +1,4 @@
-package sentia.aryamba.clinic_mgmt.modules.paymentgateway.exceptions;
+package sentia.aryamba.clinic_mgmt.modules.paymentgateway.core;
 
 import sentia.aryamba.clinic_mgmt.core.exception.AppException;
 

@@ -1,25 +1,24 @@
 package sentia.aryamba.clinic_mgmt.modules.paymentgateway.models;
 
 import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.math.BigDecimal;
 
 /**
  * Domain output model representing a payment gateway order.
+ * Code Review: COMPLETED
  */
-@Data
-@Builder
+@Getter
+@Setter
 @AllArgsConstructor
 @NoArgsConstructor
 public class PGOrder {
     private String pgOrderId;
     private String receiptId;
     private PGOrderStatus status;
-
     private BigDecimal amount;
     private BigDecimal amountPaid;
-    private BigDecimal amountDue;
 }

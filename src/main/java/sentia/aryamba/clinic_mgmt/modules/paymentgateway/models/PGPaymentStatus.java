@@ -2,6 +2,7 @@ package sentia.aryamba.clinic_mgmt.modules.paymentgateway.models;
 
 /**
  * Represents the lifecycle states of a Payment Gateway Payment.
+ * Code Review: COMPLETED
  */
 public enum PGPaymentStatus {
     /**

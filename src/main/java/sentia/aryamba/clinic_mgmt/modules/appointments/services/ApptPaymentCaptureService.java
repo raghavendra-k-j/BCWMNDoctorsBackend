@@ -19,7 +19,6 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.CaptureApptPaymentReq;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
-import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.VerifyPaymentSignatureReq;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.PGOrderService;
 
 @Service
@@ -62,7 +61,7 @@ public class ApptPaymentCaptureService {
         }
 
         // Verify Payment Signature
-        boolean isSignVerified = pgOrderService.verifyPaymentSignature(apptEntity.getFacilityId(), new VerifyPaymentSignatureReq(req.getPgOrderId(), req.getPgPaymentId(), req.getPgSignature()));
+        boolean isSignVerified = pgOrderService.verifyPaymentSignature(apptEntity.getFacilityId(), req.getPgOrderId(), req.getPgPaymentId(), req.getPgSignature());
         if (!isSignVerified) {
             throw failCapturePayment(HttpError.badRequest(ms.get(MApptMgmt.capture_appt_payment_signature_verification_failed_detail)));
         }

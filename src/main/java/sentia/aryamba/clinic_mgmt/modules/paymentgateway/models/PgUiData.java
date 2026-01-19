@@ -7,25 +7,15 @@ import lombok.Setter;
 
 /**
  * Payment Gateway UI DTO, Holds the data required for payment processing by the client.
+ * Code Review: COMPLETED
  */
 @AllArgsConstructor
 @NoArgsConstructor
 @Getter
 @Setter
-public class PgUiConfig {
-
-    /**
-     * Base URL for the payment gateway
-     */
-    private String pgBaseUrl;
-
+public class PgUiData {
     /**
      * Payment Gateway Key (public key for client-side)
      */
     private String pgKey;
-
-    /**
-     * Theme Color for the payment gateway UI
-     */
-    private String themeColor;
 }

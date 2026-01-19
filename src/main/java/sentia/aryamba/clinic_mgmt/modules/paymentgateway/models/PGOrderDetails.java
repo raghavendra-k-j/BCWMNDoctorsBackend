@@ -9,6 +9,7 @@ import java.util.List;
 
 /**
  * Composite model containing the order details and its associated payment attempts.
+ * Code Review: COMPLETED
  */
 @Data
 @Builder

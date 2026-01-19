@@ -21,7 +21,7 @@ import java.util.List;
 public class RazorpayWebhookDTOMapper {
 
     private final ObjectMapper objectMapper;
-    private final RazorpayHelper razorpayHelper;
+    private final RazorpayDtoHelper razorpayDtoHelper;
 
 
     //#region Webhook Parsing
@@ -109,7 +109,7 @@ public class RazorpayWebhookDTOMapper {
 
         return PGWebhookEvent.builder()
                 .eventType(mapToPGEventType(rzpEvent.getEventType()))
-                .payment(rzpPayment != null ? razorpayHelper.toPGPayment(rzpPayment) : null)
+                .payment(rzpPayment != null ? razorpayDtoHelper.pgPaymentFromRazorpayPayment(rzpPayment) : null)
                 .build();
     }
 

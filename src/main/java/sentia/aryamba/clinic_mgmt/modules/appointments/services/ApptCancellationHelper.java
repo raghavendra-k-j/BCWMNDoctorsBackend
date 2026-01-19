@@ -127,7 +127,7 @@ public class ApptCancellationHelper {
 
         // Case 1: No lead time restriction (0 or negative)
         if (leadTimeMinutes <= 0) {
-            return new ApptCancellationWindow(true, leadTimeMinutes, null, null);
+            return new ApptCancellationWindow(true, leadTimeMinutes, null, now, null);
         }
 
         // Case 2: Standard restriction logic
@@ -148,6 +148,7 @@ public class ApptCancellationHelper {
                 !isDeadlinePassed,
                 leadTimeMinutes,
                 deadline,
+                now,
                 deadlineMessageStr
         );
     }

@@ -9,6 +9,7 @@ import java.math.BigDecimal;
 
 /**
  * Domain model representing a refund transaction.
+ * Code Review: COMPLETED
  */
 @Data
 @Builder

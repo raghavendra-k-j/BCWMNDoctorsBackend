@@ -37,7 +37,9 @@ public interface PGOrderService {
     /**
      * Verifies the payment signature returned by the Checkout to ensure authenticity.
      */
-    boolean verifyPaymentSignature(@NotNull Long facilityId, @NotNull @Valid VerifyPaymentSignatureReq req);
+    boolean verifyPaymentSignature(@NotNull Long facilityId, @NotBlank String pgOrderId, @NotBlank String pgPaymentId, @NotBlank String pgSignature);
+
+    boolean verifyWebhookSignature(@NotNull Long facilityId, @NotBlank String payload, @NotBlank String signature);
 
     PGPayment capturePayment(@NotNull Long facilityId, @NotNull @Valid PGCapturePaymentReq req);
 

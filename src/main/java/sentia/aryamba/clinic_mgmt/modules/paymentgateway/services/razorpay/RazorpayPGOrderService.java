@@ -4,20 +4,21 @@ import com.razorpay.*;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.json.JSONObject;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 import org.springframework.validation.annotation.Validated;
+import sentia.aryamba.clinic_mgmt.config.AppPaymentConfig;
+import sentia.aryamba.clinic_mgmt.config.AppPgConfig;
 import sentia.aryamba.clinic_mgmt.core.exception.Severity;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
-import sentia.aryamba.clinic_mgmt.modules.paymentgateway.constants.PGConstants;
-import sentia.aryamba.clinic_mgmt.modules.paymentgateway.exceptions.PaymentGatewayException;
+import sentia.aryamba.clinic_mgmt.modules.commons.services.AppAmtUtils;
+import sentia.aryamba.clinic_mgmt.modules.paymentgateway.core.PaymentGatewayException;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.*;
-import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.PGConfigHelper;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.PGOrderService;
+import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.PgConfigHelper;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -32,61 +33,64 @@ import java.util.List;
 @Validated
 public class RazorpayPGOrderService implements PGOrderService {
 
+    private final AppPgConfig appPgConfig;
+    private final AppPaymentConfig appPaymentConfig;
+    private final AppAmtUtils appAmtUtils;
     private final RazorpayHelper razorpayHelper;
-    private final PGConfigHelper pgConfigHelper;
+    private final RazorpayDtoHelper razorpayDtoHelper;
+    private final PgConfigHelper pgConfigHelper;
 
     //#region Create Order
 
     /**
      * Creates a payment order at Razorpay
+     * Code Review: COMPLETED
      */
+    @SuppressWarnings("ExtractMethodRecommender")
     @Override
     public PGOrder createOrder(@NotNull Long facilityId, @Valid @NotNull CreatePGOrderReq req) {
         StringTrimmer.trimAllStringsToNull(req);
-        validateOrderAmount(req.getAmount());
 
+        // Validate Order Amount
+        BigDecimal min = appPgConfig.getRazorpayMinSupportedAmount();
+        BigDecimal max = appPgConfig.getRazorpayMaxSupportedAmount();
+        if (!appAmtUtils.isWithinRange(req.getAmount(), min, max)) {
+            var ex = new PaymentGatewayException("Invalid order amount: " + req.getAmount());
+            ex.setTitle("Invalid Amount");
+            ex.setDetail(String.format("Amount must be between %s and %s", min, max));
+            ex.setSeverity(Severity.WARNING);
+            throw ex;
+        }
+
+        // Create Razorpay Client
         RazorpayClient razorpayClient = razorpayHelper.createClientOrThrow(facilityId);
 
         try {
             JSONObject orderRequest = new JSONObject();
-            orderRequest.put("amount", razorpayHelper.toPaise(req.getAmount()));
-            orderRequest.put("currency", PGConstants.CURRENCY_INR);
+            orderRequest.put("amount", appAmtUtils.amountMajorToMinor(req.getAmount()));
+            orderRequest.put("currency", appPaymentConfig.getCurrency());
             orderRequest.put("receipt", req.getReceiptId());
+
             if (!CollectionUtils.isEmpty(req.getNotes())) {
                 orderRequest.put("notes", new JSONObject(req.getNotes()));
             }
+
             Order order = razorpayClient.orders.create(orderRequest);
-            return razorpayHelper.toPGOrder(razorpayHelper.toRazorpayOrder(order));
+            return razorpayDtoHelper.pgOrderFromRazorpayOrder(razorpayDtoHelper.razorpayOrderFromEntity(order));
+
         } catch (Exception e) {
             String errorType = (e instanceof RazorpayException) ? "Razorpay" : "Unexpected";
             log.error("{} order creation failed for facilityId: {}", errorType, facilityId, e);
-            throw buildOrderCreateException(facilityId, req, e);
-        }
-    }
 
-    private PaymentGatewayException buildOrderCreateException(Long facilityId, CreatePGOrderReq req, Exception e) {
-        PaymentGatewayException ex = new PaymentGatewayException("Failed to create Razorpay order");
-        ex.setErrorCode(PaymentGatewayException.PG_CREATE_ORDER_FAILED);
-        ex.setTitle("Payment processing error");
-        ex.setDetail("Unable to create payment order. Please try again.");
-        ex.addDataItem("facilityId", facilityId);
-        ex.addDataItem("amount", req.getAmount());
-        ex.addDataItem("receiptId", req.getReceiptId());
-        ex.setSeverity(Severity.CRITICAL);
-        ex.setCause(e);
-        return ex;
-    }
-
-    /**
-     * Validates that the order amount is within the allowed range.
-     */
-    private void validateOrderAmount(@NotNull @Positive BigDecimal amount) {
-        if (amount.compareTo(PGConstants.MIN_PG_AMOUNT) < 0 || amount.compareTo(PGConstants.MAX_PG_AMOUNT) > 0) {
-            PaymentGatewayException ex = new PaymentGatewayException("Invalid order amount: " + amount);
-            ex.setErrorCode(PaymentGatewayException.PG_CREATE_ORDER_INVALID_AMOUNT);
-            ex.setTitle("Invalid Amount");
-            ex.setDetail(String.format("Amount must be between %s and %s", PGConstants.MIN_PG_AMOUNT, PGConstants.MAX_PG_AMOUNT));
-            ex.setSeverity(Severity.WARNING);
+            PaymentGatewayException ex = new PaymentGatewayException("Failed to create Razorpay order");
+            ex.setErrorCode(PaymentGatewayException.PG_CREATE_ORDER_FAILED);
+            ex.setTitle("Payment processing error");
+            ex.setDetail("Unable to create payment order. Please try again.");
+            ex.addDataItem("facilityId", facilityId);
+            ex.addDataItem("amount", req.getAmount());
+            ex.addDataItem("receiptId", req.getReceiptId());
+            ex.setSeverity(Severity.CRITICAL);
+            ex.setCause(e);
             throw ex;
         }
     }
@@ -97,13 +101,14 @@ public class RazorpayPGOrderService implements PGOrderService {
 
     /**
      * Retrieves the details of a specific payment order from Razorpay.
+     * Code Review: IN PROGRESS
      */
     @Override
     public PGOrder getOrderById(@NotNull Long facilityId, @NotBlank String orderId) {
         try {
             RazorpayClient razorpayClient = razorpayHelper.createClientOrThrow(facilityId);
             Order order = razorpayClient.orders.fetch(orderId);
-            return razorpayHelper.toPGOrder(razorpayHelper.toRazorpayOrder(order));
+            return razorpayDtoHelper.pgOrderFromRazorpayOrder(razorpayDtoHelper.razorpayOrderFromEntity(order));
         } catch (RazorpayException rpe) {
             log.error("Error fetching order from Razorpay - facilityId: {}, orderId: {}", facilityId, orderId, rpe);
             PaymentGatewayException ex = new PaymentGatewayException("Failed to fetch order from Razorpay");
@@ -129,7 +134,7 @@ public class RazorpayPGOrderService implements PGOrderService {
 
             // Fetching and converting order details
             Order order = razorpayClient.orders.fetch(orderId);
-            PGOrder pgOrder = razorpayHelper.toPGOrder(razorpayHelper.toRazorpayOrder(order));
+            PGOrder pgOrder = razorpayDtoHelper.pgOrderFromRazorpayOrder(razorpayDtoHelper.razorpayOrderFromEntity(order));
 
             // Fetching and converting payment details
             List<PGPayment> pgPayments = fetchAndMapPayments(razorpayClient, orderId);
@@ -174,24 +179,37 @@ public class RazorpayPGOrderService implements PGOrderService {
     //#region Verify Payment Signature
 
     /**
-     * Verifies the payment signature returned by the Checkout to ensure the payment is authentic.
+     * Verifies the payment signature from Razorpay Checkout to ensure authenticity.
+     * Code Review: COMPLETED
      */
     @Override
-    public boolean verifyPaymentSignature(@NotNull Long facilityId, @NotNull @Valid VerifyPaymentSignatureReq req) {
+    public boolean verifyPaymentSignature(@NotNull Long facilityId, @NotBlank String pgOrderId, @NotBlank String pgPaymentId, @NotBlank String pgSignature) {
         try {
-            // Retrieve the key secret for signature verification
             String keySecret = pgConfigHelper.getRazorpaySecret(facilityId);
 
-            // Build the options object as required by Razorpay SDK
             JSONObject options = new JSONObject();
-            options.put("razorpay_order_id", req.getPgOrderId());
-            options.put("razorpay_payment_id", req.getPgPaymentId());
-            options.put("razorpay_signature", req.getPgSignature());
-
-            // Verify using Razorpay SDK utility
+            options.put("razorpay_order_id", pgOrderId);
+            options.put("razorpay_payment_id", pgPaymentId);
+            options.put("razorpay_signature", pgSignature);
             return Utils.verifyPaymentSignature(options, keySecret);
 
         } catch (RazorpayException e) {
+            log.debug("Unable to verify payment signature", e);
+            return false;
+        }
+    }
+
+    /**
+     * Verifies the webhook signature from Razorpay to ensure authenticity.
+     * Code Review: COMPLETED
+     */
+    @Override
+    public boolean verifyWebhookSignature(@NotNull Long facilityId, @NotBlank String payload, @NotBlank String signature) {
+        try {
+            String webhookSecret = pgConfigHelper.getRazorpayWebhookSecret(facilityId);
+            return Utils.verifyWebhookSignature(payload, signature, webhookSecret);
+        } catch (RazorpayException e) {
+            log.debug("Webhook signature verification failed", e);
             return false;
         }
     }
@@ -209,8 +227,8 @@ public class RazorpayPGOrderService implements PGOrderService {
 
         // Capture payment at Razorpay
         JSONObject paymentRequest = new JSONObject();
-        paymentRequest.put("amount", razorpayHelper.toPaise(req.getAmount()));
-        paymentRequest.put("currency", PGConstants.CURRENCY_INR);
+        paymentRequest.put("amount", appAmtUtils.amountMajorToMinor(req.getAmount()));
+        paymentRequest.put("currency", appPaymentConfig.getCurrency());
 
         // Fetch paymentId from request
         Payment payment;
@@ -230,7 +248,7 @@ public class RazorpayPGOrderService implements PGOrderService {
         }
 
         // Convert and return the captured payment
-        return razorpayHelper.toPGPayment(razorpayHelper.toRazorpayPayment(payment));
+        return razorpayDtoHelper.pgPaymentFromRazorpayPayment(razorpayDtoHelper.razorpayPaymentFromEntity(payment));
     }
     //#endregion
 
@@ -243,11 +261,11 @@ public class RazorpayPGOrderService implements PGOrderService {
 
             // Fetch payment
             Payment payment = razorpayClient.payments.fetch(paymentId);
-            PGPayment pgPayment = razorpayHelper.toPGPayment(razorpayHelper.toRazorpayPayment(payment));
+            PGPayment pgPayment = razorpayDtoHelper.pgPaymentFromRazorpayPayment(razorpayDtoHelper.razorpayPaymentFromEntity(payment));
 
             // Fetch refunds for payment
             List<Refund> refunds = razorpayClient.payments.fetchAllRefunds(paymentId);
-            List<PGRefund> pgRefunds = razorpayHelper.mapRefundsToDomain(refunds);
+            List<PGRefund> pgRefunds = razorpayDtoHelper.pgRefundListFromRazorpayEntityList(refunds);
 
             return new PGPaymentDetails(pgPayment, pgRefunds);
         } catch (RazorpayException rpe) {
@@ -276,7 +294,7 @@ public class RazorpayPGOrderService implements PGOrderService {
             return pgPayments;
         }
         for (Payment payment : payments) {
-            pgPayments.add(razorpayHelper.toPGPayment(razorpayHelper.toRazorpayPayment(payment)));
+            pgPayments.add(razorpayDtoHelper.pgPaymentFromRazorpayPayment(razorpayDtoHelper.razorpayPaymentFromEntity(payment)));
         }
         return pgPayments;
     }

@@ -1,13 +1,17 @@
 package sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.razorpay;
 
 import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 /**
  * DTO representing a Razorpay Payment.
+ * <a href="https://razorpay.com/docs/api/payments/entity/?preferred-country=IN">View Details</a>
+ * Code Review: COMPLETED
  */
-@Data
+@Getter
+@Setter
 @AllArgsConstructor
 @NoArgsConstructor
 public class RazorpayPayment {
@@ -17,6 +21,7 @@ public class RazorpayPayment {
 
     private Integer amount;
     private RazorpayPaymentStatus status;
+
     private String method;
 
     private Integer amountRefunded;

@@ -11,7 +11,8 @@ import lombok.NoArgsConstructor;
 import java.math.BigDecimal;
 
 /**
- * Domain model for capturing payment details from the payment gateway.
+ * Domain model for capturing payment from the payment gateway.
+ * Code Review: COMPLETED
  */
 @Data
 @Builder

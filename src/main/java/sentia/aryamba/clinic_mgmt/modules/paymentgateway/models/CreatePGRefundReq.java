@@ -5,21 +5,22 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
-import sentia.aryamba.clinic_mgmt.modules.paymentgateway.constants.PGConstants;
+import lombok.Setter;
+import sentia.aryamba.clinic_mgmt.config.AppPgConfig;
 
 import java.math.BigDecimal;
 import java.util.Map;
 
 /**
  * Request model for creating a refund.
+ * Code Review: COMPLETED
  */
-@Data
-@Builder
 @AllArgsConstructor
 @NoArgsConstructor
+@Getter
+@Setter
 public class CreatePGRefundReq {
 
     @NotBlank
@@ -30,9 +31,9 @@ public class CreatePGRefundReq {
     private BigDecimal amount;
 
     @NotBlank
-    @Size(max = PGConstants.RECEIPT_NUMBER_MAX_LENGTH)
+    @Size(max = AppPgConfig.RECEIPT_NUMBER_MAX_LENGTH)
     private String receipt;
 
-    @Size(max = PGConstants.MAX_NO_ORDER_NOTES_LENGTH)
+    @Size(max = AppPgConfig.ORDER_NOTES_MAX_ITEMS)
     private Map<String, String> notes;
 }

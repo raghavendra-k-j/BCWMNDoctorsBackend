@@ -12,10 +12,10 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptPaymentStatu
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
-import sentia.aryamba.clinic_mgmt.modules.paymentgateway.exceptions.PaymentGatewayException;
-import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.PGConfigHelper;
+import sentia.aryamba.clinic_mgmt.modules.paymentgateway.core.PaymentGatewayException;
+import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.PgConfigHelper;
+import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.PGOrderService;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.razorpay.RazorpayEventType;
-import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.razorpay.RazorpayHelper;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.razorpay.RazorpayPayment;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.razorpay.RazorpayWebhookDTOMapper;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.razorpay.RazorpayWebhookEvent;
@@ -31,9 +31,9 @@ public class CaptureApptPaymentWebhookService {
 
     private final ApptPaymentRepo apptPaymentRepo;
     private final ApptRepo apptRepo;
-    private final RazorpayHelper razorpayHelper;
+    private final PGOrderService pgOrderService;
     private final RazorpayWebhookDTOMapper webhookMapper;
-    private final PGConfigHelper pgConfigHelper;
+    private final PgConfigHelper pgConfigHelper;
     private final ApptConfirmHelper apptConfirmHelper;
 
 
@@ -91,8 +91,7 @@ public class CaptureApptPaymentWebhookService {
 
         // Verify webhook signature
         Long facilityId = appt.getFacilityId();
-        String webhookSecret = pgConfigHelper.getRazorpayWebhookSecret(facilityId);
-        if (!razorpayHelper.verifyWebhookSignature(payload, signature, webhookSecret)) {
+        if (!pgOrderService.verifyWebhookSignature(facilityId, payload, signature)) {
             log.error("Webhook signature verification failed for orderId: {}", pgOrderId);
             throw new PaymentGatewayException("Webhook signature verification failed");
         }
