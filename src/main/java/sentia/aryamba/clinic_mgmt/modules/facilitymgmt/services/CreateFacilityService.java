@@ -156,10 +156,6 @@ public class CreateFacilityService {
         RoleEntity doctorRoleEntity = buildRole(facility, branch, RoleType.DOCTOR);
         roles.add(doctorRoleEntity);
 
-        // Create Front Desk Role
-        RoleEntity frontDeskRoleEntity = buildRole(facility, branch, RoleType.FRONT_DESK);
-        roles.add(frontDeskRoleEntity);
-
         // Save Roles
         var createdRoles = roleRepo.saveAllAndFlush(roles);
         log.info("Created default roles for facility {}: {}", facility.getFacilityId(), createdRoles.stream().map(RoleEntity::getType).toList());
@@ -191,7 +187,7 @@ public class CreateFacilityService {
         role.setFacilityId(facility.getFacilityId());
         role.setBranchId(branch.getBranchId());
         role.setType(type);
-        role.setName(type.name());
+        role.setName(type.getName());
         role.setIsDefault(true);
         return role;
     }

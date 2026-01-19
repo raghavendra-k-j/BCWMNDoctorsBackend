@@ -3,6 +3,10 @@ package sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity;
 import jakarta.persistence.AttributeConverter;
 import jakarta.persistence.Converter;
 
+/**
+ * Converter to persist RoleType enum as String in the database.
+ * Code Review: COMPLETED
+ */
 @Converter(autoApply = true)
 public class RoleTypeConverter implements AttributeConverter<RoleType, String> {
 
@@ -11,7 +15,7 @@ public class RoleTypeConverter implements AttributeConverter<RoleType, String> {
         if (roleType == null) {
             return null;
         }
-        return roleType.value();
+        return roleType.getValue();
     }
 
     @Override

@@ -1,8 +1,9 @@
 package sentia.aryamba.clinic_mgmt.modules.staffmgmt.services;
 
+import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.exception.DataInConsistentException;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
@@ -13,27 +14,21 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RoleEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RolePermissionEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.RoleBase;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.RoleDetails;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffActor;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.RolePermissionRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.RoleRepo;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
-@Slf4j
 @Service
 @RequiredArgsConstructor
+@Validated
 public class RoleHelperService {
 
     private final RoleRepo roleRepo;
     private final AppMessageSource ms;
     private final RolePermissionRepo rolePermissionRepo;
-    private final StaffActorService staffActorService;
-
 
     //#region Find Role in Scope
     public RoleEntity findByIdInScope(CurrentStaff actor, Long roleId) {
@@ -72,29 +67,17 @@ public class RoleHelperService {
         detail.setIsDefault(roleEntity.getIsDefault());
         detail.setName(roleEntity.getName());
         detail.setDescription(roleEntity.getDescription());
-        detail.setIsActive(roleEntity.getIsActive());
-        detail.setInactivatedAt(roleEntity.getInactivatedAt());
-        detail.setInactivatedReason(roleEntity.getInactivatedReason());
-
-        // Find the Creator and Updater
-        Map<Long, StaffActor> actorsMap = staffActorService.findAllByIds(
-                Stream.of(roleEntity.getCreatedBy(), roleEntity.getUpdatedBy())
-                        .filter(Objects::nonNull)
-                        .collect(Collectors.toSet())
-        );
-        StaffActor creator = roleEntity.getCreatedBy() != null ? actorsMap.get(roleEntity.getCreatedBy()) : null;
-        StaffActor updater = roleEntity.getUpdatedBy() != null ? actorsMap.get(roleEntity.getUpdatedBy()) : null;
-
-        detail.setCreatedAt(roleEntity.getCreatedAt());
-        detail.setCreator(creator);
-        detail.setUpdatedAt(roleEntity.getUpdatedAt());
-        detail.setUpdater(updater);
 
         // Set permissions
         List<RolePermissionEntity> perms = rolePermissionRepo.findByRoleId(roleEntity.getRoleId());
         Set<String> permIds = perms.stream().map(RolePermissionEntity::getPermissionId).collect(Collectors.toSet());
         detail.setPermissions(permIds);
 
+        detail.setIsActive(roleEntity.getIsActive());
+        detail.setInactivatedAt(roleEntity.getInactivatedAt());
+        detail.setInactivatedReason(roleEntity.getInactivatedReason());
+        detail.setCreatedAt(roleEntity.getCreatedAt());
+        detail.setUpdatedAt(roleEntity.getUpdatedAt());
         return detail;
     }
     //#endregion
@@ -118,7 +101,7 @@ public class RoleHelperService {
     }
 
 
-    public RoleBase buildRoleBase(RoleEntity roleEntity) {
+    public RoleBase buildRoleBase(@NotNull RoleEntity roleEntity) {
         RoleBase roleBase = new RoleBase();
         roleBase.setRoleId(roleEntity.getRoleId());
         roleBase.setType(roleEntity.getType());

@@ -2,30 +2,43 @@ package sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
+import lombok.AllArgsConstructor;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.ToString;
 
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-public record RoleType(String value, String name) {
+/**
+ * Used for determining the persona of the user
+ * Staff
+ * Doctor
+ * <p>
+ * Code Review: COMPLETED
+ */
+@SuppressWarnings("ClassCanBeRecord")
+@Getter
+@AllArgsConstructor
+@EqualsAndHashCode
+@ToString
+public final class RoleType {
 
-    public static final RoleType ADMIN = new RoleType("admin", "Administrator");
+    private final String value;
+    private final String name;
+
+    //TODO: Rename the admin value to staff in future releases
+    public static final RoleType ADMIN = new RoleType("admin", "Staff");
     public static final RoleType DOCTOR = new RoleType("doctor", "Doctor");
-    public static final RoleType FRONT_DESK = new RoleType("front_desk", "Front Desk");
 
-    public static final List<RoleType> ROLE_TYPES = List.of(
-            ADMIN,
-            DOCTOR,
-            FRONT_DESK
-    );
+    public static final List<RoleType> VALUES_LIST = List.of(ADMIN, DOCTOR);
 
-    public static final Map<String, RoleType> ROLE_TYPE_MAP = ROLE_TYPES
-            .stream()
-            .collect(Collectors.toMap(RoleType::value, roleType -> roleType));
+    public static final Map<String, RoleType> VALUES_MAP = VALUES_LIST.stream().collect(Collectors.toMap(RoleType::getValue, roleType -> roleType));
 
-
+    @JsonCreator
     public static RoleType fromValue(String value) {
-        return ROLE_TYPE_MAP.get(value);
+        return VALUES_MAP.get(value);
     }
 
     public static RoleType requireFromValue(String value) {
@@ -36,6 +49,10 @@ public record RoleType(String value, String name) {
         return roleType;
     }
 
+    @JsonValue
+    public String getValue() {
+        return value;
+    }
 
     public boolean isAdmin() {
         return this.value.equals(ADMIN.value);
@@ -44,19 +61,4 @@ public record RoleType(String value, String name) {
     public boolean isDoctor() {
         return this.value.equals(DOCTOR.value);
     }
-
-    public boolean isFrontDesk() {
-        return this.value.equals(FRONT_DESK.value);
-    }
-
-    @JsonValue
-    public String toJson() {
-        return this.value;
-    }
-
-    @JsonCreator
-    public static RoleType fromJson(String value) {
-        return requireFromValue(value);
-    }
-
 }

@@ -19,7 +19,7 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.RoleUpsertService;
 
 import java.util.List;
 
-@Tag(name = "Role Management", description = "Operations related to role and permission management")
+@Tag(name = "Role Management")
 @RestController
 @RequestMapping("/roles")
 @RequiredArgsConstructor
@@ -48,7 +48,7 @@ public class RoleMgmtController {
     @Operation(summary = "Create Role")
     @PostMapping
     public ResponseEntity<RoleDetails> createRole(HttpServletRequest request, @Valid @RequestBody RoleUpsertReq req) {
-        CurrentStaff actor = currentActorService.requireFromRequest(request);
+        CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
         RoleDetails roleDetails = roleUpsertService.createRole(actor, req);
         return ResponseEntity.ok(roleDetails);
     }
@@ -56,7 +56,7 @@ public class RoleMgmtController {
     @Operation(summary = "Update Role")
     @PostMapping("/{roleId}/update")
     public ResponseEntity<RoleDetails> updateRole(HttpServletRequest request, @PathVariable("roleId") Long roleId, @Valid @RequestBody RoleUpsertReq req) {
-        CurrentStaff staff = currentActorService.requireFromRequest(request);
+        CurrentStaff staff = currentActorService.requireStaffFromRequest(request);
         req.setRoleId(roleId);
         RoleDetails roleDetails = roleUpsertService.updateRole(staff, req);
         return ResponseEntity.ok(roleDetails);
@@ -65,7 +65,7 @@ public class RoleMgmtController {
     @Operation(summary = "Deactivate Role")
     @PostMapping("/{roleId}/deactivate")
     public ResponseEntity<RoleDetails> deactivateRole(HttpServletRequest request, @PathVariable("roleId") Long roleId, @Valid @RequestBody DeactivateEntityReq req) {
-        CurrentStaff staff = currentActorService.requireFromRequest(request);
+        CurrentStaff staff = currentActorService.requireStaffFromRequest(request);
         RoleDetails res = roleUpsertService.deactivateRole(staff, roleId, req);
         return ResponseEntity.ok(res);
     }
@@ -78,7 +78,7 @@ public class RoleMgmtController {
     @Operation(summary = "Get Role Details")
     @GetMapping("/{roleId}")
     public ResponseEntity<RoleDetails> getRoleDetails(HttpServletRequest request, @PathVariable("roleId") Long roleId) {
-        CurrentStaff staff = currentActorService.requireFromRequest(request);
+        CurrentStaff staff = currentActorService.requireStaffFromRequest(request);
         RoleDetails res = roleQueryService.getRoleDetailById(staff, roleId);
         return ResponseEntity.ok(res);
     }
@@ -86,7 +86,7 @@ public class RoleMgmtController {
     @Operation(summary = "Lookup Roles")
     @PostMapping("/lookup")
     public ResponseEntity<List<RoleBase>> lookupRoles(HttpServletRequest request, @RequestBody(required = false) LookupRolesReq req) {
-        CurrentStaff staff = currentActorService.requireFromRequest(request);
+        CurrentStaff staff = currentActorService.requireStaffFromRequest(request);
         List<RoleBase> res = roleQueryService.lookupRoles(staff, req);
         return ResponseEntity.ok(res);
     }
@@ -94,7 +94,7 @@ public class RoleMgmtController {
     @Operation(summary = "Query Roles")
     @PostMapping("/query")
     public ResponseEntity<PagedRes<RoleListItem>> queryRoles(HttpServletRequest request, @RequestBody QueryRolesReq req) {
-        CurrentStaff staff = currentActorService.requireFromRequest(request);
+        CurrentStaff staff = currentActorService.requireStaffFromRequest(request);
         PagedRes<RoleListItem> res = roleQueryService.queryRoles(staff, req);
         return ResponseEntity.ok(res);
     }
