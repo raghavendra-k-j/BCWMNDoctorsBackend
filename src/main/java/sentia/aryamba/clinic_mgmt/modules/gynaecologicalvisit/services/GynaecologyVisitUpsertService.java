@@ -34,6 +34,9 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -76,9 +79,52 @@ public class GynaecologyVisitUpsertService {
         // If updating, fetch existing visit
         if (ctx.isUpdate()) {
             VisitHeaderEntity existing = visitHistoryHelperService.findActiveByIdInScopeOrThrow(
-                    actor, req.getVisitHeaderReq().getVisitHeaderId()
-            );
+                    actor, req.getVisitHeaderReq().getVisitHeaderId());
             ctx.setExistingVisitHeader(existing);
+
+
+            List<MedicalHistoryData> existingMedicalList =
+                    medicalHistoryDataRepository.findByPatientIdAndVisitIdAndVisitType(req.getVisitHeaderReq().getPatientId(), req.getVisitHeaderReq().getVisitId(), req.getVisitHeaderReq().getVisitType());
+            Map<Integer, MedicalHistoryData> existingMap = existingMedicalList.stream()
+                    .collect(Collectors.toMap(
+                            MedicalHistoryData::getMedicalHistoryDataId,
+                            Function.identity()));
+            ctx.setExistingMedicalHistoryMap(existingMap);
+
+            List<DiagnosisEntity> existingDiagnosisList =
+                    diagnosisRepository.findByPatientIdAndVisitIdAndVisitType(req.getVisitHeaderReq().getPatientId(), req.getVisitHeaderReq().getVisitId(), req.getVisitHeaderReq().getVisitType());
+            Map<Integer, DiagnosisEntity> existingDiagnosisMap = existingDiagnosisList.stream()
+                    .collect(Collectors.toMap(
+                            DiagnosisEntity::getVisitDiagnosisId,
+                            Function.identity()));
+            ctx.setExistingDiagnosisMap(existingDiagnosisMap);
+
+            List<PrescriptionDetailsEntity> existingPrescriptionList =
+                    prescriptionDetailsRepository.findByPatientIdAndVisitIdAndVisitType(req.getVisitHeaderReq().getPatientId(), req.getVisitHeaderReq().getVisitId(), req.getVisitHeaderReq().getVisitType());
+            Map<Integer, PrescriptionDetailsEntity> existingPrescriptionMap = existingPrescriptionList.stream()
+                    .collect(Collectors.toMap(
+                            PrescriptionDetailsEntity::getPresscriptionId,
+                            Function.identity()));
+            ctx.setExistingPrescriptionList(existingPrescriptionMap);
+
+
+            List<InvestigationHistoryEntity> existingInvestigationList =
+                    investigationHistoryRepository.findByPatientIdAndVisitIdAndVisitType(req.getVisitHeaderReq().getPatientId(), req.getVisitHeaderReq().getVisitId(), req.getVisitHeaderReq().getVisitType());
+            Map<Integer, InvestigationHistoryEntity> existingInvestigationMap = existingInvestigationList.stream()
+                    .collect(Collectors.toMap(
+                            InvestigationHistoryEntity::getInvestigationId,
+                            Function.identity()));
+            ctx.setExistingInvestigationList(existingInvestigationMap);
+
+
+            ExaminationEntity existingExamination =
+                    examinationRepository.findByPatientIdAndVisitId(req.getVisitHeaderReq().getPatientId(), req.getVisitHeaderReq().getVisitId());
+            ctx.setExaminationEntity(existingExamination);
+
+            GynaecologyEntity existingGynae =
+                    gynaecologyRepository.findByPatientIdAndVisitId(req.getVisitHeaderReq().getPatientId(), req.getVisitHeaderReq().getVisitId());
+            ctx.setGynaecologyEntity(existingGynae);
+
         }
 
         // Save entities
@@ -94,7 +140,6 @@ public class GynaecologyVisitUpsertService {
 //        return detailHelper.buildVisitDetailsFromEntity(savedVisit);
     }
 
-    @Transactional
     private ResEither<HttpError, CompleteGynaecologyVisitDetails> doUpsert(
             CurrentStaff actor,
             GynaecologyVisitUpsertReq req,
@@ -103,61 +148,89 @@ public class GynaecologyVisitUpsertService {
         List<DiagnosisFollowupEntity> diagnosisFollowUpEntityList = new ArrayList<>();
 
         // Perform Db Uniqueness Validation
-        var validationError = performUniquenessValidation(req, ctx);
-        if (validationError != null) {
-            return ResEither.error(validationError);
+        if (!ctx.isUpdate()) {
+            var validationError = performUniquenessValidation(req, ctx);
+            if (validationError != null) {
+                return ResEither.error(validationError);
+            }
         }
 
 
         // Clone old
         VisitHeaderEntity oldVisitEntity = ctx.isUpdate() ? ctx.getExistingVisitHeader().clone() : null;
+        ExaminationEntity oldExaminationEntity = ctx.isUpdate() ? ctx.getExaminationEntity().clone() : null;
+        GynaecologyEntity oldgynaecologyEntity = ctx.isUpdate() ? ctx.getGynaecologyEntity().clone() : null;
+
 
         // Build visit
         VisitHeaderEntity visit = buildVisitHeaderEntity(req.getVisitHeaderReq(), ctx);
         visit = visitHistoryRepo.save(visit);
 
         // Save prescriptions
-        List<MedicalHistoryData> medicalHistoryDataList = buildMedicalHistoryEntities(req.getMedicalHistoryDataList(), visit,ctx);
+        List<MedicalHistoryData> medicalHistoryDataList = buildMedicalHistoryEntities(req.getMedicalHistoryDataList(), visit, ctx);
 
         // Save investigations
-        List<DiagnosisEntity> diagnosisEntityList = buildDiagnosisEntities(req.getDiagnosisReqList(), visit,ctx);
+        List<DiagnosisEntity> diagnosisEntityList = buildDiagnosisEntities(req.getDiagnosisReqList(), visit, ctx);
 
-        if(ctx.isUpdate()) {
-             diagnosisFollowUpEntityList = buildDiagnosisFollowUpEntities(req.getDiagnosisFollowUpReqList(), visit);
+        if (ctx.isUpdate()) {
+            diagnosisFollowUpEntityList = buildDiagnosisFollowUpEntities(req.getDiagnosisFollowUpReqList(), visit, ctx);
         }
-        ExaminationEntity examination = buildExaminationEntity(req.getExaminationReq(), ctx,visit.getVisitType());
+        ExaminationEntity examination = buildExaminationEntity(req.getExaminationReq(), ctx, visit.getVisitType());
         examination = examinationRepository.save(examination);
 
         GynaecologyEntity gynecology = buildGynaecologyEntity(req.getGynaecologyReq(), ctx);
         gynecology = gynaecologyRepository.save(gynecology);
 
         // Save prescriptions
-        List<PrescriptionDetailsEntity> presList = buildPrescriptionEntities(req.getPrescriptionReqList(), visit);
+        List<PrescriptionDetailsEntity> presList = buildPrescriptionEntities(req.getPrescriptionReqList(), visit, ctx);
 
         // Save investigations
-        List<InvestigationHistoryEntity> invList = buildInvestigationEntities(req.getInvestigationReqList(), visit);
+        List<InvestigationHistoryEntity> invList = buildInvestigationEntities(req.getInvestigationReqList(), visit, ctx);
+
+
+        /// After preparing the AuditTrail , Saving the data in DB.
+        /// Because fetching the old record from the DB after saving to prepare AuditTrail will result the same data as new
+        medicalHistoryDataList = medicalHistoryDataRepository.saveAll(medicalHistoryDataList);
+        diagnosisEntityList = diagnosisRepository.saveAll(diagnosisEntityList);
+        presList = prescriptionDetailsRepository.saveAll(presList);
+        invList = investigationHistoryRepository.saveAll(invList);
+
+        if (ctx.isUpdate())
+            diagnosisFollowUpReposistory.saveAll(diagnosisFollowUpEntityList);
 
 
         // Audit
         if (ctx.isUpdate()) {
             auditHelperService.auditUpdates(visit, oldVisitEntity, actor);
 
+            auditHelperService.auditUpdates(gynecology, oldgynaecologyEntity, actor);
+
+            auditHelperService.auditUpdates(examination, oldExaminationEntity, actor);
+
+
             for (MedicalHistoryData medicalHistoryData : medicalHistoryDataList) {
-                MedicalHistoryData oldMedicalHistoryDataEntity = medicalHistoryDataRepository.findByMedicalHistoryDataId(medicalHistoryData.getMedicalHistoryDataId());
-                auditHelperService.auditUpdates(medicalHistoryData, oldMedicalHistoryDataEntity, actor);
+                MedicalHistoryData old = ctx.getExistingMedicalHistoryMap().get(medicalHistoryData.getMedicalHistoryDataId());
+
+//                MedicalHistoryData oldMedicalHistoryDataEntity = medicalHistoryDataRepository.findByMedicalHistoryDataId(medicalHistoryData.getMedicalHistoryDataId());
+                auditHelperService.auditUpdates(medicalHistoryData, old, actor);
             }
 
 
             for (DiagnosisFollowupEntity diagnosisFollowupEntity : diagnosisFollowUpEntityList) {
-                DiagnosisFollowupEntity oldDiagnosisFollowUpEntity = diagnosisFollowUpReposistory.findByDiagnosisFollowupId(diagnosisFollowupEntity.getDiagnosisFollowupId());
-                auditHelperService.auditUpdates(diagnosisFollowupEntity, oldDiagnosisFollowUpEntity, actor);
+//                DiagnosisFollowupEntity oldDiagnosisFollowUpEntity = diagnosisFollowUpReposistory.findByDiagnosisFollowupId(diagnosisFollowupEntity.getDiagnosisFollowupId());
+                if (ctx.getExistingDiagmosisFollwoUpList() != null) {
+                    DiagnosisFollowupEntity old = ctx.getExistingDiagmosisFollwoUpList().get(diagnosisFollowupEntity.getDiagnosisFollowupId());
+
+                    auditHelperService.auditUpdates(diagnosisFollowupEntity, old, actor);
+                }
             }
 
 
             if (diagnosisEntityList != null && diagnosisEntityList.size() > 0) {
                 for (DiagnosisEntity diagnosisEntity : diagnosisEntityList) {
-                    DiagnosisEntity oldDiagnosisDetailsEntity = diagnosisRepository.findByVisitDiagnosisId(diagnosisEntity.getVisitDiagnosisId());
-                    auditHelperService.auditUpdates(diagnosisEntity, oldDiagnosisDetailsEntity, actor);
+                    DiagnosisEntity old = ctx.getExistingDiagnosisMap().get(diagnosisEntity.getVisitDiagnosisId());
+//                    DiagnosisEntity oldDiagnosisDetailsEntity = diagnosisRepository.findByVisitDiagnosisId(diagnosisEntity.getVisitDiagnosisId());
+                    auditHelperService.auditUpdates(diagnosisEntity, old, actor);
                 }
             } /*else {
                 // 🔥 User cleared all
@@ -169,19 +242,23 @@ public class GynaecologyVisitUpsertService {
             }*/
 
 
-            for(PrescriptionDetailsEntity prescriptionDetailsEntity : presList) {
-                PrescriptionDetailsEntity oldPrescriptionDetailsEntity = prescriptionDetailsRepository.findByPresscriptionId(prescriptionDetailsEntity.getPresscriptionId());
-//                PrescriptionDetailsEntity oldPrescriptionDetailsEntity = ctx.isUpdate() ? ctx.getPrescriptionDetailsEntity().clone() : null;
-                auditHelperService.auditUpdates(prescriptionDetailsEntity, oldPrescriptionDetailsEntity, actor);
+            for (PrescriptionDetailsEntity prescriptionDetailsEntity : presList) {
+//                PrescriptionDetailsEntity oldPrescriptionDetailsEntity = prescriptionDetailsRepository.findByPresscriptionId(prescriptionDetailsEntity.getPresscriptionId());
+                PrescriptionDetailsEntity old = ctx.getExistingPrescriptionList().get(prescriptionDetailsEntity.getPresscriptionId());
+
+                //                PrescriptionDetailsEntity oldPrescriptionDetailsEntity = ctx.isUpdate() ? ctx.getPrescriptionDetailsEntity().clone() : null;
+                auditHelperService.auditUpdates(prescriptionDetailsEntity, old, actor);
             }
 
-            if(invList!= null && invList.size()>0) {
+            if (invList != null && invList.size() > 0) {
                 for (InvestigationHistoryEntity investigationDetailsEntity : invList) {
-                    InvestigationHistoryEntity oldPrescriptionDetailsEntity = investigationHistoryRepository.findByInvestigationId(investigationDetailsEntity.getInvestigationId());
+//                    InvestigationHistoryEntity oldPrescriptionDetailsEntity = investigationHistoryRepository.findByInvestigationId(investigationDetailsEntity.getInvestigationId());
 //                InvestigationHistoryEntity oldPrescriptionDetailsEntity = ctx.isUpdate() ? ctx.getInvestigationHistoryEntity().clone() : null;
-                    auditHelperService.auditUpdates(investigationDetailsEntity, oldPrescriptionDetailsEntity, actor);
+                    InvestigationHistoryEntity old = ctx.getExistingInvestigationList().get(investigationDetailsEntity.getInvestigationId());
+
+                    auditHelperService.auditUpdates(investigationDetailsEntity, old, actor);
                 }
-            }else {
+            } else {
                 // 🔥 User cleared all
                 if (invList.isEmpty()) {
                     investigationHistoryRepository.clearInvestigationFields(
@@ -191,16 +268,15 @@ public class GynaecologyVisitUpsertService {
             }
 
 
-
         }
-        /// After preparing the AuditTrail , Saving the data in DB.
+       /* /// After preparing the AuditTrail , Saving the data in DB.
         /// Because fetching the old record from the DB after saving to prepare AuditTrail will result the same data as new
         medicalHistoryDataRepository.saveAll(medicalHistoryDataList);
         diagnosisRepository.saveAll(diagnosisEntityList);
         prescriptionDetailsRepository.saveAll(presList);
         investigationHistoryRepository.saveAll(invList);
         if(ctx.isUpdate())
-        diagnosisFollowUpReposistory.saveAll(diagnosisFollowUpEntityList);
+        diagnosisFollowUpReposistory.saveAll(diagnosisFollowUpEntityList);*/
 
         CompleteGynaecologyVisitDetails completeVisitDetailsDTO = new CompleteGynaecologyVisitDetails();
         completeVisitDetailsDTO.setVisitHeaderEntity(visit);
@@ -209,8 +285,8 @@ public class GynaecologyVisitUpsertService {
         completeVisitDetailsDTO.setExaminationEntity(examination);
         completeVisitDetailsDTO.setDiagnosisEntityList(diagnosisEntityList);
 
-        if(ctx.isUpdate())
-        completeVisitDetailsDTO.setDiagnosisFollowupEntityList(diagnosisFollowUpEntityList);
+        if (ctx.isUpdate())
+            completeVisitDetailsDTO.setDiagnosisFollowupEntityList(diagnosisFollowUpEntityList);
 
         completeVisitDetailsDTO.setInvestigationHistoryEntity(invList);
         completeVisitDetailsDTO.setPrescriptionDetailsEntities(presList);
@@ -220,26 +296,44 @@ public class GynaecologyVisitUpsertService {
 
     private List<DiagnosisEntity> buildDiagnosisEntities(
             List<DiagnosisReq> list,
-            VisitHeaderEntity visit,GynaecologyVisitUpsertContext ctx) {
+            VisitHeaderEntity visit, GynaecologyVisitUpsertContext ctx) {
 
         if (list == null) return List.of();
 
+        CurrentStaff actor = ctx.getActor();
+        Map<Integer, DiagnosisEntity> existingMap =
+                ctx.getExistingDiagnosisMap();
+
         return list.stream().map(req -> {
-            DiagnosisEntity diagnosisEntity = new DiagnosisEntity();
-            if(!ctx.isUpdate()) {
+
+//            DiagnosisEntity diagnosisEntity = new DiagnosisEntity();
+
+            DiagnosisEntity diagnosisEntity;
+
+            if (ctx.isUpdate() && existingMap != null) {
+                diagnosisEntity = existingMap.get(req.getVisitDiagnosisId());
+            } else {
+                diagnosisEntity = null;
+            }
+
+
+            if (diagnosisEntity == null) {
+
+                diagnosisEntity = new DiagnosisEntity();
+
                 diagnosisEntity.setVisitId(visit.getVisitId());
                 diagnosisEntity.setVisitType(visit.getVisitType());
                 diagnosisEntity.setPatientId(req.getPatientId());
                 diagnosisEntity.setIcdCode(req.getIcdCode());
                 diagnosisEntity.setDiagnosisInitialStatus(req.getDiagnosisInitialStatus());
-                diagnosisEntity.setCreatedBy(visit.getCreatedBy());
+                diagnosisEntity.setCreatedBy(actor.getId());
                 diagnosisEntity.setDiagnosisTreatment(req.getDiagnosisTreatment());
                 diagnosisEntity.setNotes(req.getNotes());
             }
             diagnosisEntity.setDiagnosisFinalVisitId(req.getDiagnosisFinalVisitId());
             diagnosisEntity.setDiagnosisFinalStatus(req.getDiagnosisFinalStatus());
             diagnosisEntity.setDiagnosisResolvedDate(req.getDiagnosisResolvedDate());
-            diagnosisEntity.setUpdatedBy(visit.getUpdatedBy());
+            diagnosisEntity.setUpdatedBy(actor.getId());
 
             return diagnosisEntity;
         }).toList();
@@ -248,13 +342,72 @@ public class GynaecologyVisitUpsertService {
 
     private List<MedicalHistoryData> buildMedicalHistoryEntities(
             List<MedicalHistoryDataCreateReq> list,
+            VisitHeaderEntity visit,
+            GynaecologyVisitUpsertContext ctx) {
+
+        if (list == null || list.isEmpty()) {
+            return List.of();
+        }
+
+        CurrentStaff actor = ctx.getActor();
+        Map<Integer, MedicalHistoryData> existingMap =
+                ctx.getExistingMedicalHistoryMap();
+
+        return list.stream().map(req -> {
+
+            MedicalHistoryData p;
+
+            if (ctx.isUpdate() && existingMap != null) {
+                p = existingMap.get(req.getMedicalHistoryMasterId());
+            } else {
+                p = null;
+            }
+
+            if (p == null) {
+                // NEW ROW
+                p = new MedicalHistoryData();
+
+                p.setPatientId(visit.getPatientId());
+                p.setVisitId(visit.getVisitId());
+                p.setVisitType(visit.getVisitType());
+                p.setFacilityId(visit.getFacilityId());
+                p.setPregnancyNo(getPregnacyNumber(visit.getPatientId()));
+                p.setMedicalHistoryMasterId(req.getMedicalHistoryMasterId());
+                p.setName(req.getName());
+                p.setCategory(req.getCategory());
+                p.setCreatedBy(actor.getId());
+            }
+
+            // UPDATE (common fields)
+            p.setMeddSelectedOption(req.getMeddSelectedOption());
+            p.setMeddSince(req.getMeddSince());
+            p.setMeddNotes(req.getMeddNotes());
+            p.setMeddIsRisk(req.getMeddIsRisk());
+            p.setMeddPlanOfManagement(req.getMeddPlanOfManagement());
+            p.setMeddComments(req.getMeddComments());
+            p.setUpdatedBy(actor.getId());
+
+            return p;
+        }).toList();
+    }
+
+
+    private List<MedicalHistoryData> buildMedicalHistoryEntitiesOld(
+            List<MedicalHistoryDataCreateReq> list,
             VisitHeaderEntity visit, GynaecologyVisitUpsertContext ctx) {
+
         if (list == null) return List.of();
 
         return list.stream().map(req -> {
-            MedicalHistoryData p = new MedicalHistoryData();
+//            MedicalHistoryData p = new MedicalHistoryData();
 
-            if(!ctx.isUpdate()){
+            MedicalHistoryData p = ctx.isUpdate()
+                    ? ctx.getMedicalHistoryData()
+                    : new MedicalHistoryData();
+
+            CurrentStaff actor = ctx.getActor();
+
+            if (!ctx.isUpdate()) {
                 p.setPatientId(req.getPatientId());
                 p.setVisitId(req.getVisitId());
                 p.setVisitType(req.getVisitType());
@@ -264,7 +417,7 @@ public class GynaecologyVisitUpsertService {
                 p.setMedicalHistoryMasterId(req.getMedicalHistoryMasterId());
                 p.setName(req.getName());
                 p.setCategory(req.getCategory());
-                p.setCreatedBy(visit.getCreatedBy());
+                p.setCreatedBy(actor.getId());
             }
 
 
@@ -275,7 +428,7 @@ public class GynaecologyVisitUpsertService {
             p.setMeddPlanOfManagement(req.getMeddPlanOfManagement());
             p.setMeddComments(req.getMeddComments());
 
-            p.setUpdatedBy(visit.getUpdatedBy());
+            p.setUpdatedBy(actor.getId());
             return p;
         }).toList();
     }
@@ -355,7 +508,7 @@ public class GynaecologyVisitUpsertService {
     }
 
 
-    private ExaminationEntity buildExaminationEntity(ExaminationReq req, GynaecologyVisitUpsertContext ctx,String visitType) {
+    private ExaminationEntity buildExaminationEntity(ExaminationReq req, GynaecologyVisitUpsertContext ctx, String visitType) {
 
         ExaminationEntity entity = ctx.isUpdate()
                 ? ctx.getExaminationEntity()
@@ -386,7 +539,6 @@ public class GynaecologyVisitUpsertService {
         entity.setCervix(req.getCervix());
         entity.setUterus(req.getUterus());
         entity.setAdnexa(req.getAdnexa());
-
 
 
         return entity;
@@ -438,31 +590,46 @@ public class GynaecologyVisitUpsertService {
         entity.setPara(req.getPara());
 
 
-
-
         return entity;
     }
 
 
     private List<DiagnosisFollowupEntity> buildDiagnosisFollowUpEntities(
             List<DiagnosisFollowUpReq> list,
-            VisitHeaderEntity visit) {
+            VisitHeaderEntity visit, GynaecologyVisitUpsertContext ctx) {
 
         if (list == null) return List.of();
 
-        return list.stream().map(req -> {
-            DiagnosisFollowupEntity diagnosisFollowupEntity = new DiagnosisFollowupEntity();
-            diagnosisFollowupEntity.setVisitId(visit.getVisitId());
-            diagnosisFollowupEntity.setPatientId(req.getPatientId());
-            diagnosisFollowupEntity.setDiagnosisStatus(req.getDiagnosisStatus());
+        CurrentStaff actor = ctx.getActor();
+        Map<Integer, DiagnosisFollowupEntity> existingMap =
+                ctx.getExistingDiagmosisFollwoUpList();
 
+        return list.stream().map(req -> {
+
+//            DiagnosisFollowupEntity diagnosisFollowupEntity = new DiagnosisFollowupEntity();
+
+            DiagnosisFollowupEntity diagnosisFollowupEntity;
+            if (ctx.isUpdate() && existingMap != null) {
+                diagnosisFollowupEntity = existingMap.get(req.getDiagnosisFollowupId());
+            } else {
+                diagnosisFollowupEntity = null;
+            }
+
+            if (diagnosisFollowupEntity == null) {
+
+                diagnosisFollowupEntity = new DiagnosisFollowupEntity();
+                diagnosisFollowupEntity.setVisitId(visit.getVisitId());
+                diagnosisFollowupEntity.setPatientId(req.getPatientId());
+                diagnosisFollowupEntity.setCreatedBy(actor.getId());
+
+            }
+            diagnosisFollowupEntity.setDiagnosisStatus(req.getDiagnosisStatus());
             diagnosisFollowupEntity.setInitialOrigin(req.getInitialOrigin());
             diagnosisFollowupEntity.setDiagnosisStatus(req.getDiagnosisStatus());
             diagnosisFollowupEntity.setTreatment(req.getTreatment());
             diagnosisFollowupEntity.setNotes(req.getNotes());
+            diagnosisFollowupEntity.setUpdatedBy(actor.getId());
 
-            diagnosisFollowupEntity.setCreatedBy(visit.getCreatedBy());
-            diagnosisFollowupEntity.setUpdatedBy(visit.getUpdatedBy());
             return diagnosisFollowupEntity;
         }).toList();
     }
@@ -470,17 +637,36 @@ public class GynaecologyVisitUpsertService {
 
     private List<PrescriptionDetailsEntity> buildPrescriptionEntities(
             List<PrescriptionReq> list,
-            VisitHeaderEntity visit) {
+            VisitHeaderEntity visit, GynaecologyVisitUpsertContext ctx) {
         if (list == null) return List.of();
 
-        return list.stream().map(req -> {
-            PrescriptionDetailsEntity p = new PrescriptionDetailsEntity();
-            p.setVisitId(visit.getVisitId());
-            p.setVisitType(visit.getVisitType());
-            p.setPatientId(visit.getPatientId());
-            p.setDoctorId(visit.getSeenBy());
-            p.setBranchId(visit.getBranchId());
+        CurrentStaff actor = ctx.getActor();
+        Map<Integer, PrescriptionDetailsEntity> existingMap =
+                ctx.getExistingPrescriptionList();
 
+        return list.stream().map(req -> {
+
+//            PrescriptionDetailsEntity p = new PrescriptionDetailsEntity();
+
+
+            PrescriptionDetailsEntity p;
+
+            if (ctx.isUpdate() && existingMap != null) {
+                p = existingMap.get(req.getId());
+            } else {
+                p = null;
+            }
+
+            if (p == null) {
+                p = new PrescriptionDetailsEntity();
+                p.setVisitId(visit.getVisitId());
+                p.setVisitType(visit.getVisitType());
+                p.setPatientId(visit.getPatientId());
+                p.setBranchId(visit.getBranchId());
+                p.setCreatedBy(actor.getId());
+            }
+
+            p.setDoctorId(visit.getSeenBy());
             p.setMedName(req.getMedName());
             p.setDose(req.getDose());
             p.setFrequency(req.getFrequency());
@@ -488,9 +674,7 @@ public class GynaecologyVisitUpsertService {
             p.setInstructions(req.getInstructions());
             p.setMeanTime(req.getMealTime());
             p.setUrl(req.getUrl());
-
-            p.setCreatedBy(visit.getCreatedBy());
-            p.setUpdatedBy(visit.getUpdatedBy());
+            p.setUpdatedBy(actor.getId());
             /// To update the Existing Records, I should be saved to the Entity from the Request.
             /// If ID is not found its considered as new Record
            /* if (req.getId()!=null) {
@@ -502,25 +686,40 @@ public class GynaecologyVisitUpsertService {
 
     private List<InvestigationHistoryEntity> buildInvestigationEntities(
             List<InvestigationReq> list,
-            VisitHeaderEntity visit
-    ) {
+            VisitHeaderEntity visit, GynaecologyVisitUpsertContext ctx) {
 
         if (list == null) return List.of();
 
-        return list.stream().map(req -> {
-            InvestigationHistoryEntity inv = new InvestigationHistoryEntity();
-            inv.setVisitId(visit.getVisitId());
-            inv.setPatientId(visit.getPatientId());
-            inv.setDoctorId(visit.getSeenBy());
-            inv.setBranchId(visit.getBranchId());
+        CurrentStaff actor = ctx.getActor();
+        Map<Integer, InvestigationHistoryEntity> existingMap =
+                ctx.getExistingInvestigationList();
 
+        return list.stream().map(req -> {
+
+//            InvestigationHistoryEntity inv = new InvestigationHistoryEntity();
+
+            InvestigationHistoryEntity inv;
+
+            if (ctx.isUpdate() && existingMap != null) {
+                inv = existingMap.get(req.getId());
+            } else {
+                inv = null;
+            }
+
+            if (inv == null) {
+                inv = new InvestigationHistoryEntity();
+                inv.setVisitId(visit.getVisitId());
+                inv.setPatientId(visit.getPatientId());
+                inv.setBranchId(visit.getBranchId());
+                inv.setCreatedBy(actor.getId());
+            }
+
+            inv.setDoctorId(visit.getSeenBy());
             inv.setTest(req.getTest());
             inv.setScans(req.getScans());
             inv.setPrescribedAt(req.getPrescribedAt());
             inv.setDoctorPresUrl(req.getDoctorPresUrl());
-
-            inv.setCreatedBy(visit.getCreatedBy());
-            inv.setUpdatedBy(visit.getUpdatedBy());
+            inv.setUpdatedBy(actor.getId());
             ///  To update the Existing Records, I should be saved to the Entity from the Request.
             /// If ID is not found its considered as new Record
             /*if (req.getId()!=null) {

@@ -28,7 +28,7 @@ public class ExaminationEntity  extends AuditableEntity
     private Long visitExaminationId;
 
     @Column(name = ExaminationConstants.COL_VISIT_ID)
-    private Long visitId;
+    private Integer visitId;
 
     @Column(name = ExaminationConstants.COL_VISIT_TYPE)
     private String  visitType;

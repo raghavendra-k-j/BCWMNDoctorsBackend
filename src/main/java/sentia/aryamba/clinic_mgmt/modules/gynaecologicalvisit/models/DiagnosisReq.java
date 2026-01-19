@@ -13,7 +13,7 @@ public class DiagnosisReq {
 
     private Long visitDiagnosisId;
     private Long patientId;
-    private Long visitId;
+    private Integer visitId;
 
     private String icdCode;
 

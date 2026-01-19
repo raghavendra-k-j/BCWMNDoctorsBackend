@@ -30,4 +30,5 @@ public interface PrescriptionDetailsRepository   extends JpaRepository<Prescript
 
     PrescriptionDetailsEntity findByPresscriptionId(Integer presscriptionId);
 
+    List<PrescriptionDetailsEntity> findByPatientIdAndVisitIdAndVisitType(Long patientId, Integer visitId, String visitType);
 }

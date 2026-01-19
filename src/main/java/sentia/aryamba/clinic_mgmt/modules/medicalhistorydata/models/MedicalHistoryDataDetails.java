@@ -7,7 +7,7 @@ import lombok.Setter;
 @Setter
 public class MedicalHistoryDataDetails {
 
-    private Long medicalHistoryDataId;
+    private Integer medicalHistoryDataId;
     private Long facilityId;
     private Long branchId;
     private Long patientId;

@@ -7,4 +7,5 @@ import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.entity.VisitHeader
 
 @Repository
 public interface ExaminationRepository  extends JpaRepository<ExaminationEntity, Integer> {
+    ExaminationEntity findByPatientIdAndVisitId(Long patientId, Integer visitId);
 }

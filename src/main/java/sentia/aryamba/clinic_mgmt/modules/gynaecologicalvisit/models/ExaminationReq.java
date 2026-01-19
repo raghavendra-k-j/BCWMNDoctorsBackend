@@ -12,8 +12,8 @@ import java.math.BigDecimal;
 @Builder
 public class ExaminationReq {
 
-    private Long visitExaminationId;
-    private Long visitId;
+    private Integer visitExaminationId;
+    private Integer visitId;
     private String visitType;
     private Long patientId;
     private BigDecimal height;

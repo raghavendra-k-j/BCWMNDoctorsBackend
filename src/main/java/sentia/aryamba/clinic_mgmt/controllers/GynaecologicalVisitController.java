@@ -4,17 +4,26 @@ import io.swagger.v3.oas.annotations.Operation;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import sentia.aryamba.clinic_mgmt.core.pagination.PageResponse;
+import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.entity.VisitHeaderEntity;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models.CompleteGynaecologyVisitDetails;
+import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models.GynaeVisitListItemDTO;
+import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models.GynaeVisitSearchRequest;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models.GynaecologyVisitUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.services.GynaeVisitHistoryDetailHelper;
+import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.services.GynaeVisitHistoryService;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.services.GynaecologyVisitUpsertService;
-import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.AppointmentDetailsForVisit;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.VisitHistoryEntity;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.*;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.services.VisitHistoryDetailHelper;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/patient/gynaecologicalvisit")
@@ -24,6 +33,7 @@ public class GynaecologicalVisitController {
     private final CurrentActorService currentActorService;
     private final GynaecologyVisitUpsertService gynaecologyVisitUpsertService;
     private final GynaeVisitHistoryDetailHelper gynaeVisitHistoryDetailHelper;
+    private final GynaeVisitHistoryService gynaeVisitHistoryService;
 
 
 
@@ -49,6 +59,51 @@ public class GynaecologicalVisitController {
         CurrentActor actor = currentActorService.requireActorFromRequest(request);
         AppointmentDetailsForVisit visitNo = gynaeVisitHistoryDetailHelper.getCurrentAppointmentDetails(actor, patientId);
         return ResponseEntity.ok(visitNo);
+    }
+
+    // Update an existing role
+    @PostMapping("/{patientId}/{visitId}/update")
+    public ResponseEntity<CompleteGynaecologyVisitDetails> update(HttpServletRequest request, @PathVariable("patientId") Long patientId, @PathVariable Integer visitId, @RequestBody GynaecologyVisitUpsertReq req) {
+        CurrentStaff staff = currentActorService.requireStaffFromRequest(request);
+
+
+        // set values into each request item
+        req.applyPatientAndVisit(patientId,visitId);
+
+
+        CompleteGynaecologyVisitDetails res = gynaecologyVisitUpsertService.upsertGynaeVisit(staff, req);
+        return ResponseEntity.ok(res);
+    }
+
+
+    @Operation(summary = "get Visit history by patientId and search & filters")
+    @PostMapping("/visithistory/{patientId}")
+    public ResponseEntity<PageResponse<GynaeVisitListItemDTO>>
+    getVisitHistoryId(
+            HttpServletRequest httpRequest,
+            @PathVariable Long patientId,
+            @RequestBody GynaeVisitSearchRequest request
+    ) {
+
+        CurrentActor actor = currentActorService.requireActorFromRequest(httpRequest);
+
+        Page<VisitHeaderEntity> page =
+                gynaeVisitHistoryService.searchReports(patientId, request);
+
+        PageResponse<GynaeVisitListItemDTO> response =
+                new PageResponse<>(
+                        page.getContent()
+                                .stream()
+                                .map(GynaeVisitListItemDTO::toDTO)
+                                .toList(),
+                        page.getNumber(),
+                        page.getSize(),
+                        page.getTotalElements(),
+                        page.getTotalPages(),
+                        page.isLast()
+                );
+
+        return ResponseEntity.ok(response);
     }
 
 

@@ -39,5 +39,6 @@ public interface InvestigationHistoryRepository    extends JpaRepository<Investi
     void clearInvestigationFields(@Param("visitId") Integer visitId);
 
 
+    List<InvestigationHistoryEntity> findByPatientIdAndVisitIdAndVisitType(Long patientId, Integer visitId, String visitType);
 }
 

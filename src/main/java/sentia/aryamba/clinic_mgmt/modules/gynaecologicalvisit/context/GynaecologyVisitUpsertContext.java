@@ -10,6 +10,8 @@ import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.PrescriptionDetail
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.VisitHistoryEntity;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 
+import java.util.Map;
+
 @NoArgsConstructor
 @Getter
 @Setter
@@ -24,4 +26,15 @@ public class GynaecologyVisitUpsertContext {
     private DiagnosisFollowupEntity diagnosisFollowupEntity;
     private GynaecologyEntity gynaecologyEntity;
     private MedicalHistoryData medicalHistoryData;
+    private InvestigationHistoryEntity investigationHistoryEntity;
+    private PrescriptionDetailsEntity prescriptionDetailsEntity;
+
+    private Map<Integer, MedicalHistoryData> existingMedicalHistoryMap;
+    private Map<Integer, DiagnosisEntity> existingDiagnosisMap;
+    private Map<Integer, PrescriptionDetailsEntity> existingPrescriptionList;
+    private Map<Integer, InvestigationHistoryEntity> existingInvestigationList;
+    private Map<Integer,DiagnosisFollowupEntity> existingDiagmosisFollwoUpList;
+
+
+
 }

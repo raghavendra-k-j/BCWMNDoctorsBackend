@@ -23,7 +23,7 @@ public class MedicalHistoryData   extends AuditableEntity implements AuditTracka
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = MedicalHistoryDataConstants.ID)
-    private Long medicalHistoryDataId;
+    private Integer medicalHistoryDataId;
 
     @Column(name = MedicalHistoryDataConstants.FACILITY_ID)
     private Long facilityId;

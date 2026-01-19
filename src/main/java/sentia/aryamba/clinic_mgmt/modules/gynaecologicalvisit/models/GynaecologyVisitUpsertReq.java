@@ -21,4 +21,44 @@ public class GynaecologyVisitUpsertReq {
     List<PrescriptionReq> prescriptionReqList;
     List<InvestigationReq> investigationReqList;
 
+    public void applyPatientAndVisit(Long patientId, Integer visitId) {
+
+        if (visitHeaderReq != null) {
+            visitHeaderReq.setPatientId(patientId);
+            visitHeaderReq.setVisitId(visitId);
+        }
+
+        if (diagnosisReqList != null) {
+            diagnosisReqList.forEach(d -> {
+                d.setPatientId(patientId);
+                d.setVisitId(visitId);
+            });
+        }
+
+        if (diagnosisFollowUpReqList != null) {
+            diagnosisFollowUpReqList.forEach(df -> {
+                df.setPatientId(patientId);
+                df.setVisitId(visitId);
+            });
+        }
+
+        if (examinationReq != null) {
+            examinationReq.setPatientId(patientId);
+            examinationReq.setVisitId(visitId);
+        }
+
+        if (gynaecologyReq != null) {
+            gynaecologyReq.setPatientId(patientId);
+            gynaecologyReq.setVisitId(visitId);
+        }
+
+        if (medicalHistoryDataList != null) {
+            medicalHistoryDataList.forEach(mh -> {
+                mh.setPatientId(patientId);
+                mh.setVisitId(visitId);
+            });
+        }
+    }
+
+
 }
