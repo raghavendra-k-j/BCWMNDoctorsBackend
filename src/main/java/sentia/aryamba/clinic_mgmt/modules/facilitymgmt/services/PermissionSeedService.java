@@ -307,7 +307,7 @@ public class PermissionSeedService {
         Map<String, Set<String>> existingByRole = new HashMap<>();
         for (RoleTypePermissionEntity rtp : existingRolePerms) {
             existingByRole
-                    .computeIfAbsent(rtp.getRoleType().value(), k -> new HashSet<>())
+                    .computeIfAbsent(rtp.getRoleType().getValue(), k -> new HashSet<>())
                     .add(rtp.getPermissionId());
         }
 
@@ -330,9 +330,9 @@ public class PermissionSeedService {
                 continue;
             }
 
-            expectedByRole.put(roleType.name(), expectedPermIds);
+            expectedByRole.put(roleType.getName(), expectedPermIds);
 
-            Set<String> currentPerms = existingByRole.getOrDefault(roleType.name(), Collections.emptySet());
+            Set<String> currentPerms = existingByRole.getOrDefault(roleType.getName(), Collections.emptySet());
 
             // Add missing permissions
             for (String permId : expectedPermIds) {
