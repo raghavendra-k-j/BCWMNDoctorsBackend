@@ -18,6 +18,8 @@ public class PrescriptionReq {
     private Integer doctorId;
 
     private Integer visitId;
+    private String visitType;
+
     private Integer noteId;
 
     private LocalDateTime visitDate;

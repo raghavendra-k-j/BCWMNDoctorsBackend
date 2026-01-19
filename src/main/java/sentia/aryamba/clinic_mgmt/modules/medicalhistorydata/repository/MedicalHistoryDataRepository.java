@@ -11,4 +11,6 @@ public interface MedicalHistoryDataRepository extends
         JpaRepository<MedicalHistoryData, Long>,
         JpaSpecificationExecutor<MedicalHistoryData> {
     List<MedicalHistoryData> findByPatientIdAndVisitIdAndVisitType(Long patientId, Integer visitId, String visitType);
+
+    MedicalHistoryData findByMedicalHistoryDataId(Long medicalHistoryDataId);
 }

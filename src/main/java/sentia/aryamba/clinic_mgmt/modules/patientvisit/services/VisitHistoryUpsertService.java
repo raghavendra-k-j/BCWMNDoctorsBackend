@@ -230,7 +230,7 @@ public class VisitHistoryUpsertService {
             entity.setDoctorId(actor.getId());
             entity.setPaymentStatus(req.getPaymentStatus());
             entity.setPaymentAmount(req.getPaymentAmount());
-            Long pregNo = getPregnacyNumber(req.getPatientId());
+            Integer pregNo = getPregnacyNumber(req.getPatientId());
             entity.setVisitPatientStatus(getPatientStatus(req.getPatientId(),pregNo));
             entity.setPregnancyId(pregNo);
 //            entity.setVisitId(generateVisitId(actor,req.getPatientId()));
@@ -254,8 +254,8 @@ public class VisitHistoryUpsertService {
 
 
 
-    private Long getPregnacyNumber(@NotNull Long patientId) {
-        Long pregnancyNo = currentPregnancyRepo.findPatientCurrentPregId(patientId);
+    private Integer getPregnacyNumber(@NotNull Long patientId) {
+        Integer pregnancyNo = currentPregnancyRepo.findPatientCurrentPregId(patientId);
 
         return pregnancyNo;
 
@@ -272,7 +272,7 @@ public class VisitHistoryUpsertService {
     }
 
 
-    private String getPatientStatus(@NotNull Long patientId, Long pregNo) {
+    private String getPatientStatus(@NotNull Long patientId, Integer pregNo) {
 
         if(pregNo >0)
         {

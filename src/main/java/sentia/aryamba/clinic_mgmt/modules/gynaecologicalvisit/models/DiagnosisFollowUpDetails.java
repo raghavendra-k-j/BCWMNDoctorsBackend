@@ -1,0 +1,28 @@
+package sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models;
+
+import lombok.*;
+
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class DiagnosisFollowUpDetails {
+
+    private Long diagnosisFollowupId;
+
+    private Long patientId;
+
+    private Long visitDiagnosisId;
+
+    private Integer visitId;
+    private String visitType;
+
+    private Boolean initialOrigin;
+
+    private String diagnosisStatus;
+
+    private String treatment;
+
+    private String notes;
+}

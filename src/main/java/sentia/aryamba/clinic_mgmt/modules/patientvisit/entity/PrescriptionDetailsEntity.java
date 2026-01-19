@@ -41,6 +41,9 @@ public class PrescriptionDetailsEntity extends AuditableEntity
     @Column(name = PrescriptionNotesConstants.COL_VISIT_ID)
     private Integer visitId;
 
+    @Column(name = PrescriptionNotesConstants.COL_VISIT_TYPE)
+    private String visitType;
+
     @Column(name = PrescriptionNotesConstants.COL_NOTE_ID)
     private Integer noteId;
 

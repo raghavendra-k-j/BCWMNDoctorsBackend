@@ -24,7 +24,7 @@ public class VisitHistoryDetails {
     @NotNull
     private Long doctorId;
 
-    private Long pregnancyId;
+    private Integer pregnancyId;
     private Integer appointmentId;
     private String patientStatus;
     private String paymentStatus;

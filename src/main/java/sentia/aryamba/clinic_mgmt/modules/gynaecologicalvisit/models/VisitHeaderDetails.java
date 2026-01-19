@@ -1,0 +1,24 @@
+package sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models;
+
+import lombok.*;
+
+import java.time.LocalDate;
+import java.time.LocalTime;
+
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class VisitHeaderDetails {
+
+    private Long visitHeaderId;
+    private Long patientId;
+    private Integer visitId;
+    private String visitType;
+    private String visitCategory;
+    private LocalDate visitDate;
+    private LocalTime visitTime;
+    private String advice;
+    private LocalDate followUpDate;
+}

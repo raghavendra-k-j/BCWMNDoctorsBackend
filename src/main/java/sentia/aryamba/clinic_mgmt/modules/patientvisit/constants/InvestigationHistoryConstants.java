@@ -5,7 +5,7 @@ public class InvestigationHistoryConstants {
 
     private InvestigationHistoryConstants() {}
 
-    public static final String TABLE_NAME = "investigation_history";
+    public static final String TABLE_NAME = "investigation_header";
 
     public static final String COL_INVH_ID = "investigation_history_id";
     public static final String COL_BRANCH_ID = "branch_id";

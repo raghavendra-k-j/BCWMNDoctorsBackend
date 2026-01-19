@@ -1,0 +1,41 @@
+package sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models;
+
+import lombok.*;
+
+import java.time.LocalDate;
+
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class GynaecologyReq {
+
+    private Long gyneVisitId;
+    private Long patientId;
+    private Integer visitId;
+    private String presentComplaints;
+    private String menstrualStatus;
+    private String cervicalScreeningDone;
+    private String cervicalScreeningType;
+    private LocalDate cervicalScreeningDate;
+    private String cervicalScreeningResult;
+    private LocalDate lmp;
+    private Integer para;
+    private String contraception;
+    private String menstrualPattern;
+    private Integer menarche;
+    private String flow;
+    private Integer cycleLength;
+    private Integer bleedingDuration;
+    private String painWithPeriods;
+    private Integer painDuration;
+    private Boolean interMenstrualSpotting;
+    private Boolean postcoitalBleeding;
+    private String micturition;
+    private String bowels;
+    private String weightChanges;
+    private String micturitionComments;
+    private String bowelsComments;
+    private String weightChangeComments;
+}

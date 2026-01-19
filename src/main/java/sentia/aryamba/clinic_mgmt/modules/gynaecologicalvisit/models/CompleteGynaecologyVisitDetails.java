@@ -1,0 +1,25 @@
+package sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models;
+
+import lombok.Getter;
+import lombok.Setter;
+import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.entity.*;
+import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.entity.MedicalHistoryData;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.InvestigationHistoryEntity;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.PrescriptionDetailsEntity;
+
+import java.util.List;
+
+@Getter
+@Setter
+public class CompleteGynaecologyVisitDetails {
+
+    VisitHeaderEntity visitHeaderEntity;
+    List<DiagnosisEntity> diagnosisEntityList;
+    List<DiagnosisFollowupEntity> diagnosisFollowupEntityList;
+    ExaminationEntity examinationEntity;
+    GynaecologyEntity gynaecologyEntity;
+    List<MedicalHistoryData> medicalHistoryDataList;
+    List<PrescriptionDetailsEntity> prescriptionDetailsEntities;
+    List<InvestigationHistoryEntity> investigationHistoryEntity;
+
+}
