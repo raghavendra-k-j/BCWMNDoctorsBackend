@@ -139,7 +139,7 @@ public class MedicalHistoryDataUpsertService {
 
             // Update
             if (ctx.isUpdate() && req.getMedicalHistoryDataId() != null) {
-                entity = ctx.getExistingMedicalHistoryDataList().get(req.getMedicalHistoryMasterId());
+                entity = ctx.getExistingMedicalHistoryDataList().get(req.getMedicalHistoryDataId());
             } else {
                 entity = new MedicalHistoryData();
                 //TODO: Branch Id logic is not clear, so not setting it now
