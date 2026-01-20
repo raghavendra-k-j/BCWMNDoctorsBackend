@@ -12,9 +12,9 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptPaymentStatu
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
-import sentia.aryamba.clinic_mgmt.modules.paymentgateway.core.PaymentGatewayException;
+import sentia.aryamba.clinic_mgmt.modules.paymentgateway.core.PgException;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.PgConfigHelper;
-import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.PGOrderService;
+import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.PgOrderService;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.razorpay.RazorpayEventType;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.razorpay.RazorpayPayment;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.razorpay.RazorpayWebhookDTOMapper;
@@ -31,7 +31,7 @@ public class CaptureApptPaymentWebhookService {
 
     private final ApptPaymentRepo apptPaymentRepo;
     private final ApptRepo apptRepo;
-    private final PGOrderService pgOrderService;
+    private final PgOrderService pgOrderService;
     private final RazorpayWebhookDTOMapper webhookMapper;
     private final PgConfigHelper pgConfigHelper;
     private final ApptConfirmHelper apptConfirmHelper;
@@ -93,7 +93,7 @@ public class CaptureApptPaymentWebhookService {
         Long facilityId = appt.getFacilityId();
         if (!pgOrderService.verifyWebhookSignature(facilityId, payload, signature)) {
             log.error("Webhook signature verification failed for orderId: {}", pgOrderId);
-            throw new PaymentGatewayException("Webhook signature verification failed");
+            throw new PgException("Webhook signature verification failed");
         }
 
         // Idempotency check - skip if already processed

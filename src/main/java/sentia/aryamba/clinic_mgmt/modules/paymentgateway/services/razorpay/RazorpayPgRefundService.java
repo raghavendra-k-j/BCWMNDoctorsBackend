@@ -15,21 +15,21 @@ import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.exception.Severity;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AppAmtUtils;
-import sentia.aryamba.clinic_mgmt.modules.paymentgateway.core.PaymentGatewayException;
-import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.CreatePGRefundReq;
-import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.PGRefund;
-import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.PGRefundService;
+import sentia.aryamba.clinic_mgmt.modules.paymentgateway.core.PgException;
+import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.CreatePgRefundReq;
+import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.PgRefund;
+import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.PgRefundService;
 
 import java.util.List;
 
 /**
- * Razorpay implementation of PGRefundService.
+ * Razorpay implementation of PgRefundService.
  */
 @Service
 @RequiredArgsConstructor
 @Slf4j
 @Validated
-public class RazorpayPGRefundService implements PGRefundService {
+public class RazorpayPgRefundService implements PgRefundService {
 
     private final AppAmtUtils appAmtUtils;
     private final RazorpayHelper razorpayHelper;
@@ -39,7 +39,7 @@ public class RazorpayPGRefundService implements PGRefundService {
      * Creates a refund for a payment at Razorpay.
      */
     @Override
-    public PGRefund createRefund(@NotNull Long facilityId, @Valid @NotNull CreatePGRefundReq req) {
+    public PgRefund createRefund(@NotNull Long facilityId, @Valid @NotNull CreatePgRefundReq req) {
         StringTrimmer.trimAllStringsToNull(req);
 
         RazorpayClient razorpayClient = razorpayHelper.createClientOrThrow(facilityId);
@@ -60,8 +60,8 @@ public class RazorpayPGRefundService implements PGRefundService {
 
         } catch (RazorpayException e) {
             log.error("Razorpay refund creation failed - facilityId: {}, paymentId: {}", facilityId, paymentId, e);
-            PaymentGatewayException ex = new PaymentGatewayException("Failed to create Razorpay refund");
-            ex.setErrorCode(PaymentGatewayException.PG_REFUND_CREATE_FAILED);
+            PgException ex = new PgException("Failed to create Razorpay refund");
+            ex.setErrorCode(PgException.PG_REFUND_CREATE_FAILED);
             ex.setTitle("Refund processing error");
             ex.setDetail("Unable to process refund. Please try again.");
             ex.addDataItem("facilityId", facilityId);
@@ -77,14 +77,14 @@ public class RazorpayPGRefundService implements PGRefundService {
      * Retrieves the details of a specific refund from Razorpay.
      */
     @Override
-    public PGRefund getRefundById(@NotNull Long facilityId, @NotBlank String refundId) {
+    public PgRefund getRefundById(@NotNull Long facilityId, @NotBlank String refundId) {
         try {
             RazorpayClient razorpayClient = razorpayHelper.createClientOrThrow(facilityId);
             Refund refund = razorpayClient.refunds.fetch(refundId);
             return razorpayDtoHelper.pgRefundFromRazorpayRefund(razorpayDtoHelper.razorpayRefundFromEntity(refund));
         } catch (RazorpayException e) {
             log.error("Error fetching refund from Razorpay - facilityId: {}, refundId: {}", facilityId, refundId, e);
-            PaymentGatewayException ex = new PaymentGatewayException("Failed to fetch refund from Razorpay");
+            PgException ex = new PgException("Failed to fetch refund from Razorpay");
             ex.setSeverity(Severity.CRITICAL);
             ex.addDataItem("facilityId", facilityId);
             ex.addDataItem("refundId", refundId);
@@ -97,14 +97,14 @@ public class RazorpayPGRefundService implements PGRefundService {
      * Fetches all refunds associated with a payment from Razorpay.
      */
     @Override
-    public List<PGRefund> getRefundsForPayment(@NotNull Long facilityId, @NotBlank String paymentId) {
+    public List<PgRefund> getRefundsForPayment(@NotNull Long facilityId, @NotBlank String paymentId) {
         try {
             RazorpayClient razorpayClient = razorpayHelper.createClientOrThrow(facilityId);
             List<Refund> refunds = razorpayClient.payments.fetchAllRefunds(paymentId);
             return razorpayDtoHelper.pgRefundListFromRazorpayEntityList(refunds);
         } catch (RazorpayException e) {
             log.error("Error fetching refunds for payment from Razorpay - facilityId: {}, paymentId: {}", facilityId, paymentId, e);
-            PaymentGatewayException ex = new PaymentGatewayException("Failed to fetch refunds for payment from Razorpay");
+            PgException ex = new PgException("Failed to fetch refunds for payment from Razorpay");
             ex.setSeverity(Severity.CRITICAL);
             ex.addDataItem("facilityId", facilityId);
             ex.addDataItem("paymentId", paymentId);

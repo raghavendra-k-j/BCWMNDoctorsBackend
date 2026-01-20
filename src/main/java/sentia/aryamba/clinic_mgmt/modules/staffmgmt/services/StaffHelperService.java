@@ -3,7 +3,7 @@ package sentia.aryamba.clinic_mgmt.modules.staffmgmt.services;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import sentia.aryamba.clinic_mgmt.core.exception.DataInConsistentException;
+import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
@@ -129,12 +129,12 @@ public class StaffHelperService {
     /**
      * If the staff entity corresponds to a doctor role, fetch and return the associated DoctorEntity.
      * If the staff entity does not correspond to a doctor role, return null.
-     * If the role or doctor entity is not found, throw DataInConsistentException.
+     * If the role or doctor entity is not found, throw DataIntegrityException.
      */
     public DoctorEntity findDoctorEntityIfDoctor(StaffEntity staffEntity) {
-        var roleEntity = roleRepo.findById(staffEntity.getRoleId()).orElseThrow(() -> new DataInConsistentException("Role not found for id: " + staffEntity.getRoleId()));
+        var roleEntity = roleRepo.findById(staffEntity.getRoleId()).orElseThrow(() -> new DataIntegrityException("Role not found for id: " + staffEntity.getRoleId()));
         if (RoleType.DOCTOR.equals(roleEntity.getType())) {
-            return doctorRepo.findById(staffEntity.getStaffId()).orElseThrow(() -> new DataInConsistentException("Doctor entity not found for staff id: " + staffEntity.getStaffId()));
+            return doctorRepo.findById(staffEntity.getStaffId()).orElseThrow(() -> new DataIntegrityException("Doctor entity not found for staff id: " + staffEntity.getStaffId()));
         } else {
             return null;
         }
@@ -143,7 +143,7 @@ public class StaffHelperService {
 
     /**
      * Helper function where staff must be a doctor and return the DoctorEntity.
-     * If not a doctor, throw DataInConsistentException.
+     * If not a doctor, throw DataIntegrityException.
      */
     public DoctorEntity requireDoctorEntityDoctor(StaffEntity staffEntity) {
         DoctorEntity doctorEntity = findDoctorEntityIfDoctor(staffEntity);
@@ -154,10 +154,10 @@ public class StaffHelperService {
     }
 
     /**
-     * Relatives the staff by facility id and staff id, if not found throws {@link DataInConsistentException}
+     * Relatives the staff by facility id and staff id, if not found throws {@link DataIntegrityException}
      */
     public StaffEntity getByFacilityIdAndStaffId(Long facilityId, Long doctorId) {
-        return staffRepo.findByFacilityIdAndStaffId(facilityId, doctorId).orElseThrow(() -> new DataInConsistentException("Staff not found for facilityId: " + facilityId + " and staffId: " + doctorId));
+        return staffRepo.findByFacilityIdAndStaffId(facilityId, doctorId).orElseThrow(() -> new DataIntegrityException("Staff not found for facilityId: " + facilityId + " and staffId: " + doctorId));
     }
 
 

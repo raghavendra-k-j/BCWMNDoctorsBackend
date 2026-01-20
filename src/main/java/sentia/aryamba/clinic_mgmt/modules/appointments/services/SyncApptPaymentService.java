@@ -16,9 +16,9 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptPaymentStatu
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.SyncApptPaymentRes;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
-import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.PGPayment;
-import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.PGPaymentStatus;
-import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.PGOrderService;
+import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.PgPayment;
+import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.PgPaymentStatus;
+import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.PgOrderService;
 
 import java.util.List;
 
@@ -34,7 +34,7 @@ public class SyncApptPaymentService {
 
     private final ApptRepo apptRepo;
     private final ApptPaymentRepo apptPaymentRepo;
-    private final PGOrderService pgOrderService;
+    private final PgOrderService pgOrderService;
     private final ApptConfirmHelper apptConfirmHelper;
     private final AppMessageSource ms;
 
@@ -81,30 +81,30 @@ public class SyncApptPaymentService {
         // Fetch payments from Razorpay
         Long facilityId = appt.getFacilityId();
         String pgOrderId = payment.getPgOrderId();
-        List<PGPayment> pgPayments = pgOrderService.getPaymentsForOrder(facilityId, pgOrderId);
+        List<PgPayment> pgPayments = pgOrderService.getPaymentsForOrder(facilityId, pgOrderId);
 
         // Find authorized or captured payment
-        PGPayment targetPayment = findTargetPayment(pgPayments);
+        PgPayment targetPayment = findTargetPayment(pgPayments);
         if (targetPayment == null) {
             log.info("No authorized/captured payment found for orderId: {}", pgOrderId);
             return SyncApptPaymentRes.builder().success(false).build();
         }
 
         // Check if payment failed at Razorpay
-        if (PGPaymentStatus.FAILED.equals(targetPayment.getStatus())) {
+        if (PgPaymentStatus.FAILED.equals(targetPayment.getStatus())) {
             log.info("Payment failed at Razorpay for orderId: {}", pgOrderId);
             return SyncApptPaymentRes.builder().success(false).build();
         }
 
         // If already captured at Razorpay, just update our records
-        if (PGPaymentStatus.CAPTURED.equals(targetPayment.getStatus())) {
+        if (PgPaymentStatus.CAPTURED.equals(targetPayment.getStatus())) {
             log.info("Payment already captured at Razorpay for orderId: {}, syncing local records", pgOrderId);
             syncLocalRecordsOnly(appt, payment, targetPayment);
             return SyncApptPaymentRes.builder().success(true).build();
         }
 
         // If authorized at Razorpay, capture it
-        if (PGPaymentStatus.AUTHORIZED.equals(targetPayment.getStatus())) {
+        if (PgPaymentStatus.AUTHORIZED.equals(targetPayment.getStatus())) {
             log.info("Capturing authorized payment for orderId: {}", pgOrderId);
             apptConfirmHelper.finalizePaymentCapture(appt, payment, targetPayment.getPgPaymentId());
             return SyncApptPaymentRes.builder().success(true).build();
@@ -123,21 +123,21 @@ public class SyncApptPaymentService {
      * Finds an authorized or captured payment from the list.
      * Prioritizes CAPTURED > AUTHORIZED > FAILED.
      */
-    private PGPayment findTargetPayment(List<PGPayment> pgPayments) {
+    private PgPayment findTargetPayment(List<PgPayment> pgPayments) {
         if (pgPayments == null || pgPayments.isEmpty()) {
             return null;
         }
 
-        PGPayment captured = null;
-        PGPayment authorized = null;
-        PGPayment failed = null;
+        PgPayment captured = null;
+        PgPayment authorized = null;
+        PgPayment failed = null;
 
-        for (PGPayment p : pgPayments) {
-            if (PGPaymentStatus.CAPTURED.equals(p.getStatus())) {
+        for (PgPayment p : pgPayments) {
+            if (PgPaymentStatus.CAPTURED.equals(p.getStatus())) {
                 captured = p;
-            } else if (PGPaymentStatus.AUTHORIZED.equals(p.getStatus())) {
+            } else if (PgPaymentStatus.AUTHORIZED.equals(p.getStatus())) {
                 authorized = p;
-            } else if (PGPaymentStatus.FAILED.equals(p.getStatus())) {
+            } else if (PgPaymentStatus.FAILED.equals(p.getStatus())) {
                 failed = p;
             }
         }
@@ -152,7 +152,7 @@ public class SyncApptPaymentService {
      * Syncs local records when payment is already captured at Razorpay.
      * Updates payment and appointment status without calling Razorpay capture API.
      */
-    private void syncLocalRecordsOnly(ApptEntity appt, ApptPaymentEntity payment, PGPayment pgPayment) {
+    private void syncLocalRecordsOnly(ApptEntity appt, ApptPaymentEntity payment, PgPayment pgPayment) {
         apptConfirmHelper.markPaymentSuccess(payment, pgPayment.getPgPaymentId(), pgPayment.getFee());
         apptConfirmHelper.markApptConfirmed(appt);
     }

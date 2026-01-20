@@ -5,14 +5,17 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
+
 /**
- * Domain model representing a payment gateway webhook event.
+ * Composite model containing payment details and its associated refunds.
+ * Code Review: COMPLETED
  */
 @Data
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
-public class PGWebhookEvent {
-    private PGEventType eventType;
-    private PGPayment payment;
+public class PgPaymentDetails {
+    private PgPayment payment;
+    private List<PgRefund> refunds;
 }

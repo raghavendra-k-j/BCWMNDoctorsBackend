@@ -72,8 +72,14 @@ public class ApptEntity implements AuditTrackable<ApptEntity>, Cloneable {
     @Column(name = ApptConst.COL_IS_FREE_APPOINTMENT)
     private Boolean isFreeAppointment;
 
+    //TODO: Rename to apptPaymentId
     @Column(name = ApptConst.COL_APTS_PAYMENT_ID)
     private Long paymentId;
+
+    //TODO: Remove this method after renaming the column
+    public Long getApptPaymentId() {
+        return this.paymentId;
+    }
 
     @Column(name = ApptConst.COL_CONSULTATION_MODE)
     @Convert(converter = ConsultationModeConverter.class)

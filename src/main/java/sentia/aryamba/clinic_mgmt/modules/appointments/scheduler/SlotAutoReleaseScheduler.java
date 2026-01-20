@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import sentia.aryamba.clinic_mgmt.config.ApptConfig;
+import sentia.aryamba.clinic_mgmt.config.AppApptConfig;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptCancelReasonCode;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
@@ -38,7 +38,7 @@ public class SlotAutoReleaseScheduler {
     /**
      * Scheduled job that finds and processes expired tentative appointments.
      */
-    @Scheduled(fixedRateString = ApptConfig.SLOT_RELEASE_INTERVAL_SPEL)
+    @Scheduled(fixedRateString = AppApptConfig.SLOT_RELEASE_INTERVAL_SPEL)
     public void releaseExpiredSlots() {
         LocalDateTime now = LocalDateTime.now();
         List<Long> expiredApptIds = apptRepo.findExpiredTentativeAppointmentIds(now);

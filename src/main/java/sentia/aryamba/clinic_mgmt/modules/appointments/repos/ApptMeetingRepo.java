@@ -7,9 +7,10 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptMeetingEntit
 import java.util.Optional;
 
 @Repository
-public interface ApptMeetingRepo extends JpaRepository<ApptMeetingEntity, Long> {
+public interface ApptMeetingRepo extends JpaRepository<ApptMeetingEntity, String> {
 
     Optional<ApptMeetingEntity> findByApptId(Long apptId);
+
     Optional<ApptMeetingEntity> findFirstByApptId(Long apptId);
 
     Optional<ApptMeetingEntity> findByMeetingUid(String meetingUid);

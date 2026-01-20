@@ -50,6 +50,10 @@ public class ApptHelper {
         return configs;
     }
 
+    /**
+     * Get the appointment by facility ID and appointment ID, or throw a generic 404 error if not found.
+     * Code Review: COMPLETED
+     */
     public ApptEntity getApptByFacilityIdAndApptIdOrThrow(@NotNull Long facilityId, @NotNull Long apptId) {
         ApptEntity apptEntity = apptRepo.findByFacilityIdAndApptId(facilityId, apptId).orElse(null);
         if (apptEntity == null) {
@@ -59,6 +63,25 @@ public class ApptHelper {
         return apptEntity;
     }
 
+
+    /**
+     * Get the appointment by appointment ID, or throw a generic 404 error if not found.
+     * Code Review: COMPLETED
+     */
+    public ApptEntity getApptByApptIdOrThrow(@NotNull Long apptId) {
+        ApptEntity apptEntity = apptRepo.findById(apptId).orElse(null);
+        if (apptEntity == null) {
+            HttpError error = HttpError.notFound(ms.get(MApptMgmt.common_appt_not_found_detail));
+            throw HttpException.fromError(ms.get(MApptMgmt.common_appt_not_found_title), error);
+        }
+        return apptEntity;
+    }
+
+
+    /**
+     * Get the appointment payment by appointment payment ID, or throw a generic 404 error if not found.
+     * Code Review: COMPLETED
+     */
     public ApptPaymentEntity getApptPaymentByIdOrThrow(@NotNull Long apptPaymentId) {
         ApptPaymentEntity apptPaymentEntity = apptPaymentRepo.findById(apptPaymentId).orElse(null);
         if (apptPaymentEntity == null) {

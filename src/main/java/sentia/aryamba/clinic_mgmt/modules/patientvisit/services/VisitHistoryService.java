@@ -7,13 +7,10 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
-import sentia.aryamba.clinic_mgmt.core.exception.DataInConsistentException;
+import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MVisitHistory;
-import sentia.aryamba.clinic_mgmt.modules.patientreports.entity.PatientUploadedReport;
-import sentia.aryamba.clinic_mgmt.modules.patientreports.models.PatientUploadedReportSearchRequest;
-import sentia.aryamba.clinic_mgmt.modules.patientreports.specification.PatientUploadedReportSpecification;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.InvestigationHistoryEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.PrescriptionDetailsEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.VisitHistoryEntity;
@@ -155,7 +152,7 @@ public class VisitHistoryService {
 
         var doctorEntity = staffRepo.findById(visit.getDoctorId());
         if (doctorEntity.isEmpty()) {
-            throw new DataInConsistentException("Doctor not found for id: " + visit.getDoctorId() + " in visit id: " + visit.getVisitId());
+            throw new DataIntegrityException("Doctor not found for id: " + visit.getDoctorId() + " in visit id: " + visit.getVisitId());
         }
 
         visit.setDoctorName(doctorEntity.get().getFullName());

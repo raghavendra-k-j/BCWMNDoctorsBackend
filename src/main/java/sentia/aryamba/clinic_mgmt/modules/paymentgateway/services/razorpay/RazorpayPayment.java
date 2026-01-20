@@ -20,12 +20,14 @@ public class RazorpayPayment {
     private String orderId;
 
     private Integer amount;
+    private boolean captured;
     private RazorpayPaymentStatus status;
 
     private String method;
 
     private Integer amountRefunded;
     private RazorpayPaymentRefundStatus refundStatus;
+
 
     private Integer fee;
 }

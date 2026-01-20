@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
-import sentia.aryamba.clinic_mgmt.core.exception.DataInConsistentException;
+import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
@@ -91,7 +91,7 @@ public class ApptCancelService {
 
         // Fetch slot
         DoctorSlotEntity slot = doctorSlotRepo.findById(apptEntity.getSlotId())
-                .orElseThrow(() -> new DataInConsistentException("Slot not found for slotId: " + apptEntity.getSlotId()));
+                .orElseThrow(() -> new DataIntegrityException("Slot not found for slotId: " + apptEntity.getSlotId()));
 
         // Perform cancellation via the single source helper method
         apptCancellationHelper.performApptCancellation(

@@ -11,6 +11,7 @@ public enum MApptMgmt implements Msg {
 
 
     //#region Common Appt Errors
+    // Code Review: COMPLETED
     common_appt_not_found_title("Appointment Not Found"),
     common_appt_not_found_detail("We could not find this appointment."),
 

@@ -19,7 +19,7 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.CaptureApptPaymentReq;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
-import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.PGOrderService;
+import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.PgOrderService;
 
 @Service
 @Slf4j
@@ -30,7 +30,7 @@ public class ApptPaymentCaptureService {
     private final AppMessageSource ms;
     private final ApptRepo apptRepo;
     private final ApptPaymentRepo apptPaymentRepo;
-    private final PGOrderService pgOrderService;
+    private final PgOrderService pgOrderService;
     private final ApptConfirmHelper apptConfirmHelper;
 
 

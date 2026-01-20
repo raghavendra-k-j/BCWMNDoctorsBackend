@@ -8,7 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.exception.Severity;
-import sentia.aryamba.clinic_mgmt.modules.paymentgateway.core.PaymentGatewayException;
+import sentia.aryamba.clinic_mgmt.modules.paymentgateway.core.PgException;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.PgConfigHelper;
 
 /**
@@ -39,7 +39,7 @@ public class RazorpayHelper {
     }
 
     /**
-     * Creates a RazorpayClient, wrapping any checked exceptions into a runtime PaymentGatewayException.
+     * Creates a RazorpayClient, wrapping any checked exceptions into a runtime PgException.
      * Code Review: COMPLETED
      */
     public RazorpayClient createClientOrThrow(@NotNull Long facilityId) {
@@ -47,8 +47,8 @@ public class RazorpayHelper {
             return createClient(facilityId);
         } catch (RazorpayException e) {
             log.error("Error creating Razorpay client for facilityId {}: {}", facilityId, e.getMessage());
-            PaymentGatewayException error = new PaymentGatewayException("Failed to create Razorpay client");
-            error.setErrorCode(PaymentGatewayException.PG_CLIENT_INIT_FAILED);
+            PgException error = new PgException("Failed to create Razorpay client");
+            error.setErrorCode(PgException.PG_CLIENT_INIT_FAILED);
             error.setSeverity(Severity.CRITICAL);
             error.addDataItem("facilityId", facilityId);
             error.setCause(e);

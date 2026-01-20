@@ -39,7 +39,7 @@ public class ConfigController {
      * Code Review: COMPLETED
      */
     @Operation(summary = "Get Payment Gateway UI Data for Checkout")
-    @GetMapping("/pg-ui-data/{facilityId}")
+    @GetMapping("/{facilityId}/pg-ui-data")
     public ResponseEntity<PgUiData> getPgUiData(@PathVariable("facilityId") Long facilityId, HttpServletRequest servletRequest) {
         CurrentActor actor = currentActorService.actorFromRequest(servletRequest);
         var config = pgConfigHelper.getPgUiData(facilityId);

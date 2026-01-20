@@ -4,8 +4,8 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.validation.annotation.Validated;
-import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.CreatePGRefundReq;
-import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.PGRefund;
+import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.CreatePgRefundReq;
+import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.PgRefund;
 
 import java.util.List;
 
@@ -13,20 +13,20 @@ import java.util.List;
  * Interface defining payment gateway refund operations.
  */
 @Validated
-public interface PGRefundService {
+public interface PgRefundService {
 
     /**
      * Creates a refund for a payment.
      */
-    PGRefund createRefund(@NotNull Long facilityId, @Valid @NotNull CreatePGRefundReq req);
+    PgRefund createRefund(@NotNull Long facilityId, @Valid @NotNull CreatePgRefundReq req);
 
     /**
      * Fetches a refund by its ID.
      */
-    PGRefund getRefundById(@NotNull Long facilityId, @NotBlank String refundId);
+    PgRefund getRefundById(@NotNull Long facilityId, @NotBlank String refundId);
 
     /**
      * Fetches all refunds for a payment.
      */
-    List<PGRefund> getRefundsForPayment(@NotNull Long facilityId, @NotBlank String paymentId);
+    List<PgRefund> getRefundsForPayment(@NotNull Long facilityId, @NotBlank String paymentId);
 }

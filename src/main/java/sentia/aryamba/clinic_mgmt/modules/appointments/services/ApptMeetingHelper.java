@@ -1,12 +1,21 @@
 package sentia.aryamba.clinic_mgmt.modules.appointments.services;
 
 import com.aventrix.jnanoid.jnanoid.NanoIdUtils;
-import org.springframework.stereotype.Component;
+import jakarta.validation.constraints.NotNull;
+import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
+import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptMeetingEntity;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.MeetingParticipantEntity;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptMeetingDto;
 
 import java.security.SecureRandom;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
 
-@Component
+@Service
+@Validated
 public class ApptMeetingHelper {
 
     private static final char[] ALLOWED_CHARS = "0123456789abcdefghijklmnopqrstuvwxyz".toCharArray();
@@ -14,29 +23,66 @@ public class ApptMeetingHelper {
     private static final int PASSWORD_LENGTH = 8;
     private static final Random RANDOM = new SecureRandom();
 
-    //#region Public Methods
-
     /**
-      * Generates a unique, secure 10-character identifier for an appointment meeting.
+     * Generates a unique, secure 10-character identifier for an appointment meeting.
+     * Code Review: COMPLETED
      */
     public String generateMeetingUid() {
-        // Generate a cryptographically secure random NanoId
-        String rawId = NanoIdUtils.randomNanoId(
-                RANDOM,
-                ALLOWED_CHARS,
-                ID_LENGTH
-        );
-
+        String rawId = NanoIdUtils.randomNanoId(RANDOM, ALLOWED_CHARS, ID_LENGTH);
         // Format as xxx-xxxx-xxx for better readability
         return rawId.substring(0, 3) + "-" + rawId.substring(3, 7) + "-" + rawId.substring(7, 10);
     }
 
     /**
      * Generates an 8-character alphanumeric password for meeting participant authentication.
+     * Code Review: COMPLETED
      */
     public String generateParticipantPassword() {
         return NanoIdUtils.randomNanoId(RANDOM, ALLOWED_CHARS, PASSWORD_LENGTH);
     }
 
-    //#endregion
+    /**
+     * Constructs the ApptMeetingDto from entity and participant list.
+     * Validates that exactly one Staff and one Patient exist.
+     * Code Review: COMPLETED
+     */
+    public ApptMeetingDto buildApptMeetingDto(@NotNull ApptMeetingEntity meetingEntity, @NotNull List<MeetingParticipantEntity> participants) {
+        MeetingParticipantEntity staffParticipant = null;
+        MeetingParticipantEntity patientParticipant = null;
+        List<MeetingParticipantEntity> guestParticipants = new ArrayList<>();
+
+        for (MeetingParticipantEntity participant : participants) {
+            // Null user type is treated as guest
+            if (participant.getUserType() == null) {
+                guestParticipants.add(participant);
+                continue;
+            }
+
+            switch (participant.getUserType()) {
+                case STAFF -> {
+                    if (staffParticipant != null) {
+                        throw new DataIntegrityException("Data integrity error: Multiple STAFF participants found. Only one is allowed.")
+                                .addDataItem("apptMeetingId", meetingEntity.getApptMeetingId());
+                    }
+                    staffParticipant = participant;
+                }
+                case PATIENT -> {
+                    if (patientParticipant != null) {
+                        throw new DataIntegrityException("Data integrity error: Multiple PATIENT participants found. Only one is allowed.")
+                                .addDataItem("apptMeetingId", meetingEntity.getApptMeetingId());
+                    }
+                    patientParticipant = participant;
+                }
+                default -> guestParticipants.add(participant);
+            }
+        }
+
+        // Final validation to ensure required participants are present
+        if (staffParticipant == null || patientParticipant == null) {
+            throw new DataIntegrityException("Invalid meeting data: Missing required STAFF or PATIENT participant.")
+                    .addDataItem("apptMeetingId", meetingEntity.getApptMeetingId());
+        }
+
+        return new ApptMeetingDto(meetingEntity, staffParticipant, patientParticipant, guestParticipants);
+    }
 }

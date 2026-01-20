@@ -15,10 +15,10 @@ import java.math.BigDecimal;
 @Setter
 @AllArgsConstructor
 @NoArgsConstructor
-public class PGOrder {
+public class PgOrder {
     private String pgOrderId;
     private String receiptId;
-    private PGOrderStatus status;
+    private PgOrderStatus status;
     private BigDecimal amount;
     private BigDecimal amountPaid;
 }

@@ -14,14 +14,17 @@ import java.math.BigDecimal;
 import java.util.Map;
 
 /**
- * Domain request model for creating a payment gateway order.
+ * Request model for creating a refund.
  * Code Review: COMPLETED
  */
 @AllArgsConstructor
 @NoArgsConstructor
 @Getter
 @Setter
-public class CreatePGOrderReq {
+public class CreatePgRefundReq {
+
+    @NotBlank
+    private String pgPaymentId;
 
     @NotNull
     @Positive
@@ -29,7 +32,7 @@ public class CreatePGOrderReq {
 
     @NotBlank
     @Size(max = AppPgConfig.RECEIPT_NUMBER_MAX_LENGTH)
-    private String receiptId;
+    private String receipt;
 
     @Size(max = AppPgConfig.ORDER_NOTES_MAX_ITEMS)
     private Map<String, String> notes;

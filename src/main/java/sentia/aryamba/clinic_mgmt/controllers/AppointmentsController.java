@@ -41,6 +41,7 @@ public class AppointmentsController {
     private final ApptPaymentCaptureService apptPaymentCaptureService;
     private final CaptureApptPaymentWebhookService captureApptPaymentWebhookService;
     private final SyncApptPaymentService syncApptPaymentService;
+    private final ApptPaymentSyncService apptPaymentSyncService;
 
 
     //#region Scheduling Policy
@@ -152,6 +153,9 @@ public class AppointmentsController {
     @PostMapping("/{apptId}/capture-payment")
     @Operation(summary = "Capture payment success response from the client")
     public ResponseEntity<Void> capturePayment(@PathVariable Long apptId, @Valid @RequestBody CaptureApptPaymentReq req) {
+        if (true) {
+            throw new UnsupportedOperationException("Throwing error for testing purposes");
+        }
         apptPaymentCaptureService.capturePayment(req);
         return ResponseEntity.ok().build();
     }
@@ -264,11 +268,9 @@ public class AppointmentsController {
     //#region Payment Sync
 
     @PostMapping("/{apptId}/payments/sync")
-    @Operation(summary = "Manually sync payment status from payment gateway and capture if authorized")
-    public ResponseEntity<SyncApptPaymentRes> syncPayment(HttpServletRequest request, @Parameter(description = "ID of the appointment") @PathVariable Long apptId) {
-        currentActorService.requireStaffFromRequest(request);
-        var result = syncApptPaymentService.syncPayment(apptId);
-        return ResponseEntity.ok(result);
+    @Operation(summary = "Manually sync payment status")
+    public ResponseEntity<Object> syncPayment(@PathVariable Long apptId) {
+        return ResponseEntity.ok(apptPaymentSyncService.syncPayment(apptId));
     }
     //#endregion
 
@@ -278,6 +280,9 @@ public class AppointmentsController {
     @PostMapping("/pg-webhook/authorized")
     @Operation(summary = "Handle Razorpay payment.authorized webhook")
     public ResponseEntity<Void> handleAuthorizedWebhook(@RequestBody String payload, @RequestHeader("X-Razorpay-Signature") String signature) {
+        if (true) {
+            throw new UnsupportedOperationException("Throwing error for testing purposes");
+        }
         captureApptPaymentWebhookService.processWebhook(payload, signature);
         return ResponseEntity.ok().build();
     }

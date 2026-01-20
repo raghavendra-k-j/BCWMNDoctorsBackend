@@ -5,7 +5,7 @@ import sentia.aryamba.clinic_mgmt.core.exception.AppException;
 /**
  * Custom exception for payment gateway related errors.
  */
-public class PaymentGatewayException extends AppException {
+public class PgException extends AppException {
 
     /**
      * Error code for when the gateway client fails to initialize
@@ -32,7 +32,7 @@ public class PaymentGatewayException extends AppException {
      */
     public static final String PG_REFUND_CREATE_FAILED = "PG_REFUND_CREATE_FAILED";
 
-    public PaymentGatewayException(String message) {
+    public PgException(String message) {
         super(message);
     }
 

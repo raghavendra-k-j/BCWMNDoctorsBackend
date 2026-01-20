@@ -6,7 +6,6 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import lombok.experimental.SuperBuilder;
 import sentia.aryamba.clinic_mgmt.constants.EntityConst;
 import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptPaymentConst;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
@@ -19,13 +18,16 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * Code Review: COMPLETED
+ * Table Review: COMPLETED
+ */
 @Entity
 @Table(name = ApptPaymentConst.TBL_APPT_PAYMENT)
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@SuperBuilder
 public class ApptPaymentEntity implements AuditTrackable<ApptPaymentEntity>, Cloneable {
 
     @Id
@@ -36,9 +38,6 @@ public class ApptPaymentEntity implements AuditTrackable<ApptPaymentEntity>, Clo
     @Column(name = ApptPaymentConst.COL_APPT_ID)
     private Long apptId;
 
-    @Column(name = ApptPaymentConst.COL_APPT_PAYMENT_UID)
-    private String apptPaymentUid;
-
     @Column(name = ApptPaymentConst.COL_STATUS)
     @Convert(converter = ApptPaymentStatusConverter.class)
     private ApptPaymentStatus status;
@@ -46,35 +45,42 @@ public class ApptPaymentEntity implements AuditTrackable<ApptPaymentEntity>, Clo
     @Column(name = ApptPaymentConst.COL_TOTAL_AMOUNT, precision = EntityConst.AMOUNT_MAX_PRECISION, scale = EntityConst.AMOUNT_MAX_SCALE)
     private BigDecimal totalAmount;
 
+    @Column(name = ApptPaymentConst.COL_PG_FEE, precision = EntityConst.AMOUNT_MAX_PRECISION, scale = EntityConst.AMOUNT_MAX_SCALE)
+    private BigDecimal pgFee;
+
+    @Column(name = ApptPaymentConst.COL_NET_AMOUNT, precision = EntityConst.AMOUNT_MAX_PRECISION, scale = EntityConst.AMOUNT_MAX_SCALE)
+    private BigDecimal netAmount;
+
+    @Column(name = ApptPaymentConst.COL_IS_PAYMENT_RECEIVED_POST_CANCEL)
+    private Boolean isPaymentReceivedPostCancel;
+
     @Column(name = ApptPaymentConst.COL_PG_ORDER_ID)
     private String pgOrderId;
 
     @Column(name = ApptPaymentConst.COL_PG_PAYMENT_ID)
     private String pgPaymentId;
 
-    @Column(name = ApptPaymentConst.COL_PG_FEE, precision = EntityConst.AMOUNT_MAX_PRECISION, scale = EntityConst.AMOUNT_MAX_SCALE)
-    private BigDecimal pgFee;
 
     //#region Audit and Versioning Fields
     @Column(name = EntityConst.COL_CREATED_AT, nullable = false)
     private LocalDateTime createdAt;
 
-    @Column(name = EntityConst.COL_CREATED_BY)
-    private Long createdBy;
-
     @Column(name = EntityConst.COL_CREATED_BY_USER_TYPE)
     @Convert(converter = UserTypeConverter.class)
     private UserType createdByUserType;
 
+    @Column(name = EntityConst.COL_CREATED_BY)
+    private Long createdBy;
+
     @Column(name = EntityConst.COL_UPDATED_AT, nullable = false)
     private LocalDateTime updatedAt;
-
-    @Column(name = EntityConst.COL_UPDATED_BY)
-    private Long updatedBy;
 
     @Column(name = EntityConst.COL_UPDATED_BY_USER_TYPE)
     @Convert(converter = UserTypeConverter.class)
     private UserType updatedByUserType;
+
+    @Column(name = EntityConst.COL_UPDATED_BY)
+    private Long updatedBy;
 
     @Version
     @Column(name = EntityConst.COL_VERSION, nullable = false)
@@ -125,5 +131,9 @@ public class ApptPaymentEntity implements AuditTrackable<ApptPaymentEntity>, Clo
     }
     //#endregion
 
+
+    public String getReceiptId() {
+        return this.apptPaymentId.toString();
+    }
 
 }

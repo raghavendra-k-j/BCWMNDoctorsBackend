@@ -3,14 +3,13 @@ package sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.razorpay;
 import com.razorpay.Entity;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
-
-import java.util.ArrayList;
-import java.util.List;
-
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AppAmtUtils;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.*;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Helper service for converting between Razorpay SDK Entities and internal DTOs/models.
@@ -44,11 +43,11 @@ public class RazorpayDtoHelper {
     }
 
     /**
-     * Converts RazorpayOrder DTO to PGOrder model.
+     * Converts RazorpayOrder DTO to PgOrder model.
      * Code Review: COMPLETED
      */
-    public PGOrder pgOrderFromRazorpayOrder(@NotNull RazorpayOrder rzpOrder) {
-        PGOrder pgOrder = new PGOrder();
+    public PgOrder pgOrderFromRazorpayOrder(@NotNull RazorpayOrder rzpOrder) {
+        PgOrder pgOrder = new PgOrder();
         pgOrder.setPgOrderId(rzpOrder.getId());
         pgOrder.setReceiptId(rzpOrder.getReceipt());
         pgOrder.setStatus(pgOrderStatusFromRazorpayOrderStatus(rzpOrder.getStatus()));
@@ -58,13 +57,13 @@ public class RazorpayDtoHelper {
     }
 
     /**
-     * Maps RazorpayOrderStatus to PGOrderStatus.
+     * Maps RazorpayOrderStatus to PgOrderStatus.
      * Code Review: COMPLETED
      */
-    public PGOrderStatus pgOrderStatusFromRazorpayOrderStatus(@NotNull RazorpayOrderStatus rzpStatus) {
+    public PgOrderStatus pgOrderStatusFromRazorpayOrderStatus(@NotNull RazorpayOrderStatus rzpStatus) {
         return switch (rzpStatus) {
-            case CREATED, ATTEMPTED -> PGOrderStatus.PENDING;
-            case PAID -> PGOrderStatus.PAID;
+            case CREATED, ATTEMPTED -> PgOrderStatus.PENDING;
+            case PAID -> PgOrderStatus.PAID;
         };
     }
     //#endregion
@@ -81,6 +80,7 @@ public class RazorpayDtoHelper {
         rzpPayment.setId(rzpEntityHelper.getStringNonBlank(rzpEntity, "id"));
         rzpPayment.setOrderId(rzpEntityHelper.getStringNonBlank(rzpEntity, "order_id"));
         rzpPayment.setAmount(rzpEntityHelper.getInteger(rzpEntity, "amount"));
+        rzpPayment.setCaptured(rzpEntityHelper.getBoolean(rzpEntity, "captured"));
         rzpPayment.setStatus(RazorpayPaymentStatus.requireFromValue(rzpEntityHelper.getString(rzpEntity, "status")));
         rzpPayment.setMethod(rzpEntityHelper.getStringNullable(rzpEntity, "method"));
         rzpPayment.setAmountRefunded(rzpEntityHelper.getInteger(rzpEntity, "amount_refunded"));
@@ -90,39 +90,39 @@ public class RazorpayDtoHelper {
     }
 
     /**
-     * Maps RazorpayPaymentRefundStatus to PGPaymentRefundStatus.
+     * Maps RazorpayPaymentRefundStatus to PgPaymentRefundStatus.
      * Code Review: COMPLETED
      */
-    public PGPaymentRefundStatus pgPaymentRefundStatusFromRazorpayPaymentRefundStatus(RazorpayPaymentRefundStatus rzpRefundStatus) {
+    public PgPaymentRefundStatus pgPaymentRefundStatusFromRazorpayPaymentRefundStatus(RazorpayPaymentRefundStatus rzpRefundStatus) {
         if (rzpRefundStatus == null) {
-            return PGPaymentRefundStatus.NONE;
+            return PgPaymentRefundStatus.NONE;
         }
         return switch (rzpRefundStatus) {
-            case PARTIAL -> PGPaymentRefundStatus.PARTIAL;
-            case FULL -> PGPaymentRefundStatus.FULL;
+            case PARTIAL -> PgPaymentRefundStatus.PARTIAL;
+            case FULL -> PgPaymentRefundStatus.FULL;
         };
     }
 
     /**
-     * Maps RazorpayPaymentStatus to PGPaymentStatus.
+     * Maps RazorpayPaymentStatus to PgPaymentStatus.
      * Code Review: COMPLETED
      */
-    public PGPaymentStatus pgPaymentStatusFromRazorpayPaymentStatus(@NotNull RazorpayPaymentStatus rzpStatus) {
+    public PgPaymentStatus pgPaymentStatusFromRazorpayPaymentStatus(@NotNull RazorpayPaymentStatus rzpStatus) {
         return switch (rzpStatus) {
-            case CREATED -> PGPaymentStatus.PENDING;
-            case AUTHORIZED -> PGPaymentStatus.AUTHORIZED;
-            case CAPTURED -> PGPaymentStatus.CAPTURED;
-            case REFUNDED -> PGPaymentStatus.REFUNDED;
-            case FAILED -> PGPaymentStatus.FAILED;
+            case CREATED -> PgPaymentStatus.PENDING;
+            case AUTHORIZED -> PgPaymentStatus.AUTHORIZED;
+            case CAPTURED -> PgPaymentStatus.CAPTURED;
+            case REFUNDED -> PgPaymentStatus.REFUNDED;
+            case FAILED -> PgPaymentStatus.FAILED;
         };
     }
 
     /**
-     * Converts RazorpayPayment DTO to PGPayment model.
+     * Converts RazorpayPayment DTO to PgPayment model.
      * Code Review: COMPLETED
      */
-    public PGPayment pgPaymentFromRazorpayPayment(@NotNull RazorpayPayment rzpPayment) {
-        PGPayment pgPayment = new PGPayment();
+    public PgPayment pgPaymentFromRazorpayPayment(@NotNull RazorpayPayment rzpPayment) {
+        PgPayment pgPayment = new PgPayment();
         pgPayment.setPgPaymentId(rzpPayment.getId());
         pgPayment.setPgOrderId(rzpPayment.getOrderId());
         pgPayment.setAmount(appAmtUtils.amountMinorToMajor(rzpPayment.getAmount()));
@@ -130,6 +130,7 @@ public class RazorpayDtoHelper {
         pgPayment.setMethod(rzpPayment.getMethod());
         pgPayment.setAmountRefunded(appAmtUtils.amountMinorToMajor(rzpPayment.getAmountRefunded()));
         pgPayment.setRefundStatus(pgPaymentRefundStatusFromRazorpayPaymentRefundStatus(rzpPayment.getRefundStatus()));
+        pgPayment.setCaptured(rzpPayment.isCaptured());
         pgPayment.setFee(appAmtUtils.amountMinorToMajorNullable(rzpPayment.getFee()));
         return pgPayment;
     }
@@ -152,24 +153,24 @@ public class RazorpayDtoHelper {
     }
 
     /**
-     * Maps RazorpayRefundStatus to PGRefundStatus.
+     * Maps RazorpayRefundStatus to PgRefundStatus.
      * Code Review: COMPLETED
      */
-    public PGRefundStatus pgRefundStatusFromRazorpayRefundStatus(@NotNull RazorpayRefundStatus rzpStatus) {
+    public PgRefundStatus pgRefundStatusFromRazorpayRefundStatus(@NotNull RazorpayRefundStatus rzpStatus) {
         return switch (rzpStatus) {
-            case PENDING -> PGRefundStatus.PENDING;
-            case PROCESSED -> PGRefundStatus.PROCESSED;
-            case FAILED -> PGRefundStatus.FAILED;
+            case PENDING -> PgRefundStatus.PENDING;
+            case PROCESSED -> PgRefundStatus.PROCESSED;
+            case FAILED -> PgRefundStatus.FAILED;
         };
     }
 
 
     /**
-     * Converts RazorpayRefund DTO to PGRefund model.
+     * Converts RazorpayRefund DTO to PgRefund model.
      * Code Review: COMPLETED
      */
-    public PGRefund pgRefundFromRazorpayRefund(@NotNull RazorpayRefund rzpRefund) {
-        PGRefund pgRefund = new PGRefund();
+    public PgRefund pgRefundFromRazorpayRefund(@NotNull RazorpayRefund rzpRefund) {
+        PgRefund pgRefund = new PgRefund();
         pgRefund.setPgRefundId(rzpRefund.getId());
         pgRefund.setPgPaymentId(rzpRefund.getPaymentId());
         pgRefund.setAmount(appAmtUtils.amountMinorToMajor(rzpRefund.getAmount()));
@@ -178,11 +179,11 @@ public class RazorpayDtoHelper {
     }
 
     /**
-     * Maps a list of Razorpay SDK Refund Entity objects to domain PGRefund models.
+     * Maps a list of Razorpay SDK Refund Entity objects to domain PgRefund models.
      * Code Review: COMPLETED
      */
-    public List<PGRefund> pgRefundListFromRazorpayEntityList(List<? extends Entity> refunds) {
-        List<PGRefund> pgRefunds = new ArrayList<>();
+    public List<PgRefund> pgRefundListFromRazorpayEntityList(List<? extends Entity> refunds) {
+        List<PgRefund> pgRefunds = new ArrayList<>();
         if (refunds == null || refunds.isEmpty()) {
             return pgRefunds;
         }

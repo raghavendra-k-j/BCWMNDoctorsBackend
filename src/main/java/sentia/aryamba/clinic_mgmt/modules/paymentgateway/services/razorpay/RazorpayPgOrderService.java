@@ -15,9 +15,9 @@ import sentia.aryamba.clinic_mgmt.config.AppPgConfig;
 import sentia.aryamba.clinic_mgmt.core.exception.Severity;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AppAmtUtils;
-import sentia.aryamba.clinic_mgmt.modules.paymentgateway.core.PaymentGatewayException;
+import sentia.aryamba.clinic_mgmt.modules.paymentgateway.core.PgException;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.*;
-import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.PGOrderService;
+import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.PgOrderService;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.PgConfigHelper;
 
 import java.math.BigDecimal;
@@ -25,13 +25,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Razorpay implementation of PGOrderService.
+ * Razorpay implementation of PgOrderService.
  */
 @Service
 @RequiredArgsConstructor
 @Slf4j
 @Validated
-public class RazorpayPGOrderService implements PGOrderService {
+public class RazorpayPgOrderService implements PgOrderService {
 
     private final AppPgConfig appPgConfig;
     private final AppPaymentConfig appPaymentConfig;
@@ -48,14 +48,14 @@ public class RazorpayPGOrderService implements PGOrderService {
      */
     @SuppressWarnings("ExtractMethodRecommender")
     @Override
-    public PGOrder createOrder(@NotNull Long facilityId, @Valid @NotNull CreatePGOrderReq req) {
+    public PgOrder createOrder(@NotNull Long facilityId, @Valid @NotNull CreatePgOrderReq req) {
         StringTrimmer.trimAllStringsToNull(req);
 
         // Validate Order Amount
         BigDecimal min = appPgConfig.getRazorpayMinSupportedAmount();
         BigDecimal max = appPgConfig.getRazorpayMaxSupportedAmount();
         if (!appAmtUtils.isWithinRange(req.getAmount(), min, max)) {
-            var ex = new PaymentGatewayException("Invalid order amount: " + req.getAmount());
+            var ex = new PgException("Invalid order amount: " + req.getAmount());
             ex.setTitle("Invalid Amount");
             ex.setDetail(String.format("Amount must be between %s and %s", min, max));
             ex.setSeverity(Severity.WARNING);
@@ -82,8 +82,8 @@ public class RazorpayPGOrderService implements PGOrderService {
             String errorType = (e instanceof RazorpayException) ? "Razorpay" : "Unexpected";
             log.error("{} order creation failed for facilityId: {}", errorType, facilityId, e);
 
-            PaymentGatewayException ex = new PaymentGatewayException("Failed to create Razorpay order");
-            ex.setErrorCode(PaymentGatewayException.PG_CREATE_ORDER_FAILED);
+            PgException ex = new PgException("Failed to create Razorpay order");
+            ex.setErrorCode(PgException.PG_CREATE_ORDER_FAILED);
             ex.setTitle("Payment processing error");
             ex.setDetail("Unable to create payment order. Please try again.");
             ex.addDataItem("facilityId", facilityId);
@@ -104,14 +104,14 @@ public class RazorpayPGOrderService implements PGOrderService {
      * Code Review: IN PROGRESS
      */
     @Override
-    public PGOrder getOrderById(@NotNull Long facilityId, @NotBlank String orderId) {
+    public PgOrder getOrderById(@NotNull Long facilityId, @NotBlank String orderId) {
         try {
             RazorpayClient razorpayClient = razorpayHelper.createClientOrThrow(facilityId);
             Order order = razorpayClient.orders.fetch(orderId);
             return razorpayDtoHelper.pgOrderFromRazorpayOrder(razorpayDtoHelper.razorpayOrderFromEntity(order));
         } catch (RazorpayException rpe) {
             log.error("Error fetching order from Razorpay - facilityId: {}, orderId: {}", facilityId, orderId, rpe);
-            PaymentGatewayException ex = new PaymentGatewayException("Failed to fetch order from Razorpay");
+            PgException ex = new PgException("Failed to fetch order from Razorpay");
             ex.setSeverity(Severity.CRITICAL);
             ex.addDataItem("facilityId", facilityId);
             ex.addDataItem("orderId", orderId);
@@ -128,21 +128,21 @@ public class RazorpayPGOrderService implements PGOrderService {
      * Retrieves the complete details of a specific order, including payment attempts.
      */
     @Override
-    public PGOrderDetails getOrderDetails(@NotNull Long facilityId, @NotBlank String orderId) {
+    public PgOrderDetails getOrderDetails(@NotNull Long facilityId, @NotBlank String orderId) {
         try {
             RazorpayClient razorpayClient = razorpayHelper.createClientOrThrow(facilityId);
 
             // Fetching and converting order details
             Order order = razorpayClient.orders.fetch(orderId);
-            PGOrder pgOrder = razorpayDtoHelper.pgOrderFromRazorpayOrder(razorpayDtoHelper.razorpayOrderFromEntity(order));
+            PgOrder pgOrder = razorpayDtoHelper.pgOrderFromRazorpayOrder(razorpayDtoHelper.razorpayOrderFromEntity(order));
 
             // Fetching and converting payment details
-            List<PGPayment> pgPayments = fetchAndMapPayments(razorpayClient, orderId);
+            List<PgPayment> pgPayments = fetchAndMapPayments(razorpayClient, orderId);
 
-            return new PGOrderDetails(pgOrder, pgPayments);
+            return new PgOrderDetails(pgOrder, pgPayments);
         } catch (RazorpayException rpe) {
             log.error("Error fetching order details from Razorpay - facilityId: {}, orderId: {}", facilityId, orderId, rpe);
-            PaymentGatewayException ex = new PaymentGatewayException("Failed to fetch order details from Razorpay");
+            PgException ex = new PgException("Failed to fetch order details from Razorpay");
             ex.setSeverity(Severity.CRITICAL);
             ex.addDataItem("facilityId", facilityId);
             ex.addDataItem("orderId", orderId);
@@ -159,13 +159,13 @@ public class RazorpayPGOrderService implements PGOrderService {
      * Fetches all payments for a given order ID.
      */
     @Override
-    public List<PGPayment> getPaymentsForOrder(@NotNull Long facilityId, @NotBlank String orderId) {
+    public List<PgPayment> getPaymentsForOrder(@NotNull Long facilityId, @NotBlank String orderId) {
         try {
             RazorpayClient razorpayClient = razorpayHelper.createClientOrThrow(facilityId);
             return fetchAndMapPayments(razorpayClient, orderId);
         } catch (RazorpayException rpe) {
             log.error("Error fetching payments from Razorpay - facilityId: {}, orderId: {}", facilityId, orderId, rpe);
-            PaymentGatewayException ex = new PaymentGatewayException("Failed to fetch payments from Razorpay");
+            PgException ex = new PgException("Failed to fetch payments from Razorpay");
             ex.setSeverity(Severity.CRITICAL);
             ex.addDataItem("facilityId", facilityId);
             ex.addDataItem("orderId", orderId);
@@ -218,7 +218,7 @@ public class RazorpayPGOrderService implements PGOrderService {
 
     //#region Capture Payment
     @Override
-    public PGPayment capturePayment(@NotNull Long facilityId, @NotNull @Valid PGCapturePaymentReq req) {
+    public PgPayment capturePayment(@NotNull Long facilityId, @NotNull @Valid PgCapturePaymentReq req) {
         // Trim request strings
         StringTrimmer.trimAllStringsToNull(req);
 
@@ -236,8 +236,8 @@ public class RazorpayPGOrderService implements PGOrderService {
             payment = razorpayClient.payments.capture(req.getPgPaymentId(), paymentRequest);
         } catch (RazorpayException e) {
             log.error("Razorpay payment capture failed for facilityId: {}, paymentId: {}", facilityId, req.getPgPaymentId(), e);
-            PaymentGatewayException ex = new PaymentGatewayException("Failed to capture Razorpay payment");
-            ex.setErrorCode(PaymentGatewayException.PG_PAYMENT_CAPTURE_FAILED);
+            PgException ex = new PgException("Failed to capture Razorpay payment");
+            ex.setErrorCode(PgException.PG_PAYMENT_CAPTURE_FAILED);
             ex.setTitle("Payment processing error");
             ex.setDetail("Unable to capture payment. Please try again.");
             ex.addDataItem("facilityId", facilityId);
@@ -255,22 +255,22 @@ public class RazorpayPGOrderService implements PGOrderService {
 
     //#region Get Payment Details
     @Override
-    public PGPaymentDetails getPaymentDetails(@NotNull Long facilityId, @NotBlank String paymentId) {
+    public PgPaymentDetails getPaymentDetails(@NotNull Long facilityId, @NotBlank String paymentId) {
         try {
             RazorpayClient razorpayClient = razorpayHelper.createClientOrThrow(facilityId);
 
             // Fetch payment
             Payment payment = razorpayClient.payments.fetch(paymentId);
-            PGPayment pgPayment = razorpayDtoHelper.pgPaymentFromRazorpayPayment(razorpayDtoHelper.razorpayPaymentFromEntity(payment));
+            PgPayment pgPayment = razorpayDtoHelper.pgPaymentFromRazorpayPayment(razorpayDtoHelper.razorpayPaymentFromEntity(payment));
 
             // Fetch refunds for payment
             List<Refund> refunds = razorpayClient.payments.fetchAllRefunds(paymentId);
-            List<PGRefund> pgRefunds = razorpayDtoHelper.pgRefundListFromRazorpayEntityList(refunds);
+            List<PgRefund> pgRefunds = razorpayDtoHelper.pgRefundListFromRazorpayEntityList(refunds);
 
-            return new PGPaymentDetails(pgPayment, pgRefunds);
+            return new PgPaymentDetails(pgPayment, pgRefunds);
         } catch (RazorpayException rpe) {
             log.error("Error fetching payment details from Razorpay - facilityId: {}, paymentId: {}", facilityId, paymentId, rpe);
-            PaymentGatewayException ex = new PaymentGatewayException("Failed to fetch payment details from Razorpay");
+            PgException ex = new PgException("Failed to fetch payment details from Razorpay");
             ex.setSeverity(Severity.CRITICAL);
             ex.addDataItem("facilityId", facilityId);
             ex.addDataItem("paymentId", paymentId);
@@ -287,8 +287,8 @@ public class RazorpayPGOrderService implements PGOrderService {
     /**
      * Fetches payments from Razorpay and converts them to domain models.
      */
-    private List<PGPayment> fetchAndMapPayments(RazorpayClient client, String orderId) throws RazorpayException {
-        List<PGPayment> pgPayments = new ArrayList<>();
+    private List<PgPayment> fetchAndMapPayments(RazorpayClient client, String orderId) throws RazorpayException {
+        List<PgPayment> pgPayments = new ArrayList<>();
         List<Payment> payments = client.orders.fetchPayments(orderId);
         if (CollectionUtils.isEmpty(payments)) {
             return pgPayments;

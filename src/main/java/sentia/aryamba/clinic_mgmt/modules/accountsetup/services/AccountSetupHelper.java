@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.config.StaffConfig;
-import sentia.aryamba.clinic_mgmt.core.exception.DataInConsistentException;
+import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.*;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.ConsentDocument;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.UIDService;
@@ -135,9 +135,9 @@ public class AccountSetupHelper {
      * Get Doctor Profile Setup Status for Role
      */
     public DoctorProfileSetupState getDoctorProfileSetupStatusForRole(@NotNull Long staffId, @NotNull Long roleId) {
-        RoleEntity roleEntity = roleRepo.findById(roleId).orElseThrow(() -> new DataInConsistentException("Role not found for id: " + roleId));
+        RoleEntity roleEntity = roleRepo.findById(roleId).orElseThrow(() -> new DataIntegrityException("Role not found for id: " + roleId));
         if (RoleType.DOCTOR.equals(roleEntity.getType())) {
-            DoctorEntity doctorEntity = doctorRepo.findById(staffId).orElseThrow(() -> new DataInConsistentException("Doctor entity not found for role id: " + roleId));
+            DoctorEntity doctorEntity = doctorRepo.findById(staffId).orElseThrow(() -> new DataIntegrityException("Doctor entity not found for role id: " + roleId));
             DoctorProfileSetupState doctorProfileSetupState = new DoctorProfileSetupState();
             doctorProfileSetupState.setIsCompleted(Boolean.TRUE.equals(doctorEntity.getDoctorProfileCompleted()));
             doctorProfileSetupState.setIsSkipped(doctorEntity.getDoctorProfileSetupSkippedAt() != null);
@@ -262,11 +262,11 @@ public class AccountSetupHelper {
     }
 
     private boolean isDoctorProfileSetupComplete(StaffEntity staff) {
-        RoleEntity role = roleRepo.findById(staff.getRoleId()).orElseThrow(() -> new DataInConsistentException("Role not found for id: " + staff.getRoleId()));
+        RoleEntity role = roleRepo.findById(staff.getRoleId()).orElseThrow(() -> new DataIntegrityException("Role not found for id: " + staff.getRoleId()));
         if (!RoleType.DOCTOR.equals(role.getType())) {
             return true;
         }
-        DoctorEntity doctor = doctorRepo.findById(staff.getStaffId()).orElseThrow(() -> new DataInConsistentException("Doctor entity not found for staff id: " + staff.getStaffId()));
+        DoctorEntity doctor = doctorRepo.findById(staff.getStaffId()).orElseThrow(() -> new DataIntegrityException("Doctor entity not found for staff id: " + staff.getStaffId()));
         return Boolean.TRUE.equals(doctor.getDoctorProfileCompleted()) || doctor.getDoctorProfileSetupSkippedAt() != null;
     }
 
@@ -290,9 +290,9 @@ public class AccountSetupHelper {
             staff.setPhoneVerificationSkippedAt(null);
             staff.setConsentAcceptedVersion(null);
             staffRepo.save(staff);
-            RoleEntity role = roleRepo.findById(staff.getRoleId()).orElseThrow(() -> new DataInConsistentException("Role not found for id: " + staff.getRoleId()));
+            RoleEntity role = roleRepo.findById(staff.getRoleId()).orElseThrow(() -> new DataIntegrityException("Role not found for id: " + staff.getRoleId()));
             if (RoleType.DOCTOR.equals(role.getType())) {
-                DoctorEntity doctor = doctorRepo.findById(staff.getStaffId()).orElseThrow(() -> new DataInConsistentException("Doctor entity not found for staff id: " + staff.getStaffId()));
+                DoctorEntity doctor = doctorRepo.findById(staff.getStaffId()).orElseThrow(() -> new DataIntegrityException("Doctor entity not found for staff id: " + staff.getStaffId()));
                 doctor.setDoctorProfileCompleted(Boolean.FALSE);
                 doctor.setDoctorProfileSetupSkippedAt(null);
                 doctorRepo.save(doctor);

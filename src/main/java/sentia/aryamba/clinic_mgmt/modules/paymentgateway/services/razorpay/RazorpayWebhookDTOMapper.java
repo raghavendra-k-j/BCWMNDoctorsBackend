@@ -7,7 +7,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.PGEventType;
-import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.PGWebhookEvent;
+import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.PgWebhookEvent;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -102,12 +102,12 @@ public class RazorpayWebhookDTOMapper {
     //#region Domain Mapping
 
     /**
-     * Converts RazorpayWebhookEvent to domain PGWebhookEvent.
+     * Converts RazorpayWebhookEvent to domain PgWebhookEvent.
      */
-    public PGWebhookEvent toPGWebhookEvent(RazorpayWebhookEvent rzpEvent) {
+    public PgWebhookEvent toPGWebhookEvent(RazorpayWebhookEvent rzpEvent) {
         RazorpayPayment rzpPayment = extractPaymentFromWebhook(rzpEvent);
 
-        return PGWebhookEvent.builder()
+        return PgWebhookEvent.builder()
                 .eventType(mapToPGEventType(rzpEvent.getEventType()))
                 .payment(rzpPayment != null ? razorpayDtoHelper.pgPaymentFromRazorpayPayment(rzpPayment) : null)
                 .build();

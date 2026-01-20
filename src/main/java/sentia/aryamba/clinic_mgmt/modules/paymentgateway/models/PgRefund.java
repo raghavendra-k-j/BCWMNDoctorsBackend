@@ -5,17 +5,19 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.util.List;
+import java.math.BigDecimal;
 
 /**
- * Composite model containing payment details and its associated refunds.
+ * Domain model representing a refund transaction.
  * Code Review: COMPLETED
  */
 @Data
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
-public class PGPaymentDetails {
-    private PGPayment payment;
-    private List<PGRefund> refunds;
+public class PgRefund {
+    private String pgRefundId;
+    private String pgPaymentId;
+    private BigDecimal amount;
+    private PgRefundStatus status;
 }

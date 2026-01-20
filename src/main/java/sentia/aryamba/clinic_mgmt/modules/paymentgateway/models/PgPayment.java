@@ -8,16 +8,26 @@ import lombok.NoArgsConstructor;
 import java.math.BigDecimal;
 
 /**
- * Domain model representing a refund transaction.
+ * Domain model representing a single payment transaction.
  * Code Review: COMPLETED
  */
 @Data
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
-public class PGRefund {
-    private String pgRefundId;
+public class PgPayment {
+
     private String pgPaymentId;
+    private String pgOrderId;
+
     private BigDecimal amount;
-    private PGRefundStatus status;
+    private boolean captured;
+    private PgPaymentStatus status;
+    private String method;
+
+    private BigDecimal amountRefunded;
+    private PgPaymentRefundStatus refundStatus;
+
+
+    private BigDecimal fee;
 }

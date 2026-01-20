@@ -12,27 +12,27 @@ import java.util.List;
  * Interface defining payment gateway order operations.
  */
 @Validated
-public interface PGOrderService {
+public interface PgOrderService {
 
     /**
      * Creates a new payment order.
      */
-    PGOrder createOrder(@NotNull Long facilityId, @NotNull @Valid CreatePGOrderReq req);
+    PgOrder createOrder(@NotNull Long facilityId, @NotNull @Valid CreatePgOrderReq req);
 
     /**
      * Fetches order details by order ID.
      */
-    PGOrder getOrderById(@NotNull Long facilityId, @NotBlank String orderId);
+    PgOrder getOrderById(@NotNull Long facilityId, @NotBlank String orderId);
 
     /**
      * Fetches complete order details including all payment attempts.
      */
-    PGOrderDetails getOrderDetails(@NotNull Long facilityId, @NotBlank String orderId);
+    PgOrderDetails getOrderDetails(@NotNull Long facilityId, @NotBlank String orderId);
 
     /**
      * Fetches all payments for a given order ID.
      */
-    List<PGPayment> getPaymentsForOrder(@NotNull Long facilityId, @NotBlank String orderId);
+    List<PgPayment> getPaymentsForOrder(@NotNull Long facilityId, @NotBlank String orderId);
 
     /**
      * Verifies the payment signature returned by the Checkout to ensure authenticity.
@@ -41,7 +41,7 @@ public interface PGOrderService {
 
     boolean verifyWebhookSignature(@NotNull Long facilityId, @NotBlank String payload, @NotBlank String signature);
 
-    PGPayment capturePayment(@NotNull Long facilityId, @NotNull @Valid PGCapturePaymentReq req);
+    PgPayment capturePayment(@NotNull Long facilityId, @NotNull @Valid PgCapturePaymentReq req);
 
-    PGPaymentDetails getPaymentDetails(@NotNull Long facilityId, @NotBlank String paymentId);
+    PgPaymentDetails getPaymentDetails(@NotNull Long facilityId, @NotBlank String paymentId);
 }

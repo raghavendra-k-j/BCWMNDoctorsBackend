@@ -3,7 +3,7 @@ package sentia.aryamba.clinic_mgmt.modules.patientmgmt.services;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import sentia.aryamba.clinic_mgmt.core.exception.DataInConsistentException;
+import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
@@ -13,7 +13,6 @@ import sentia.aryamba.clinic_mgmt.i18n.Msg;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
-import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffActorService;
 
 
@@ -124,10 +123,10 @@ public class PatientHelperService {
 
 
     /**
-     * Relatives the patient by facility id and patient id, if not found throws {@link DataInConsistentException}
+     * Relatives the patient by facility id and patient id, if not found throws {@link DataIntegrityException}
      */
     public PatientEntity getByFacilityIdAndPatientId(Long facilityId, Long patientId) {
-        return patientRepo.findByFacilityIdAndPatientId(facilityId, patientId).orElseThrow(() -> new DataInConsistentException("Patient not found for facilityId: " + facilityId + " and patientId: " + patientId));
+        return patientRepo.findByFacilityIdAndPatientId(facilityId, patientId).orElseThrow(() -> new DataIntegrityException("Patient not found for facilityId: " + facilityId + " and patientId: " + patientId));
     }
 
 

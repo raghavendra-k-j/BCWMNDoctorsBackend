@@ -5,7 +5,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
-import sentia.aryamba.clinic_mgmt.core.exception.DataInConsistentException;
+import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptPaymentEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.RefundTier;
@@ -38,7 +38,7 @@ public class ApptRefundHelper {
         // Calculate Net Basis
         BigDecimal amountAfterPgFee = amountPaid.subtract(pgFee);
         if (amountAfterPgFee.compareTo(BigDecimal.ZERO) < 0) {
-            throw new DataInConsistentException("PG Fee cannot exceed Total Amount Paid")
+            throw new DataIntegrityException("PG Fee cannot exceed Total Amount Paid")
                     .addDataItem("apptId", apptEntity.getApptId())
                     .addDataItem("amountPaid", amountPaid)
                     .addDataItem("pgFee", pgFee);
@@ -52,7 +52,7 @@ public class ApptRefundHelper {
         // Get & Validate Percentage
         int percentage = apptConfigHelper.getRefundPercentage(facilityId, tier);
         if (percentage < 0 || percentage > 100) {
-            throw new DataInConsistentException("Invalid Refund Percentage Configuration")
+            throw new DataIntegrityException("Invalid Refund Percentage Configuration")
                     .addDataItem("tier", tier)
                     .addDataItem("percentage", percentage);
         }
