@@ -52,9 +52,9 @@ public class ApptConfirmationHelper {
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public ApptConfirmResultDto persistPaidConfirmation(
-            @NotNull DoctorSlotEntity doctorSlotEntity,
             @NotNull ApptEntity apptEntity,
             @NotNull ApptPaymentEntity apptPaymentEntity,
+            @NotNull DoctorSlotEntity doctorSlotEntity,
             @NotNull StaffEntity staffEntity,
             @NotNull PatientEntity patientEntity,
             @NotNull LocalDateTime now,
@@ -211,8 +211,8 @@ public class ApptConfirmationHelper {
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public ApptConfirmResultDto persistFreeConfirmation(
-            @NotNull DoctorSlotEntity doctorSlotEntity,
             @NotNull ApptEntity apptEntity,
+            @NotNull DoctorSlotEntity doctorSlotEntity,
             @NotNull StaffEntity staffEntity,
             @NotNull PatientEntity patientEntity,
             @NotNull LocalDateTime now,

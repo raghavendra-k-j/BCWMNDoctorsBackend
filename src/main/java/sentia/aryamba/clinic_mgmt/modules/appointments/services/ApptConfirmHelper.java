@@ -1,6 +1,5 @@
 package sentia.aryamba.clinic_mgmt.modules.appointments.services;
 
-import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -8,9 +7,6 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptPaymentEntity;
-import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
-import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ConsultationMode;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptMeetingDto;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptMeetingRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
@@ -18,11 +14,8 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.repos.MeetingParticipantR
 import sentia.aryamba.clinic_mgmt.modules.commons.services.UIDService;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.PatientHelperService;
-import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.PgCapturePaymentReq;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.PgOrderService;
-import sentia.aryamba.clinic_mgmt.modules.slotmgmt.entity.DoctorSlotEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffHelperService;
 
 /**

@@ -17,8 +17,8 @@ import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AppAmtUtils;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.core.PgException;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.*;
-import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.PgOrderService;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.PgConfigHelper;
+import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.PgOrderService;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -192,7 +192,6 @@ public class RazorpayPgOrderService implements PgOrderService {
             options.put("razorpay_payment_id", pgPaymentId);
             options.put("razorpay_signature", pgSignature);
             return Utils.verifyPaymentSignature(options, keySecret);
-
         } catch (RazorpayException e) {
             log.debug("Unable to verify payment signature", e);
             return false;
@@ -217,36 +216,37 @@ public class RazorpayPgOrderService implements PgOrderService {
 
 
     //#region Capture Payment
-    @Override
-    public PgPayment capturePayment(@NotNull Long facilityId, @NotNull @Valid PgCapturePaymentReq req) {
-        // Trim request strings
-        StringTrimmer.trimAllStringsToNull(req);
 
+    /**
+     * Captures a payment at Razorpay.
+     * Code Review: COMPLETED
+     */
+    @Override
+    public PgPayment capturePayment(@NotNull Long facilityId, @NotBlank String pgOrderId, @NotBlank String pgPaymentId, @NotBlank BigDecimal amount) {
         // Create Razorpay client
         RazorpayClient razorpayClient = razorpayHelper.createClientOrThrow(facilityId);
 
         // Capture payment at Razorpay
         JSONObject paymentRequest = new JSONObject();
-        paymentRequest.put("amount", appAmtUtils.amountMajorToMinor(req.getAmount()));
+        paymentRequest.put("amount", appAmtUtils.amountMajorToMinor(amount));
         paymentRequest.put("currency", appPaymentConfig.getCurrency());
 
         // Fetch paymentId from request
         Payment payment;
         try {
-            payment = razorpayClient.payments.capture(req.getPgPaymentId(), paymentRequest);
+            payment = razorpayClient.payments.capture(pgPaymentId, paymentRequest);
         } catch (RazorpayException e) {
-            log.error("Razorpay payment capture failed for facilityId: {}, paymentId: {}", facilityId, req.getPgPaymentId(), e);
+            log.debug("Payment capture failed at Razorpay - facilityId: {}, paymentId: {}", facilityId, pgPaymentId);
             PgException ex = new PgException("Failed to capture Razorpay payment");
             ex.setErrorCode(PgException.PG_PAYMENT_CAPTURE_FAILED);
             ex.setTitle("Payment processing error");
             ex.setDetail("Unable to capture payment. Please try again.");
             ex.addDataItem("facilityId", facilityId);
-            ex.addDataItem("paymentId", req.getPgPaymentId());
+            ex.addDataItem("pgPaymentId", pgPaymentId);
             ex.setSeverity(Severity.CRITICAL);
             ex.setCause(e);
             throw ex;
         }
-
         // Convert and return the captured payment
         return razorpayDtoHelper.pgPaymentFromRazorpayPayment(razorpayDtoHelper.razorpayPaymentFromEntity(payment));
     }

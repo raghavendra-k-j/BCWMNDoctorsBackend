@@ -3,6 +3,7 @@ package sentia.aryamba.clinic_mgmt.modules.staffmgmt.services;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
@@ -28,6 +29,7 @@ import java.util.Optional;
  */
 @Service
 @RequiredArgsConstructor
+@Validated
 public class StaffHelperService {
 
     private final StaffRepo staffRepo;
@@ -161,7 +163,6 @@ public class StaffHelperService {
     }
 
 
-
     //#region GetActiveDoctor
 
     /**
@@ -228,6 +229,15 @@ public class StaffHelperService {
 
         return ResEither.value(staffEntity);
     }
+
+    /**
+     * Retrieves staff by ID or throws DataIntegrityException if not found.
+     * Code Review: COMPLETED
+     */
+    public StaffEntity getStaffByIdOrThrowDataIntegrityException(@NotNull Long staffId) {
+        return staffRepo.findById(staffId).orElseThrow(() -> new DataIntegrityException("Staff not found for id: " + staffId));
+    }
     //#endregion
+
 
 }

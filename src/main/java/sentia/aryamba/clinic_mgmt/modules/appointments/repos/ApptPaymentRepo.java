@@ -35,5 +35,41 @@ public interface ApptPaymentRepo extends JpaRepository<ApptPaymentEntity, Long> 
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("SELECT p FROM ApptPaymentEntity p WHERE p.pgOrderId = :pgOrderId")
 	Optional<ApptPaymentEntity> findByPgOrderIdWithLock(@Param("pgOrderId") String pgOrderId);
+
+
+	//#region Exclusive Write Lock Methods (FOR UPDATE)
+
+	/**
+	 * Acquires an EXCLUSIVE WRITE LOCK (SELECT ... FOR UPDATE) on the payment row by apptId.
+	 * Code Review: COMPLETED
+	 */
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("SELECT p FROM ApptPaymentEntity p WHERE p.apptId = :apptId")
+	Optional<ApptPaymentEntity> findByApptIdForExclusiveWrite(@Param("apptId") Long apptId);
+
+	/**
+	 * Acquires an EXCLUSIVE WRITE LOCK (SELECT ... FOR UPDATE) on the payment row by PG Order ID.
+	 * Code Review: COMPLETED
+	 */
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("SELECT p FROM ApptPaymentEntity p WHERE p.pgOrderId = :pgOrderId")
+	Optional<ApptPaymentEntity> findByPgOrderIdForExclusiveWrite(@Param("pgOrderId") String pgOrderId);
+
+
+	//#region Lock-Free Helper Queries (for pre-validation before locking)
+
+	/**
+	 * Code Review: COMPLETED
+	 */
+	@Query("SELECT p.apptId FROM ApptPaymentEntity p WHERE p.pgOrderId = :pgOrderId")
+	Optional<Long> findApptIdByPgOrderId(@Param("pgOrderId") String pgOrderId);
+
+	/**
+	 * Code Review: COMPLETED
+	 */
+	@Query("SELECT a.facilityId FROM ApptEntity a JOIN ApptPaymentEntity p ON a.apptId = p.apptId WHERE p.pgOrderId = :pgOrderId")
+	Optional<Long> findFacilityIdByPgOrderId(@Param("pgOrderId") String pgOrderId);
+
+	//#endregion
 }
 

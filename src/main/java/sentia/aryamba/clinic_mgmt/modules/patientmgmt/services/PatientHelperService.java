@@ -3,6 +3,7 @@ package sentia.aryamba.clinic_mgmt.modules.patientmgmt.services;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
@@ -23,6 +24,7 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffActorService;
  */
 @Service
 @RequiredArgsConstructor
+@Validated
 public class PatientHelperService {
 
     private final StaffActorService staffActorService;
@@ -130,9 +132,8 @@ public class PatientHelperService {
     }
 
 
-
-
     //#region GetActivePatient
+
     /**
      * Fetches and validates that the patient exists and is active.
      * Returns error if patient not found or inactive.
@@ -156,6 +157,10 @@ public class PatientHelperService {
             ));
         }
         return ResEither.value(patientEntity);
+    }
+
+    public PatientEntity getPatientByIdOrThrowDataIntegrityException(@NotNull Long patientId) {
+        return patientRepo.findById(patientId).orElseThrow(() -> new DataIntegrityException("Patient not found for patientId: " + patientId));
     }
     //#endregion
 

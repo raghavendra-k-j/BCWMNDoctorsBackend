@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
+import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
@@ -254,5 +255,14 @@ public class AppSlotBookingHelper {
         auditHelperService.auditUpdates(slot, oldSlot, actorType, actorId);
     }
     //#endregion
+
+
+    /**
+     * Retrieves the DoctorSlotEntity by slotId or throws DataIntegrityException if not found.
+     * Code Review: COMPLETED
+     */
+    public DoctorSlotEntity getDoctorSlotByIdOrThrowDataIntegrityException(@NotNull Long slotId) {
+        return doctorSlotRepo.findById(slotId).orElseThrow(() -> new DataIntegrityException("DoctorSlot not found for slotId: " + slotId));
+    }
 
 }

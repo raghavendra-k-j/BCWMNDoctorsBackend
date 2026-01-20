@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotNull;
 import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.*;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -41,7 +42,11 @@ public interface PgOrderService {
 
     boolean verifyWebhookSignature(@NotNull Long facilityId, @NotBlank String payload, @NotBlank String signature);
 
-    PgPayment capturePayment(@NotNull Long facilityId, @NotNull @Valid PgCapturePaymentReq req);
+    /**
+     * Captures a payment for the given order and payment IDs.
+     * Code Review: COMPLETED
+     */
+    PgPayment capturePayment(@NotNull Long facilityId, @NotBlank String pgOrderId, @NotBlank String pgPaymentId, @NotBlank BigDecimal amount);
 
     PgPaymentDetails getPaymentDetails(@NotNull Long facilityId, @NotBlank String paymentId);
 }
