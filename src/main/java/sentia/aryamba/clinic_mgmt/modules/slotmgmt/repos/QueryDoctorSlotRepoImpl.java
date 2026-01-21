@@ -13,6 +13,7 @@ import sentia.aryamba.clinic_mgmt.modules.slotmgmt.projs.DoctorSlotsProj;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.specs.QueryDoctorSlotsSpecs;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.DoctorConst;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.StaffConst;
+import sentia.aryamba.clinic_mgmt.constants.EntityConst;
 
 import java.util.HashMap;
 import java.util.List;
@@ -61,6 +62,7 @@ public class QueryDoctorSlotRepoImpl implements QueryDoctorSlotRepo {
             WHERE ds.${status} = :status
               AND ds.${startsAt} >= :startsAt
               AND ds.${endsAt} < :endsAt
+              AND s.${isActive} = :isActive
               ${additionalWhere}
             GROUP BY s.${staffId}, s.${firstName}, s.${lastName},
                      s.${profilePictureUrl}, s.${showProfilePicture},
@@ -79,6 +81,7 @@ public class QueryDoctorSlotRepoImpl implements QueryDoctorSlotRepo {
             WHERE ds.${status} = :status
               AND ds.${startsAt} >= :startsAt
               AND ds.${endsAt} < :endsAt
+              AND s.${isActive} = :isActive
               ${additionalWhere}
             """;
 
@@ -103,7 +106,8 @@ public class QueryDoctorSlotRepoImpl implements QueryDoctorSlotRepo {
             Map.entry("slotId", DoctorSlotConst.COL_SLOT_ID),
             Map.entry("startsAt", DoctorSlotConst.COL_STARTS_AT),
             Map.entry("endsAt", DoctorSlotConst.COL_ENDS_AT),
-            Map.entry("status", DoctorSlotConst.COL_STATUS)
+            Map.entry("status", DoctorSlotConst.COL_STATUS),
+            Map.entry("isActive", EntityConst.COL_IS_ACTIVE)
     );
 
     private static final String SEARCH_FRAGMENT = """
@@ -168,6 +172,7 @@ public class QueryDoctorSlotRepoImpl implements QueryDoctorSlotRepo {
         params.put("status", SlotStatus.AVAILABLE.getValue());
         params.put("startsAt", specs.getStartsAt());
         params.put("endsAt", specs.getEndsAt());
+        params.put("isActive", true);
 
         if (hasFacilityId) {
             params.put("facilityId", specs.getFacilityId());
