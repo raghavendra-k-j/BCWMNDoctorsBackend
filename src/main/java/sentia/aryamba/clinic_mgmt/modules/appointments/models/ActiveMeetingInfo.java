@@ -21,8 +21,7 @@ public class ActiveMeetingInfo {
     @JsonSerialize(using = ToStringSerializer.class)
     private Long apptId;
     
-    @JsonSerialize(using = ToStringSerializer.class)
-    private Long meetingId;
+    private String meetingId;
     
     private LocalDateTime lastActiveAt;
 }

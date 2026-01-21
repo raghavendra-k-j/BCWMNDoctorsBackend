@@ -24,9 +24,6 @@ public class RazorpayHelper {
 
     private final PgConfigHelper pgConfigHelper;
 
-
-    //#region Client Factory
-
     /**
      * Creates a new RazorpayClient instance configured with facility-specific keys.
      * Code Review: COMPLETED
@@ -55,5 +52,4 @@ public class RazorpayHelper {
             throw error;
         }
     }
-    //#endregion
 }

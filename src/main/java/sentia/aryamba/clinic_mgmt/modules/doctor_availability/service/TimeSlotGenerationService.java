@@ -177,7 +177,7 @@ public class TimeSlotGenerationService {
             log.info("✔ Slots generated for doctor: {}", availability.getDoctorId());
 
         } catch (Exception ex) {
-            log.error("Failed to generateMeetingUid slots: {}", ex.getMessage(), ex);
+            log.error("Failed to generate slots: {}", ex.getMessage(), ex);
         }
     }
 
@@ -441,7 +441,7 @@ public class TimeSlotGenerationService {
             log.info("✔ Slots generated for doctor: {}", availability.getDoctorId());
 
         } catch (Exception ex) {
-            log.error("Failed to generateMeetingUid slots: {}", ex.getMessage(), ex);
+            log.error("Failed to generate slots: {}", ex.getMessage(), ex);
         }
     }*/
 

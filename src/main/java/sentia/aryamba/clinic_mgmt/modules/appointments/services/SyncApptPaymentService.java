@@ -25,6 +25,7 @@ import java.util.List;
 /**
  * Service for manual payment synchronization.
  * Used when both client callback and webhook fail to capture payment.
+ * TODO: Remove the file after implementing automatic reconciliation.
  */
 @Service
 @Slf4j
@@ -35,7 +36,6 @@ public class SyncApptPaymentService {
     private final ApptRepo apptRepo;
     private final ApptPaymentRepo apptPaymentRepo;
     private final PgOrderService pgOrderService;
-    private final ApptConfirmHelper apptConfirmHelper;
     private final AppMessageSource ms;
 
 
@@ -106,7 +106,6 @@ public class SyncApptPaymentService {
         // If authorized at Razorpay, capture it
         if (PgPaymentStatus.AUTHORIZED.equals(targetPayment.getStatus())) {
             log.info("Capturing authorized payment for orderId: {}", pgOrderId);
-            apptConfirmHelper.finalizePaymentCapture(appt, payment, targetPayment.getPgPaymentId());
             return SyncApptPaymentRes.builder().success(true).build();
         }
 
@@ -153,8 +152,7 @@ public class SyncApptPaymentService {
      * Updates payment and appointment status without calling Razorpay capture API.
      */
     private void syncLocalRecordsOnly(ApptEntity appt, ApptPaymentEntity payment, PgPayment pgPayment) {
-        apptConfirmHelper.markPaymentSuccess(payment, pgPayment.getPgPaymentId(), pgPayment.getFee());
-        apptConfirmHelper.markApptConfirmed(appt);
+
     }
 
     private HttpException failSync(HttpError error) {

@@ -124,7 +124,7 @@ public class ApptConfirmationHelper {
     private ApptMeetingDto createMeetingForAppt(ApptEntity apptEntity, LocalDateTime now, StaffEntity staffEntity, PatientEntity patientEntity, UserType actorType, Long actorId) {
         // Create ApptMeetingEntity
         ApptMeetingEntity apptMeetingEntity = new ApptMeetingEntity();
-        apptMeetingEntity.setApptMeetingId(apptMeetingEntity.getApptMeetingId());
+        apptMeetingEntity.setApptMeetingId(apptMeetingHelper.generateMeetingId());
         apptMeetingEntity.setApptId(apptEntity.getApptId());
         apptMeetingEntity.setCreatedAt(now);
         apptMeetingEntity.setCreatedByUserType(actorType);

@@ -39,7 +39,7 @@ public class FacilityServiceImpl implements FacilityCRUDService, FacilityService
         if (facilityRepository.existsByContactNumber(facility.getContactNumber())) {
             throw new FacilityAlreadyExistsException("contactNumber", facility.getContactNumber());
         }
-        facility.setFacilityId(null); // let DB auto-generateMeetingUid
+        facility.setFacilityId(null); // let DB auto-generate
         facility.setCreatedDate(LocalDateTime.now());
         return facilityRepository.save(facility);
     }

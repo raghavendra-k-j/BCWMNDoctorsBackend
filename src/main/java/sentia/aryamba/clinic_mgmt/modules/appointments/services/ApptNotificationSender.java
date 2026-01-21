@@ -230,8 +230,7 @@ public class ApptNotificationSender {
             patient.getPatientId(),
             patient.getName(),
             patientContact,
-            payment != null ? payment.getApptPaymentId() : null,
-            payment != null ? payment.getApptPaymentUid() : null
+            payment != null ? payment.getApptPaymentId() : null
         );
     }
 

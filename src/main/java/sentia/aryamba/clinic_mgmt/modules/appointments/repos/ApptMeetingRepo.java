@@ -6,13 +6,15 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptMeetingEntit
 
 import java.util.Optional;
 
+/**
+ * Code Review: COMPLETED
+ */
 @Repository
 public interface ApptMeetingRepo extends JpaRepository<ApptMeetingEntity, String> {
 
+    /**
+     * Code Review: COMPLETED
+     */
     Optional<ApptMeetingEntity> findByApptId(Long apptId);
-
-    Optional<ApptMeetingEntity> findFirstByApptId(Long apptId);
-
-    Optional<ApptMeetingEntity> findByMeetingUid(String meetingUid);
 }
 

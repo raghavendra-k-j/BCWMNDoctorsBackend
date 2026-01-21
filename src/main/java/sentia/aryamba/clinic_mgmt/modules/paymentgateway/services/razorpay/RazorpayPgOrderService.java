@@ -222,7 +222,7 @@ public class RazorpayPgOrderService implements PgOrderService {
      * Code Review: COMPLETED
      */
     @Override
-    public PgPayment capturePayment(@NotNull Long facilityId, @NotBlank String pgOrderId, @NotBlank String pgPaymentId, @NotBlank BigDecimal amount) {
+    public PgPayment capturePayment(@NotNull Long facilityId, @NotBlank String pgOrderId, @NotBlank String pgPaymentId, @NotNull BigDecimal amount) {
         // Create Razorpay client
         RazorpayClient razorpayClient = razorpayHelper.createClientOrThrow(facilityId);
 

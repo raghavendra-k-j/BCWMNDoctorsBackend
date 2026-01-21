@@ -2,12 +2,15 @@ package sentia.aryamba.clinic_mgmt.modules.appointments.services;
 
 import com.aventrix.jnanoid.jnanoid.NanoIdUtils;
 import jakarta.validation.constraints.NotNull;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptMeetingEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.MeetingParticipantEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptMeetingDto;
+import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptMeetingRepo;
+import sentia.aryamba.clinic_mgmt.modules.appointments.repos.MeetingParticipantRepo;
 
 import java.security.SecureRandom;
 import java.util.ArrayList;
@@ -16,18 +19,24 @@ import java.util.Random;
 
 @Service
 @Validated
+@RequiredArgsConstructor
 public class ApptMeetingHelper {
+
+    private final MeetingParticipantRepo meetingParticipantRepo;
+    private final ApptMeetingRepo apptMeetingRepo;
 
     private static final char[] ALLOWED_CHARS = "0123456789abcdefghijklmnopqrstuvwxyz".toCharArray();
     private static final int ID_LENGTH = 10;
     private static final int PASSWORD_LENGTH = 8;
     private static final Random RANDOM = new SecureRandom();
 
+    //#region Generate Meeting ID and Password
+
     /**
      * Generates a unique, secure 10-character identifier for an appointment meeting.
      * Code Review: COMPLETED
      */
-    public String generateMeetingUid() {
+    public String generateMeetingId() {
         String rawId = NanoIdUtils.randomNanoId(RANDOM, ALLOWED_CHARS, ID_LENGTH);
         // Format as xxx-xxxx-xxx for better readability
         return rawId.substring(0, 3) + "-" + rawId.substring(3, 7) + "-" + rawId.substring(7, 10);
@@ -40,6 +49,10 @@ public class ApptMeetingHelper {
     public String generateParticipantPassword() {
         return NanoIdUtils.randomNanoId(RANDOM, ALLOWED_CHARS, PASSWORD_LENGTH);
     }
+
+    //#endregion
+
+    //#region DTO Construction
 
     /**
      * Constructs the ApptMeetingDto from entity and participant list.
@@ -84,5 +97,21 @@ public class ApptMeetingHelper {
         }
 
         return new ApptMeetingDto(meetingEntity, staffParticipant, patientParticipant, guestParticipants);
+    }
+
+    //#endregion
+
+    //#region Participant Management
+
+    /**
+     * Get the ApptMeetingEntity by appointment ID or throw if not found.
+     * Code Review: COMPLETED
+     */
+    public ApptMeetingEntity getApptMeetingByApptIdOrThrowDataIntegrityException(@NotNull Long apptId) {
+        return apptMeetingRepo.findByApptId(apptId).orElseThrow(() -> {
+            var ex = new DataIntegrityException("Appointment meeting not found for the given appointment ID.");
+            ex.addDataItem("apptId", apptId);
+            return ex;
+        });
     }
 }

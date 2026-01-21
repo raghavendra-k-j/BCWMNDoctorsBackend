@@ -23,7 +23,6 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AppAmtUtils;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.DateTimeUtils;
-import sentia.aryamba.clinic_mgmt.modules.commons.services.UIDService;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.BranchEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.FacilityEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.BranchHelperService;
@@ -58,7 +57,6 @@ public class CreateApptService {
     private final ApptPaymentRepo apptPaymentRepo;
     private final StaffAccessService staffAccessService;
     private final ApptCodeService apptCodeService;
-    private final UIDService uidService;
     private final ApptDetailsHelper apptDetailsHelper;
     private final PgOrderService pgOrderService;
     private final AppSlotBookingHelper appSlotBookingHelper;
@@ -69,7 +67,7 @@ public class CreateApptService {
     private final AppApptConfig appApptConfig;
     private final AppAmtUtils appAmtUtils;
     private final DateTimeUtils dateTimeUtils;
-    private final ApptConfirmHelper apptConfirmHelper;
+    private final ApptConfirmationHelper apptConfirmationHelper;
     private final BranchHelperService branchHelperService;
     private final FacilityHelper facilityHelper;
     private final ApptNotificationSender apptNotificationSender;
@@ -92,6 +90,9 @@ public class CreateApptService {
         validateConsultationMode(req, actor.getFacilityId());
         validateAmount(req);
 
+
+        LocalDateTime now = LocalDateTime.now();
+
         // Acquire resources and validate entities
         SlotDto slotDto = validateSlotAndEntities(actor, req);
 
@@ -102,7 +103,7 @@ public class CreateApptService {
         // Persist appointment and hold the slot
         ApptEntity apptEntity = createApptEntity(actor, req, slotDto);
         apptRepo.save(apptEntity);
-        appSlotBookingHelper.holdSlot(slotDto.slotEntity(), slotDto.holdExpiresAt(), apptEntity.getApptId(), actor.getType(), actor.getId());
+        appSlotBookingHelper.holdSlot(slotDto.slotEntity(), slotDto.holdExpiresAt(), apptEntity.getApptId(), now, actor.getType(), actor.getId());
 
         // Handle payment or free confirmation
         ProcessPaymentResult paymentResult = processPaymentOrConfirmation(actor, apptEntity, slotDto.slotEntity(), slotDto.staffEntity(), slotDto.patientEntity());
@@ -268,8 +269,16 @@ public class CreateApptService {
     private ProcessPaymentResult processPaymentOrConfirmation(CurrentActor actor, ApptEntity apptEntity, DoctorSlotEntity slotEntity, StaffEntity staffEntity, PatientEntity patientEntity) {
         if (apptEntity.getIsFreeAppointment()) {
             // Free appointment - directly confirm and get meeting result
-            ApptMeetingDto meetingResult = apptConfirmHelper.confirmFreeAppt(apptEntity, slotEntity, actor.getId(), actor.getType(), staffEntity, patientEntity);
-            return new ProcessPaymentResult(null, meetingResult);
+            ApptConfirmResultDto apptConfirmResultDto = apptConfirmationHelper.persistFreeConfirmation(
+                    apptEntity,
+                    slotEntity,
+                    staffEntity,
+                    patientEntity,
+                    LocalDateTime.now(),
+                    actor.getType(),
+                    actor.getId()
+            );
+            return new ProcessPaymentResult(null, apptConfirmResultDto.getApptMeetingDto());
         } else {
             // Paid appointment - create payment entity and PG order (no meeting yet)
             ApptPaymentEntity paymentEntity = createApptPaymentEntity(actor, apptEntity);
@@ -449,8 +458,7 @@ public class CreateApptService {
                 patient.getName(),
                 patientContact,
 
-                payment != null ? payment.getApptPaymentId() : null,
-                payment != null ? payment.getReceiptId() : null
+                payment != null ? payment.getApptPaymentId() : null
         );
     }
 

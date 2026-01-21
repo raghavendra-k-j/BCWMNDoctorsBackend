@@ -7,26 +7,24 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.entities.MeetingParticipa
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Code Review: COMPLETED
+ */
 @Repository
 public interface MeetingParticipantRepo extends JpaRepository<MeetingParticipantEntity, Long> {
 
-    Optional<MeetingParticipantEntity> findByMeetingParticipantId(Long meetingParticipantId);
-//
-//    Optional<MeetingParticipantEntity> findByMeetingParticipantIdAndPassword(Long meetingParticipantId, String password);
-//
-//    Optional<MeetingParticipantEntity> findBySessionToken(String sessionToken);
-//
-    List<MeetingParticipantEntity> findAllByApptMeetingId(Long meetingId);
-
+    /**
+     * Finds a meeting participant by their
+     * {@link MeetingParticipantEntity#getMeetingParticipantId()} and {@link MeetingParticipantEntity#getPassword}
+     * Code Review: COMPLETED
+     */
     Optional<MeetingParticipantEntity> findByMeetingParticipantIdAndPassword(Long meetingParticipantId, String password);
-//
-//    Optional<MeetingParticipantEntity> findByMeetingIdAndStaffId(Long meetingId, Long staffId);
-//
-//    Optional<MeetingParticipantEntity> findByMeetingIdAndPatientId(Long meetingId, Long patientId);
-//
-//    // Find active meeting by staff or patient
-//    Optional<MeetingParticipantEntity> findByStaffIdAndIsLiveTrue(Long staffId);
-//    Optional<MeetingParticipantEntity> findByPatientIdAndIsLiveTrue(Long patientId);
+
+    /**
+     * Finds all meeting participants by the {@link MeetingParticipantEntity#getApptMeetingId}
+     * Code Review: COMPLETED
+     */
+    List<MeetingParticipantEntity> findAllByApptMeetingId(String apptMeetingId);
 }
 
 

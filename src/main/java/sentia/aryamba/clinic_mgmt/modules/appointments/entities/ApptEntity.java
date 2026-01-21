@@ -106,6 +106,12 @@ public class ApptEntity implements AuditTrackable<ApptEntity>, Cloneable {
     @Column(name = ApptConst.COL_HOLD_EXPIRES_AT)
     private LocalDateTime holdExpiresAt;
 
+    @Column(name = ApptConst.COL_COMPLETED_AT)
+    private LocalDateTime completedAt;
+
+    @Column(name = ApptConst.COL_COMPLETED_BY_ID)
+    private Long completedById;
+
     @Column(name = ApptConst.COL_CANCELLED_AT)
     private LocalDateTime cancelledAt;
 

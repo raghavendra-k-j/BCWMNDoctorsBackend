@@ -98,7 +98,6 @@ public class ApptDetailsHelper {
         if (apptPaymentEntity == null) return null;
         ApptPaymentInfo paymentInfo = new ApptPaymentInfo();
         paymentInfo.setApptPaymentId(apptPaymentEntity.getApptPaymentId());
-        paymentInfo.setApptPaymentUid(apptPaymentEntity.getApptPaymentUid());
         paymentInfo.setApptId(apptPaymentEntity.getApptId());
         paymentInfo.setStatus(apptPaymentEntity.getStatus());
         paymentInfo.setTotalAmount(apptPaymentEntity.getTotalAmount());
@@ -128,7 +127,6 @@ public class ApptDetailsHelper {
         ApptMeetingDetails meetingDetails = new ApptMeetingDetails();
         meetingDetails.setApptMeetingId(apptMeetingEntity.getApptMeetingId());
         meetingDetails.setApptId(apptMeetingEntity.getApptId());
-        meetingDetails.setMeetingUid(apptMeetingEntity.getMeetingUid());
         // Fetch participants for this meeting
         var participants = meetingParticipantRepo.findAllByApptMeetingId(apptMeetingEntity.getApptMeetingId());
         List<MeetingParticipantInfo> participantInfoList = new ArrayList<>();
@@ -216,7 +214,7 @@ public class ApptDetailsHelper {
         apptDetails.setPaymentInfo(buildPaymentInfo(paymentOpt.orElse(null)));
 
         // Update Meeting Details
-        Optional<ApptMeetingEntity> meetingOpt = apptMeetingRepo.findFirstByApptId(appointmentEntity.getApptId());
+        Optional<ApptMeetingEntity> meetingOpt = apptMeetingRepo.findByApptId(appointmentEntity.getApptId());
         apptDetails.setMeetingDetails(buildMeetingDetails(meetingOpt.orElse(null)));
 
         // Update Metadata (Consultation Mode, Category, Type, Reason, Symptoms)

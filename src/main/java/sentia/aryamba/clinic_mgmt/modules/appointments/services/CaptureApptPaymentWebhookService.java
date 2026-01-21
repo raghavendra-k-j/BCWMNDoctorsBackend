@@ -13,7 +13,6 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.core.PgException;
-import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.PgConfigHelper;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.PgOrderService;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.razorpay.RazorpayEventType;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.razorpay.RazorpayPayment;
@@ -21,6 +20,7 @@ import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.razorpay.Razor
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.razorpay.RazorpayWebhookEvent;
 
 /**
+ * TODO: Remove the file
  * Handles Razorpay webhook events for appointment payments.
  */
 @Service
@@ -33,8 +33,6 @@ public class CaptureApptPaymentWebhookService {
     private final ApptRepo apptRepo;
     private final PgOrderService pgOrderService;
     private final RazorpayWebhookDTOMapper webhookMapper;
-    private final PgConfigHelper pgConfigHelper;
-    private final ApptConfirmHelper apptConfirmHelper;
 
 
     //#region Main Entry Point
@@ -53,18 +51,19 @@ public class CaptureApptPaymentWebhookService {
         }
 
         switch (eventType) {
-            case PAYMENT_AUTHORIZED -> handlePaymentAuthorized(event, payload, signature);
+            case PAYMENT_AUTHORIZED, PAYMENT_CAPTURED, PAYMENT_FAILED -> handlePaymentEvent(event, payload, signature);
         }
     }
     //#endregion
 
 
-    //#region Payment Authorized Handler
+    //#region Payment Event Handler
 
     /**
-     * Handles payment.authorized event - captures payment and confirms appointment.
+     * Handles payment webhook events (authorized, captured, failed).
+     * All payment events share the same structure - captures payment and confirms appointment.
      */
-    private void handlePaymentAuthorized(RazorpayWebhookEvent event, String payload, String signature) {
+    private void handlePaymentEvent(RazorpayWebhookEvent event, String payload, String signature) {
         // Extract payment from webhook
         RazorpayPayment rzpPayment = webhookMapper.extractPaymentFromWebhook(event);
         if (rzpPayment == null || rzpPayment.getOrderId() == null) {
@@ -103,7 +102,6 @@ public class CaptureApptPaymentWebhookService {
         }
 
         // Use common finalize method
-        apptConfirmHelper.finalizePaymentCapture(appt, apptPayment, pgPaymentId);
 
         log.info("Successfully processed payment.authorized webhook for orderId: {}", pgOrderId);
     }

@@ -125,8 +125,8 @@ public class RescheduleApptService {
         saveApptReschedule(apptEntity, rescheduleDto.newSlot(), req.getRescheduleReason(), actor.getId(), actor.getType());
 
         // Release old slot and book new slot
-        appSlotBookingHelper.releaseSlot(rescheduleDto.oldSlot(), actor.getId(), actor.getType());
-        appSlotBookingHelper.bookSlot(rescheduleDto.newSlot(), apptEntity.getApptId(), now, actor.getType(), actor.getId());
+        appSlotBookingHelper.releaseSlot(rescheduleDto.oldSlot(), now, actor.getType(), actor.getId());
+        appSlotBookingHelper.bookSlot(rescheduleDto.newSlot(), now, actor.getType(), actor.getId());
 
         // Update appointment with new slot details
         updateApptWithNewSlot(apptEntity, rescheduleDto.newSlot(), actor.getId(), actor.getType());

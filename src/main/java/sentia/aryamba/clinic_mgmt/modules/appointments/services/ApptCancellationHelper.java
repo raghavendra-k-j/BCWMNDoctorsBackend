@@ -232,7 +232,7 @@ public class ApptCancellationHelper {
             String cancellationReason
     ) {
         // Release the slot
-        appSlotBookingHelper.releaseSlot(doctorSlotEntity, cancelledById, cancelledByUserType);
+        appSlotBookingHelper.releaseSlot(doctorSlotEntity, now, cancelledByUserType, cancelledById);
 
         // Update Appointment Entity
         ApptEntity oldApptEntity = apptEntity.clone();

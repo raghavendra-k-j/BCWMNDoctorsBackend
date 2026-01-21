@@ -46,7 +46,7 @@ public interface PgOrderService {
      * Captures a payment for the given order and payment IDs.
      * Code Review: COMPLETED
      */
-    PgPayment capturePayment(@NotNull Long facilityId, @NotBlank String pgOrderId, @NotBlank String pgPaymentId, @NotBlank BigDecimal amount);
+    PgPayment capturePayment(@NotNull Long facilityId, @NotBlank String pgOrderId, @NotBlank String pgPaymentId, @NotNull BigDecimal amount);
 
     PgPaymentDetails getPaymentDetails(@NotNull Long facilityId, @NotBlank String paymentId);
 }

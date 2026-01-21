@@ -21,6 +21,7 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.PgOrderService;
 
+//TODO: Remove the file
 @Service
 @Slf4j
 @Validated
@@ -31,7 +32,6 @@ public class ApptPaymentCaptureService {
     private final ApptRepo apptRepo;
     private final ApptPaymentRepo apptPaymentRepo;
     private final PgOrderService pgOrderService;
-    private final ApptConfirmHelper apptConfirmHelper;
 
 
     @Transactional
@@ -72,9 +72,6 @@ public class ApptPaymentCaptureService {
         if (!ApptStatus.TENTATIVE.equals(apptStatus) || !ApptPaymentStatus.PENDING.equals(apptPaymentStatus)) {
             throw failCapturePayment(HttpError.badRequest(ms.get(MApptMgmt.capture_appt_payment_allowed_only_for_tentative_appt_detail)));
         }
-
-        // Use common finalize method
-        apptConfirmHelper.finalizePaymentCapture(apptEntity, apptPaymentEntity, req.getPgPaymentId());
     }
 
     private HttpException failCapturePayment(HttpError error) {

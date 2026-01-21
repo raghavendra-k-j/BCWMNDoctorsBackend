@@ -48,6 +48,10 @@ public class ApptConst {
     // Hold Expiry Tracking
     public static final String COL_HOLD_EXPIRES_AT = "apts_hold_expires_at";
 
+    // Completion Tracking
+    public static final String COL_COMPLETED_AT = "apts_completed_at";
+    public static final String COL_COMPLETED_BY_ID = "apts_completed_by_id";
+
     // Cancellation Tracking
     public static final String COL_CANCELLED_AT = "apts_cancelled_at";
     public static final String COL_CANCELLATION_REASON = "apts_cancellation_reason";
