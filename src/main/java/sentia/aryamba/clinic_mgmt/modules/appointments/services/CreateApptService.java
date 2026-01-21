@@ -71,6 +71,7 @@ public class CreateApptService {
     private final BranchHelperService branchHelperService;
     private final FacilityHelper facilityHelper;
     private final ApptNotificationSender apptNotificationSender;
+    private final ApptIdGenerator apptIdGenerator;
 
 
     //#region Public Entry Point
@@ -324,6 +325,7 @@ public class CreateApptService {
      */
     private ApptEntity createApptEntity(CurrentActor actor, CreateApptReq req, SlotDto slotDto) {
         ApptEntity appt = new ApptEntity();
+        appt.setApptId(apptIdGenerator.generateUniqueApptId());
 
         // Core Identifiers
         appt.setFacilityId(actor.getFacilityId());
@@ -371,6 +373,8 @@ public class CreateApptService {
      */
     private ApptPaymentEntity createApptPaymentEntity(CurrentActor actor, ApptEntity apptEntity) {
         ApptPaymentEntity apptPayment = new ApptPaymentEntity();
+        apptPayment.setApptPaymentId(apptIdGenerator.generateUniquePaymentId());
+        
         apptPayment.setApptId(apptEntity.getApptId());
         apptPayment.setStatus(ApptPaymentStatus.PENDING);
         apptPayment.setTotalAmount(apptEntity.getTotalAmount());

@@ -32,7 +32,6 @@ import java.util.List;
 public class ApptPaymentEntity implements AuditTrackable<ApptPaymentEntity>, Cloneable {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = ApptPaymentConst.COL_APPT_PAYMENT_ID)
     private Long apptPaymentId;
 

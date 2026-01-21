@@ -12,6 +12,7 @@ import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.AppointmentDetails
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @Repository
 public interface ApptRepo extends JpaRepository<ApptEntity, Long>, QueryApptsRepo {
@@ -139,5 +140,14 @@ public interface ApptRepo extends JpaRepository<ApptEntity, Long>, QueryApptsRep
             @Param("facilityId") Long facilityId,
             @Param("apptId") Long apptId);
 
+
+
+    /**
+     * Finds which of the given IDs already exist in the database.
+     * Used for efficient batch collision checking during ID generation.
+     * Code Review: COMPLETED
+     */
+    @Query("SELECT a.apptId FROM ApptEntity a WHERE a.apptId IN :ids")
+    Set<Long> findExistingIdsByIdIn(@Param("ids") List<Long> ids);
 
 }

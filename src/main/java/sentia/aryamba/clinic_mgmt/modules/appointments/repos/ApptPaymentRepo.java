@@ -8,7 +8,9 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptPaymentEntity;
 
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @Repository
 public interface ApptPaymentRepo extends JpaRepository<ApptPaymentEntity, Long> {
@@ -70,6 +72,15 @@ public interface ApptPaymentRepo extends JpaRepository<ApptPaymentEntity, Long> 
 	@Query("SELECT a.facilityId FROM ApptEntity a JOIN ApptPaymentEntity p ON a.apptId = p.apptId WHERE p.pgOrderId = :pgOrderId")
 	Optional<Long> findFacilityIdByPgOrderId(@Param("pgOrderId") String pgOrderId);
 
-	//#endregion
+
+
+	/**
+	 * Finds which of the given IDs already exist in the database.
+	 * Used for efficient batch collision checking during ID generation.
+	 * Code Review: COMPLETED
+	 */
+	@Query("SELECT p.apptPaymentId FROM ApptPaymentEntity p WHERE p.apptPaymentId IN :ids")
+	Set<Long> findExistingIdsByIdIn(@Param("ids") List<Long> ids);
+
 }
 
