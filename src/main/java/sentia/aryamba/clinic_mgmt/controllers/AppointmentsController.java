@@ -1,5 +1,17 @@
 package sentia.aryamba.clinic_mgmt.controllers;
 
+import java.util.List;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -7,10 +19,29 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.*;
-import sentia.aryamba.clinic_mgmt.modules.appointments.services.*;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptAcceptPaymentReq;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptCancelReq;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptCancellationPreview;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDetails;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptListItem;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptSchedulingPolicy;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.CreateApptReq;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.MeetingDetails;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.MeetingToken;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.QueryApptsReq;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.RescheduleApptReq;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.RescheduleHistoryItem;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptCancelService;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptCancellationHelper;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptCompleteService;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptDetailsService;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptHelper;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptMeetingService;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptPaymentAcceptService;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptRescheduleHistoryService;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.CreateApptService;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.QueryApptService;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.RescheduleApptService;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.PgWebhookEvent;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.razorpay.RazorpayWebhookDTOMapper;
@@ -21,8 +52,6 @@ import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.models.DoctorSlotListItem;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.models.QueryDoctorSlotsReq;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.services.QueryDoctorSlotsService;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/appointments")
@@ -42,10 +71,6 @@ public class AppointmentsController {
     private final ApptCompleteService apptCompleteService;
     private final ApptMeetingService apptMeetingService;
     private final ApptHelper apptHelper;
-    private final ApptPaymentCaptureService apptPaymentCaptureService;
-    private final CaptureApptPaymentWebhookService captureApptPaymentWebhookService;
-    private final SyncApptPaymentService syncApptPaymentService;
-    private final ApptPaymentSyncService apptPaymentSyncService;
     private final ApptPaymentAcceptService apptPaymentAcceptService;
     private final RazorpayWebhookDTOMapper razorpayWebhookDTOMapper;
 
@@ -263,10 +288,14 @@ public class AppointmentsController {
 
     //#region Payment Sync
 
-    @PostMapping("/{apptId}/payments/sync")
-    @Operation(summary = "Manually sync payment status")
-    public ResponseEntity<Object> syncPayment(@PathVariable Long apptId) {
-        return ResponseEntity.ok(apptPaymentSyncService.syncPayment(apptId));
+
+
+    @PostMapping("/{apptId}/payment/reconcile")
+    @Operation(summary = "Reconcile appointment payment status with PG")
+    public ResponseEntity<ApptDetails> reconcilePayment(HttpServletRequest request, @PathVariable Long apptId) {
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
+        ApptDetails result = apptPaymentAcceptService.reconcilePaymentByApptId(actor, apptId);
+        return ResponseEntity.ok(result);
     }
     //#endregion
 
