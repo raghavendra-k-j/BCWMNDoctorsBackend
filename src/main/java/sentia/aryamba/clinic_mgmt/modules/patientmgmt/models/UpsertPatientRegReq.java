@@ -18,7 +18,7 @@ import java.time.LocalTime;
 public class UpsertPatientRegReq {
 
 //    private Integer autoId;
-    private Long patientId;
+    private String patientId;
     private Integer facilityId;
     private Integer branchId;
 //    private String userId;

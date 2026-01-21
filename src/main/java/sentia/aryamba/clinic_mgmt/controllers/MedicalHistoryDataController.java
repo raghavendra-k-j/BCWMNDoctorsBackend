@@ -34,7 +34,7 @@ public class MedicalHistoryDataController {
 
     @Operation(summary = "get medical history data by patient id , visit id and visit type")
     @GetMapping("/{patientId}/{visitId}/{visitType}")
-    public ResponseEntity<List<MedicalHistoryDataDetails>> getMedicalHistoryData(HttpServletRequest request, @PathVariable Long patientId,@PathVariable Integer visitId,@PathVariable String  visitType) {
+    public ResponseEntity<List<MedicalHistoryDataDetails>> getMedicalHistoryData(HttpServletRequest request, @PathVariable String patientId,@PathVariable Integer visitId,@PathVariable String  visitType) {
         CurrentStaff actor = currentActorService.requireFromRequest(request);
         List<MedicalHistoryDataDetails> pregnancyDetails = doctorAvailService.getMedicalHistoryDataByVisitId(actor, patientId, visitId,visitType);
         return ResponseEntity.ok(pregnancyDetails);
@@ -42,7 +42,7 @@ public class MedicalHistoryDataController {
 
     // Update an existing medical history data
     @PostMapping("/{patientId}/{visitId}/{visitType}")
-    public ResponseEntity<List<MedicalHistoryDataDetails>> update(HttpServletRequest request, @PathVariable("patientId") Long patientId, @PathVariable("visitId") Integer visitId,@PathVariable("visitType") String visitType, @RequestBody List<MedicalHistoryDataCreateReq> req) {
+    public ResponseEntity<List<MedicalHistoryDataDetails>> update(HttpServletRequest request, @PathVariable("patientId") String patientId, @PathVariable("visitId") Integer visitId,@PathVariable("visitType") String visitType, @RequestBody List<MedicalHistoryDataCreateReq> req) {
         CurrentStaff staff = currentActorService.requireStaffFromRequest(request);
 
         // set values into each request item

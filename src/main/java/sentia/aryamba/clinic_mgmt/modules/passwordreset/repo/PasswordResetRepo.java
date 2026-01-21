@@ -71,7 +71,7 @@ public interface PasswordResetRepo extends JpaRepository<PasswordResetEntity, Lo
             AND p.status = :oldStatus
             """)
     void expirePendingRequestsForPatient(@Param("facilityId") Long facilityId,
-                                         @Param("patientId") Long patientId,
+                                         @Param("patientId") String patientId,
                                          @Param("oldStatus") PasswordResetStatus oldStatus,
                                          @Param("newStatus") PasswordResetStatus newStatus,
                                          @Param("now") LocalDateTime now);

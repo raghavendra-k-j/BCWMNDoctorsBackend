@@ -17,7 +17,7 @@ public class ObstetricSummaryHelper {
     private final ObstetricSummaryRepo obstetricSummaryRepo;
     private final StaffActorService staffActorService;
 
-    public ObstetricSummaryDetails buildObstetricSummaryFromId(Long patientId) {
+    public ObstetricSummaryDetails buildObstetricSummaryFromId(String patientId) {
         if (patientId == null) {
             return null;
         }
@@ -64,7 +64,7 @@ public class ObstetricSummaryHelper {
         return entity;
     }
 
-    public ObstetricSummaryDetails buildScopedObsSummaryDetails(Long patientId) {
+    public ObstetricSummaryDetails buildScopedObsSummaryDetails(String patientId) {
         if ( patientId == null) {
             return null;
         }

@@ -88,7 +88,7 @@ public class PasswordChangeService {
             oldEntity = staff.clone();
             userEntity = staff;
         } else {
-            var patientEither = patientHelperService.findActiveEither(actor, userId);
+            var patientEither = patientHelperService.findActiveEither(actor, userId.toString());
             if (patientEither.isError()) {
                 throw failPasswordChange(patientEither.getError());
             }
@@ -128,7 +128,7 @@ public class PasswordChangeService {
         if (userType.isStaff()) {
             assert userEntity instanceof StaffEntity;
             StaffEntity staff = (StaffEntity) userEntity;
-            staff.setUpdatedBy(actor.getId());
+            staff.setUpdatedBy(actor.getId());;
             staff.setUpdatedAt(LocalDateTime.now());
             staffRepo.saveAndFlush(staff);
             auditHelperService.auditUpdates(staff, (StaffEntity) oldEntity, actor);
@@ -145,6 +145,98 @@ public class PasswordChangeService {
 
     private HttpException failPasswordChange(HttpError error) {
         return HttpException.fromError(ms.get(MStaffMgmt.change_password_failed_title), error);
+    }
+
+
+
+    /**
+     * Changes a user's password (staff or patient).
+     * Users can change their own password (requires current password if password exists).
+     * Admins with STAFF_EDIT permission can change other staff passwords (current password not required).
+     * If no password exists (passwordHash is null), current password is not required.
+     *
+     * @param actor    The current user performing the action
+     * @param userType The type of user whose password is being changed (STAFF or PATIENT)
+     * @param userId   The ID of the user whose password is being changed
+     * @param req      Password change request with current and new password
+     * @throws HttpException if validation fails or current password is incorrect
+     */
+    @Transactional
+    public void changePasswordForPatient(@NotNull CurrentActor actor, @NotNull UserType userType, @NotNull String userId, @NotNull @Valid ChangePasswordReq req) {
+        // Determine if this is a self-password change
+        boolean isSelfChange = Objects.equals(actor.getId(), userId) && actor.getType().equals(userType);
+
+        // Check permissions if staff changing another staff member's password
+        if (actor instanceof CurrentStaff && userType.isStaff() && !isSelfChange) {
+            staffAccessService.checkPermission((CurrentStaff) actor, Permissions.STAFF_EDIT);
+        }
+
+        UserEntity userEntity;
+        Object oldEntity;
+
+       /* // Fetch user entity based on user type
+        if (userType.isStaff()) {
+            var staffEither = staffHelperService.findActiveEither(actor, userId);
+            if (staffEither.isError()) {
+                throw failPasswordChange(staffEither.getError());
+            }
+            StaffEntity staff = staffEither.getValue();
+            oldEntity = staff.clone();
+            userEntity = staff;
+        } else {*/
+            var patientEither = patientHelperService.findActiveEither(actor, userId.toString());
+            if (patientEither.isError()) {
+                throw failPasswordChange(patientEither.getError());
+            }
+            PatientEntity patient = patientEither.getValue();
+            oldEntity = patient.clone();
+            userEntity = patient;
+//        }
+
+        // Check if password hash exists
+        boolean hasExistingPassword = !StringUtils.isBlank(userEntity.getPasswordHash());
+
+        // For self-password change with existing password, verify current password
+        if (isSelfChange && hasExistingPassword) {
+            // Verify current password is provided
+            if (StringUtils.isBlank(req.getCurrentPassword())) {
+                throw failPasswordChange(HttpError.badRequest(ms.get(MError.field_required, "currentPassword")));
+            }
+
+            // Verify current password matches
+            boolean matches = passwordService.matches(req.getCurrentPassword(), userEntity.getPasswordHash());
+            if (!matches) {
+                throw failPasswordChange(HttpError.unauthorized(ms.get(MStaffMgmt.change_password_current_password_incorrect_details)));
+            }
+        }
+        // For admin changing another user's password, current password is not required
+        // For users with no existing password (passwordHash is null), current password is not required
+
+        // Update password hash and init password changed flag
+        userEntity.setPasswordHash(passwordService.encode(req.getNewPassword()));
+
+        // Mark initial password as changed if this is the first password change
+        if (Boolean.FALSE.equals(userEntity.getInitPasswordChanged())) {
+            userEntity.setInitPasswordChanged(Boolean.TRUE);
+        }
+
+        // Persist changes based on user type
+        if (userType.isStaff()) {
+            assert userEntity instanceof StaffEntity;
+            StaffEntity staff = (StaffEntity) userEntity;
+            staff.setUpdatedBy(actor.getId());;
+            staff.setUpdatedAt(LocalDateTime.now());
+            staffRepo.saveAndFlush(staff);
+            auditHelperService.auditUpdates(staff, (StaffEntity) oldEntity, actor);
+        } else {
+            assert userEntity instanceof PatientEntity;
+            PatientEntity newPatient = (PatientEntity) userEntity;
+            newPatient.setUpdatedAt(LocalDateTime.now());
+            patientRepo.saveAndFlush(newPatient);
+            auditHelperService.auditUpdates(newPatient, (PatientEntity) oldEntity, actor);
+        }
+
+        log.info("Password changed successfully: userId={}, userType={}, isSelfChange={}, hadExistingPassword={}, actorId={}, actorType={}", userId, userType.getValue(), isSelfChange, hasExistingPassword, actor.getId(), actor.getType().getValue());
     }
 
     //#endregion

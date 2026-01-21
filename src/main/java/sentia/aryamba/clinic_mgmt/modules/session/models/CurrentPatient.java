@@ -16,7 +16,13 @@ import lombok.Setter;
 public class CurrentPatient extends CurrentActor {
     private Long facilityId;
     private Long id;
+    private String patientId;
     private String name;
     private String phone;
     private String email;
+
+    @Override
+    public String getActorId() {
+        return patientId;
+    }
 }

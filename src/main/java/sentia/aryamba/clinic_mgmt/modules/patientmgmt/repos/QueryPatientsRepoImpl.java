@@ -54,7 +54,7 @@ public class QueryPatientsRepoImpl implements QueryPatientsRepo {
         String searchQuery = StringUtils.trimToNull(specs.getSearchQuery());
         if (StringUtils.isNotBlank(searchQuery)) {
             List<String> searchConditions = new ArrayList<>();
-            Long patientId = ParseUtils.toLongOrNull(searchQuery);
+            String patientId = searchQuery;
             if (patientId != null) {
                 searchConditions.add("p.patientId = :patientId");
                 builder.param("patientId", patientId);

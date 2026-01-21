@@ -68,7 +68,7 @@ public class VerificationHelper {
         if (actor.getType().isStaff()) {
             entity.setStaffId(actor.getId());
         } else if (actor.getType().isPatient()) {
-            entity.setPatientId(actor.getId());
+            entity.setPatientId(actor.getId().toString());
         } else {
             throw new IllegalArgumentException("Unsupported user type: " + actor.getType());
         }
@@ -181,7 +181,7 @@ public class VerificationHelper {
             if (res.isError()) return ResEither.error(res.getError());
             return ResEither.value(res.getValue());
         } else if (userType.isPatient()) {
-            var res = patientHelperService.findActiveSelfEither(facilityId, userId);
+            var res = patientHelperService.findActiveSelfEither(facilityId, userId.toString());
             if (res.isError()) return ResEither.error(res.getError());
             return ResEither.value(res.getValue());
         }

@@ -62,7 +62,7 @@ public class MedicalHistoryService {
 
         entity.setBranchId(actor.getBranchId());
         entity.setCreatedBy(actor.getId());
-        entity.setUpdatedBy(actor.getId());
+        entity.setUpdatedBy(actor.getId());;
 
         entity.setPatientId(req.getPatientId());
         entity.setPastHistory(req.getPastHistory());
@@ -80,7 +80,7 @@ public class MedicalHistoryService {
     }
 
 
-    public MedicalHistoryDetails getMedicalHistoryById(CurrentActor actor, Long patientId) {
+    public MedicalHistoryDetails getMedicalHistoryById(CurrentActor actor, String patientId) {
         //TODO: Add access control checks if needed
         if (patientId == null) {
             throw HttpException.badRequest(ms.get(MMedicalHistory.patient_id_required));

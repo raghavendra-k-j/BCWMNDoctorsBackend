@@ -145,7 +145,7 @@ public class PatientUpsertService {
 
 //       26Nov2025 Arpitha
         if (!ctx.isUpdate()) {
-            Long patientId = generateNewPatientId(req.getBranchId(), actor.getFacilityId());
+            String patientId = generateNewPatientId(req.getBranchId(), actor.getFacilityId());
             req.setPatientId(patientId);
         }
 
@@ -243,7 +243,7 @@ public class PatientUpsertService {
             entity.setBranchId(branchId); // TODO: Remove it once branch logic is clear
             entity.setCreatedBy(actor.getId());
         }
-        entity.setUpdatedBy(actor.getId());
+        entity.setUpdatedBy(actor.getId());;
 
         // Basic Fields
         entity.setHospitalNo(req.getHospitalNo());
@@ -305,7 +305,7 @@ public class PatientUpsertService {
      * Deactivate the patient by patient ID.
      */
     @Transactional
-    public PatientDetails deactivatePatient(@NotNull CurrentActor actor, @NotNull Long patientId, @NotBlank String reason) {
+    public PatientDetails deactivatePatient(@NotNull CurrentActor actor, @NotNull String patientId, @NotBlank String reason) {
         // Permission Check
 //        staffAccessService.checkPermission(actor, Permissions.PATIENT_DEACTIVATE);
 
@@ -328,7 +328,7 @@ public class PatientUpsertService {
         patientEntity.setIsActive(false);
         patientEntity.setInactivatedAt(now);
         patientEntity.setInactivatedReason(reason);
-        patientEntity.setUpdatedBy(actor.getId());
+        patientEntity.setUpdatedBy(actor.getId());;
 
         // Persist Patient
         patientEntity = patientRepo.save(patientEntity);
@@ -385,7 +385,7 @@ public class PatientUpsertService {
 //        return Long.parseLong(newIdStr);
 //    }
     @Transactional
-    private synchronized Long generateNewPatientId(Long branchId, Long facilityId) {
+    private synchronized String generateNewPatientId(Long branchId, Long facilityId) {
 
         String datePrefix = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE);
         String prefix = facilityId + datePrefix;
@@ -405,7 +405,7 @@ public class PatientUpsertService {
 
         // FIX: zero-pad sequence (4 digits)
         String newIdStr = prefix + String.format("%04d", nextSequence);
-        return Long.parseLong(newIdStr);
+        return newIdStr;
     }
 
 

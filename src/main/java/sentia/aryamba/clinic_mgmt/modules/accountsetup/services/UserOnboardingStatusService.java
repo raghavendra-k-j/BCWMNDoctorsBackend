@@ -60,7 +60,7 @@ public class UserOnboardingStatusService {
             return handleOnboardingStatus(() -> getStaffOnboardingStatus(facilityId, actorId));
         }
         if (userType.isPatient()) {
-            return handleOnboardingStatus(() -> getPatientOnboardingStatus(facilityId, actorId));
+            return handleOnboardingStatus(() -> getPatientOnboardingStatus(facilityId, actorId.toString()));
         }
 
         throw new UnsupportedOperationException("Onboarding status not supported for type: " + userType.getValue());
@@ -109,7 +109,7 @@ public class UserOnboardingStatusService {
 
     //#region Patient Onboarding Logic
 
-    private ResEither<HttpError, UserOnboardingStatus> getPatientOnboardingStatus(Long facilityId, Long patientId) {
+    private ResEither<HttpError, UserOnboardingStatus> getPatientOnboardingStatus(Long facilityId, String patientId) {
         var patientEither = patientHelperService.findActiveEither(facilityId, patientId);
         if (patientEither.isError()) return ResEither.error(patientEither.getError());
 

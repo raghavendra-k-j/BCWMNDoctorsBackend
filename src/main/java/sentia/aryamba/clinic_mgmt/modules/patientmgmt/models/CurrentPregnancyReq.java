@@ -14,7 +14,7 @@ import java.time.LocalDate;
 public class CurrentPregnancyReq {
 
     private Integer patientPregId;
-    private Long patientId;
+    private String patientId;
     private LocalDate lmpDate;
     private LocalDate eddDate;
     private LocalDate scanEDD;

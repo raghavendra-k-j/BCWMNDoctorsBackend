@@ -17,7 +17,7 @@ public interface PrescriptionDetailsRepository   extends JpaRepository<Prescript
     FROM PrescriptionDetailsEntity p
     WHERE p.visitId = :visitId and p.patientId = :patientId  ORDER BY p.presscriptionId
 """)
-    List<PrescriptionDetailsEntity> findByVisitId(Long patientId, @Param("visitId") Integer visitId);
+    List<PrescriptionDetailsEntity> findByVisitId(String patientId, @Param("visitId") Integer visitId);
 
 
     @Query("""
@@ -25,10 +25,10 @@ public interface PrescriptionDetailsRepository   extends JpaRepository<Prescript
     FROM PrescriptionDetailsEntity p
     WHERE p.patientId = :patientId
 """)
-    List<PrescriptionDetailsEntity> findByVisitId(Long patientId);
+    List<PrescriptionDetailsEntity> findByVisitId(String patientId);
 
 
     PrescriptionDetailsEntity findByPresscriptionId(Integer presscriptionId);
 
-    List<PrescriptionDetailsEntity> findByPatientIdAndVisitIdAndVisitType(Long patientId, Integer visitId, String visitType);
+    List<PrescriptionDetailsEntity> findByPatientIdAndVisitIdAndVisitType(String patientId, Integer visitId, String visitType);
 }

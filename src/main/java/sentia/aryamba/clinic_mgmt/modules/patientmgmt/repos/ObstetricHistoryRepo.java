@@ -11,18 +11,18 @@ import java.util.Optional;
 
 @Repository
 public interface ObstetricHistoryRepo  extends JpaRepository<ObstetricHistoryEntity, Long> {
-    boolean existsByBranchIdAndPatientIdAndPregnancyNo(Long branchId, Long patientId,Integer pregnancyNo);
+    boolean existsByBranchIdAndPatientIdAndPregnancyNo(Long branchId, String patientId,Integer pregnancyNo);
 
 //    Optional<ObstetricHistoryEntity> findByPatientId(Long patientId);
 
-    List<ObstetricHistoryEntity> findByPatientId(Long patientId);
+    List<ObstetricHistoryEntity> findByPatientId(String patientId);
 
 //    ObstetricHistoryEntity findByPatientIdAndPregnancyNo(Long patientId, Integer pregnancyNo);
 
     @Query("SELECT COALESCE(MAX(o.pregnancyNo), 0) FROM ObstetricHistoryEntity o WHERE o.branchId = :branchId AND o.patientId = :patientId")
-    Integer findMaxPregnancyNo(Long branchId, Long patientId);
+    Integer findMaxPregnancyNo(Long branchId, String patientId);
 
-    List<ObstetricHistoryEntity> findByBranchIdAndPatientId(Long branchId, Long patientId);
+    List<ObstetricHistoryEntity> findByBranchIdAndPatientId(Long branchId, String patientId);
 
-    Optional<ObstetricHistoryEntity> findByPatientIdAndPregnancyNo(Long patientId, Integer pregnancyNo);
+    Optional<ObstetricHistoryEntity> findByPatientIdAndPregnancyNo(String patientId, Integer pregnancyNo);
 }

@@ -23,7 +23,7 @@ import java.util.List;
 @Table(name = VisitHeaderConstants.TABLE)
 @Getter
 @Setter
-public class VisitHeaderEntity  extends AuditableEntity
+public class VisitHeaderEntity extends AuditableEntity
         implements AuditTrackable<VisitHeaderEntity>, Cloneable {
 
     @Id
@@ -38,7 +38,7 @@ public class VisitHeaderEntity  extends AuditableEntity
     private Long branchId;
 
     @Column(name = VisitHeaderConstants.COL_PATIENT_ID)
-    private Long patientId;
+    private String patientId;
 
     @Column(name = VisitHeaderConstants.COL_CONSULTATION_MODE)
     private String consultationMode;
@@ -81,6 +81,10 @@ public class VisitHeaderEntity  extends AuditableEntity
 
     @Column(name = DBConstants.BasicDateColumns.UPDATED_DATE)
     private LocalDateTime updatedAt;
+
+
+    @Transient
+    private String doctorName;
 
 
     // ---------- Hooks ----------

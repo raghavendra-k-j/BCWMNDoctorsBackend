@@ -48,7 +48,7 @@ public class WebPageService {
         existing.setTitle(req.getTitle());
         existing.setSubtitle(req.getSubtitle());
         existing.setContent(req.getContent());
-        existing.setUpdatedBy(actor.getId());
+        existing.setUpdatedBy(actor.getId());;
         existing.setUpdatedAt(LocalDateTime.now());
 
         existing = webPageRepo.save(existing);

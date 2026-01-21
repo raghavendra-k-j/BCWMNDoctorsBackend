@@ -32,7 +32,7 @@ public class LoginSessionEntity {
     private Long staffId;
 
     @Column(name = LoginSessionConst.COL_PATIENT_ID)
-    private Long patientId;
+    private String patientId;
 
     @Column(name = LoginSessionConst.COL_IDENTIFIER)
     private String identifier;

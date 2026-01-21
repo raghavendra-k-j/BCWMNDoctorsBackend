@@ -36,7 +36,7 @@ public class PrescriptionDetailsEntity extends AuditableEntity
     private Long doctorId;
 
     @Column(name = PrescriptionNotesConstants.COL_PATIENT_ID)
-    private Long patientId;
+    private String patientId;
 
     @Column(name = PrescriptionNotesConstants.COL_VISIT_ID)
     private Integer visitId;

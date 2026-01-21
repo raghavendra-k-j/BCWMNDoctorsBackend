@@ -18,7 +18,7 @@ public class VisitHistoryUpsertReq {
 
 
     @NotNull
-    private Long patientId;
+    private String patientId;
 
     @NotNull
     private Integer doctorId;

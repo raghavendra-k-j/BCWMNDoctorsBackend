@@ -82,7 +82,7 @@ public class PasswordResetService {
         // Find user IDs
         UserEntity userEntity = lookupResult.user;
         Long staffId = userEntity instanceof StaffEntity ? ((StaffEntity) userEntity).getStaffId() : null;
-        Long patientId = userEntity instanceof PatientEntity ? ((PatientEntity) userEntity).getPatientId() : null;
+        String patientId = userEntity instanceof PatientEntity ? ((PatientEntity) userEntity).getPatientId() : null;
 
         // Determine OTP channel
         PhoneOtpChannel phoneChannel = null;
@@ -275,7 +275,7 @@ public class PasswordResetService {
     private record OtpResult(PasswordResetEntity entity, String plainOtp) {
     }
 
-    private OtpResult createResetEntity(Long facilityId, Long staffId, Long patientId,
+    private OtpResult createResetEntity(Long facilityId, Long staffId, String patientId,
                                         String email, String phone, PhoneOtpChannel phoneChannel,
                                         RateLimitConfig config, RequestMetadata metadata) {
         String plainOtp = otpGenerator.generateOtp();

@@ -47,7 +47,7 @@ public class VerificationRateLimitService {
      * @param intent     Verification intent
      * @throws HttpException if rate limit exceeded
      */
-    public void checkInitiateRateLimit(Long facilityId, UserType userType, Long userId, VerificationIntent intent) {
+    public void checkInitiateRateLimit(Long facilityId, UserType userType, String userId, VerificationIntent intent) {
         VerificationRateLimitPolicy policy = getRateLimitPolicy(facilityId, intent);
         LocalDateTime windowStart = LocalDateTime.now().minusMinutes(policy.getWindowMinutes());
 
@@ -159,9 +159,9 @@ public class VerificationRateLimitService {
     // Private Helpers
     // =====================================================
 
-    private long countUserVerifications(UserType userType, Long userId, VerificationIntent intent, LocalDateTime since) {
+    private long countUserVerifications(UserType userType, String userId, VerificationIntent intent, LocalDateTime since) {
         if (userType.isStaff()) {
-            return verificationRepo.countByStaffIdAndIntentSince(userId, intent, since);
+            return verificationRepo.countByStaffIdAndIntentSince(Long.parseLong(userId), intent, since);
         } else if (userType.isPatient()) {
             return verificationRepo.countByPatientIdAndIntentSince(userId, intent, since);
         }

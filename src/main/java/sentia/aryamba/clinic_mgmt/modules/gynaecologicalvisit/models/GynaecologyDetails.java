@@ -14,7 +14,7 @@ import java.time.LocalDate;
 public class GynaecologyDetails {
 
     private Long gyneVisitId;
-    private Long patientId;
+    private String patientId;
     private Long visitId;
     private String presentComplaints;
     private String menstrualStatus;

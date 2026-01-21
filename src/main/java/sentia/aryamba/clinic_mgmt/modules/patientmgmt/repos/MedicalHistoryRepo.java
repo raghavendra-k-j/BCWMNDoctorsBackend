@@ -9,10 +9,10 @@ import java.util.Optional;
 @Repository
 public interface MedicalHistoryRepo extends JpaRepository<MedicalHistoryEntity, Long> {
 
-    boolean existsByBranchIdAndPatientId(Long branchId, Long patientId);
-    Optional<MedicalHistoryEntity> findByPatientId(Long patientId);
+    boolean existsByBranchIdAndPatientId(Long branchId, String patientId);
+    Optional<MedicalHistoryEntity> findByPatientId(String patientId);
 
-    Optional<MedicalHistoryEntity> findByBranchIdAndPatientId(Long branchId, Long patientId);
+    Optional<MedicalHistoryEntity> findByBranchIdAndPatientId(Long branchId, String patientId);
 
 //    Optional<MedicalHistoryEntity> findByAllergies(String allergies);
 }

@@ -39,7 +39,7 @@ public class ApptEntity implements AuditTrackable<ApptEntity>, Cloneable {
     private Long branchId;
 
     @Column(name = ApptConst.COL_PATIENT_ID)
-    private Long patientId;
+    private String patientId;
 
     @Column(name = ApptConst.COL_DOCTOR_ID)
     private Long doctorId;

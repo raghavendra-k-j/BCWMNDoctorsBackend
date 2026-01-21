@@ -109,7 +109,7 @@ public class MedicalHistoryMasterUpsertService {
         if (!ctx.isUpdate()) {
             entity.setCategory(req.getCategory()); // TODO: Remove it once branch logic is clear
         }
-        entity.setUpdatedBy(actor.getId());
+        entity.setUpdatedBy(actor.getId());;
         entity.setName(req.getName());
         entity.setInputType(req.getInputType());
         entity.setOptions(req.getOptions());

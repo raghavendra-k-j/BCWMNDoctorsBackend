@@ -93,7 +93,7 @@ public class ConsentAcceptanceService {
         // Update consent fields
         staffEntity.setConsentAcceptedAt(LocalDateTime.now());
         staffEntity.setConsentAcceptedVersion(currentVersion);
-        staffEntity.setUpdatedBy(actor.getId());
+        staffEntity.setUpdatedBy(actor.getId());;
         staffEntity.setUpdatedAt(LocalDateTime.now());
 
         // Save and audit
@@ -103,7 +103,7 @@ public class ConsentAcceptanceService {
 
     private void acceptConsentForPatient(CurrentActor actor, Integer currentVersion) {
         // Find patient entity
-        var patientEither = patientHelperService.findActiveSelfEither(actor.getFacilityId(), actor.getId());
+        var patientEither = patientHelperService.findActiveSelfEither(actor.getFacilityId(), actor.getId().toString());
         if (patientEither.isError()) {
             throw failAcceptConsent(patientEither.getError());
         }
@@ -138,7 +138,7 @@ public class ConsentAcceptanceService {
     /**
      * Retrieves consent acceptance details for a patient.
      */
-    public ConsentAcceptance getConsentAcceptanceForPatient(@NotNull Long patientId) {
+    public ConsentAcceptance getConsentAcceptanceForPatient(@NotNull String patientId) {
         PatientEntity patient = patientRepo.findById(patientId).orElseThrow(() -> HttpException.fromError(HttpError.notFound("Patient not found with id: " + patientId)));
         return getConsentAcceptanceForPatient(patient);
     }

@@ -51,21 +51,21 @@ public class UserTokenNotificationService {
      */
     @Async
     public void sendToStaff(@NotNull Long staffId, @NotNull UserTokenEntity userToken) {
-        sendTokenNotification(() -> staffRepo.findByStaffIdAndIsActiveTrue(staffId), staff -> new UserInfo(staff.getFullName(), staff.getEmail(), staff.getFacilityId()), MessageTemplateKeys.EMAIL_ACCOUNT_SETUP_STAFF, userToken, UserType.STAFF, staffId);
+        sendTokenNotification(() -> staffRepo.findByStaffIdAndIsActiveTrue(staffId), staff -> new UserInfo(staff.getFullName(), staff.getEmail(), staff.getFacilityId()), MessageTemplateKeys.EMAIL_ACCOUNT_SETUP_STAFF, userToken, UserType.STAFF, staffId.toString());
     }
 
     /**
      * Send login token notification to a patient.
      */
     @Async
-    public void sendToPatient(Long patientId, UserTokenEntity userToken) {
+    public void sendToPatient(String patientId, UserTokenEntity userToken) {
         sendTokenNotification(() -> patientRepo.findByPatientIdAndIsActiveTrue(patientId), patient -> new UserInfo(patient.getName(), patient.getEmail(), patient.getFacilityId()), MessageTemplateKeys.EMAIL_ACCOUNT_SETUP_PATIENT, userToken, UserType.PATIENT, patientId);
     }
 
     /**
      * Generic method to send token notification to any user type.
      */
-    private <T> void sendTokenNotification(Supplier<Optional<T>> userFetcher, Function<T, UserInfo> userInfoExtractor, String templateKey, UserTokenEntity userToken, UserType userType, Long userId) {
+    private <T> void sendTokenNotification(Supplier<Optional<T>> userFetcher, Function<T, UserInfo> userInfoExtractor, String templateKey, UserTokenEntity userToken, UserType userType, String userId) {
         try {
             T user = userFetcher.get().orElse(null);
             if (user == null) {
@@ -107,7 +107,7 @@ public class UserTokenNotificationService {
     /**
      * Send email using Thymeleaf template.
      */
-    private void sendEmail(Long facilityId, UserType userType, Long userId, String email, String templateKey, Context context) {
+    private void sendEmail(Long facilityId, UserType userType, String userId, String email, String templateKey, Context context) {
         try {
             MessagingTemplateEntity template = templateService.templateByKey(facilityId, templateKey);
             if (template == null) {

@@ -34,7 +34,7 @@ public class ObstetricHistoryController {
 
     @Operation(summary = "get obstetric history by patientId")
     @GetMapping("/{patientId}")
-    public ResponseEntity<List<ObstetricHistoryDetails>> getObstetricHistoryDetail(HttpServletRequest request, @PathVariable Long patientId) {
+    public ResponseEntity<List<ObstetricHistoryDetails>> getObstetricHistoryDetail(HttpServletRequest request, @PathVariable String patientId) {
         CurrentActor actor = currentActorService.requireActorFromRequest(request);
         List<ObstetricHistoryDetails> obstetricHistoryDetails = obstetricHistoryService.getObstetricHistoryById(actor, patientId);
         return ResponseEntity.ok(obstetricHistoryDetails);
@@ -42,7 +42,7 @@ public class ObstetricHistoryController {
 
     // Update an existing role
     @PostMapping("/{patientId}/{pregnancyNo}/update")
-    public ResponseEntity<ObstetricHistoryDetails> update(HttpServletRequest request, @PathVariable("patientId") Long patientId, @PathVariable("pregnancyNo") Integer pregnancyNo, @RequestBody ObstetricHistoryReq req) {
+    public ResponseEntity<ObstetricHistoryDetails> update(HttpServletRequest request, @PathVariable("patientId") String patientId, @PathVariable("pregnancyNo") Integer pregnancyNo, @RequestBody ObstetricHistoryReq req) {
         CurrentStaff staff = currentActorService.requireFromRequest(request);
         req.setPatientId(patientId);
         req.setPregnancyNo(pregnancyNo);

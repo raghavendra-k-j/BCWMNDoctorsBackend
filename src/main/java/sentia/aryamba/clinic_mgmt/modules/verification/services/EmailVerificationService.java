@@ -95,7 +95,7 @@ public class EmailVerificationService {
         rateLimitService.checkInitiateRateLimit(
                 actor.getFacilityId(),
                 actor.getType(),
-                actor.getId(),
+                actor.getId().toString(),
                 req.getIntent()
         );
 

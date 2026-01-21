@@ -31,7 +31,7 @@ public class PatientObsSummaryController {
 
     @Operation(summary = "get obstetric summary by patientId")
     @GetMapping("/{patientId}")
-    public ResponseEntity<ObstetricSummaryDetails> getObstetricSummaryDetail(HttpServletRequest request, @PathVariable Long patientId) {
+    public ResponseEntity<ObstetricSummaryDetails> getObstetricSummaryDetail(HttpServletRequest request, @PathVariable String patientId) {
         CurrentActor actor = currentActorService.requireActorFromRequest(request);
         ObstetricSummaryDetails obsSummaryDetails = obstetricSummaryService.getObstetricSummaryById(actor,patientId);
         return ResponseEntity.ok(obsSummaryDetails);
@@ -40,7 +40,7 @@ public class PatientObsSummaryController {
 
     // Update an existing role
     @PostMapping("/{patientId}/update")
-    public ResponseEntity<ObstetricSummaryDetails> update(HttpServletRequest request, @PathVariable("patientId") Long patientId, @RequestBody ObstetricSumaryReq req) {
+    public ResponseEntity<ObstetricSummaryDetails> update(HttpServletRequest request, @PathVariable("patientId") String patientId, @RequestBody ObstetricSumaryReq req) {
         CurrentStaff staff = currentActorService.requireFromRequest(request);
         req.setPatientId(patientId);
         ObstetricSummaryDetails res = obstetricSummaryUpsertService.updateObstetricSummary(staff, req);

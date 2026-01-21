@@ -38,7 +38,7 @@ public class CompleteApptService {
 
         // Update appointment status to COMPLETED
         apptEntity.setStatus(ApptStatus.COMPLETED);
-        apptEntity.setUpdatedBy(actor.getId());
+        apptEntity.setUpdatedBy(actor.getId());;
         apptRepo.save(apptEntity);
 
         // Update meeting entity with end time

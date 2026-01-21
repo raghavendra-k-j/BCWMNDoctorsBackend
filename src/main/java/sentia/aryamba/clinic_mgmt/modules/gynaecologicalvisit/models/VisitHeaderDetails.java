@@ -13,7 +13,7 @@ import java.time.LocalTime;
 public class VisitHeaderDetails {
 
     private Long visitHeaderId;
-    private Long patientId;
+    private String patientId;
     private Integer visitId;
     private String visitType;
     private String visitCategory;

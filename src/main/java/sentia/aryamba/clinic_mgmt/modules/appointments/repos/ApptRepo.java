@@ -20,7 +20,7 @@ public interface ApptRepo extends JpaRepository<ApptEntity, Long>, QueryApptsRep
     Optional<ApptEntity> findByFacilityIdAndApptId(Long facilityId, Long apptId);
 
     @Query(value = "SELECT COALESCE(MAX(appointment_id),0) FROM appointment WHERE patient_id = :patientId FOR UPDATE", nativeQuery = true)
-    int lockAndGetMaxApptId(@Param("patientId") Long patientId);
+    int lockAndGetMaxApptId(@Param("patientId") String patientId);
 
     @Query("""
                 SELECT new sentia.aryamba.clinic_mgmt.modules.patientvisit.models.AppointmentDetailsForVisit(
@@ -44,7 +44,7 @@ public interface ApptRepo extends JpaRepository<ApptEntity, Long>, QueryApptsRep
                 WHERE a.patientId = :patientId
                 ORDER BY a.apptDate DESC
             """)
-    List<AppointmentDetailsForVisit> findLatestAppointmentWithPayment(Long patientId);
+    List<AppointmentDetailsForVisit> findLatestAppointmentWithPayment(String patientId);
 
 
     //#region Overlapping Appointments with Pessimistic Lock
@@ -64,7 +64,7 @@ public interface ApptRepo extends JpaRepository<ApptEntity, Long>, QueryApptsRep
             ORDER BY a.startsAt
             """)
     List<ApptEntity> findOverlappingAppointmentsWithLock(
-            @Param("patientId") Long patientId,
+            @Param("patientId") String patientId,
             @Param("startsAt") LocalDateTime startsAt,
             @Param("endsAt") LocalDateTime endsAt,
             @Param("statuses") List<String> statuses
@@ -85,7 +85,7 @@ public interface ApptRepo extends JpaRepository<ApptEntity, Long>, QueryApptsRep
             ORDER BY a.startsAt
             """)
     List<ApptEntity> findOverlappingAppointmentsWithLockExcluding(
-            @Param("patientId") Long patientId,
+            @Param("patientId") String patientId,
             @Param("startsAt") LocalDateTime startsAt,
             @Param("endsAt") LocalDateTime endsAt,
             @Param("statuses") List<String> statuses,

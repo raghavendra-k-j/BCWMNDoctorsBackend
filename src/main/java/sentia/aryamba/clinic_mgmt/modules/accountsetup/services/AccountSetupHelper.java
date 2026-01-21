@@ -52,7 +52,7 @@ public class AccountSetupHelper {
     private final StaffConfig staffConfig;
 
 
-    public AccountSetupEntity createAccountSetupEntity(@NotNull Long createdBy, @NotNull Long facilityId, Long staffId, Long patientId) {
+    public AccountSetupEntity createAccountSetupEntity(@NotNull Long createdBy, @NotNull Long facilityId, Long staffId, String patientId) {
         int expiryMinutes = 5;
         LocalDateTime now = LocalDateTime.now();
         AccountSetupEntity accountSetupEntity = new AccountSetupEntity();
@@ -149,7 +149,7 @@ public class AccountSetupHelper {
     /**
      * Get Account Setup Status for Patient
      **/
-    public AccountSetupStatus getAccountSetupStatusForPatient(@NotNull Long patientId) {
+    public AccountSetupStatus getAccountSetupStatusForPatient(@NotNull String patientId) {
         PatientEntity patientEntity = patientRepo.findById((patientId)).orElseThrow();
         AccountSetupStatus accountSetupStatus = new AccountSetupStatus();
         accountSetupStatus.setConsentAcceptance(consentAcceptanceService.getConsentAcceptanceForPatient(patientEntity));
@@ -183,7 +183,7 @@ public class AccountSetupHelper {
      * Recomputes and updates account setup completed status for a patient.
      */
     @Transactional
-    public void recomputeAccountSetupStatusForPatient(@NotNull Long patientId) {
+    public void recomputeAccountSetupStatusForPatient(@NotNull String patientId) {
         PatientEntity patient = patientRepo.findById(patientId).orElseThrow();
         boolean isCompleted = computePatientAccountSetupCompleted(patient);
         if (patient.getAccountSetupCompleted() == null || patient.getAccountSetupCompleted() != isCompleted) {
@@ -298,7 +298,7 @@ public class AccountSetupHelper {
                 doctorRepo.save(doctor);
             }
         } else if (actor.getType().isPatient()) {
-            PatientEntity patient = patientRepo.findById(actor.getId()).orElseThrow();
+            PatientEntity patient = patientRepo.findById(actor.getId().toString()).orElseThrow();
             patient.setAccountSetupCompleted(Boolean.FALSE);
             patient.setInitPasswordChanged(Boolean.FALSE);
             patient.setIsEmailVerified(Boolean.FALSE);

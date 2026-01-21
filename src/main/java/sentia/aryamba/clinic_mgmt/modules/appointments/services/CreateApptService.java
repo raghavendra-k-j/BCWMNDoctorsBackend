@@ -156,7 +156,7 @@ public class CreateApptService {
             // Resolve/Validate PatientId
             Long actorPatientId = actor.getId();
             if (req.getPatientId() == null) {
-                req.setPatientId(actorPatientId);
+                req.setPatientId(actorPatientId.toString());
             } else if (!req.getPatientId().equals(actorPatientId)) {
                 throw failCreateAppt(HttpError.forbidden(ms.get(MApptMgmt.create_appt_self_booking_patient_mismatch_detail)));
             }
@@ -354,7 +354,7 @@ public class CreateApptService {
         // Audit fields
         appt.setCreatedBy(actor.getId());
         appt.setCreatedByUserType(actor.getType());
-        appt.setUpdatedBy(actor.getId());
+        appt.setUpdatedBy(actor.getId());;
         appt.setUpdatedByUserType(actor.getType());
         return appt;
     }
@@ -372,7 +372,7 @@ public class CreateApptService {
         apptPayment.setCreatedBy(actor.getId());
         apptPayment.setCreatedByUserType(actor.getType());
 
-        apptPayment.setUpdatedBy(actor.getId());
+        apptPayment.setUpdatedBy(actor.getId());;
         apptPayment.setUpdatedByUserType(actor.getType());
 
         return apptPayment;

@@ -19,14 +19,14 @@ public class PatientProfileController {
     private final StaffActorService actorService;
 
     /*
-    *  private Long patientId;
+    *  private String patientId;
     private String name;
     private LocalDate dob;
     private StaffActor creator;
     * */
 
     @GetMapping("/{patientId}")
-    public PatientProfile getMyProfile(@PathVariable("patientId") Long patientId) {
+    public PatientProfile getMyProfile(@PathVariable("patientId") String patientId) {
         var patientEntity = patientRepo.findById(patientId).orElseThrow();
         PatientProfile profile = new PatientProfile();
         profile.setPatientId(patientEntity.getPatientId());

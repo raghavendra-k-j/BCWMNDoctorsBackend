@@ -16,7 +16,7 @@ import java.util.List;
 public class GynaeVisitsSpecification {
 
     public static Specification<VisitHeaderEntity> build(
-            Long patientId,
+            String patientId,
             GynaeVisitSearchRequest request
     ) {
         return (root, query, cb) -> {

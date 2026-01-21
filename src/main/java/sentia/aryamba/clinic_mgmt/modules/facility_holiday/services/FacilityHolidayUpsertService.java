@@ -158,7 +158,7 @@ public class FacilityHolidayUpsertService {
             entity.setCreatedBy(actor.getId());
             entity.setTransId(req.getTransId());
         }
-        entity.setUpdatedBy(actor.getId());
+        entity.setUpdatedBy(actor.getId());;
         entity.setHolidayDate(req.getHolidayDate());
 
         // Basic Fields
@@ -198,7 +198,7 @@ public class FacilityHolidayUpsertService {
             patientEntity.setIsActive(false);
             patientEntity.setInactivatedAt(now);
 //            patientEntity.setInactivatedReason(reason);
-            patientEntity.setUpdatedBy(actor.getId());
+            patientEntity.setUpdatedBy(actor.getId());;
 
             // Persist Patient
             patientEntity = facilityHolidayRepository.save(patientEntity);

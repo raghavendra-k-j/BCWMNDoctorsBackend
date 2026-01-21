@@ -19,7 +19,7 @@ public class MedicalHistoryHelper {
     private final StaffActorService staffActorService;
 
 
-    public MedicalHistoryDetails buildMedicalHistoryFromId(Long patientId) {
+    public MedicalHistoryDetails buildMedicalHistoryFromId(String patientId) {
         if (patientId == null) {
             return null;
         }
@@ -62,7 +62,7 @@ public class MedicalHistoryHelper {
         return entity;
     }
 
-    public MedicalHistoryDetails buildScopedMedicalHistoryDetails( Long branchId, Long patientId) {
+    public MedicalHistoryDetails buildScopedMedicalHistoryDetails( Long branchId, String patientId) {
         if ( branchId == null || patientId == null) {
             return null;
         }

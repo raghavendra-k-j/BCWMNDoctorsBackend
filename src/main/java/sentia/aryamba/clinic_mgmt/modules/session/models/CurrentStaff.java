@@ -22,4 +22,9 @@ public class CurrentStaff extends CurrentActor {
     private String lastName;
     private String phone;
     private Long roleId;
+
+    @Override
+    public String getActorId() {
+        return String.valueOf(id);
+    }
 }

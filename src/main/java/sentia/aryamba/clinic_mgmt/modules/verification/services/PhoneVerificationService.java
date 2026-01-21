@@ -96,7 +96,7 @@ public class PhoneVerificationService {
         validatePhone(phone, intent, actor);
 
         // Check rate limit
-        rateLimitService.checkInitiateRateLimit(facilityId, actor.getType(), actor.getId(), intent);
+        rateLimitService.checkInitiateRateLimit(facilityId, actor.getType(), actor.getId().toString(), intent);
 
         // Create verification and OTP entities
         VerificationEntity verificationEntity = verificationHelper.createVerificationEntity(requestMetadata, actor, intent);
@@ -442,7 +442,7 @@ public class PhoneVerificationService {
             patientRepo.save(patient);
         } catch (ObjectOptimisticLockingFailureException e) {
             log.warn("Concurrent update conflict during post-verification for patientId={}, retrying...", userId);
-            var retryResult = patientHelperService.findActiveSelfEither(facilityId, userId);
+            var retryResult = patientHelperService.findActiveSelfEither(facilityId, userId.toString());
             if (retryResult.isError()) {
                 failVerifyOtp(retryResult.getError());
             }

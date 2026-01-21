@@ -55,7 +55,7 @@ public class AccountSetupService {
         if (actor.getType().isStaff()) {
             return accountSetupHelper.getAccountSetupStatusForStaff(actor.getId());
         } else if (actor.getType().isPatient()) {
-            return accountSetupHelper.getAccountSetupStatusForPatient(actor.getId());
+            return accountSetupHelper.getAccountSetupStatusForPatient(actor.getId().toString());
         } else {
             throw new UnsupportedOperationException("Unsupported user type: " + actor.getType());
         }
@@ -69,7 +69,7 @@ public class AccountSetupService {
         if (actor.getType().isStaff()) {
             accountSetupHelper.recomputeAccountSetupStatusForStaff(actor.getId());
         } else if (actor.getType().isPatient()) {
-            accountSetupHelper.recomputeAccountSetupStatusForPatient(actor.getId());
+            accountSetupHelper.recomputeAccountSetupStatusForPatient(actor.getId().toString());
         } else {
             throw new UnsupportedOperationException("Unsupported user type: " + actor.getType());
         }
@@ -130,7 +130,7 @@ public class AccountSetupService {
         }
 
         // Fetch Patient Entity
-        var patientEither = patientHelperService.findActiveSelfEither(actor.getFacilityId(), actor.getId());
+        var patientEither = patientHelperService.findActiveSelfEither(actor.getFacilityId(), actor.getId().toString());
         if (patientEither.isError()) {
             throw failSkipEmailVerification(patientEither.getError());
         }
@@ -209,7 +209,7 @@ public class AccountSetupService {
         }
 
         // Fetch Patient Entity
-        var patientEither = patientHelperService.findActiveSelfEither(actor.getFacilityId(), actor.getId());
+        var patientEither = patientHelperService.findActiveSelfEither(actor.getFacilityId(), actor.getId().toString());
         if (patientEither.isError()) {
             throw failSkipPhoneVerification(patientEither.getError());
         }

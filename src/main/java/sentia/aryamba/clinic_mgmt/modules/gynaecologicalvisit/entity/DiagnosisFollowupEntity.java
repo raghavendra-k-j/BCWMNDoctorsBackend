@@ -29,7 +29,7 @@ public class DiagnosisFollowupEntity  extends AuditableEntity
     private Long diagnosisFollowupId;
 
     @Column(name = DiagnosisFollowUpConstants.COL_PATIENT_ID)
-    private Long patientId;
+    private String patientId;
 
     @Column(name = DiagnosisFollowUpConstants.COL_VISIT_DIAGNOSIS_ID)
     private Long visitDiagnosisId;

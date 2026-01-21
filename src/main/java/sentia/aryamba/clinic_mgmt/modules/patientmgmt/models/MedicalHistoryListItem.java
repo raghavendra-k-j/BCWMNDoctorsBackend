@@ -22,7 +22,7 @@ public class MedicalHistoryListItem {
     private Long branchId;
 
     @JsonSerialize(using = ToStringSerializer.class)
-    private Long patientId;
+    private String patientId;
 
     private String pastHistory;
     private Boolean pastHistoryHasRisk;

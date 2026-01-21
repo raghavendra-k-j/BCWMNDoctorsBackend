@@ -88,7 +88,7 @@ public class AccountSetupResendService {
     @Transactional
     public void resendToPatient(
             @NotNull Long facilityId,
-            @NotNull Long patientId,
+            @NotNull String patientId,
             List<Channel> channels,
             Long resendBy
     ) {
@@ -133,7 +133,7 @@ public class AccountSetupResendService {
      * Gets a valid (non-expired) account setup for patient, or creates a new one.
      * Invalidates old tokens when creating new ones.
      */
-    private AccountSetupEntity getOrCreateValidSetupForPatient(Long facilityId, Long patientId, Long createdBy) {
+    private AccountSetupEntity getOrCreateValidSetupForPatient(Long facilityId, String patientId, Long createdBy) {
         // Try to find existing valid token
         var existingSetup = accountSetupRepo.findFirstByFacilityIdAndPatientIdAndIsInvalidatedFalseOrderByCreatedAtDesc(facilityId, patientId);
 

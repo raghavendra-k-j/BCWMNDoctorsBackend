@@ -281,7 +281,7 @@ public class StaffUpsertService {
         doctorEntity.setCareerStartDate(req.getCareerStartDate());
         doctorEntity.setYearsOfExperience(req.getCareerStartDate() != null ? DateFns.years(req.getCareerStartDate()) : null);
         doctorEntity.setDoctorProfileCompleted(true);
-        doctorEntity.setUpdatedBy(actor.getId());
+        doctorEntity.setUpdatedBy(actor.getId());;
         doctorEntity = doctorRepo.save(doctorEntity);
 
         // Audit doctor changes
@@ -369,7 +369,7 @@ public class StaffUpsertService {
             staffEntity.setIsActive(true);
             staffEntity.setCreatedBy(actor.getId());
         }
-        staffEntity.setUpdatedBy(actor.getId());
+        staffEntity.setUpdatedBy(actor.getId());;
 
         // Update basic staff information
         staffEntity.setFirstName(req.getFirstName());
@@ -396,7 +396,7 @@ public class StaffUpsertService {
                 doctorEntity.setStaffId(staffEntity.getStaffId());
                 doctorEntity.setCreatedBy(actor.getId());
             }
-            doctorEntity.setUpdatedBy(actor.getId());
+            doctorEntity.setUpdatedBy(actor.getId());;
 
             // Update doctor-specific fields if provided
             if (doctorDetails != null) {

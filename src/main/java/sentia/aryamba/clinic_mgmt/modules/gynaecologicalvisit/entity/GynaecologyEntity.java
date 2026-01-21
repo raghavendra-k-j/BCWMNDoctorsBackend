@@ -31,7 +31,7 @@ public class GynaecologyEntity  extends AuditableEntity
     private Long gyneVisitId;
 
     @Column(name = GynaecologyConstants.COL_PATIENT_ID)
-    private Long patientId;
+    private String patientId;
 
     @Column(name = GynaecologyConstants.COL_VISIT_ID)
     private Integer visitId;

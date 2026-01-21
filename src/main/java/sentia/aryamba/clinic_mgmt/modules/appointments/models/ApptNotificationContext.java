@@ -28,7 +28,7 @@ public class ApptNotificationContext {
     private String appointmentStatus;
 
     // Patient Info
-    private Long patientId;
+    private String patientId;
     private String patientName;
     private String patientEmail;
 

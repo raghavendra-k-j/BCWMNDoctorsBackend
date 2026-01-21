@@ -153,7 +153,7 @@ public class RoleUpsertService {
         // Update Role Entity
         roleEntity.setName(req.getName());
         roleEntity.setDescription(req.getDescription());
-        roleEntity.setUpdatedBy(actor.getId());
+        roleEntity.setUpdatedBy(actor.getId());;
 
         // Save Role Entity
         roleEntity = roleRepo.save(roleEntity);
@@ -242,7 +242,7 @@ public class RoleUpsertService {
         roleEntity.setIsActive(false);
         roleEntity.setInactivatedReason(req.getReason());
         roleEntity.setInactivatedAt(LocalDateTime.now());
-        roleEntity.setUpdatedBy(actor.getId());
+        roleEntity.setUpdatedBy(actor.getId());;
 
         // Save
         roleEntity = roleRepo.save(roleEntity);

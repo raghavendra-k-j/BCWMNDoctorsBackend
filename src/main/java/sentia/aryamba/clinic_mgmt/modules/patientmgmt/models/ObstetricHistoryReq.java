@@ -17,7 +17,7 @@ import java.util.List;
 @Setter
 public class ObstetricHistoryReq {
 
-    private Long patientId;
+    private String patientId;
     private Integer pregnancyNo;
     private Year pregnancyYear;
 //    private String pregnancyOutcome;

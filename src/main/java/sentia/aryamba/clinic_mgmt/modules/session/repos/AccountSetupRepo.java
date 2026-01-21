@@ -28,7 +28,7 @@ public interface AccountSetupRepo extends JpaRepository<AccountSetupEntity, Long
     /**
      * Find the most recent valid (non-invalidated) account setup for a patient.
      */
-    Optional<AccountSetupEntity> findFirstByFacilityIdAndPatientIdAndIsInvalidatedFalseOrderByCreatedAtDesc(Long facilityId, Long patientId);
+    Optional<AccountSetupEntity> findFirstByFacilityIdAndPatientIdAndIsInvalidatedFalseOrderByCreatedAtDesc(Long facilityId, String patientId);
 
     /**
      * Invalidate all account setup tokens for a staff member.
@@ -44,7 +44,7 @@ public interface AccountSetupRepo extends JpaRepository<AccountSetupEntity, Long
     @SuppressWarnings("UnusedReturnValue")
     @Modifying
     @Query("UPDATE AccountSetupEntity a SET a.isInvalidated = true, a.updatedAt = CURRENT_TIMESTAMP WHERE a.facilityId = :facilityId AND a.patientId = :patientId AND a.isInvalidated = false")
-    int invalidateAllForPatient(Long facilityId, Long patientId);
+    int invalidateAllForPatient(Long facilityId, String patientId);
 
 
     //#region Find Latest with Fallback
@@ -82,11 +82,11 @@ public interface AccountSetupRepo extends JpaRepository<AccountSetupEntity, Long
             """)
     Page<AccountSetupEntity> findByFacilityIdAndPatientIdPageable(
             @Param("facilityId") Long facilityId,
-            @Param("patientId") Long patientId,
+            @Param("patientId") String patientId,
             Pageable pageable
     );
 
-    default Optional<AccountSetupEntity> findFirstByFacilityIdAndPatientId(Long facilityId, Long patientId) {
+    default Optional<AccountSetupEntity> findFirstByFacilityIdAndPatientId(Long facilityId, String patientId) {
         return findByFacilityIdAndPatientIdPageable(facilityId, patientId, PageRequest.of(0, 1))
                 .getContent()
                 .stream()

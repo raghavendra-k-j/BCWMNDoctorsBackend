@@ -12,7 +12,7 @@ import lombok.Setter;
 public class MedicalHistoryReq {
 
 
-    private Long patientId;
+    private String patientId;
     private String pastHistory;
     private Boolean pastHistoryHasRisk;
     private String personalHistory;

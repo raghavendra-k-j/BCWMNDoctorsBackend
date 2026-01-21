@@ -14,7 +14,7 @@ public class AccountSetupData {
 
     private UserType userType;
     private Long staffId;
-    private Long patientId;
+    private String patientId;
 
 //    private String name;
 //    private Boolean accountSetupCompleted;
@@ -23,7 +23,7 @@ public class AccountSetupData {
 //    private Long staffId;
 //
 //    @JsonSerialize(using = ToStringSerializer.class)
-//    private Long patientId;
+//    private String patientId;
 //
 //    private Boolean isTokenExpired;
 //

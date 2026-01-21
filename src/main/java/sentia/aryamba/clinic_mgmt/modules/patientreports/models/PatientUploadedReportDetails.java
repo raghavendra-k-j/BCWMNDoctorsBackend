@@ -23,7 +23,7 @@ public class PatientUploadedReportDetails {
     private Long patientUploadedReportId;
     private Long appointmentId;
     private Long branchId;
-    private Long patientId;
+    private String patientId;
     private Long visitId;
     private Long doctorId;
     private String visitType;

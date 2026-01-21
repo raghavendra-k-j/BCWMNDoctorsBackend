@@ -108,7 +108,7 @@ public class VisitHistoryDetailHelper {
     }
 */
 
-    public AppointmentDetailsForVisit getCurrentAppointmentDetails(CurrentActor actor, Long patientId)
+    public AppointmentDetailsForVisit getCurrentAppointmentDetails(CurrentActor actor, String patientId)
     {
         //TODO: Add access control checks if needed
         List<AppointmentDetailsForVisit> appointmentEntityList = apptRepo.findLatestAppointmentWithPayment(patientId);
@@ -120,7 +120,7 @@ public class VisitHistoryDetailHelper {
     }
 
 
-    public VisitHistoryDetails buildScopedVisitHistoryDetails(Long patientId, Integer patientPregId) {
+    public VisitHistoryDetails buildScopedVisitHistoryDetails(String patientId, Integer patientPregId) {
         Optional<VisitHistoryEntity> currentVisitOpt = null;
 
         if ( patientPregId == null || patientId == null) {
@@ -176,7 +176,7 @@ public class VisitHistoryDetailHelper {
     }
 
 
-    public List<VisitHistoryDetails> buildScopedVisitHistoryDetails(Long patientId) {
+    public List<VisitHistoryDetails> buildScopedVisitHistoryDetails(String patientId) {
         if (  patientId == null) {
             return null;
         }

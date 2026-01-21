@@ -17,7 +17,7 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 @NoArgsConstructor
 public class PatientSessionUser {
 
-    private Long patientId;
+    private String patientId;
     private UserType userType = UserType.PATIENT;
     private String name;
     private String email;

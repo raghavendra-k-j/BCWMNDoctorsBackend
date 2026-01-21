@@ -33,7 +33,7 @@ public class MeetingParticipantEntity implements AuditTrackable<MeetingParticipa
     private UserType userType;
 
     @Column(name = MeetingParticipantConst.COL_USER_ID)
-    private Long userId;
+    private String userId;
 
     @Column(name = MeetingParticipantConst.COL_PASSWORD)
     private String password;

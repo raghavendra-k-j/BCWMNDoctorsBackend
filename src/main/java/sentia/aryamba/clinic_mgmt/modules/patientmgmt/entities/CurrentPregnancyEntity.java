@@ -31,7 +31,7 @@ public class CurrentPregnancyEntity extends AuditableEntity implements AuditTrac
     private Long branchId;
 
     @Column(name = CurrentPregnancyConstants.COL_PATIENT_ID, length = 50, nullable = false)
-    private Long patientId;
+    private String patientId;
 
     @Column(name = CurrentPregnancyConstants.COL_CPRG_PATIENT_PREG_ID)
     private Integer patientPregId;

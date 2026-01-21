@@ -125,7 +125,7 @@ public class FacilityUpsertService {
         facilityEntity.setTeleconsultationPhone(req.getTeleconsultationPhone());
 
         // Audit information
-        facilityEntity.setUpdatedBy(actor.getId());
+        facilityEntity.setUpdatedBy(actor.getId());;
     }
 
     //#endregion
@@ -209,7 +209,7 @@ public class FacilityUpsertService {
 //            entity.setFacilityId(actor.getBranchId()); // TODO: Remove it once branch logic is clear
             entity.setCreatedBy(actor.getId());
         }
-        entity.setUpdatedBy(actor.getId());
+        entity.setUpdatedBy(actor.getId());;
         entity.setFacilityCode(req.getFacilityCode());
         entity.setName(req.getName());
         entity.setType(req.getType());

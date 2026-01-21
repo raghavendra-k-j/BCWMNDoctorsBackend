@@ -13,5 +13,5 @@ public class QueryMedicalHistorySpecs {
     private List<SortCriteria> sort;
     private Integer pageNumber;
     private Integer pageSize;
-//    private Long patientId;
+//    private String patientId;
 }

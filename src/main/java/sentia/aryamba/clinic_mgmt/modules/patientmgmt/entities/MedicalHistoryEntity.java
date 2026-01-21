@@ -34,7 +34,7 @@ public class MedicalHistoryEntity extends AuditableEntity implements AuditTracka
 
 
     @Column(name = MedicalHistoryConstants.COL_PATIENT_ID, length = 50, nullable = false)
-    private Long patientId;
+    private String patientId;
 
     @Lob
     @Column(name = MedicalHistoryConstants.COL_MHIS_PAST_HISTORY, columnDefinition = "TEXT")

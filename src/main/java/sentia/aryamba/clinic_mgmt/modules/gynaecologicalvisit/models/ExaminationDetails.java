@@ -14,7 +14,7 @@ public class ExaminationDetails {
     private Long visitExaminationId;
     private Long visitId;
     private String visitType;
-    private Long patientId;
+    private String patientId;
     private BigDecimal height;
     private BigDecimal weight;
     private BigDecimal bmi;

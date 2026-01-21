@@ -11,7 +11,7 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 @Getter
 @Setter
 public class PatientOnboardingContext {
-    private Long patientId;
+    private String patientId;
     private UserType userType = UserType.PATIENT;
     private AccountSetupData accountSetupData;
 }

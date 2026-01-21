@@ -17,7 +17,7 @@ import lombok.Setter;
 public class MeetingPatientInfo {
 
     @JsonSerialize(using = ToStringSerializer.class)
-    private Long patientId;
+    private String patientId;
     private String name;
     private String email;
     private String phone;

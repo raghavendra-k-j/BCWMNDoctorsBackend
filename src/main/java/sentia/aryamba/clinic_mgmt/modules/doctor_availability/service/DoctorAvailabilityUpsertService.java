@@ -122,7 +122,7 @@ public class DoctorAvailabilityUpsertService {
             entity.setBranchId(actor.getBranchId()); // TODO: Remove it once branch logic is clear
             entity.setCreatedBy(actor.getId());
         }
-        entity.setUpdatedBy(actor.getId());
+        entity.setUpdatedBy(actor.getId());;
         entity.setDoctorId(req.getDoctorId());
 
         // Basic Fields

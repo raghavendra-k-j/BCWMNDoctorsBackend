@@ -20,7 +20,7 @@ public class QueryApptsReq extends PagedReq {
     private List<SortCriteria> sort;
 
     private Long doctorId;
-    private Long patientId;
+    private String patientId;
     private List<ApptStatus> statuses;
     private List<ApptPaymentStatus> paymentStatuses;
 

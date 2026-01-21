@@ -32,7 +32,7 @@ public class DiagnosisEntity extends AuditableEntity
     private Integer visitDiagnosisId;
 
     @Column(name = DiagnosisConstants.PATIENT_ID)
-    private Long patientId;
+    private String patientId;
 
     @Column(name = DiagnosisConstants.VISIT_ID)
     private Integer visitId;

@@ -47,7 +47,7 @@ public class GynaecologicalVisitController {
 
     @GetMapping("/{patientId}")
     @Operation(summary = "Get Visit Number", description = "Get current Visit Number of a patient")
-    public ResponseEntity<Integer> getCurrentVisitNumber(HttpServletRequest request, @PathVariable Long patientId) {
+    public ResponseEntity<Integer> getCurrentVisitNumber(HttpServletRequest request, @PathVariable String patientId) {
         CurrentActor actor = currentActorService.requireActorFromRequest(request);
         Integer visitNo = gynaecologyVisitUpsertService.generateVisitId(actor, patientId);
         return ResponseEntity.ok(visitNo);
@@ -55,7 +55,7 @@ public class GynaecologicalVisitController {
 
     @GetMapping("appointment/{patientId}")
     @Operation(summary = "Get Appointment Details", description = "Get appointment details of a patient")
-    public ResponseEntity<AppointmentDetailsForVisit> getPatientAppointentDetails(HttpServletRequest request, @PathVariable Long patientId) {
+    public ResponseEntity<AppointmentDetailsForVisit> getPatientAppointentDetails(HttpServletRequest request, @PathVariable String patientId) {
         CurrentActor actor = currentActorService.requireActorFromRequest(request);
         AppointmentDetailsForVisit visitNo = gynaeVisitHistoryDetailHelper.getCurrentAppointmentDetails(actor, patientId);
         return ResponseEntity.ok(visitNo);
@@ -63,7 +63,7 @@ public class GynaecologicalVisitController {
 
     // Update an existing role
     @PostMapping("/{patientId}/{visitId}/update")
-    public ResponseEntity<CompleteGynaecologyVisitDetails> update(HttpServletRequest request, @PathVariable("patientId") Long patientId, @PathVariable Integer visitId, @RequestBody GynaecologyVisitUpsertReq req) {
+    public ResponseEntity<CompleteGynaecologyVisitDetails> update(HttpServletRequest request, @PathVariable("patientId") String patientId, @PathVariable Integer visitId, @RequestBody GynaecologyVisitUpsertReq req) {
         CurrentStaff staff = currentActorService.requireStaffFromRequest(request);
 
 
@@ -81,7 +81,7 @@ public class GynaecologicalVisitController {
     public ResponseEntity<PageResponse<GynaeVisitListItemDTO>>
     getVisitHistoryId(
             HttpServletRequest httpRequest,
-            @PathVariable Long patientId,
+            @PathVariable String patientId,
             @RequestBody GynaeVisitSearchRequest request
     ) {
 
@@ -106,5 +106,14 @@ public class GynaecologicalVisitController {
         return ResponseEntity.ok(response);
     }
 
+
+    @Operation(summary = "get visit details by patientId and visit id")
+    @GetMapping("/{patientId}/{visitId}")
+    public ResponseEntity<CompleteGynaecologyVisitDetails> getVisitDetail(HttpServletRequest request, @PathVariable String patientId, @PathVariable Integer visitId) {
+//        CurrentActor actor = currentActorService.requireActorFromRequest(request);
+//        VisitHistoryDetails currentPregnancyDetails = visitHistoryService.getVisitHistoryById(actor,patientId,visitId);
+        CompleteGynaecologyVisitDetails completeVisitDetailsDTO =  gynaeVisitHistoryService.getCompleteVisit(patientId,visitId);
+        return ResponseEntity.ok(completeVisitDetailsDTO);
+    }
 
 }

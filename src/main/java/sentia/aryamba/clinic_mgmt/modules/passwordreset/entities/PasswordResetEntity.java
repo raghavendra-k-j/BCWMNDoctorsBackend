@@ -33,7 +33,7 @@ public class PasswordResetEntity {
     private Long staffId;
 
     @Column(name = PasswordResetConst.COL_PATIENT_ID)
-    private Long patientId;
+    private String patientId;
 
     @Column(name = PasswordResetConst.COL_EMAIL)
     private String email;

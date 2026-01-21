@@ -16,7 +16,7 @@ public class GynaeVisitHistoryDetailHelper {
     private final ApptRepo apptRepo;
 
 
-    public AppointmentDetailsForVisit getCurrentAppointmentDetails(CurrentActor actor, Long patientId)
+    public AppointmentDetailsForVisit getCurrentAppointmentDetails(CurrentActor actor, String patientId)
     {
         //TODO: Add access control checks if needed
         List<AppointmentDetailsForVisit> appointmentEntityList = apptRepo.findLatestAppointmentWithPayment(patientId);

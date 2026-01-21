@@ -11,7 +11,7 @@ public class DiagnosisFollowUpReq {
 
     private Long diagnosisFollowupId;
 
-    private Long patientId;
+    private String patientId;
 
     private Long visitDiagnosisId;
 

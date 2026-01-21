@@ -333,7 +333,7 @@ public class GynaecologyVisitUpsertService {
             diagnosisEntity.setDiagnosisFinalVisitId(req.getDiagnosisFinalVisitId());
             diagnosisEntity.setDiagnosisFinalStatus(req.getDiagnosisFinalStatus());
             diagnosisEntity.setDiagnosisResolvedDate(req.getDiagnosisResolvedDate());
-            diagnosisEntity.setUpdatedBy(actor.getId());
+            diagnosisEntity.setUpdatedBy(actor.getId());;
 
             return diagnosisEntity;
         }).toList();
@@ -385,7 +385,7 @@ public class GynaecologyVisitUpsertService {
             p.setMeddIsRisk(req.getMeddIsRisk());
             p.setMeddPlanOfManagement(req.getMeddPlanOfManagement());
             p.setMeddComments(req.getMeddComments());
-            p.setUpdatedBy(actor.getId());
+            p.setUpdatedBy(actor.getId());;
 
             return p;
         }).toList();
@@ -428,7 +428,7 @@ public class GynaecologyVisitUpsertService {
             p.setMeddPlanOfManagement(req.getMeddPlanOfManagement());
             p.setMeddComments(req.getMeddComments());
 
-            p.setUpdatedBy(actor.getId());
+            p.setUpdatedBy(actor.getId());;
             return p;
         }).toList();
     }
@@ -467,7 +467,7 @@ public class GynaecologyVisitUpsertService {
     }
 
 
-    private Integer getPregnacyNumber(@NotNull Long patientId) {
+    private Integer getPregnacyNumber(@NotNull String patientId) {
         Integer pregnancyNo = currentPregnancyRepo.findPatientCurrentPregId(patientId);
 
         return pregnancyNo;
@@ -475,7 +475,7 @@ public class GynaecologyVisitUpsertService {
     }
 
     @Transactional
-    public Integer generateVisitId(CurrentActor actor, @NotNull Long patientId) {
+    public Integer generateVisitId(CurrentActor actor, @NotNull String patientId) {
         // TODO: Add logic to generate visit ID based on your requirements
         Integer visitNo = visitHistoryRepo.lockAndGetMaxVisitId(patientId);
 
@@ -485,7 +485,7 @@ public class GynaecologyVisitUpsertService {
     }
 
 
-    private String getPatientStatus(@NotNull Long patientId, Long pregNo) {
+    private String getPatientStatus(@NotNull String patientId, Long pregNo) {
 
         if (pregNo > 0) {
 
@@ -628,7 +628,7 @@ public class GynaecologyVisitUpsertService {
             diagnosisFollowupEntity.setDiagnosisStatus(req.getDiagnosisStatus());
             diagnosisFollowupEntity.setTreatment(req.getTreatment());
             diagnosisFollowupEntity.setNotes(req.getNotes());
-            diagnosisFollowupEntity.setUpdatedBy(actor.getId());
+            diagnosisFollowupEntity.setUpdatedBy(actor.getId());;
 
             return diagnosisFollowupEntity;
         }).toList();
@@ -674,7 +674,7 @@ public class GynaecologyVisitUpsertService {
             p.setInstructions(req.getInstructions());
             p.setMeanTime(req.getMealTime());
             p.setUrl(req.getUrl());
-            p.setUpdatedBy(actor.getId());
+            p.setUpdatedBy(actor.getId());;
             /// To update the Existing Records, I should be saved to the Entity from the Request.
             /// If ID is not found its considered as new Record
            /* if (req.getId()!=null) {
@@ -719,7 +719,7 @@ public class GynaecologyVisitUpsertService {
             inv.setScans(req.getScans());
             inv.setPrescribedAt(req.getPrescribedAt());
             inv.setDoctorPresUrl(req.getDoctorPresUrl());
-            inv.setUpdatedBy(actor.getId());
+            inv.setUpdatedBy(actor.getId());;
             ///  To update the Existing Records, I should be saved to the Entity from the Request.
             /// If ID is not found its considered as new Record
             /*if (req.getId()!=null) {

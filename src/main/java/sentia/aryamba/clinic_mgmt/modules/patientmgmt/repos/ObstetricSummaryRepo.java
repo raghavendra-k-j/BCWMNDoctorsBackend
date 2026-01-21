@@ -8,7 +8,7 @@ import java.util.Optional;
 
 @Repository
 public interface ObstetricSummaryRepo  extends JpaRepository<ObsSummaryEntity, Long> {
-    Optional<ObsSummaryEntity> findByPatientId(Long patientId);
+    Optional<ObsSummaryEntity> findByPatientId(String patientId);
 
-    boolean existsByBranchIdAndPatientId(Long branchId, Long patientId);
+    boolean existsByBranchIdAndPatientId(Long branchId, String patientId);
 }

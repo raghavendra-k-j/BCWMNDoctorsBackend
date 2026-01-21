@@ -96,7 +96,7 @@ public class FacilityLogoService {
 
         // Update the entity with new logo URL
         facility.setLogoUrl(fileResult.getValue());
-        facility.setUpdatedBy(actor.getId());
+        facility.setUpdatedBy(actor.getId());;
 
         // Persist changes
         facility = facilityRepo.saveAndFlush(facility);

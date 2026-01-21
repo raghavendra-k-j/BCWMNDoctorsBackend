@@ -266,7 +266,7 @@ public class CurrentActorService {
             throw HttpException.unauthorized(ms.get(MIdentityAccess.session_invalid_title), ms.get(MIdentityAccess.session_type_expected_patient_detail));
         }
 
-        PatientEntity patient = patientRepo.findById(tokenDetails.getUserId()).orElseThrow(() -> HttpException.unauthorized(ms.get(MIdentityAccess.login_failed_title), ms.get(MIdentityAccess.patient_not_found_detail)));
+        PatientEntity patient = patientRepo.findById(tokenDetails.getUserId().toString()).orElseThrow(() -> HttpException.unauthorized(ms.get(MIdentityAccess.login_failed_title), ms.get(MIdentityAccess.patient_not_found_detail)));
 
         if (Boolean.FALSE.equals(patient.getIsActive())) {
             throw HttpException.unauthorized(ms.get(MIdentityAccess.login_failed_title), ms.get(MIdentityAccess.patient_inactive_detail));

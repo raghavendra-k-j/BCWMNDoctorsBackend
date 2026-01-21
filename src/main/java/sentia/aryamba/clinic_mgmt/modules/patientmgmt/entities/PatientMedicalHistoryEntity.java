@@ -27,7 +27,7 @@ public class PatientMedicalHistoryEntity extends AuditableEntity implements Audi
 
     @Id
     @Column(name = PatientMedicalHistoryConst.COL_PATIENT_ID, nullable = false)
-    private Long patientId;
+    private String patientId;
 
     @Lob
     @Column(name = PatientMedicalHistoryConst.COL_PAST_HISTORY)

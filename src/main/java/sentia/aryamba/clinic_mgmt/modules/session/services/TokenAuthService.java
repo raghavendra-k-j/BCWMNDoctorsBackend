@@ -122,7 +122,7 @@ public class TokenAuthService {
     /**
      * Creates and persists a new login session.
      */
-    private LoginSessionEntity createSession(RequestMetadata metadata, UserType userType, Long staffId, Long patientId, Long tokenId, Duration sessionTtl) {
+    private LoginSessionEntity createSession(RequestMetadata metadata, UserType userType, Long staffId, String patientId, Long tokenId, Duration sessionTtl) {
         LoginSessionEntity session = authHelper.createBaseSession(metadata, sessionTtl);
         session.setUserType(userType);
         session.setStaffId(staffId);

@@ -19,7 +19,7 @@ public class ObstetricHistoryHelper {
     private final ObstetricHistoryRepo obstetricHistoryRepo;
     private final StaffActorService staffActorService;
 
-    public ObstetricHistoryDetails buildObstetricHistoryFromId(Long patientId, Integer pregnancyNo) {
+    public ObstetricHistoryDetails buildObstetricHistoryFromId(String patientId, Integer pregnancyNo) {
         if (patientId == null) {
             return null;
         }
@@ -66,7 +66,7 @@ public class ObstetricHistoryHelper {
     }
 
 
-    public List<ObstetricHistoryDetails> buildScopedObstetricHistoryList(Long branchId, Long patientId) {
+    public List<ObstetricHistoryDetails> buildScopedObstetricHistoryList(Long branchId, String patientId) {
         if ( branchId == null || patientId == null) {
             return null;
         }
@@ -82,7 +82,7 @@ public class ObstetricHistoryHelper {
                 .collect(Collectors.toList());
     }
 
-    public List<ObstetricHistoryDetails> buildScopedObstetricHistoryList(Long patientId) {
+    public List<ObstetricHistoryDetails> buildScopedObstetricHistoryList(String patientId) {
         if (patientId == null) {
             return null;
         }

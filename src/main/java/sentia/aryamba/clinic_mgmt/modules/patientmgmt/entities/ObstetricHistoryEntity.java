@@ -42,7 +42,7 @@ public class ObstetricHistoryEntity extends AuditableEntity implements AuditTrac
     private Long branchId;
 
     @Column(name = ObstetricHistoryConstants.COL_PATIENT_ID)
-    private Long patientId;
+    private String patientId;
 
     @Column(name = ObstetricHistoryConstants.COL_OHIS_PREGNANCY_NO)
     private Integer pregnancyNo;

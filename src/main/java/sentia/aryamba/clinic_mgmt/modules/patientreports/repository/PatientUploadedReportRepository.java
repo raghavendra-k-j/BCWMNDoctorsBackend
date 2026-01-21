@@ -14,7 +14,7 @@ public interface PatientUploadedReportRepository  extends
 
     List<PatientUploadedReport> findByAppointmentIdAndIsActiveTrue(Long appointmentId);
 
-    List<PatientUploadedReport> findByPatientIdAndIsActiveTrue(Long patientId);
+    List<PatientUploadedReport> findByPatientIdAndIsActiveTrue(String patientId);
 
 //    List<PatientUploadedReport> findByPatientUploadedReportId(int i);
 }

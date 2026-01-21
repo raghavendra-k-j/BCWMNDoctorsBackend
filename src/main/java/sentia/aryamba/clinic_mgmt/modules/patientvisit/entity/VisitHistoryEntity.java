@@ -51,7 +51,7 @@ public class VisitHistoryEntity extends AuditableEntity
     private Integer appointmentId;
 
     @Column(name = VisitHistoryConstants.COL_PATIENT_ID)
-    private Long patientId;
+    private String patientId;
 
     @Column(name = VisitHistoryConstants.COL_PREGNANCY_ID)
     private Integer pregnancyId;

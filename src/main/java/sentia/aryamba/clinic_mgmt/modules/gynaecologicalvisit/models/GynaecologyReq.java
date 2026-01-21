@@ -12,7 +12,7 @@ import java.time.LocalDate;
 public class GynaecologyReq {
 
     private Long gyneVisitId;
-    private Long patientId;
+    private String patientId;
     private Integer visitId;
     private String presentComplaints;
     private String menstrualStatus;

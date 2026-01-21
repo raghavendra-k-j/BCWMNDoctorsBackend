@@ -76,7 +76,7 @@ public class PatientUploadedReportService {
 
     }
 
-    public Map<String, String> uploadFile(MultipartFile file,Long patientid, String reportType) throws IOException {
+    public Map<String, String> uploadFile(MultipartFile file,String patientid, String reportType) throws IOException {
 
         // Base upload directory on server
 //        String uploadDir = "C:\\Sentiacare";  // CHANGE as needed
@@ -145,7 +145,7 @@ public class PatientUploadedReportService {
         return response;
     }
 
-    public List<PatientUploadedReportDTO> getPatientReportByPatientId(Long patientId) {
+    public List<PatientUploadedReportDTO> getPatientReportByPatientId(String  patientId) {
         List<PatientUploadedReport> reports = patientUploadedReport.findByPatientIdAndIsActiveTrue(patientId);
         return reports.stream().map(r -> {
             PatientUploadedReportDTO dto = new PatientUploadedReportDTO();
@@ -161,7 +161,7 @@ public class PatientUploadedReportService {
         }).toList();
     }
 
-    public Page<PatientUploadedReport> searchNotificationChannels(NotificationChannelSearchRequest request,Long patientId) {
+    public Page<PatientUploadedReport> searchNotificationChannels(NotificationChannelSearchRequest request,String patientId) {
 
 
         if (request.getFilters() != null) {
@@ -203,7 +203,7 @@ public class PatientUploadedReportService {
 
 
     public Page<PatientUploadedReport> searchReports(
-            Long patientId,
+            String patientId,
             PatientUploadedReportSearchRequest request
     ) {
 

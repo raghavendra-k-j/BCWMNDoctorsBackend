@@ -22,7 +22,7 @@ import java.time.LocalTime;
 @Setter
 public class PatientUpsertReq {
 
-    private Long patientId;
+    private String patientId;
 
     private Integer visitId;
 

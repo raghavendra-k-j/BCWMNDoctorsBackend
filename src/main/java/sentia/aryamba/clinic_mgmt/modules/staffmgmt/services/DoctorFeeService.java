@@ -95,7 +95,7 @@ public class DoctorFeeService {
         entity.setIsActive(Boolean.TRUE);
         entity.setCreatedBy(actor.getId());
         entity.setCreatedAt(LocalDateTime.now());
-        entity.setUpdatedBy(actor.getId());
+        entity.setUpdatedBy(actor.getId());;
         entity.setUpdatedAt(LocalDateTime.now());
 
         if (Boolean.TRUE.equals(entity.getIsDefault())) {
@@ -137,7 +137,7 @@ public class DoctorFeeService {
         fee.setIsActive(false);
         fee.setInactivatedAt(now);
         fee.setInactivatedReason(StringUtils.trimToNull(reason));
-        fee.setUpdatedBy(actor.getId());
+        fee.setUpdatedBy(actor.getId());;
         fee.setUpdatedAt(now);
 
         DoctorFeeEntity saved = doctorFeeRepo.save(fee);
@@ -182,7 +182,7 @@ public class DoctorFeeService {
                 entity.setIsActive(Boolean.TRUE);
                 entity.setCreatedBy(actor.getId());
                 entity.setCreatedAt(LocalDateTime.now());
-                entity.setUpdatedBy(actor.getId());
+                entity.setUpdatedBy(actor.getId());;
                 entity.setUpdatedAt(LocalDateTime.now());
 
                 DoctorFeeEntity saved = doctorFeeRepo.save(entity);
@@ -204,7 +204,7 @@ public class DoctorFeeService {
                 customEntity.setIsActive(Boolean.TRUE);
                 customEntity.setCreatedBy(actor.getId());
                 customEntity.setCreatedAt(LocalDateTime.now());
-                customEntity.setUpdatedBy(actor.getId());
+                customEntity.setUpdatedBy(actor.getId());;
                 customEntity.setUpdatedAt(LocalDateTime.now());
 
                 DoctorFeeEntity savedCustom = doctorFeeRepo.save(customEntity);

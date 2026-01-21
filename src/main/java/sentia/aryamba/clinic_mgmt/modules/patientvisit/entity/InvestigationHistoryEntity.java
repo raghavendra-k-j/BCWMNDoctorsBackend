@@ -36,7 +36,7 @@ public class InvestigationHistoryEntity extends AuditableEntity
     private Long doctorId;
 
     @Column(name = InvestigationHistoryConstants.COL_PATIENT_ID)
-    private Long patientId;
+    private String patientId;
 
     @Column(name = InvestigationHistoryConstants.COL_VISIT_ID)
     private Integer visitId;

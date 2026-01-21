@@ -80,7 +80,7 @@ public class ObstetricHistoryService {
         return ResEither.value(savedEntity);
     }
 
-    public List<ObstetricHistoryDetails> getObstetricHistoryById(CurrentActor actor, Long patientId) {
+    public List<ObstetricHistoryDetails> getObstetricHistoryById(CurrentActor actor, String patientId) {
         //TODO: Add access control checks if needed
         if (patientId == null) {
             throw HttpException.badRequest(ms.get(MObstetricHistory.patient_id_required));
@@ -103,7 +103,7 @@ public class ObstetricHistoryService {
 
         entity.setBranchId(actor.getBranchId());
         entity.setCreatedBy(actor.getId());
-        entity.setUpdatedBy(actor.getId());
+        entity.setUpdatedBy(actor.getId());;
 
         entity.setPatientId(req.getPatientId());
         entity.setPregnancyNo(req.getPregnancyNo());

@@ -20,7 +20,7 @@ public class UserPasswordHelper {
     private final IDAConfigurationHelper IDAConfigurationHelper;
     private final UIDService uidService;
 
-    public UserPasswordEntity createToken(@NotNull UserType userType, @NotNull Long facilityId, Long staffId, Long patientId) {
+    public UserPasswordEntity createToken(@NotNull UserType userType, @NotNull Long facilityId, Long staffId, String patientId) {
         int expiryMinutes = IDAConfigurationHelper.getFirstTimePasswordExpiryMinutes(facilityId);
 
         // Validate that exactly one ID is provided based on userType

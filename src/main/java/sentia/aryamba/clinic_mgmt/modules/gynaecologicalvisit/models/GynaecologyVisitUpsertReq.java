@@ -21,7 +21,7 @@ public class GynaecologyVisitUpsertReq {
     List<PrescriptionReq> prescriptionReqList;
     List<InvestigationReq> investigationReqList;
 
-    public void applyPatientAndVisit(Long patientId, Integer visitId) {
+    public void applyPatientAndVisit(String patientId, Integer visitId) {
 
         if (visitHeaderReq != null) {
             visitHeaderReq.setPatientId(patientId);

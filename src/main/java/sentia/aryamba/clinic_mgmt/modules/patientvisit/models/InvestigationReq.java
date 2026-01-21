@@ -11,7 +11,7 @@ public class InvestigationReq {
     private Integer id;
 
     @NotNull
-    private Long patientId;
+    private String patientId;
 
     @NotNull
     private Integer doctorId;

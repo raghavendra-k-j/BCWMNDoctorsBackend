@@ -236,7 +236,7 @@ public class VisitHistoryUpsertService {
 //            entity.setVisitId(generateVisitId(actor,req.getPatientId()));
         }
 
-        entity.setUpdatedBy(actor.getId());
+        entity.setUpdatedBy(actor.getId());;
 
 
         entity.setComplaints(req.getComplaints());
@@ -254,7 +254,7 @@ public class VisitHistoryUpsertService {
 
 
 
-    private Integer getPregnacyNumber(@NotNull Long patientId) {
+    private Integer getPregnacyNumber(@NotNull String patientId) {
         Integer pregnancyNo = currentPregnancyRepo.findPatientCurrentPregId(patientId);
 
         return pregnancyNo;
@@ -262,7 +262,7 @@ public class VisitHistoryUpsertService {
     }
 
     @Transactional
-    public Integer generateVisitId(CurrentActor actor, @NotNull Long patientId) {
+    public Integer generateVisitId(CurrentActor actor, @NotNull String patientId) {
         // TODO: Add logic to generate visit ID based on your requirements
         Integer visitNo = visitHistoryRepo.lockAndGetMaxVisitId(patientId);
 
@@ -272,7 +272,7 @@ public class VisitHistoryUpsertService {
     }
 
 
-    private String getPatientStatus(@NotNull Long patientId, Integer pregNo) {
+    private String getPatientStatus(@NotNull String patientId, Integer pregNo) {
 
         if(pregNo >0)
         {

@@ -23,7 +23,7 @@ public class PatientDetailHelper {
     private final PatientRepo patientRepo;
     private final StaffActorService staffActorService;
 
-    public PatientDetails buildPatientDetailsFromId(Long patientId) {
+    public PatientDetails buildPatientDetailsFromId(String patientId) {
         if (patientId == null) {
             return null;
         }

@@ -31,7 +31,7 @@ public class UserPasswordEntity {
     private Long staffId;
 
     @Column(name = UserPasswordConst.COL_PATIENT_ID)
-    private Long patientId;
+    private String patientId;
 
     @Enumerated(EnumType.STRING)
     @Column(name = UserPasswordConst.COL_PASSWORD_TYPE)

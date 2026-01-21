@@ -12,7 +12,7 @@ import java.time.LocalDate;
 public class DiagnosisReq {
 
     private Long visitDiagnosisId;
-    private Long patientId;
+    private String patientId;
     private Integer visitId;
 
     private String icdCode;

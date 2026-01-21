@@ -24,7 +24,7 @@ public class CurrentPregnancyHelper {
     private final StaffActorService staffActorService;
 
 
-    public CurrentPregnancyDetails buildPregnancyFromId(Long patientId, Integer patientPregId) {
+    public CurrentPregnancyDetails buildPregnancyFromId(String patientId, Integer patientPregId) {
         if (patientId == null) {
             return null;
         }
@@ -66,7 +66,7 @@ public class CurrentPregnancyHelper {
         return entity;
     }
 
-    public CurrentPregnancyDetails buildScopedCurrentPregnancyDetails(  Long patientId, Integer patientPregId) {
+    public CurrentPregnancyDetails buildScopedCurrentPregnancyDetails(  String patientId, Integer patientPregId) {
         Optional<CurrentPregnancyEntity> currentPregOpt = null;
 
         if ( patientPregId == null || patientId == null) {
@@ -80,7 +80,7 @@ public class CurrentPregnancyHelper {
         return currentPregOpt.map(this::mapToPregDetails).orElse(null);
     }
 
-    public List<CurrentPregnancyDetails> buildScopedPregnancyDetails(  Long patientId) {
+    public List<CurrentPregnancyDetails> buildScopedPregnancyDetails(  String patientId) {
         if (  patientId == null) {
             return null;
         }

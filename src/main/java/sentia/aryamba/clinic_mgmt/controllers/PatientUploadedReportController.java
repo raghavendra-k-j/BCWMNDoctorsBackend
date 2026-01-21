@@ -114,7 +114,7 @@ public class PatientUploadedReportController {
                     description = "File to upload",
                     required = true,
                     content = @Content(mediaType = MediaType.MULTIPART_FORM_DATA_VALUE, schema = @Schema(type = "string", format = "binary")
-                    )) @RequestParam("file") MultipartFile file , @PathVariable("patientId") Long patientId, @PathVariable("reportType") String reportType) throws IOException {
+                    )) @RequestParam("file") MultipartFile file , @PathVariable("patientId") String patientId, @PathVariable("reportType") String reportType) throws IOException {
 
         if (file.isEmpty()) {
             throw new RuntimeException("Empty file uploaded");
@@ -205,7 +205,7 @@ public class PatientUploadedReportController {
     @PostMapping("/patients/{patientId}/uploaded-reports/search")
     public ResponseEntity<PageResponse<PatientUploadedReportDTO>>
     getPatientUploadedReports(
-            @PathVariable Long patientId,
+            @PathVariable String patientId,
             @RequestBody PatientUploadedReportSearchRequest request
     ) {
 

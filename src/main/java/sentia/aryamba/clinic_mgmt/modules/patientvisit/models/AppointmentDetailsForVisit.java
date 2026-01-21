@@ -17,7 +17,7 @@ import java.time.LocalTime;
 public class AppointmentDetailsForVisit {
 
     private Long appointmentId;
-    private Long patientId;
+    private String patientId;
     private LocalDate aptDate;
     private LocalDateTime startTime;
     private String consultationType;
@@ -28,7 +28,7 @@ public class AppointmentDetailsForVisit {
 
     public AppointmentDetailsForVisit(
             Long appointmentId,
-            Long patientId,
+            String patientId,
             LocalDate aptDate,
             ApptStatus status,
             String reason,

@@ -11,22 +11,22 @@ import java.time.LocalDate;
 import java.util.Optional;
 
 @Repository
-public interface PatientRepo extends JpaRepository<PatientEntity, Long>, QueryPatientsRepo {
-    Optional<PatientEntity> findByFacilityIdAndBranchIdAndPatientId(Long facilityId, Long branchId, Long patientId);
+public interface PatientRepo extends JpaRepository<PatientEntity, String>, QueryPatientsRepo {
+    Optional<PatientEntity> findByFacilityIdAndBranchIdAndPatientId(Long facilityId, Long branchId, String patientId);
 
 
 
     boolean existsByFacilityIdAndHospitalNo(Long facilityId, String hospitalNo);
 
-    boolean existsByFacilityIdAndHospitalNoAndPatientIdNot(Long facilityId, String hospitalNo, Long patientId);
+    boolean existsByFacilityIdAndHospitalNoAndPatientIdNot(Long facilityId, String hospitalNo, String patientId);
 
     boolean existsByFacilityIdAndEmail(Long facilityId, String email);
 
-    boolean existsByFacilityIdAndEmailAndPatientIdNot(Long facilityId, String email, Long patientId);
+    boolean existsByFacilityIdAndEmailAndPatientIdNot(Long facilityId, String email, String patientId);
 
     boolean existsByFacilityIdAndPhone(Long facilityId, String phone);
 
-    boolean existsByFacilityIdAndPhoneAndPatientIdNot(Long facilityId, String phone, Long patientId);
+    boolean existsByFacilityIdAndPhoneAndPatientIdNot(Long facilityId, String phone, String patientId);
 
     @Query("SELECT COALESCE(MAX(o.patientId), 0) FROM PatientEntity o WHERE o.branchId = :branchId ")
     Long findMaxPatientId(Long branchId);
@@ -35,15 +35,15 @@ public interface PatientRepo extends JpaRepository<PatientEntity, Long>, QueryPa
 
     Optional<PatientEntity> findFirstByFacilityIdAndPhone(Long facilityId, String phone);
 
-    Optional<PatientEntity> findByFacilityIdAndPatientId(Long facilityId, Long patientId);
+    Optional<PatientEntity> findByFacilityIdAndPatientId(Long facilityId, String patientId);
 
     @Query("select p.hospitalNo from PatientEntity p where p.id = :patientId")
-    String findHospitalNoByPatientId(@Param("patientId") Long patientId);
+    String findHospitalNoByPatientId(@Param("patientId") String patientId);
 
     @Query("select p.dob from PatientEntity p where p.patientId = :patientId")
-    LocalDate findDobByPatientId(@Param("patientId") Long patientId);
-    Optional<PatientEntity> findByFacilityIdAndPatientIdAndIsActiveTrue(@NotNull Long facilityId, @NotNull Long patientId);
+    LocalDate findDobByPatientId(@Param("patientId") String patientId);
+    Optional<PatientEntity> findByFacilityIdAndPatientIdAndIsActiveTrue(@NotNull Long facilityId, @NotNull String patientId);
 
     @Query("SELECT p FROM PatientEntity p WHERE p.patientId = :patientId AND p.isActive = true")
-    Optional<PatientEntity> findByPatientIdAndIsActiveTrue(Long patientId);
+    Optional<PatientEntity> findByPatientIdAndIsActiveTrue(String patientId);
 }

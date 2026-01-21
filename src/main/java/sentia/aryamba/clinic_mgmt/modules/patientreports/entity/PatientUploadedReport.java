@@ -36,7 +36,7 @@ public class PatientUploadedReport extends AuditableActivatableEntity implements
     private Long branchId;
 
     @Column(name = PatientUploadedReportConstants.COL_PATIENT_ID)
-    private Long patientId;
+    private String patientId;
 
     @Column(name = PatientUploadedReportConstants.COL_VISIT_ID)
     private Long visitId;

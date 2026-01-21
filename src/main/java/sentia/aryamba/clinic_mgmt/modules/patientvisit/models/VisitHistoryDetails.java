@@ -17,7 +17,7 @@ public class VisitHistoryDetails {
 
 
     @NotNull
-    private Long patientId;
+    private String patientId;
     private Long branchId;
 
 

@@ -34,7 +34,7 @@ public class ExaminationEntity  extends AuditableEntity
     private String  visitType;
 
     @Column(name = ExaminationConstants.COL_PATIENT_ID)
-    private Long patientId;
+    private String patientId;
 
     @Column(name = ExaminationConstants.COL_HEIGHT)
     private BigDecimal examHeight;

@@ -16,27 +16,27 @@ public interface VisitHistoryRepository  extends JpaRepository<VisitHistoryEntit
         JpaSpecificationExecutor<VisitHistoryEntity> {
 
     @Query(value = "SELECT COALESCE(MAX(vhis_visit_id),0) FROM visit_history WHERE patient_id = :patientId FOR UPDATE", nativeQuery = true)
-    int lockAndGetMaxVisitId(@Param("patientId") Long patientId);
+    int lockAndGetMaxVisitId(@Param("patientId") String patientId);
 
-    Optional<VisitHistoryEntity> findTopByPatientIdAndVisitId(Long patientId, Integer patientPregId);
+    Optional<VisitHistoryEntity> findTopByPatientIdAndVisitId(String patientId, Integer patientPregId);
 
-    List<VisitHistoryEntity> findByPatientId(Long patientId);
+    List<VisitHistoryEntity> findByPatientId(String patientId);
 
     @Query("""
     SELECT v
     FROM VisitHistoryEntity v
     WHERE v.visitId = :visitId and v.patientId = :patientId ORDER BY v.visitHistoryId LIMIT 1 
 """)
-    VisitHistoryEntity findVisitDetails(Long patientId, @Param("visitId") Integer visitId);
+    VisitHistoryEntity findVisitDetails(String patientId, @Param("visitId") Integer visitId);
 
     @Query("""
     SELECT v
     FROM VisitHistoryEntity v
     WHERE v.patientId = :patientId
 """)
-    List<VisitHistoryEntity> findVisitDetails(Long patientId);
+    List<VisitHistoryEntity> findVisitDetails(String patientId);
 
-    VisitHistoryEntity findByPatientIdAndVisitId(Integer patientId, Integer visitId);
+    VisitHistoryEntity findByPatientIdAndVisitId(String patientId, Integer visitId);
 
 
     @Query("""
@@ -56,7 +56,7 @@ public interface VisitHistoryRepository  extends JpaRepository<VisitHistoryEntit
         WHERE v.patientId = :patientId
         ORDER BY v.visitId DESC
     """)
-    List<VisitListItemDTO> getVisitList(@Param("patientId") Long patientId);
+    List<VisitListItemDTO> getVisitList(@Param("patientId") String patientId);
 
-    boolean existsByPatientIdAndVisitId(Long patientId, Integer visitId);
+    boolean existsByPatientIdAndVisitId(String patientId, Integer visitId);
 }

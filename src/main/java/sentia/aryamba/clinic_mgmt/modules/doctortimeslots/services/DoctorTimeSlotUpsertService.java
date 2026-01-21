@@ -75,7 +75,7 @@ public class DoctorTimeSlotUpsertService {
             entity.setBookingDate(null);
             entity.setIsBooked(false);
             entity.setStatus("Cancelled");
-            entity.setUpdatedBy(actor.getId());
+            entity.setUpdatedBy(actor.getId());;
 
             entity = patientRepo.save(entity);
 

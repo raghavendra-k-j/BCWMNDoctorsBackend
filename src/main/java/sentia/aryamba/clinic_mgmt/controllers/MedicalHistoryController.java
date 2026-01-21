@@ -32,7 +32,7 @@ public class MedicalHistoryController {
 
     @Operation(summary = "get medical history by patientId")
     @GetMapping("/{patientId}")
-    public ResponseEntity<MedicalHistoryDetails> getMedicalHistoryDetail(HttpServletRequest request, @PathVariable Long patientId) {
+    public ResponseEntity<MedicalHistoryDetails> getMedicalHistoryDetail(HttpServletRequest request, @PathVariable String patientId) {
         CurrentActor actor = currentActorService.requireActorFromRequest(request);
         MedicalHistoryDetails medicalHistoryDetails = medicalHistoryService.getMedicalHistoryById(actor, patientId);
         return ResponseEntity.ok(medicalHistoryDetails);
@@ -40,7 +40,7 @@ public class MedicalHistoryController {
 
     // Update an existing role
     @PostMapping("/{patientId}/update")
-    public ResponseEntity<MedicalHistoryDetails> update(HttpServletRequest request, @PathVariable("patientId") Long patientId, @RequestBody MedicalHistoryReq req) {
+    public ResponseEntity<MedicalHistoryDetails> update(HttpServletRequest request, @PathVariable("patientId") String patientId, @RequestBody MedicalHistoryReq req) {
         CurrentStaff staff = currentActorService.requireFromRequest(request);
         req.setPatientId(patientId);
         MedicalHistoryDetails res = medicalHistoryUpsertService.updateMedicalHistory(staff, req);

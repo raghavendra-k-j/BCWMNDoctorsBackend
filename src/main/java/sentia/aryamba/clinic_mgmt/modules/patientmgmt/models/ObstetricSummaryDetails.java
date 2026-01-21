@@ -16,7 +16,7 @@ public class ObstetricSummaryDetails {
 
     private Integer obsSummaryId;
     private Long branchId;
-    private Long patientId;
+    private String patientId;
 
     private Integer gravida;
     private Integer para;

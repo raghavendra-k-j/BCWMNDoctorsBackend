@@ -22,13 +22,14 @@ public interface LoginSessionRepo extends JpaRepository<LoginSessionEntity, Long
              WHERE s.userType = :userType
                AND (
                    (:userType = sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType.STAFF AND s.staffId = :userId)
-                   OR (:userType = sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType.PATIENT AND s.patientId = :userId)
+                   OR (:userType = sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType.PATIENT AND s.patientId = :patientId)
                )
                AND s.isActive = true
                AND s.logoutAt IS NULL
             """)
     int bulkDeactivateActiveSessions(@Param("userType") UserType userType,
                                      @Param("userId") Long userId,
+                                     @Param("patientId") String patientId,
                                      @Param("now") LocalDateTime now,
                                      @Param("reason") LogoutReason reason);
 }

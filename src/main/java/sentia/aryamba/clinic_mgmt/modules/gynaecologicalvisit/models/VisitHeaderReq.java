@@ -15,7 +15,7 @@ public class VisitHeaderReq {
     private Integer visitHeaderId;
     private Integer facilityId;
     private Integer branchId;
-    private Long patientId;
+    private String patientId;
     private Long appointmentId;
     private String consultationMode;
     private Long seenBy;

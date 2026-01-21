@@ -30,7 +30,7 @@ public record ApptNotificationDto(
     String doctorName,
     String doctorEmail,
     
-    Long patientId,
+    String patientId,
     String patientName,
     UserContactInfo patientContactInfo,
     

@@ -12,7 +12,7 @@ import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedReq;
 @Setter
 public class ObstetricSumaryReq {
 
-    private Long patientId;
+    private String patientId;
 
     private Integer gravida;
     private Integer para;

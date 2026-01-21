@@ -43,7 +43,7 @@ public interface VerificationRepo extends JpaRepository<VerificationEntity, Long
         AND v.createdAt >= :since
         """)
     long countByPatientIdAndIntentSince(
-        @Param("patientId") Long patientId,
+        @Param("patientId") String patientId,
         @Param("intent") VerificationIntent intent,
         @Param("since") LocalDateTime since
     );

@@ -73,7 +73,7 @@ public class CurrentPregnancyService {
 
         entity.setBranchId(actor.getBranchId());
         entity.setCreatedBy(actor.getId());
-        entity.setUpdatedBy(actor.getId());
+        entity.setUpdatedBy(actor.getId());;
 
         entity.setPatientId(req.getPatientId());
         entity.setPatientPregId(req.getPatientPregId());
@@ -90,7 +90,7 @@ public class CurrentPregnancyService {
     }
 
 
-    public CurrentPregnancyDetails getCurrentPregnancyById(CurrentStaff staff, Long patientId, Integer patientPregId) {
+    public CurrentPregnancyDetails getCurrentPregnancyById(CurrentStaff staff, String patientId, Integer patientPregId) {
         staffAccessService.ensureAuthorized(staff);
         if (patientId == null) {
             throw HttpException.badRequest(ms.get(MCurrentPregnancy.patientpregnancy_id_required));
@@ -111,7 +111,7 @@ public class CurrentPregnancyService {
         return currentPregnancyDetails;
     }
 
-    public List<CurrentPregnancyDetails> getPregnancyById(CurrentStaff staff, Long patientId) {
+    public List<CurrentPregnancyDetails> getPregnancyById(CurrentStaff staff, String patientId) {
         staffAccessService.ensureAuthorized(staff);
         if (patientId == null) {
             throw HttpException.badRequest(ms.get(MCurrentPregnancy.patientpregnancy_id_required));

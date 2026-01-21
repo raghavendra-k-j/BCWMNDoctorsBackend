@@ -22,7 +22,7 @@ public class PasswordChangeRequirementService {
     private final StaffRepo staffRepo;
     private final PatientRepo patientRepo;
 
-    public PasswordChangeRequirement getPasswordChangeRequirementForPatient(Long patientId) {
+    public PasswordChangeRequirement getPasswordChangeRequirementForPatient(String patientId) {
         PatientEntity patient = patientRepo.findById(patientId).orElseThrow();
         return getPasswordChangeRequirementForPatient(patient);
     }

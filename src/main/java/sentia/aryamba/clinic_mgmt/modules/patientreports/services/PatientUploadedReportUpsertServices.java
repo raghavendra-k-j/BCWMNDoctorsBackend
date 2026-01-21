@@ -181,7 +181,7 @@ public class PatientUploadedReportUpsertServices {
             entity.setVisitId(req.getVisitId());
             entity.setVisitType(req.getVisitType());
         }
-        entity.setUpdatedBy(actor.getId());
+        entity.setUpdatedBy(actor.getId());;
         entity.setDoctorId(req.getDoctorId());
 
         // Basic Fields
@@ -223,7 +223,7 @@ public class PatientUploadedReportUpsertServices {
         if(req != null)
         patientUploadedReportEntity.setInactivatedReason(req.getReason());
         patientUploadedReportEntity.setInactivatedAt(LocalDateTime.now());
-        patientUploadedReportEntity.setUpdatedBy(actor.getId());
+        patientUploadedReportEntity.setUpdatedBy(actor.getId());;
 
         // Save
         patientUploadedReportEntity = patientUploadedReportRepository.save(patientUploadedReportEntity);
@@ -295,7 +295,7 @@ public class PatientUploadedReportUpsertServices {
             }
 
             // Common fields
-            entity.setUpdatedBy(actor.getId());
+            entity.setUpdatedBy(actor.getId());;
             entity.setDoctorId(req.getDoctorId());
 
             entity.setReportName(req.getReportName());

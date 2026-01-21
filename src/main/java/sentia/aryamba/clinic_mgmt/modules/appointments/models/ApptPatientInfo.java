@@ -14,7 +14,7 @@ import lombok.Setter;
 public class ApptPatientInfo {
 
     @JsonSerialize(using = ToStringSerializer.class)
-    private Long patientId;
+    private String patientId;
     private String hospitalNo;
     private String name;
     private String profilePictureUrl;

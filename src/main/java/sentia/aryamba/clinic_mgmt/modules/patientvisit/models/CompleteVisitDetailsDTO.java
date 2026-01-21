@@ -25,7 +25,7 @@ public class CompleteVisitDetailsDTO {
 //    private Integer visitHistoryId;
     private Integer appointmentId;
 
-    private Long patientId;
+    private String patientId;
     private Long doctorId;
     private String visitCategory;
     private String consultationMode;

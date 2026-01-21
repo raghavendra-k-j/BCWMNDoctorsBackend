@@ -110,7 +110,7 @@ public class NotificationChannelUpsertService {
             entity.setCreatedBy(actor.getId());
             entity.setNotifCode(generateCode(req.getNotifName()));
         }
-        entity.setUpdatedBy(actor.getId());
+        entity.setUpdatedBy(actor.getId());;
 
         // Basic Fields
         entity.setNotifName(req.getNotifName());
@@ -187,7 +187,7 @@ public class NotificationChannelUpsertService {
         notificationChannelEntity.setIsActive(false);
         notificationChannelEntity.setInactivatedAt(now);
 //        notificationChannelEntity.setInActivatedReason(reason);
-        notificationChannelEntity.setUpdatedBy(actor.getId());
+        notificationChannelEntity.setUpdatedBy(actor.getId());;
 
         // Persist notification channel
         notificationChannelEntity = notificationChannelRepository.save(notificationChannelEntity);

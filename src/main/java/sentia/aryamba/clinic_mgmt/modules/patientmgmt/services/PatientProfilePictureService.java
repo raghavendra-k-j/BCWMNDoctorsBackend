@@ -42,7 +42,7 @@ public class PatientProfilePictureService {
     private final AppMessageSource ms;
 
     @Transactional
-    public PatientDetails updateProfilePicture(@NotNull CurrentActor actor, @NotNull Long patientId, MultipartFile file) {
+    public PatientDetails updateProfilePicture(@NotNull CurrentActor actor, @NotNull String patientId, MultipartFile file) {
         // Check permissions
 //        staffAccessService.checkPermission(actor, Permissions.PATIENT_EDIT);
 
@@ -57,7 +57,7 @@ public class PatientProfilePictureService {
 
         // Update and save
         patient.setProfilePictureUrl(newProfilePictureUrl);
-        patient.setUpdatedBy(actor.getId());
+        patient.setUpdatedBy(actor.getId());;
         patient = patientRepo.saveAndFlush(patient);
 
         // Audit changes
@@ -66,7 +66,7 @@ public class PatientProfilePictureService {
         return patientDetailHelper.buildPatientDetailsFromId(patient.getPatientId());
     }
 
-    private String processFileUpload(MultipartFile file, String existingUrl, Long patientId) {
+    private String processFileUpload(MultipartFile file, String existingUrl, String patientId) {
         try {
             // Handle deletion
             if (file == null) {

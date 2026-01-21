@@ -155,7 +155,7 @@ public class MedicalHistoryDataUpsertService {
                 entity.setName(req.getName());
                 entity.setCategory(req.getCategory());
             }
-            entity.setUpdatedBy(actor.getId());
+            entity.setUpdatedBy(actor.getId());;
             entity.setMeddSelectedOption(req.getMeddSelectedOption());
             entity.setMeddSince(req.getMeddSince());
             entity.setMeddNotes(req.getMeddNotes());

@@ -336,8 +336,8 @@ public class AuthHelper {
      * @param userType the type of user (STAFF or PATIENT)
      * @param userId   the user ID (staffId for STAFF, patientId for PATIENT)
      */
-    public void logoutAllActiveSessionsForUser(UserType userType, Long userId) {
-        logoutAllActiveSessionsForUser(userType, userId, LogoutReason.LOGGED_IN_ELSEWHERE);
+    public void logoutAllActiveSessionsForUser(UserType userType, Long userId,String patientId) {
+        logoutAllActiveSessionsForUser(userType, userId,patientId, LogoutReason.LOGGED_IN_ELSEWHERE);
     }
 
     /**
@@ -347,9 +347,9 @@ public class AuthHelper {
      * @param userId   the user ID (staffId for STAFF, patientId for PATIENT)
      * @param reason   the reason for logging out the sessions
      */
-    public void logoutAllActiveSessionsForUser(UserType userType, Long userId, LogoutReason reason) {
+    public void logoutAllActiveSessionsForUser(UserType userType, Long userId,String patientId, LogoutReason reason) {
         LocalDateTime now = LocalDateTime.now();
-        sessionRepo.bulkDeactivateActiveSessions(userType, userId, now, reason);
+        sessionRepo.bulkDeactivateActiveSessions(userType, userId,patientId, now, reason);
     }
 
     /**

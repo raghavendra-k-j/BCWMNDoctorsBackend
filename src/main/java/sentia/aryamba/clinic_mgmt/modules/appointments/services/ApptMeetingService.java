@@ -265,7 +265,7 @@ public class ApptMeetingService {
     /**
      * Add a guest participant to the meeting.
      */
-    public MeetingParticipantInfo addParticipant(Long meetingId, Long staffId, Long patientId) {
+    public MeetingParticipantInfo addParticipant(Long meetingId, Long staffId, String patientId) {
         apptMeetingRepo.findById(meetingId)
                 .orElseThrow(() -> HttpException.fromError(
                         HttpError.notFound(ms.get(MError.resource_not_found_title), ms.get(MError.resource_not_found_details))
@@ -299,7 +299,7 @@ public class ApptMeetingService {
      * Get the currently active meeting for the authenticated user.
      * Returns null if user is not in any active meeting.
      */
-    public ActiveMeetingInfo getActiveMeeting(Long staffId, Long patientId) {
+    public ActiveMeetingInfo getActiveMeeting(Long staffId, String patientId) {
         Optional<MeetingParticipantEntity> activeParticipant = Optional.empty();
 
 //        if (staffId != null) {
@@ -330,7 +330,7 @@ public class ApptMeetingService {
      * Sets isLive=false, clears sessionToken, and sets leftAt.
      * Returns true if a session was ended, false if no active session was found.
      */
-    public boolean forceEndMeeting(Long staffId, Long patientId) {
+    public boolean forceEndMeeting(Long staffId, String patientId) {
         Optional<MeetingParticipantEntity> activeParticipant = Optional.empty();
 
 //        if (staffId != null) {

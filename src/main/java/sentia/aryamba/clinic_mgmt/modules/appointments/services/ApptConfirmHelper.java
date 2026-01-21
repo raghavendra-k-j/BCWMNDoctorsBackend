@@ -148,7 +148,7 @@ public class ApptConfirmHelper {
 
         // Create Participants List
         MeetingParticipantEntity patientParticipant = createMeetingParticipant(meetingEntity, UserType.PATIENT, patientEntity.getPatientId());
-        MeetingParticipantEntity staffParticipant = createMeetingParticipant(meetingEntity, UserType.STAFF, staffEntity.getStaffId());
+        MeetingParticipantEntity staffParticipant = createMeetingParticipant(meetingEntity, UserType.STAFF, staffEntity.getStaffId().toString());
         meetingParticipantRepo.saveAll(List.of(patientParticipant, staffParticipant));
 
         return new ApptMeetingDto(
@@ -159,7 +159,7 @@ public class ApptConfirmHelper {
     }
 
 
-    private MeetingParticipantEntity createMeetingParticipant(ApptMeetingEntity meetingEntity, UserType userType, Long userId) {
+    private MeetingParticipantEntity createMeetingParticipant(ApptMeetingEntity meetingEntity, UserType userType, String userId) {
         var participant = new MeetingParticipantEntity();
         participant.setApptMeetingId(meetingEntity.getApptMeetingId());
         participant.setUserType(userType);
@@ -168,6 +168,7 @@ public class ApptConfirmHelper {
         participant.setSessionToken(uidService.generateUID());
         return participant;
     }
+
     // #endregion
 
 }

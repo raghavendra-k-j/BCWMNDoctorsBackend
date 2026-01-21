@@ -12,7 +12,7 @@ public class PrescriptionReq {
     private Integer id;
 
     @NotNull
-    private Long patientId;
+    private String patientId;
 
     @NotNull
     private Integer doctorId;

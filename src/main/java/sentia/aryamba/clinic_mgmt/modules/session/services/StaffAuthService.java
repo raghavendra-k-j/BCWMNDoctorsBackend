@@ -88,7 +88,7 @@ public class StaffAuthService {
 
         // Optionally log out all previous active sessions
         if (staffConfig.isLogoutAllSessionsOnNewLogin()) {
-            authHelper.logoutAllActiveSessionsForUser(UserType.STAFF, staff.getStaffId());
+            authHelper.logoutAllActiveSessionsForUser(UserType.STAFF, staff.getStaffId(),null);
         }
 
         // Create and persist a new login session

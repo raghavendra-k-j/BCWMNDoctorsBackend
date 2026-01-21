@@ -23,7 +23,7 @@ public class MedicalHistoryDataService {
     private  final  MedicalHistoryDataDetailService medicalHistoryDataDetailService;
     private final AppMessageSource ms;
 
-    public List<MedicalHistoryDataDetails> getMedicalHistoryDataByVisitId(CurrentStaff staff, Long patientId, Integer visitId,String visitType) {
+    public List<MedicalHistoryDataDetails> getMedicalHistoryDataByVisitId(CurrentStaff staff, String patientId, Integer visitId,String visitType) {
         staffAccessService.ensureAuthorized(staff);
         if (patientId == null) {
             throw HttpException.badRequest(ms.get(MCurrentPregnancy.patientpregnancy_id_required));

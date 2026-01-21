@@ -27,7 +27,7 @@ public class ObstetricHistoryDetails {
     @JsonSerialize(using = ToStringSerializer.class)
     private Long branchId;
     @JsonSerialize(using = ToStringSerializer.class)
-    private Long patientId;
+    private String patientId;
     private Integer pregnancyNo;
     private Year pregnancyYear;
     private String pregnancyOutcome;

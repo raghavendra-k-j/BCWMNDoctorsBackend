@@ -15,7 +15,7 @@ public class ExaminationReq {
     private Integer visitExaminationId;
     private Integer visitId;
     private String visitType;
-    private Long patientId;
+    private String patientId;
     private BigDecimal height;
     private BigDecimal weight;
     private BigDecimal bmi;

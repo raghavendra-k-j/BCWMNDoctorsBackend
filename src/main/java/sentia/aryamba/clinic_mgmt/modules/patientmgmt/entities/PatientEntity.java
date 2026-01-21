@@ -33,7 +33,7 @@ public class PatientEntity extends MessageTemplateData implements AuditTrackable
 
     @Id
     @Column(name = PatientConst.COL_PATIENT_ID)
-    private Long patientId;
+    private String patientId;
 
     @Column(name = PatientConst.COL_FACILITY_ID)
     private Long facilityId;

@@ -32,7 +32,7 @@ public class UserTokenEntity {
     private Long staffId;
 
     @Column(name = UserTokenConst.COL_PATIENT_ID)
-    private Long patientId;
+    private String patientId;
 
     @Column(name = UserTokenConst.COL_FACILITY_ID)
     private Long facilityId;

@@ -75,7 +75,7 @@ public class PatientAuthService {
 
         // Optionally log out all previous active sessions
         if (settings.isLogoutAllSessionsOnNewLogin()) {
-            authHelper.logoutAllActiveSessionsForUser(UserType.PATIENT, patient.getPatientId());
+            authHelper.logoutAllActiveSessionsForUser(UserType.PATIENT, 0L,patient.getPatientId());
         }
 
         // Create and persist a new login session

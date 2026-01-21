@@ -11,7 +11,7 @@ import java.util.List;
 public class PatientUploadedReportSpecification {
 
     public static Specification<PatientUploadedReport> build(
-            Long patientId,
+            String patientId,
             PatientUploadedReportSearchRequest request
     ) {
         return (root, query, cb) -> {

@@ -13,7 +13,7 @@ import java.time.LocalDate;
 @Getter
 @Setter
 public class PatientProfile {
-    private Long patientId;
+    private String patientId;
     private String name;
     private LocalDate dob;
     private StaffActor creator;

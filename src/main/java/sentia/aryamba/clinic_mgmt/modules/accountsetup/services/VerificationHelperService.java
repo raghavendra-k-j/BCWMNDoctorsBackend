@@ -82,7 +82,7 @@ public class VerificationHelperService {
     /**
      * Retrieves the email verification status for a given patient.
      */
-    public EmailVerificationState getPatientEmailVerificationState(@NotNull Long patientId) {
+    public EmailVerificationState getPatientEmailVerificationState(@NotNull String patientId) {
         PatientEntity patient = patientRepo.findById(patientId).orElseThrow();
         return getPatientEmailVerificationState(patient);
     }
@@ -120,7 +120,7 @@ public class VerificationHelperService {
     /**
      * Retrieves the phone verification status for a given patient.
      */
-    public PhoneVerificationState getPatientPhoneVerificationState(@NotNull Long patientId) {
+    public PhoneVerificationState getPatientPhoneVerificationState(@NotNull String patientId) {
         PatientEntity patient = patientRepo.findById(patientId).orElseThrow();
         return getPatientPhoneVerificationState(patient);
     }

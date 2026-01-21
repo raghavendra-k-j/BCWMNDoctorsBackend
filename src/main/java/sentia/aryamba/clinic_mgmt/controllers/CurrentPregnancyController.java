@@ -35,7 +35,7 @@ public class CurrentPregnancyController {
 
     @Operation(summary = "get pregnancy details by patientId and pregnantId")
     @GetMapping("/{patientId}/{patientPregId}")
-    public ResponseEntity<CurrentPregnancyDetails> getCurrentPregnancyDetail(HttpServletRequest request, @PathVariable Long patientId, @PathVariable Integer patientPregId) {
+    public ResponseEntity<CurrentPregnancyDetails> getCurrentPregnancyDetail(HttpServletRequest request, @PathVariable String patientId, @PathVariable Integer patientPregId) {
         CurrentStaff actor = currentActorService.requireFromRequest(request);
         CurrentPregnancyDetails currentPregnancyDetails = currentPregnancyService.getCurrentPregnancyById(actor,patientId,patientPregId);
         return ResponseEntity.ok(currentPregnancyDetails);
@@ -43,7 +43,7 @@ public class CurrentPregnancyController {
 
     @Operation(summary = "get pregnancy by patientId")
     @GetMapping("/{patientId}")
-    public ResponseEntity<List<CurrentPregnancyDetails>> getPregnancyDetail(HttpServletRequest request, @PathVariable Long patientId) {
+    public ResponseEntity<List<CurrentPregnancyDetails>> getPregnancyDetail(HttpServletRequest request, @PathVariable String patientId) {
         CurrentStaff actor = currentActorService.requireFromRequest(request);
         List<CurrentPregnancyDetails> pregnancyDetails = currentPregnancyService.getPregnancyById(actor, patientId);
         return ResponseEntity.ok(pregnancyDetails);
@@ -52,7 +52,7 @@ public class CurrentPregnancyController {
 
     // Update an existing role
     @PostMapping("/{patientId}/{patientPregId}/update")
-    public ResponseEntity<CurrentPregnancyDetails> update(HttpServletRequest request, @PathVariable("patientId") Long patientId, @PathVariable Integer patientPregId, @RequestBody CurrentPregnancyReq req) {
+    public ResponseEntity<CurrentPregnancyDetails> update(HttpServletRequest request, @PathVariable("patientId") String patientId, @PathVariable Integer patientPregId, @RequestBody CurrentPregnancyReq req) {
         CurrentStaff staff = currentActorService.requireFromRequest(request);
         req.setPatientId(patientId);
         req.setPatientPregId(patientPregId);

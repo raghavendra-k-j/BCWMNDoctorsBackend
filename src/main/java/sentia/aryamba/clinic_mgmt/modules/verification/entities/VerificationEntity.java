@@ -49,7 +49,7 @@ public class VerificationEntity {
     private Long staffId;
 
     @Column(name = VerificationConst.COL_PATIENT_ID)
-    private Long patientId;
+    private String patientId;
 
     @Column(name = VerificationConst.COL_INTENT)
     @Enumerated(EnumType.STRING)

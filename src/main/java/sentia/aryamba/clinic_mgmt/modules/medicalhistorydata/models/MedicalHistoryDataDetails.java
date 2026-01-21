@@ -10,7 +10,7 @@ public class MedicalHistoryDataDetails {
     private Integer medicalHistoryDataId;
     private Long facilityId;
     private Long branchId;
-    private Long patientId;
+    private String patientId;
     private Integer visitId;
     private String visitType;
     private Integer pregnancyNumber;

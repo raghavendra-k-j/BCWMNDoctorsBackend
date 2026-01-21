@@ -30,7 +30,7 @@ public class AccountSetupEntity {
     private Long staffId;
 
     @Column(name = AccountSetupConst.COL_PATIENT_ID)
-    private Long patientId;
+    private String patientId;
 
     @Column(name = AccountSetupConst.COL_PARENT_SETUP_ID)
     private Long parentSetupId;

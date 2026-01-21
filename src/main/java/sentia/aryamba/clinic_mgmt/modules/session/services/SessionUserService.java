@@ -152,7 +152,7 @@ public class SessionUserService {
         CurrentPatient cp = new CurrentPatient();
         cp.setType(UserType.PATIENT);
         cp.setFacilityId(patient.getFacilityId());
-        cp.setId(patient.getPatientId());
+        cp.setPatientId(patient.getPatientId());
         cp.setName(patient.getName());
         cp.setPhone(patient.getPhone());
         cp.setEmail(patient.getEmail());

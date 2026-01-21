@@ -13,7 +13,7 @@ import java.time.LocalDateTime;
 public class DiagnosisDetails {
 
     private Long visitDiagnosisId;
-    private Long patientId;
+    private String patientId;
     private Long visitId;
     private String visitType;
     private String icdCode;

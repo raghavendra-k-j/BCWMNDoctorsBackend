@@ -16,7 +16,7 @@ public class MedicalHistoryDetails {
 
     private Integer medHistoryId;
     private Long branchId;
-    private Long patientId;
+    private String patientId;
     private String pastHistory;
     private Boolean pastHistoryHasRisk;
     private String personalHistory;

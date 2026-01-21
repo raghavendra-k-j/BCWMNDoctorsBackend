@@ -105,7 +105,7 @@ public class FacilityDetailsService {
         notificationChannelEntity.setIsActive(false);
         notificationChannelEntity.setInactivatedAt(now);
 //        notificationChannelEntity.setInActivatedReason(reason);
-        notificationChannelEntity.setUpdatedBy(actor.getId());
+        notificationChannelEntity.setUpdatedBy(actor.getId());;
 
         // Persist notification channel
         notificationChannelEntity = facilityRepo.save(notificationChannelEntity);
@@ -154,7 +154,7 @@ public class FacilityDetailsService {
 
         // 2️⃣ Update entity
         facility.setLogoUrl(logoUrl);
-        facility.setUpdatedBy(actor.getId());
+        facility.setUpdatedBy(actor.getId());;
 
         facilityRepo.save(facility);
 

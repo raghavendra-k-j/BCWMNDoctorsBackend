@@ -11,19 +11,19 @@ import java.util.Optional;
 
 @Repository
 public interface CurrentPregnancyRepo  extends JpaRepository<CurrentPregnancyEntity, Long> {
-    boolean existsByPatientIdAndPatientPregId(Long patientId,Integer PatientPregId);
+    boolean existsByPatientIdAndPatientPregId(String patientId,Integer PatientPregId);
 
-    Optional<CurrentPregnancyEntity> findByPatientIdAndPatientPregId(Long patientId,Integer PatientPregId);
+    Optional<CurrentPregnancyEntity> findByPatientIdAndPatientPregId(String patientId,Integer PatientPregId);
 
     @Query("SELECT COALESCE(MAX(c.patientPregId), 0) FROM CurrentPregnancyEntity c WHERE c.patientId = :patientId and  c.endDate Is NULL ")
-    Integer findPatientCurrentPregId( Long patientId);
+    Integer findPatientCurrentPregId( String patientId);
 
     @Query("SELECT COALESCE(MAX(c.patientPregId), 0) FROM CurrentPregnancyEntity c WHERE c.patientId = :patientId  ")
-    Integer findPatientMaxPregId( Long patientId);
+    Integer findPatientMaxPregId( String patientId);
 
-    List<CurrentPregnancyEntity> findByPatientId(Long patientId);
+    List<CurrentPregnancyEntity> findByPatientId(String patientId);
 
-    Optional<CurrentPregnancyEntity> findTopByPatientIdOrderByPatientPregIdDesc(Long patientId);
+    Optional<CurrentPregnancyEntity> findTopByPatientIdOrderByPatientPregIdDesc(String patientId);
 
 
 //    Optional<CurrentPregnancyEntity> findByPatientIdAndPatientPregId(Long patientId,Integer PatientPregId);

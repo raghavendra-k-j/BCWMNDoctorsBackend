@@ -137,7 +137,7 @@ public class AppSlotBookingHelper {
      * Checks for any existing appointments for the patient that overlap with the requested slot duration.
      * Supports checking for new appointments (create) or excluding a specific appointment (reschedule) to prevent conflicts.
      */
-    public ApptEntity checkPatientOverlap(@NotNull Long patientId, @NotNull LocalDateTime startsAt, @NotNull LocalDateTime endsAt, Long excludeApptId) {
+    public ApptEntity checkPatientOverlap(@NotNull String patientId, @NotNull LocalDateTime startsAt, @NotNull LocalDateTime endsAt, Long excludeApptId) {
         List<ApptEntity> overlappingAppts;
         if (excludeApptId != null) {
             overlappingAppts = apptRepo.findOverlappingAppointmentsWithLockExcluding(patientId, startsAt, endsAt, BLOCKING_NEW_APPT_STATUSES, excludeApptId);

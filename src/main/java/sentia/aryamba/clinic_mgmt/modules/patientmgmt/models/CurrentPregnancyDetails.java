@@ -22,7 +22,7 @@ public class CurrentPregnancyDetails {
     @JsonSerialize(using = ToStringSerializer.class)
     private Long branchId;
     @JsonSerialize(using = ToStringSerializer.class)
-    private Long patientId;
+    private String patientId;
     @JsonSerialize(using = ToStringSerializer.class)
     private Integer patientPregId;
 

@@ -17,7 +17,7 @@ import java.util.List;
 public class VisitsSpecification {
 
     public static Specification<VisitHistoryEntity> build(
-            Long patientId,
+            String patientId,
             VisitSearchRequest request
     ) {
         return (root, query, cb) -> {

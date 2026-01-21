@@ -62,7 +62,7 @@ public class MedicalHistoryDataDetailService {
     }
 
 
-    public List<MedicalHistoryDataDetails> buildScopedDoctorAvailabilityDetails(Long patientId,Integer visitId, String visitType ) {
+    public List<MedicalHistoryDataDetails> buildScopedDoctorAvailabilityDetails(String patientId,Integer visitId, String visitType ) {
         if (  patientId == null) {
             return null;
         }

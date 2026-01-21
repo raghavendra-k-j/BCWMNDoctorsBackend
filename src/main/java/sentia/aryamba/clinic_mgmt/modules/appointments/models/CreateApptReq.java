@@ -23,7 +23,7 @@ public class CreateApptReq {
      * Patient ID for the appointment.
      * Required for staff actors, optional for patient actors.
      */
-    private Long patientId;
+    private String patientId;
 
     /**
      * ID of the branch where the appointment will take place.

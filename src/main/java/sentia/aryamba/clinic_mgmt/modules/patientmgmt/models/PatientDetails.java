@@ -24,7 +24,7 @@ public class PatientDetails {
 
     // Ids
     @JsonSerialize(using = ToStringSerializer.class)
-    private Long patientId;
+    private String patientId;
 
     @JsonSerialize(using = ToStringSerializer.class)
     private Long facilityId;

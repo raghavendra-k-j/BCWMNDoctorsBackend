@@ -33,13 +33,13 @@ public class PatientHelperService {
     /**
      * Find patient by patientId within the scope of the current staff or return null if not found.
      */
-    public PatientEntity findByIdInScope(CurrentActor currentStaff, Long patientId) {
+    public PatientEntity findByIdInScope(CurrentActor currentStaff, String patientId) {
         // TODO: validate currentStaff scope when branch logic is confirmed
         var entity = patientRepo.findById(patientId);
         return entity.orElse(null);
     }
 
-    public PatientEntity findByIdInScopeOrThrow(CurrentActor currentStaff, Long patientId) {
+    public PatientEntity findByIdInScopeOrThrow(CurrentActor currentStaff, String patientId) {
         var entity = findByIdInScope(currentStaff, patientId);
         if (entity == null) {
             HttpError error = HttpError.notFound(ms.get(MPatientMgmt.patient_not_found_title, ms.get(MPatientMgmt.patient_not_found_details)));
@@ -48,7 +48,7 @@ public class PatientHelperService {
         return entity;
     }
 
-    public PatientEntity findActiveByIdInScopeOrThrow(CurrentActor currentStaff, Long patientId) {
+    public PatientEntity findActiveByIdInScopeOrThrow(CurrentActor currentStaff, String patientId) {
         var entity = findByIdInScopeOrThrow(currentStaff, patientId);
         if (Boolean.FALSE.equals(entity.getIsActive())) {
             HttpError error = HttpError.conflict(ms.get(MPatientMgmt.patient_inactive_title, ms.get(MPatientMgmt.patient_inactive_details)));
@@ -57,7 +57,7 @@ public class PatientHelperService {
         return entity;
     }
 
-    public PatientEntity findByIdOrThrow(Long patientId) {
+    public PatientEntity findByIdOrThrow(String patientId) {
         var entity = patientRepo.findById(patientId);
         if (entity.isEmpty()) {
             HttpError error = HttpError.notFound(ms.get(MPatientMgmt.patient_not_found_title, ms.get(MPatientMgmt.patient_not_found_details)));
@@ -66,12 +66,12 @@ public class PatientHelperService {
         return entity.get();
     }
 
-    public PatientEntity findByFacilityIdAndPatientId(Long facilityId, Long patientId) {
+    public PatientEntity findByFacilityIdAndPatientId(Long facilityId, String patientId) {
         var entity = patientRepo.findByFacilityIdAndPatientId(facilityId, patientId);
         return entity.orElse(null);
     }
 
-    public PatientEntity findByFacilityIdAndPatientIdOrThrow(Long facilityId, Long patientId) {
+    public PatientEntity findByFacilityIdAndPatientIdOrThrow(Long facilityId, String patientId) {
         var entity = findByFacilityIdAndPatientId(facilityId, patientId);
         if (entity == null) {
             HttpError error = HttpError.notFound(ms.get(MPatientMgmt.patient_not_found_title, ms.get(MPatientMgmt.patient_not_found_details)));
@@ -80,7 +80,7 @@ public class PatientHelperService {
         return entity;
     }
 
-    public PatientEntity findActiveByFacilityIdAndPatientIdOrThrow(Long facilityId, Long patientId) {
+    public PatientEntity findActiveByFacilityIdAndPatientIdOrThrow(Long facilityId, String patientId) {
         var entity = findByFacilityIdAndPatientIdOrThrow(facilityId, patientId);
         if (Boolean.FALSE.equals(entity.getIsActive())) {
             HttpError error = HttpError.conflict(ms.get(MPatientMgmt.patient_inactive_title, ms.get(MPatientMgmt.patient_inactive_details)));
@@ -89,7 +89,7 @@ public class PatientHelperService {
         return entity;
     }
 
-    public ResEither<HttpError, PatientEntity> findActiveEither(Long facilityId, Long patientId) {
+    public ResEither<HttpError, PatientEntity> findActiveEither(Long facilityId, String patientId) {
         return findActiveInternal(facilityId, patientId, MPatientMgmt.common_patient_not_found_details, MPatientMgmt.common_patient_not_active_detail);
     }
 
@@ -101,7 +101,7 @@ public class PatientHelperService {
      * @param patientId The target patient identifier
      * @return A {@link ResEither} with the entity or an appropriate error
      */
-    public ResEither<HttpError, PatientEntity> findActiveEither(CurrentActor actor, Long patientId) {
+    public ResEither<HttpError, PatientEntity> findActiveEither(CurrentActor actor, String patientId) {
         if (actor.getType().isPatient() && actor.getId().equals(patientId)) {
             return findActiveSelfEither(actor.getFacilityId(), patientId);
         } else {
@@ -109,11 +109,11 @@ public class PatientHelperService {
         }
     }
 
-    public ResEither<HttpError, PatientEntity> findActiveSelfEither(Long facilityId, Long patientId) {
+    public ResEither<HttpError, PatientEntity> findActiveSelfEither(Long facilityId, String patientId) {
         return findActiveInternal(facilityId, patientId, MPatientMgmt.common_self_patient_not_found_details, MPatientMgmt.common_self_patient_not_active_detail);
     }
 
-    private ResEither<HttpError, PatientEntity> findActiveInternal(Long facilityId, Long patientId, Msg notFoundKey, Msg inactiveKey) {
+    private ResEither<HttpError, PatientEntity> findActiveInternal(Long facilityId, String patientId, Msg notFoundKey, Msg inactiveKey) {
         return patientRepo.findByFacilityIdAndPatientId(facilityId, patientId).map(entity -> {
             if (Boolean.FALSE.equals(entity.getIsActive())) {
                 return ResEither.<HttpError, PatientEntity>error(HttpError.conflict(ms.get(inactiveKey)));
@@ -126,7 +126,7 @@ public class PatientHelperService {
     /**
      * Relatives the patient by facility id and patient id, if not found throws {@link DataInConsistentException}
      */
-    public PatientEntity getByFacilityIdAndPatientId(Long facilityId, Long patientId) {
+    public PatientEntity getByFacilityIdAndPatientId(Long facilityId, String patientId) {
         return patientRepo.findByFacilityIdAndPatientId(facilityId, patientId).orElseThrow(() -> new DataInConsistentException("Patient not found for facilityId: " + facilityId + " and patientId: " + patientId));
     }
 
@@ -138,7 +138,7 @@ public class PatientHelperService {
      * Fetches and validates that the patient exists and is active.
      * Returns error if patient not found or inactive.
      */
-    public ResEither<HttpError, PatientEntity> getActivePatient(@NotNull Long facilityId, @NotNull Long patientId) {
+    public ResEither<HttpError, PatientEntity> getActivePatient(@NotNull Long facilityId, @NotNull String patientId) {
         // 1. Fetch Patient
         PatientEntity patientEntity = patientRepo.findByFacilityIdAndPatientId(facilityId, patientId).orElse(null);
 

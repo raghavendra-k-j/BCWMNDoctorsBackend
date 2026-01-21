@@ -49,7 +49,7 @@ public class VisitHistoryService {
 
 
 
-    public VisitHistoryDetails getVisitHistoryById(CurrentStaff staff, Long patientId, Integer visitId) {
+    public VisitHistoryDetails getVisitHistoryById(CurrentStaff staff, String patientId, Integer visitId) {
         staffAccessService.ensureAuthorized(staff);
         if (patientId == null) {
             throw HttpException.badRequest(ms.get(MVisitHistory.patient_id_required));
@@ -70,7 +70,7 @@ public class VisitHistoryService {
         return currentPregnancyDetails;
     }
 
-    public List<VisitHistoryDetails> getVisitHistoryListById(CurrentStaff staff, Long patientId) {
+    public List<VisitHistoryDetails> getVisitHistoryListById(CurrentStaff staff, String patientId) {
         staffAccessService.ensureAuthorized(staff);
         if (patientId == null) {
             throw HttpException.badRequest(ms.get(MVisitHistory.patient_id_required));
@@ -92,7 +92,7 @@ public class VisitHistoryService {
     }
 
 
-    public List<VisitHistoryDetails> buildScopedPregnancyDetails(  Long patientId) {
+    public List<VisitHistoryDetails> buildScopedPregnancyDetails(  String patientId) {
         if (  patientId == null) {
             return null;
         }
@@ -147,7 +147,7 @@ public class VisitHistoryService {
         return entity;
     }
 
-    public CompleteVisitDetailsDTO getCompleteVisit(Long patientId,Integer visitId) {
+    public CompleteVisitDetailsDTO getCompleteVisit(String patientId,Integer visitId) {
 
         VisitHistoryEntity visit = visitHistoryRepository.findVisitDetails(patientId,visitId);
         if (visit == null)
@@ -219,7 +219,7 @@ public class VisitHistoryService {
     }
 */
 
-    public List<VisitListItemDTO> getVisitHistorybyPatient(Long patientId) {
+    public List<VisitListItemDTO> getVisitHistorybyPatient(String patientId) {
 
             return visitHistoryRepository.getVisitList(patientId);
 
@@ -228,7 +228,7 @@ public class VisitHistoryService {
 
 
     public Page<VisitHistoryEntity> searchReports(
-            Long patientId,
+            String patientId,
             VisitSearchRequest request
     ) {
 

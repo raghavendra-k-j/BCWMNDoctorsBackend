@@ -68,7 +68,7 @@ public class QueryPatientsService {
      * Get the patient details by patient ID.
      */
     @Transactional(readOnly = true)
-    public PatientDetails getPatientDetailsById(@NotNull CurrentActor actor, @NotNull Long patientId) {
+    public PatientDetails getPatientDetailsById(@NotNull CurrentActor actor, @NotNull String patientId) {
         //TODO: Add access control checks based on actor type and permissions
 
         // Fetch Patient Entity

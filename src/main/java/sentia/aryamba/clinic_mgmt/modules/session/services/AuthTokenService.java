@@ -48,7 +48,7 @@ public class AuthTokenService {
      * Used as a fallback when the session entity has no expiry set.
      */
     private static final long DEFAULT_TOKEN_EXPIRY_MS = 86400000L; // 24 hours
-    private final  AccessTokenEnricher accessTokenEnricher;
+    private final AccessTokenEnricher accessTokenEnricher;
 
 
     /**
@@ -124,6 +124,35 @@ public class AuthTokenService {
     }
 
     /**
+     * Helper method to create a signed JWT token with standard and custom claims.
+     *
+     * @param subject       The subject of the token (User ID).
+     * @param userType      The type of user (STAFF/PATIENT).
+     * @param facilityId    The facility ID associated with the user/session.
+     * @param userId        The user's ID.
+     * @param sessionEntity The login session containing session ID and secret key.
+     * @return A compact, URL-safe JWT string.
+     */
+    private String createJwtToken(String subject, UserType userType, Long facilityId, String userId, LoginSessionEntity sessionEntity) {
+        Date now = new Date();
+        Date expiry = calculateExpiry(now, sessionEntity);
+
+        return Jwts.builder()
+                .setIssuer(authConfig.getJwtIssuer())
+                .setSubject(subject)
+                .setIssuedAt(now)
+                .setExpiration(expiry)
+                .claim(LoginSessionConst.CLAIM_USER_TYPE, userType.name())
+                .claim(LoginSessionConst.CLAIM_FACILITY_ID, facilityId)
+                .claim(LoginSessionConst.CLAIM_USER_ID, userId)
+                .claim(LoginSessionConst.CLAIM_SESSION_ID, sessionEntity.getSessionId())
+                .claim(LoginSessionConst.CLAIM_SESSION_SECRET, sessionEntity.getSecretKey())
+                .signWith(getSigningKey())
+                .compact();
+    }
+
+
+    /**
      * Decodes and validates a raw JWT access token string.
      *
      * @param accessToken The raw JWT string.
@@ -178,7 +207,7 @@ public class AuthTokenService {
         }
 
         AccessTokenDetails accessTokenDetails = decode(token);
-        if(!accessTokenDetails.isPatient()) {
+        if (!accessTokenDetails.isPatient()) {
             accessTokenDetails = accessTokenEnricher.enrichWithRole(accessTokenDetails);
 
 // ✅ Now you have role

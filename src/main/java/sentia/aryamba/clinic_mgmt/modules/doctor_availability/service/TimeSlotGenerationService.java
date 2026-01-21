@@ -301,7 +301,7 @@ public class TimeSlotGenerationService {
             slot.setIsActive(false);
             slot.setInactivatedAt(LocalDateTime.now());
             slot.setInactivatedReason("Doctor Leave");
-            slot.setUpdatedBy(actor.getId());
+            slot.setUpdatedBy(actor.getId());;
             slot.setUpdatedAt(LocalDateTime.now());
 
             // 4. Save slot

@@ -33,5 +33,5 @@ public interface UserTokenRepo extends JpaRepository<UserTokenEntity, Long> {
     @SuppressWarnings("UnusedReturnValue")
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE UserTokenEntity t SET t.isActive = false WHERE t.patientId = :patientId AND t.isActive = true")
-    int deactivateAllTokensForPatient(@Param("patientId") Long patientId);
+    int deactivateAllTokensForPatient(@Param("patientId") String patientId);
 }

@@ -42,7 +42,7 @@ public class PatientVisitController {
 
     @GetMapping("/{patientId}")
     @Operation(summary = "Get Visit Number", description = "Get current Visit Number of a patient")
-    public ResponseEntity<Integer> getCurrentVisitNumber(HttpServletRequest request, @PathVariable Long patientId) {
+    public ResponseEntity<Integer> getCurrentVisitNumber(HttpServletRequest request, @PathVariable String patientId) {
         CurrentActor actor = currentActorService.requireActorFromRequest(request);
         Integer visitNo = visitHistoryUpsertService.generateVisitId(actor, patientId);
         return ResponseEntity.ok(visitNo);
@@ -50,7 +50,7 @@ public class PatientVisitController {
 
     @GetMapping("appointment/{patientId}")
     @Operation(summary = "Get Appointment Details", description = "Get appointment details of a patient")
-    public ResponseEntity<AppointmentDetailsForVisit> getPatientAppointentDetails(HttpServletRequest request, @PathVariable Long patientId) {
+    public ResponseEntity<AppointmentDetailsForVisit> getPatientAppointentDetails(HttpServletRequest request, @PathVariable String patientId) {
         CurrentActor actor = currentActorService.requireActorFromRequest(request);
         AppointmentDetailsForVisit visitNo = visitHistoryDetailHelper.getCurrentAppointmentDetails(actor, patientId);
         return ResponseEntity.ok(visitNo);
@@ -59,7 +59,7 @@ public class PatientVisitController {
 
     @Operation(summary = "get visit details by patientId and visit id")
     @GetMapping("/{patientId}/{visitId}")
-    public ResponseEntity<CompleteVisitDetailsDTO> getVisitDetail(HttpServletRequest request, @PathVariable Long patientId, @PathVariable Integer visitId) {
+    public ResponseEntity<CompleteVisitDetailsDTO> getVisitDetail(HttpServletRequest request, @PathVariable String patientId, @PathVariable Integer visitId) {
         CurrentActor actor = currentActorService.requireActorFromRequest(request);
 //        VisitHistoryDetails currentPregnancyDetails = visitHistoryService.getVisitHistoryById(actor,patientId,visitId);
        CompleteVisitDetailsDTO completeVisitDetailsDTO =  visitHistoryService.getCompleteVisit(patientId,visitId);
@@ -79,7 +79,7 @@ public class PatientVisitController {
     public ResponseEntity<PageResponse<VisitListItemDTO>>
     getVisitHistoryId(
             HttpServletRequest httpRequest,
-            @PathVariable Long patientId,
+            @PathVariable String patientId,
             @RequestBody VisitSearchRequest request
     ) {
 
@@ -107,7 +107,7 @@ public class PatientVisitController {
 
     // Update an existing role
     @PostMapping("/{patientId}/{visitId}/update")
-    public ResponseEntity<CompleteVisitDetailsDTO> update(HttpServletRequest request, @PathVariable("patientId") Long patientId, @PathVariable Integer visitId, @RequestBody VisitHistoryUpsertReq req) {
+    public ResponseEntity<CompleteVisitDetailsDTO> update(HttpServletRequest request, @PathVariable("patientId") String patientId, @PathVariable Integer visitId, @RequestBody VisitHistoryUpsertReq req) {
         CurrentStaff staff = currentActorService.requireStaffFromRequest(request);
         req.setPatientId(patientId);
         req.setVisitId(visitId);

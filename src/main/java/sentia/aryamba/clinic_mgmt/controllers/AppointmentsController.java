@@ -208,7 +208,7 @@ public class AppointmentsController {
 
     @PostMapping("/meeting/{meetingId}/participants")
     @Operation(summary = "Add participant to meeting")
-    public ResponseEntity<?> addParticipant(HttpServletRequest request, @Parameter(description = "Meeting ID") @PathVariable Long meetingId, @RequestParam(required = false) Long staffId, @RequestParam(required = false) Long patientId) {
+    public ResponseEntity<?> addParticipant(HttpServletRequest request, @Parameter(description = "Meeting ID") @PathVariable Long meetingId, @RequestParam(required = false) Long staffId, @RequestParam(required = false) String patientId) {
         var participant = apptMeetingService.addParticipant(meetingId, staffId, patientId);
         return ResponseEntity.ok(participant);
     }
@@ -223,12 +223,12 @@ public class AppointmentsController {
         CurrentActor actor = currentActorService.requireActorFromRequest(request);
 
         Long staffId = null;
-        Long patientId = null;
+        String patientId = null;
 
         if (actor.getType().isStaff()) {
             staffId = actor.getId();
         } else if (actor.getType().isPatient()) {
-            patientId = actor.getId();
+            patientId = actor.getId().toString();
         }
 
         var activeMeeting = apptMeetingService.getActiveMeeting(staffId, patientId);
@@ -244,12 +244,12 @@ public class AppointmentsController {
         CurrentActor actor = currentActorService.requireActorFromRequest(request);
 
         Long staffId = null;
-        Long patientId = null;
+        String patientId = null;
 
         if (actor.getType().isStaff()) {
             staffId = actor.getId();
         } else if (actor.getType().isPatient()) {
-            patientId = actor.getId();
+            patientId = actor.getId().toString();
         }
 
         boolean ended = apptMeetingService.forceEndMeeting(staffId, patientId);

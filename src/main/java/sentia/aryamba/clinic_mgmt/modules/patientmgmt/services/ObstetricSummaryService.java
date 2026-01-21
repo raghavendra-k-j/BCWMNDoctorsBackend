@@ -62,7 +62,7 @@ public class ObstetricSummaryService {
 
         entity.setBranchId(actor.getBranchId());
         entity.setCreatedBy(actor.getId());
-        entity.setUpdatedBy(actor.getId());
+        entity.setUpdatedBy(actor.getId());;
 
         entity.setPatientId(req.getPatientId());
         entity.setGravida(req.getGravida());
@@ -77,7 +77,7 @@ public class ObstetricSummaryService {
     }
 
 
-    public ObstetricSummaryDetails getObstetricSummaryById(CurrentActor actor, Long patientId) {
+    public ObstetricSummaryDetails getObstetricSummaryById(CurrentActor actor, String patientId) {
         //TODO: Add access control checks if needed
         if (patientId == null) {
             throw HttpException.badRequest(ms.get(MObstetricSummary.patient_id_required));

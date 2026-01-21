@@ -78,7 +78,7 @@ public class DoctorNonWorkingDaysService {
             patientEntity.setIsActive(false);
             patientEntity.setInactivatedAt(now);
 //            patientEntity.setInactivatedReason(reason);
-            patientEntity.setUpdatedBy(actor.getId());
+            patientEntity.setUpdatedBy(actor.getId());;
 
             // Persist Patient
             patientEntity = doctorNonWorkingDayRepository.save(patientEntity);

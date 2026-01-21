@@ -32,7 +32,7 @@ public class MedicalHistoryData   extends AuditableEntity implements AuditTracka
     private Long branchId;
 
     @Column(name = MedicalHistoryDataConstants.PATIENT_ID)
-    private Long patientId;
+    private String patientId;
 
     @Column(name = MedicalHistoryDataConstants.VISIT_ID)
     private Integer visitId;

@@ -142,7 +142,7 @@ public class DoctorNonWorkingDaysUpsertService {
 
             entity.setBatchId(req.getBatchId());
         }
-        entity.setUpdatedBy(actor.getId());
+        entity.setUpdatedBy(actor.getId());;
         entity.setDoctorId(req.getDoctorId());
 
         // Basic Fields

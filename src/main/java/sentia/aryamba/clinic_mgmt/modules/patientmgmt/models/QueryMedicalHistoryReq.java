@@ -16,6 +16,6 @@ import java.util.List;
 public class QueryMedicalHistoryReq  extends PagedReq {
 
     private String searchQuery;
-//    private Long patientId;
+//    private String patientId;
     private List<SortCriteria> sort;
 }
