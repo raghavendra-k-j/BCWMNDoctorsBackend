@@ -30,7 +30,6 @@ import java.util.List;
 public class MeetingParticipantEntity implements AuditTrackable<MeetingParticipantEntity>, Cloneable {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = MeetingParticipantConst.COL_MEETING_PARTICIPANT_ID)
     private Long meetingParticipantId;
 

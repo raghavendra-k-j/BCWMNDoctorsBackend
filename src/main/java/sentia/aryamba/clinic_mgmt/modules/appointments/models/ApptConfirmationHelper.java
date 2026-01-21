@@ -12,6 +12,7 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.MeetingParticipantRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.AppSlotBookingHelper;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptIdGenerator;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptMeetingHelper;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
@@ -40,6 +41,7 @@ public class ApptConfirmationHelper {
     private final ApptMeetingRepo apptMeetingRepo;
     private final MeetingParticipantRepo meetingParticipantRepo;
     private final ApptPaymentRepo apptPaymentRepo;
+    private final ApptIdGenerator apptIdGenerator;
 
     /**
      * Persists all changes related to confirming a paid appointment:
@@ -151,6 +153,7 @@ public class ApptConfirmationHelper {
     private MeetingParticipantEntity createMeetingParticipant(ApptMeetingEntity apptMeetingEntity, UserType participantType, Long participantId, LocalDateTime now) {
         MeetingParticipantEntity participantEntity = new MeetingParticipantEntity();
 
+        participantEntity.setMeetingParticipantId(apptIdGenerator.generateUniqueMeetingParticipantId());
         participantEntity.setApptMeetingId(apptMeetingEntity.getApptMeetingId());
 
         participantEntity.setUserType(participantType);

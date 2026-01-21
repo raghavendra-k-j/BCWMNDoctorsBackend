@@ -1,31 +1,36 @@
 package sentia.aryamba.clinic_mgmt.modules.appointments.services;
 
-import com.aventrix.jnanoid.jnanoid.NanoIdUtils;
-import jakarta.validation.constraints.NotNull;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-import org.springframework.validation.annotation.Validated;
-import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
-import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptMeetingEntity;
-import sentia.aryamba.clinic_mgmt.modules.appointments.entities.MeetingParticipantEntity;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptMeetingDto;
-import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptMeetingRepo;
-import sentia.aryamba.clinic_mgmt.modules.appointments.repos.MeetingParticipantRepo;
-
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
+import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
+
+import com.aventrix.jnanoid.jnanoid.NanoIdUtils;
+
+import jakarta.validation.constraints.NotNull;
+import lombok.RequiredArgsConstructor;
+import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptMeetingEntity;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.MeetingParticipantEntity;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptMeetingDto;
+import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptMeetingRepo;
+
+/**
+ * Helper service for managing appointment meetings.
+ * Code Review: COMPLETED
+ */
 @Service
 @Validated
 @RequiredArgsConstructor
 public class ApptMeetingHelper {
 
-    private final MeetingParticipantRepo meetingParticipantRepo;
     private final ApptMeetingRepo apptMeetingRepo;
 
     private static final char[] ALLOWED_CHARS = "0123456789abcdefghijklmnopqrstuvwxyz".toCharArray();
+    private static final char[] PASSWORD_ALLOWED_CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ".toCharArray();
     private static final int ID_LENGTH = 10;
     private static final int PASSWORD_LENGTH = 8;
     private static final Random RANDOM = new SecureRandom();
@@ -47,7 +52,7 @@ public class ApptMeetingHelper {
      * Code Review: COMPLETED
      */
     public String generateParticipantPassword() {
-        return NanoIdUtils.randomNanoId(RANDOM, ALLOWED_CHARS, PASSWORD_LENGTH);
+        return NanoIdUtils.randomNanoId(RANDOM, PASSWORD_ALLOWED_CHARS, PASSWORD_LENGTH);
     }
 
     //#endregion
