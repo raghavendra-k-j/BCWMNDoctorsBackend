@@ -146,12 +146,19 @@ public class ApptConfigHelper {
     
     //#endregion
     
-    //#region Auto Cancellation
     public String getSystemCancellationReasonPaymentTimeout(@NotNull Long facilityId) {
         return configService.getStringValue(facilityId, ApptKeys.SYSTEM_CANCELLATION_REASON_PAYMENT_TIMEOUT)
                 .orElse("Payment timeout - auto-cancelled");
     }
 
+    //#endregion
+
+    //#region Payment Gateway
+
+    public int getPgSyncMinIntervalSeconds(@NotNull Long facilityId) {
+        return configService.getIntegerValue(facilityId, ApptKeys.PG_SYNC_MIN_INTERVAL_SECONDS).orElse(30);
+    }
+    
     //#endregion
 
     //#region Helpers

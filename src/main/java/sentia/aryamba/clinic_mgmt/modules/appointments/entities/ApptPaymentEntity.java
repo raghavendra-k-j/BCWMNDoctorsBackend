@@ -21,6 +21,7 @@ import java.util.List;
 /**
  * Code Review: COMPLETED
  * Table Review: COMPLETED
+ * //TODO: Add Inexes and Relationships
  */
 @Entity
 @Table(name = ApptPaymentConst.TBL_APPT_PAYMENT)
@@ -51,6 +52,12 @@ public class ApptPaymentEntity implements AuditTrackable<ApptPaymentEntity>, Clo
     @Column(name = ApptPaymentConst.COL_NET_AMOUNT, precision = EntityConst.AMOUNT_MAX_PRECISION, scale = EntityConst.AMOUNT_MAX_SCALE)
     private BigDecimal netAmount;
 
+    @Column(name = ApptPaymentConst.COL_IS_PAYMENT_RECEIVED)
+    private Boolean isPaymentReceived;
+
+    @Column(name = ApptPaymentConst.COL_IS_PAYMENT_APPROVED)
+    private Boolean isPaymentApproved;
+
     @Column(name = ApptPaymentConst.COL_IS_PAYMENT_RECEIVED_POST_CANCEL)
     private Boolean isPaymentReceivedPostCancel;
 
@@ -59,6 +66,16 @@ public class ApptPaymentEntity implements AuditTrackable<ApptPaymentEntity>, Clo
 
     @Column(name = ApptPaymentConst.COL_PG_PAYMENT_ID)
     private String pgPaymentId;
+
+    @Column(name = ApptPaymentConst.COL_LAST_PG_SYNCED_AT)
+    private LocalDateTime lastPgSyncedAt;
+
+    @Column(name = ApptPaymentConst.COL_NEEDS_HUMAN_REVIEW)
+    private Boolean needsHumanReview;
+
+    @Column(name = ApptPaymentConst.COL_HUMAN_REVIEW_REASON)
+    @Convert(converter = HumanReviewReasonConverter.class)
+    private HumanReviewReason humanReviewReason;
 
 
     //#region Audit and Versioning Fields
@@ -130,7 +147,6 @@ public class ApptPaymentEntity implements AuditTrackable<ApptPaymentEntity>, Clo
         }
     }
     //#endregion
-
 
     public String getReceiptId() {
         return this.apptPaymentId.toString();

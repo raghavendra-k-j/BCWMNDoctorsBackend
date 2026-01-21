@@ -105,6 +105,7 @@ public class ApptConfirmationHelper {
 
         // Update fields
         apptEntity.setStatus(ApptStatus.CONFIRMED);
+        apptEntity.setConfirmedAt(now);
         apptEntity.setHoldExpiresAt(null);
         apptEntity.setUpdatedAt(now);
         apptEntity.setUpdatedByUserType(actorType);
@@ -186,6 +187,8 @@ public class ApptConfirmationHelper {
         // Update Amounts
         apptPaymentEntity.setPgFee(pgPayment.getFee());
         apptPaymentEntity.setNetAmount(apptPaymentEntity.getTotalAmount().subtract(pgPayment.getFee()));
+        apptPaymentEntity.setIsPaymentApproved(true);
+        apptPaymentEntity.setIsPaymentReceived(true);
         apptPaymentEntity.setIsPaymentReceivedPostCancel(false);
 
         // Update Audit Fields

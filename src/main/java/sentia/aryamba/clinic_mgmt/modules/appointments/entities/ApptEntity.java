@@ -19,6 +19,11 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * Code Review: COMPLETED
+ * Table Review: COMPLETED
+ * //TODO: Add Inexes and Relationships
+ */
 @Entity
 @Table(name = ApptConst.TBL_APPOINTMENT)
 @Getter
@@ -47,6 +52,9 @@ public class ApptEntity implements AuditTrackable<ApptEntity>, Cloneable {
     @Column(name = ApptConst.COL_SLOT_ID)
     private Long slotId;
 
+    @Column(name = ApptConst.COL_APPT_PAYMENT_ID)
+    private Long apptPaymentId;
+
     @Column(name = ApptConst.COL_APPT_CODE)
     private String apptCode;
 
@@ -72,15 +80,6 @@ public class ApptEntity implements AuditTrackable<ApptEntity>, Cloneable {
     @Column(name = ApptConst.COL_IS_FREE_APPOINTMENT)
     private Boolean isFreeAppointment;
 
-    //TODO: Rename to apptPaymentId
-    @Column(name = ApptConst.COL_APTS_PAYMENT_ID)
-    private Long paymentId;
-
-    //TODO: Remove this method after renaming the column
-    public Long getApptPaymentId() {
-        return this.paymentId;
-    }
-
     @Column(name = ApptConst.COL_CONSULTATION_MODE)
     @Convert(converter = ConsultationModeConverter.class)
     private ConsultationMode consultationMode;
@@ -105,6 +104,9 @@ public class ApptEntity implements AuditTrackable<ApptEntity>, Cloneable {
 
     @Column(name = ApptConst.COL_HOLD_EXPIRES_AT)
     private LocalDateTime holdExpiresAt;
+
+    @Column(name = ApptConst.COL_CONFIRMED_AT)
+    private LocalDateTime confirmedAt;
 
     @Column(name = ApptConst.COL_COMPLETED_AT)
     private LocalDateTime completedAt;

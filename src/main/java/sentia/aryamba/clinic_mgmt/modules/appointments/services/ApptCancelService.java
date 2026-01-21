@@ -11,6 +11,7 @@ import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
+import sentia.aryamba.clinic_mgmt.core.exception.Severity;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MApptMgmt;
@@ -19,9 +20,13 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptCancelReq;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptCancellationWindow;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDetails;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.RefundCalculation;
+import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
+import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
+import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.entity.DoctorSlotEntity;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.repos.DoctorSlotRepo;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -29,6 +34,9 @@ import java.time.LocalDateTime;
 /**
  * Service for handling user-initiated appointment cancellations.
  * Supports both staff and patient actors.
+ * 
+ * <p>Uses PESSIMISTIC WRITE locks to prevent race conditions with payment acceptance.
+ * Lock order: ApptEntity -> ApptPaymentEntity -> DoctorSlotEntity</p>
  * 
  * <p>Delegates core cancellation logic to {@link ApptCancellationHelper#performApptCancellation}
  * which is the single source of truth for cancellation operations.</p>
@@ -39,11 +47,14 @@ import java.time.LocalDateTime;
 @Validated
 public class ApptCancelService {
 
+    private final ApptRepo apptRepo;
+    private final ApptPaymentRepo apptPaymentRepo;
     private final DoctorSlotRepo doctorSlotRepo;
     private final ApptCancellationHelper apptCancellationHelper;
     private final ApptDetailsHelper apptDetailsHelper;
     private final ApptRefundHelper apptRefundHelper;
-    private final ApptHelper apptHelper;
+    private final StaffAccessService staffAccessService;
+    private final ApptConfigHelper apptConfigHelper;
     private final AppMessageSource ms;
 
 
@@ -51,12 +62,13 @@ public class ApptCancelService {
 
     /**
      * Cancels an appointment and processes refund if applicable.
-     * Uses READ_COMMITTED isolation to prevent dirty reads during slot validation.
+     * Uses READ_COMMITTED isolation with PESSIMISTIC WRITE locks to prevent race conditions.
      *
      * <p>Flow:
      * <ol>
-     *   <li>Validate permission and status</li>
-     *   <li>Check cancellation window</li>
+     *   <li>Simple permission check (without lock)</li>
+     *   <li>Acquire locks: ApptEntity -> ApptPaymentEntity -> DoctorSlotEntity</li>
+     *   <li>Validate status and cancellation window (with locked entities)</li>
      *   <li>Validate custom refund amount (staff only)</li>
      *   <li>Perform cancellation via helper</li>
      *   <li>Register async post-commit event</li>
@@ -65,39 +77,52 @@ public class ApptCancelService {
      */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public ApptDetails cancelAppt(@NotNull CurrentActor actor, @Valid ApptCancelReq req) {
-        // Trim all strings
         StringTrimmer.trimAllStringsToNull(req);
-
         LocalDateTime now = LocalDateTime.now();
+        Long apptId = req.getApptId();
 
-        // Fetch appointment with permission and status checks
-        ApptEntity apptEntity = apptCancellationHelper.getApptWithCancelPermissionAndStatusCheckOrThrow(
-                actor, req.getApptId(), MApptMgmt.cancel_appt_failed_title);
+        // Step 1: Simple permission check (without acquiring locks)
+        validatePermissionBeforeLock(actor, apptId);
 
-        // Validate cancellation window
-        ApptCancellationWindow cancellationWindow = apptCancellationHelper.getCancellationWindow(
-                actor.getFacilityId(), actor.getType(), now, apptEntity.getStartsAt());
-        if (!cancellationWindow.isAllowed()) {
-            throw failCancelAppt(HttpError.badRequest(cancellationWindow.getNotAllowedMessage()));
+        // Step 2: Acquire locks in strict order to prevent deadlocks
+        // LOCK STEP 1: ApptEntity
+        ApptEntity apptEntity = apptRepo.findByIdForExclusiveWrite(apptId).orElse(null);
+        if (apptEntity == null) {
+            throw failCancelAppt(HttpError.notFound(ms.get(MApptMgmt.common_appt_not_found_detail)));
         }
 
-        // Fetch payment entity if not free appointment
-        ApptPaymentEntity apptPaymentEntity = fetchPaymentEntityIfApplicable(apptEntity);
+        // LOCK STEP 2: ApptPaymentEntity (skip for free appointments)
+        ApptPaymentEntity apptPaymentEntity = null;
+        if (!Boolean.TRUE.equals(apptEntity.getIsFreeAppointment()) && apptEntity.getApptPaymentId() != null) {
+            apptPaymentEntity = apptPaymentRepo.findByApptIdForExclusiveWrite(apptId).orElse(null);
+            if (apptPaymentEntity == null) {
+                var ex = new DataIntegrityException("Appointment payment record not found for ID: " + apptId);
+                ex.setSeverity(Severity.CRITICAL);
+                throw ex;
+            }
+        }
 
-        // Validate and compute refund amount
+        // LOCK STEP 3: DoctorSlotEntity
+        DoctorSlotEntity doctorSlotEntity = doctorSlotRepo.findBySlotIdForExclusiveWrite(apptEntity.getSlotId()).orElse(null);
+        if (doctorSlotEntity == null) {
+            var ex = new DataIntegrityException("Doctor slot not found for appointment ID: " + apptId);
+            ex.setSeverity(Severity.CRITICAL);
+            throw ex;
+        }
+
+        // Step 3: Full validation with locked entities
+        validateStatusAndCancellationWindow(actor, apptEntity, now);
+
+        // Step 4: Calculate and validate refund
         RefundCalculation refundCalculation = calculateRefundIfApplicable(apptEntity, apptPaymentEntity, now);
         BigDecimal finalRefundAmount = validateAndGetFinalRefundAmount(
                 actor, apptEntity, apptPaymentEntity, refundCalculation, req, now);
 
-        // Fetch slot
-        DoctorSlotEntity slot = doctorSlotRepo.findById(apptEntity.getSlotId())
-                .orElseThrow(() -> new DataIntegrityException("Slot not found for slotId: " + apptEntity.getSlotId()));
-
-        // Perform cancellation via the single source helper method
+        // Step 5: Perform cancellation via the single source helper method
         apptCancellationHelper.performApptCancellation(
                 apptEntity,
                 apptPaymentEntity,
-                slot,
+                doctorSlotEntity,
                 refundCalculation,
                 finalRefundAmount,
                 req.getAmountEditedReason(),
@@ -107,7 +132,7 @@ public class ApptCancelService {
                 req.getCancellationReason()
         );
 
-        // Register async post-commit event for notifications
+        // Step 6: Register async post-commit event for notifications
         apptCancellationHelper.registerCancellationEvent(apptEntity.getApptId());
 
         return apptDetailsHelper.buildApptDetails(apptEntity);
@@ -116,17 +141,54 @@ public class ApptCancelService {
     //#endregion
 
 
-    //#region Refund Calculation & Validation
+    //#region Permission & Validation
 
     /**
-     * Fetches the payment entity if applicable (not a free appointment).
+     * Simple permission check before acquiring locks.
+     * Staff: check ONLINE_APPOINTMENTS_CANCEL permission
+     * Patient: check appointment belongs to them
      */
-    private ApptPaymentEntity fetchPaymentEntityIfApplicable(ApptEntity apptEntity) {
-        if (Boolean.TRUE.equals(apptEntity.getIsFreeAppointment())) {
-            return null;
+    private void validatePermissionBeforeLock(CurrentActor actor, Long apptId) {
+        if (actor.getType().isStaff()) {
+            staffAccessService.checkPermission(actor.asStaff(), Permissions.ONLINE_APPOINTMENTS_CANCEL);
+        } else if (actor.getType().isPatient()) {
+            // Check if patient self-cancellation is enabled
+            boolean selfCancellationEnabled = apptConfigHelper.isPatientSelfCancellationEnabled(actor.getFacilityId());
+            if (!selfCancellationEnabled) {
+                throw failCancelAppt(HttpError.forbidden(
+                        ms.get(MApptMgmt.cancel_appt_self_cancellation_disabled_detail)));
+            }
+            // Check if appointment belongs to patient
+            boolean exists = apptRepo.existsByPatientIdAndApptId(actor.getId(), apptId);
+            if (!exists) {
+                throw failCancelAppt(HttpError.forbidden(
+                        ms.get(MApptMgmt.cancel_appt_not_own_appointment_detail)));
+            }
         }
-        return apptHelper.getApptPaymentByIdOrThrow(apptEntity.getPaymentId());
     }
+
+    /**
+     * Validates appointment status and cancellation window with locked entity.
+     */
+    private void validateStatusAndCancellationWindow(CurrentActor actor, ApptEntity apptEntity, LocalDateTime now) {
+        // Validate status is cancellable
+        if (!apptCancellationHelper.isInCancelledAllowedStatus(apptEntity.getStatus())) {
+            throw failCancelAppt(HttpError.badRequest(
+                    ms.get(MApptMgmt.cancel_appt_invalid_status_detail)));
+        }
+
+        // Validate cancellation window
+        ApptCancellationWindow cancellationWindow = apptCancellationHelper.getCancellationWindow(
+                actor.getFacilityId(), actor.getType(), now, apptEntity.getStartsAt());
+        if (!cancellationWindow.isAllowed()) {
+            throw failCancelAppt(HttpError.badRequest(cancellationWindow.getNotAllowedMessage()));
+        }
+    }
+
+    //#endregion
+
+
+    //#region Refund Calculation & Validation
 
     /**
      * Calculates refund breakdown if payment was successful.

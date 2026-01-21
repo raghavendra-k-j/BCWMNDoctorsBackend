@@ -232,4 +232,11 @@ public class ApptDetailsHelper {
 
         return apptDetails;
     }
+
+
+    public ApptDetails buildApptDetails(Long apptId) {
+        ApptDetails apptDetails = new ApptDetails();
+        apptDetails.setApptId(apptId);
+        return apptDetails;
+    }
 }

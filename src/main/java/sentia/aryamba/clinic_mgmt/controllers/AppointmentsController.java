@@ -155,16 +155,6 @@ public class AppointmentsController {
         var paymentInfo = apptDetailsService.getApptPaymentInfo(actor, apptId);
         return ResponseEntity.ok(paymentInfo);
     }
-
-    @PostMapping("/{apptId}/capture-payment")
-    @Operation(summary = "Capture payment success response from the client")
-    public ResponseEntity<Void> capturePayment(@PathVariable Long apptId, @Valid @RequestBody CaptureApptPaymentReq req) {
-        if (true) {
-            throw new UnsupportedOperationException("Throwing error for testing purposes");
-        }
-        apptPaymentCaptureService.capturePayment(req);
-        return ResponseEntity.ok().build();
-    }
     //#endregion
 
 
@@ -277,6 +267,17 @@ public class AppointmentsController {
     @Operation(summary = "Manually sync payment status")
     public ResponseEntity<Object> syncPayment(@PathVariable Long apptId) {
         return ResponseEntity.ok(apptPaymentSyncService.syncPayment(apptId));
+    }
+    //#endregion
+
+
+    //#region Capture Payments from Client
+    @PostMapping("/{apptId}/capture-payment")
+    @Operation(summary = "Capture payment success response from the client")
+    public ResponseEntity<?> capturePayment(@PathVariable Long apptId, @Valid @RequestBody ApptAcceptPaymentReq req) {
+        req.setApptId(apptId);
+        apptPaymentAcceptService.acceptPaymentFromClient(req);
+        return ResponseEntity.ok().build();
     }
     //#endregion
 

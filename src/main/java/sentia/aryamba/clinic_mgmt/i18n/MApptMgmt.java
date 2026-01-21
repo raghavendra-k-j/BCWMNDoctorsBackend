@@ -111,11 +111,25 @@ public enum MApptMgmt implements Msg {
     // Code Review: COMPLETED
     complete_appt_failed_title("Failed to mark appointment as completed"),
     complete_appt_status_already_completed_detail("This appointment has already been marked as completed."),
-    complete_appt_status_not_confirmed_detail("Only confirmed appointments can be marked as completed.")
+    complete_appt_status_not_confirmed_detail("Only confirmed appointments can be marked as completed."),
+    //#endregion
+
+
+    //#region Accept Payment Errors
+    // Code Review: IN PROGRESS
+    accept_payment_failed_title("Failed to accept payment"),
+    accept_payment_signature_verification_failed_detail("Payment signature verification failed. The payment may be invalid or tampered with."),
+    accept_payment_free_appt_no_payment_detail("Cannot accept payment for a free appointment with no payment required."),
+    common_appt_payment_record_not_found_detail("We are unable to find any payment records associated with this appointment."),
+    //#endregion
+
+    //#region Reconcile Payment Errors
+    reconcile_accept_payment_failed_title("Failed to reconcile and accept payment"),
     //#endregion
     ;
 
     public static final String PREFIX = "appt-mgmt.";
+
 
     private final String key;
 

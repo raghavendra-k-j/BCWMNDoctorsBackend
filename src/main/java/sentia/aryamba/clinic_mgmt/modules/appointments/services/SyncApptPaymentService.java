@@ -61,7 +61,7 @@ public class SyncApptPaymentService {
         }
 
         // Acquire pessimistic lock on payment
-        ApptPaymentEntity payment = apptPaymentRepo.findByIdWithLock(appt.getPaymentId()).orElse(null);
+        ApptPaymentEntity payment = apptPaymentRepo.findByIdWithLock(appt.getApptPaymentId()).orElse(null);
         if (payment == null) {
             throw failSync(HttpError.notFound(ms.get(MApptMgmt.common_appt_payment_not_found_detail)));
         }

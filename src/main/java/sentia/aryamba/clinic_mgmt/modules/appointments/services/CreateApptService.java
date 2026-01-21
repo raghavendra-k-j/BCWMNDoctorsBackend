@@ -285,7 +285,7 @@ public class CreateApptService {
             apptPaymentRepo.save(paymentEntity);
 
             // Link payment to appointment
-            apptEntity.setPaymentId(paymentEntity.getApptPaymentId());
+            apptEntity.setApptPaymentId(paymentEntity.getApptPaymentId());
             apptRepo.save(apptEntity);
 
             // Create PG order

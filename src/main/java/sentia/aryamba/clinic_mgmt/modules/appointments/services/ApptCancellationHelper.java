@@ -83,7 +83,7 @@ public class ApptCancellationHelper {
 
         ApptPaymentEntity apptPaymentEntity = null;
         if (!isFreeAppt) {
-            apptPaymentEntity = apptHelper.getApptPaymentByIdOrThrow(apptEntity.getPaymentId());
+            apptPaymentEntity = apptHelper.getApptPaymentByIdOrThrow(apptEntity.getApptPaymentId());
             preview.setPaymentDone(ApptPaymentStatus.SUCCESS.equals(apptPaymentEntity.getStatus()));
         } else {
             preview.setPaymentDone(false);
@@ -355,7 +355,7 @@ public class ApptCancellationHelper {
         // Ids and Status
         refundEntity.setFacilityId(apptEntity.getFacilityId());
         refundEntity.setApptId(apptEntity.getApptId());
-        refundEntity.setApptPaymentId(apptEntity.getPaymentId());
+        refundEntity.setApptPaymentId(apptEntity.getApptPaymentId());
         refundEntity.setStatus(ApptRefundStatus.PENDING);
 
         // Tier and Amounts
@@ -420,8 +420,8 @@ public class ApptCancellationHelper {
 
         // Fetch payment entity if applicable
         ApptPaymentEntity apptPaymentEntity = null;
-        if (!Boolean.TRUE.equals(apptEntity.getIsFreeAppointment()) && apptEntity.getPaymentId() != null) {
-            apptPaymentEntity = apptPaymentRepo.findById(apptEntity.getPaymentId()).orElse(null);
+        if (!Boolean.TRUE.equals(apptEntity.getIsFreeAppointment()) && apptEntity.getApptPaymentId() != null) {
+            apptPaymentEntity = apptPaymentRepo.findById(apptEntity.getApptPaymentId()).orElse(null);
         }
 
         // Calculate refund if payment was successful

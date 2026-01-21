@@ -50,7 +50,7 @@ public class ApptPaymentCaptureService {
         }
 
         // Acquire pessimistic lock on the Payment to prevent concurrent modifications
-        ApptPaymentEntity apptPaymentEntity = apptPaymentRepo.findByIdWithLock(apptEntity.getPaymentId()).orElse(null);
+        ApptPaymentEntity apptPaymentEntity = apptPaymentRepo.findByIdWithLock(apptEntity.getApptPaymentId()).orElse(null);
         if (apptPaymentEntity == null) {
             throw failCapturePayment(HttpError.notFound(ms.get(MApptMgmt.common_appt_payment_not_found_detail)));
         }

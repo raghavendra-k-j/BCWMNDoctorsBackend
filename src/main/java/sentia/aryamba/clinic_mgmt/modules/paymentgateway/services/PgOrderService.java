@@ -27,6 +27,8 @@ public interface PgOrderService {
 
     /**
      * Fetches complete order details including all payment attempts.
+     * If the order does not exist, throws an exception.
+     * Code Review: COMPLETED
      */
     PgOrderDetails getOrderDetails(@NotNull Long facilityId, @NotBlank String orderId);
 

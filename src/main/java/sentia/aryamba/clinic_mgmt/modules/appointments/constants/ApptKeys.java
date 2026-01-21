@@ -174,4 +174,15 @@ public class ApptKeys {
     public static final String SYSTEM_CANCELLATION_REASON_PAYMENT_TIMEOUT = "appointments.system-cancellation-reason-payment-timeout";
 
     //#endregion
+
+    //#region Payment Gateway
+    
+    /**
+     * Minimum interval in seconds between payment gateway sync requests.
+     * Purpose: Rate limits PG status checks to avoid API throttling.
+     * Example: 30 -> Sync at most once every 30 seconds.
+     */
+    public static final String PG_SYNC_MIN_INTERVAL_SECONDS = "appointments.pg-sync-min-interval-seconds";
+
+    //#endregion
 }
