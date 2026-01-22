@@ -27,8 +27,6 @@ public class ApptDetailsHelper {
 
     private final ApptRepo apptRepo;
     private final PatientRepo patientRepo;
-    private final DoctorRepo doctorRepo;
-    private final StaffRepo staffRepo;
     private final DoctorSlotRepo slotRepo;
     private final ApptPaymentRepo apptPaymentRepo;
     private final ApptMeetingRepo apptMeetingRepo;
@@ -37,6 +35,7 @@ public class ApptDetailsHelper {
     private final ClinicalCategoryRepo clinicalCategoryRepo;
     private final ApptTypeRepo apptTypeRepo;
     private final ApptRescheduleHistoryService rescheduleHistoryService;
+    private final ApptPersonInfoBuilder apptPersonInfoBuilder;
 
     /**
      * Converts a PatientEntity to an ApptPatientInfo object.
@@ -54,25 +53,7 @@ public class ApptDetailsHelper {
         return patientInfo;
     }
 
-    /**
-     * Converts DoctorEntity and StaffEntity to an ApptDoctorInfo object.
-     * Merges doctor-specific details and general staff bio-data.
-     */
-    public ApptDoctorInfo toDoctorInfo(DoctorEntity doctorEntity, StaffEntity staffEntity) {
-        if (doctorEntity == null && staffEntity == null) return null;
-        ApptDoctorInfo doctorInfo = new ApptDoctorInfo();
-        if (doctorEntity != null) doctorInfo.setDoctorId(doctorEntity.getStaffId());
-        if (staffEntity != null) {
-            doctorInfo.setFirstName(staffEntity.getFirstName());
-            doctorInfo.setLastName(staffEntity.getLastName());
-            doctorInfo.setProfilePictureUrl(staffEntity.getProfilePictureUrl());
-            doctorInfo.setShowProfilePicture(staffEntity.getShowProfilePicture());
-            doctorInfo.setEmail(staffEntity.getEmail());
-            doctorInfo.setPhone(staffEntity.getPhone());
-        }
-        if (doctorEntity != null) doctorInfo.setSpeciality(doctorEntity.getSpeciality());
-        return doctorInfo;
-    }
+
 
     /**
      * Converts a DoctorSlotEntity to an ApptSlotInfo object.
@@ -201,9 +182,7 @@ public class ApptDetailsHelper {
         apptDetails.setPatientInfo(toPatientInfo(patientOpt.orElse(null)));
 
         // Update Doctor Info
-        Optional<DoctorEntity> doctorOpt = doctorRepo.findByStaffId(appointmentEntity.getDoctorId());
-        Optional<StaffEntity> staffOpt = staffRepo.findById(appointmentEntity.getDoctorId());
-        apptDetails.setDoctorInfo(toDoctorInfo(doctorOpt.orElse(null), staffOpt.orElse(null)));
+        apptDetails.setDoctorInfo(apptPersonInfoBuilder.buildApptDoctorInfo(appointmentEntity.getDoctorId()));
 
         apptDetails.setIsFreeAppointment(appointmentEntity.getIsFreeAppointment());
 
@@ -240,4 +219,6 @@ public class ApptDetailsHelper {
         ApptEntity appointmentEntity = apptRepo.findById(apptId).orElse(null);
         return buildApptDetails(appointmentEntity);
     }
+
+
 }

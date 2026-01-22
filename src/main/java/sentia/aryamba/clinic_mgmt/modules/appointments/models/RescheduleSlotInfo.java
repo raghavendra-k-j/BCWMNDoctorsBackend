@@ -26,5 +26,5 @@ public class RescheduleSlotInfo {
     private LocalDateTime startsAt;
     private LocalDateTime endsAt;
 
-    private DoctorInfo doctorInfo;
+    private ApptDoctorInfo doctorInfo;
 }

@@ -19,14 +19,12 @@ import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentPatient;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
-import sentia.aryamba.clinic_mgmt.modules.slotmgmt.models.DoctorInfo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.DoctorEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffActor;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.DoctorRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -40,10 +38,10 @@ public class ApptRescheduleHistoryService {
 
     private final ApptRescheduleRepo rescheduleRepo;
     private final ApptRepo apptRepo;
-    private final DoctorRepo doctorRepo;
     private final StaffRepo staffRepo;
     private final StaffAccessService staffAccessService;
     private final AppMessageSource ms;
+    private final ApptPersonInfoBuilder apptPersonInfoBuilder;
 
     /**
      * Gets the full reschedule history for an appointment.
@@ -134,45 +132,14 @@ public class ApptRescheduleHistoryService {
         return item;
     }
 
-    private RescheduleSlotInfo buildSlotInfo(Long slotId, java.time.LocalDateTime startsAt,
-                                              java.time.LocalDateTime endsAt, Long doctorId) {
+    private RescheduleSlotInfo buildSlotInfo(Long slotId, LocalDateTime startsAt,
+                                             LocalDateTime endsAt, Long doctorId) {
         RescheduleSlotInfo slotInfo = new RescheduleSlotInfo();
         slotInfo.setSlotId(slotId);
         slotInfo.setStartsAt(startsAt);
         slotInfo.setEndsAt(endsAt);
-        slotInfo.setDoctorInfo(buildDoctorInfo(doctorId));
+        slotInfo.setDoctorInfo(apptPersonInfoBuilder.buildApptDoctorInfo(doctorId));
         return slotInfo;
-    }
-
-    private DoctorInfo buildDoctorInfo(Long doctorId) {
-        if (doctorId == null) return null;
-
-        Optional<DoctorEntity> doctorOpt = doctorRepo.findByStaffId(doctorId);
-        Optional<StaffEntity> staffOpt = staffRepo.findById(doctorId);
-
-        if (doctorOpt.isEmpty() && staffOpt.isEmpty()) {
-            return null;
-        }
-
-        DoctorInfo info = new DoctorInfo();
-        info.setDoctorId(doctorId);
-
-        staffOpt.ifPresent(staff -> {
-            info.setFirstName(staff.getFirstName());
-            info.setLastName(staff.getLastName());
-            info.setUsername(staff.getUsername());
-            info.setEmail(staff.getEmail());
-            info.setPhone(staff.getPhone());
-            info.setProfilePictureUrl(staff.getProfilePictureUrl());
-            info.setShowProfilePicture(staff.getShowProfilePicture());
-        });
-
-        doctorOpt.ifPresent(doctor -> {
-            info.setSpecialization(doctor.getSpeciality());
-            info.setYearsOfExperience(doctor.getYearsOfExperience());
-        });
-
-        return info;
     }
 
     private StaffActor buildStaffActor(Long staffId) {
