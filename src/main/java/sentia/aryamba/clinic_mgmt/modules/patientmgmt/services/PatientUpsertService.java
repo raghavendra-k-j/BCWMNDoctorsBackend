@@ -391,7 +391,7 @@ public class PatientUpsertService {
         String year = String.valueOf(LocalDate.now().getYear());
         String prefix = "WMN" + year;
 
-        Long maxPatientId = patientRepo.findMaxPatientId(branchId);
+        String maxPatientId = patientRepo.findLatestPatientId(facilityId,prefix);
 
         int nextSequence = 1;
 

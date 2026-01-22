@@ -31,6 +31,19 @@ public interface PatientRepo extends JpaRepository<PatientEntity, String>, Query
     @Query("SELECT COALESCE(MAX(o.patientId), 0) FROM PatientEntity o WHERE o.facilityId = :facilityId ")
     Long findMaxPatientId(Long facilityId);
 
+    @Query(value = """
+    SELECT o.patient_id
+    FROM patient o
+    WHERE o.facility_id = :facilityId
+      AND o.patient_id LIKE CONCAT(:prefix, '%')
+    ORDER BY CAST(SUBSTRING(o.patient_id, LENGTH(:prefix) + 1) AS UNSIGNED) DESC
+    LIMIT 1
+    """, nativeQuery = true)
+    String findLatestPatientId(
+            @Param("facilityId") Long facilityId,
+            @Param("prefix") String prefix
+    );
+
     Optional<PatientEntity> findFirstByFacilityIdAndEmailIgnoreCase(Long facilityId, String email);
 
     Optional<PatientEntity> findFirstByFacilityIdAndPhone(Long facilityId, String phone);
