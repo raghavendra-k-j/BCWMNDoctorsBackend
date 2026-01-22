@@ -73,12 +73,15 @@ public class GynaeVisitHistoryService {
         if (visit == null)
             throw new RuntimeException("Visit not found");
 
-        var doctorEntity = staffRepo.findById(visit.getSeenBy());
-        if (doctorEntity.isEmpty()) {
-            throw new DataInConsistentException("Doctor not found for id: " + visit.getSeenBy() + " in visit id: " + visit.getVisitId());
+        if(visit.getSeenBy() !=null ) {
+            var doctorEntity = staffRepo.findById(visit.getSeenBy());
+            if (doctorEntity.isEmpty()) {
+                throw new DataInConsistentException("Doctor not found for id: " + visit.getSeenBy() + " in visit id: " + visit.getVisitId());
+            }
+            visit.setDoctorName(doctorEntity.get().getFullName());
         }
 
-        visit.setDoctorName(doctorEntity.get().getFullName());
+
 
         List<PrescriptionDetailsEntity> prescriptions = prescriptionDetailsRepository.findByVisitId(patientId,visitId);
         List<InvestigationHistoryEntity> investigations = investigationHistoryRepository.findByVisitId(patientId,visitId);

@@ -28,7 +28,7 @@ public interface PatientRepo extends JpaRepository<PatientEntity, String>, Query
 
     boolean existsByFacilityIdAndPhoneAndPatientIdNot(Long facilityId, String phone, String patientId);
 
-    @Query("SELECT COALESCE(MAX(o.patientId), 0) FROM PatientEntity o WHERE o.facilityId = :branchId ")
+    @Query("SELECT COALESCE(MAX(o.patientId), 0) FROM PatientEntity o WHERE o.facilityId = :facilityId ")
     Long findMaxPatientId(Long facilityId);
 
     Optional<PatientEntity> findFirstByFacilityIdAndEmailIgnoreCase(Long facilityId, String email);
