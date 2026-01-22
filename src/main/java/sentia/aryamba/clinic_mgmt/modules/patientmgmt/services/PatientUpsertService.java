@@ -145,7 +145,7 @@ public class PatientUpsertService {
 
 //       26Nov2025 Arpitha
         if (!ctx.isUpdate()) {
-            String patientId = generateNewPatientId(req.getBranchId(), actor.getFacilityId());
+            String patientId = generateNewPatientId(req.getBranchId(), req.getFacilityId());
             req.setPatientId(patientId);
         }
 
@@ -186,7 +186,8 @@ public class PatientUpsertService {
                     ctx.getExistingPatient().getPatientId()
             );
         } else {
-            facilityId = ctx.getActor().getFacilityId();
+//            facilityId = ctx.getActor().getFacilityId();
+            facilityId = req.getFacilityId();
             existsByHospitalNo = patientRepo.existsByFacilityIdAndHospitalNo(facilityId, req.getHospitalNo());
         }
         if (existsByHospitalNo) {
@@ -238,11 +239,15 @@ public class PatientUpsertService {
         CurrentActor actor = ctx.getActor();
         if (!ctx.isUpdate()) {
             entity.setPatientId(req.getPatientId());
-            entity.setFacilityId(actor.getFacilityId());
+            entity.setFacilityId(req.getFacilityId());
             // TODO: Branch Id logic is not clear, so not setting it now
             entity.setBranchId(branchId); // TODO: Remove it once branch logic is clear
-            entity.setCreatedBy(actor.getId());
+            if(actor !=null )
+            entity.setCreatedBy(actor.getId().toString());
+            else
+                entity.setCreatedBy(req.getPatientId());
         }
+        if(actor !=null )
         entity.setUpdatedBy(actor.getId());;
 
         // Basic Fields

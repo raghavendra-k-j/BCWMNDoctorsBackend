@@ -103,16 +103,16 @@ public class PatientDetailHelper {
         details.setCreatedAt(entity.getCreatedAt());
         details.setUpdatedAt(entity.getUpdatedAt());
 
-        Long createdById = entity.getCreatedBy();
-        Long updatedById = entity.getUpdatedBy();
+        String createdById = entity.getCreatedBy();
+        String updatedById = entity.getUpdatedBy();
 
-        Set<Long> actorIds = new HashSet<>(2);
+        Set<String> actorIds = new HashSet<>(2);
         if (createdById != null) actorIds.add(createdById);
         if (updatedById != null) actorIds.add(updatedById);
-        var actors = staffActorService.findAllByIds(actorIds);
+        /*var actors = staffActorService.findAllByIds(actorIds);
 
         details.setCreator(createdById != null ? actors.get(createdById) : null);
-        details.setUpdater(updatedById != null ? actors.get(updatedById) : null);
+        details.setUpdater(updatedById != null ? actors.get(updatedById) : null);*/ //TO-DO
 
         return details;
     }

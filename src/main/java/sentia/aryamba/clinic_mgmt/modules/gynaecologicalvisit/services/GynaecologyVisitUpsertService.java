@@ -157,9 +157,13 @@ public class GynaecologyVisitUpsertService {
 
 
         // Clone old
+        ExaminationEntity oldExaminationEntity = null;
+        GynaecologyEntity oldgynaecologyEntity = null;
         VisitHeaderEntity oldVisitEntity = ctx.isUpdate() ? ctx.getExistingVisitHeader().clone() : null;
-        ExaminationEntity oldExaminationEntity = ctx.isUpdate() ? ctx.getExaminationEntity().clone() : null;
-        GynaecologyEntity oldgynaecologyEntity = ctx.isUpdate() ? ctx.getGynaecologyEntity().clone() : null;
+        if(ctx.getExaminationEntity() != null)
+         oldExaminationEntity = ctx.isUpdate() ? ctx.getExaminationEntity().clone() : null;
+        if(ctx.getGynaecologyEntity() != null)
+            oldgynaecologyEntity = ctx.isUpdate() ? ctx.getGynaecologyEntity().clone() : null;
 
 
         // Build visit
@@ -203,8 +207,10 @@ public class GynaecologyVisitUpsertService {
         if (ctx.isUpdate()) {
             auditHelperService.auditUpdates(visit, oldVisitEntity, actor);
 
+            if(oldgynaecologyEntity != null)
             auditHelperService.auditUpdates(gynecology, oldgynaecologyEntity, actor);
 
+            if(oldExaminationEntity != null)
             auditHelperService.auditUpdates(examination, oldExaminationEntity, actor);
 
 

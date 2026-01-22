@@ -234,13 +234,13 @@ public class PatientEntity extends MessageTemplateData implements AuditTrackable
     private String inactivatedReason;
 
     @Column(name = EntityConst.COL_CREATED_BY)
-    private Long createdBy;
+    private String createdBy;
 
     @Column(name = EntityConst.COL_CREATED_AT)
     private LocalDateTime createdAt;
 
     @Column(name = EntityConst.COL_UPDATED_BY)
-    private Long updatedBy;
+    private String updatedBy;
 
     @Column(name = EntityConst.COL_UPDATED_AT)
     private LocalDateTime updatedAt;
@@ -305,4 +305,8 @@ public class PatientEntity extends MessageTemplateData implements AuditTrackable
         }
     }
 
+    @Override
+    public void setUpdatedBy(Long updatedBy) {
+
+    }
 }

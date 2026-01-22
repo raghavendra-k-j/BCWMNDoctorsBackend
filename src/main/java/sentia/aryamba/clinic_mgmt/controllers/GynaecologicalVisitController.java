@@ -77,7 +77,7 @@ public class GynaecologicalVisitController {
 
 
     @Operation(summary = "get Visit history by patientId and search & filters")
-    @PostMapping("/visithistory/{patientId}")
+    @GetMapping("/visithistory/{patientId}")
     public ResponseEntity<PageResponse<GynaeVisitListItemDTO>>
     getVisitHistoryId(
             HttpServletRequest httpRequest,
