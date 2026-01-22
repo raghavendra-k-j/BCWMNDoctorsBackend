@@ -387,8 +387,9 @@ public class PatientUpsertService {
     @Transactional
     private synchronized String generateNewPatientId(Long branchId, Long facilityId) {
 
-        String datePrefix = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE);
-        String prefix = facilityId + datePrefix;
+//        String datePrefix = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE);
+        String year = String.valueOf(LocalDate.now().getYear());
+        String prefix = "WMN" + year;
 
         Long maxPatientId = patientRepo.findMaxPatientId(branchId);
 
@@ -404,7 +405,7 @@ public class PatientUpsertService {
         }
 
         // FIX: zero-pad sequence (4 digits)
-        String newIdStr = prefix + String.format("%04d", nextSequence);
+        String newIdStr = prefix +  nextSequence;
         return newIdStr;
     }
 

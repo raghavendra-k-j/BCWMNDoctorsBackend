@@ -70,6 +70,8 @@ public class PatientUploadedReportService {
             dto.setDescription(r.getDescription());
             dto.setReportOriginalName(r.getReportOriginalName());
             dto.setReportType(r.getReportType());
+            dto.setCreatedDate(r.getCreatedAt());
+            dto.setUpdatedDate(r.getUpdatedAt());
             return dto;
         }).toList();
 

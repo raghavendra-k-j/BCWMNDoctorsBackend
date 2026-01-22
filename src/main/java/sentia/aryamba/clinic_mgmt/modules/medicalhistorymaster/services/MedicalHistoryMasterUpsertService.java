@@ -72,7 +72,7 @@ public class MedicalHistoryMasterUpsertService {
     @Transactional
     private ResEither<HttpError, MedicalHistoryMaster> doUpdatePatient(CurrentStaff actor, MedicalHistoryMasterUpsertRequest req, MedicalHistoryMasterUpsertContext ctx) {
         // Perform Db Uniqueness Validation
-        var validationError = performUniquenessValidation(req);
+        var validationError = performUniquenessValidation(req,ctx);
         if (validationError != null) {
             return ResEither.error(validationError);
         }
@@ -120,14 +120,16 @@ public class MedicalHistoryMasterUpsertService {
         return entity;
     }
 
-    private HttpError performUniquenessValidation(MedicalHistoryMasterUpsertRequest req) {
+    private HttpError performUniquenessValidation(MedicalHistoryMasterUpsertRequest req, MedicalHistoryMasterUpsertContext ctx) {
 
-        boolean exists = medicalHistoryMasterRepoistory
-                .existsByCategoryAndName(req.getCategory(), req.getName());
+        if(!ctx.isUpdate()) {
+            boolean exists = medicalHistoryMasterRepoistory
+                    .existsByCategoryAndName(req.getCategory(), req.getName());
 
-        if (exists) {
-            return HttpError.conflict(ms.get(MDoctorAvailability.doctoravailability_exists_for_selecteddates_details));
+            if (exists) {
+                return HttpError.conflict(ms.get(MDoctorAvailability.doctoravailability_exists_for_selecteddates_details));
 
+            }
         }
 
         return null;

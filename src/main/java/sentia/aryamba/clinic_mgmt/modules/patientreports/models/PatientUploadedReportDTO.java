@@ -20,6 +20,8 @@ public class PatientUploadedReportDTO {
     private String reportType;
     private String reportDoneLocation;
     private String reportOriginalName;
+    private LocalDateTime createdDate;
+    private LocalDateTime updatedDate;
 
     /*public PatientUploadedReportDTO()
     {
@@ -49,6 +51,8 @@ public class PatientUploadedReportDTO {
         dto.setUploadDate(entity.getReportDoneAt());
         dto.setFacilityName(entity.getReportDoneFacilityName());
         dto.setReportOriginalName(entity.getReportOriginalName());
+        dto.setCreatedDate(entity.getCreatedAt());
+        dto.setUpdatedDate(entity.getUpdatedAt());
         return dto;
     }
 

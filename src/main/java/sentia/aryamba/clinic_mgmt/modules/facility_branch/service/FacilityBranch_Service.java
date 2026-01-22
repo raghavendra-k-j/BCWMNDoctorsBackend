@@ -6,4 +6,5 @@ import sentia.aryamba.clinic_mgmt.modules.facility_branch.entity.FacilityBranch;
 
 public interface FacilityBranch_Service {
     Page<FacilityBranch> searchFacilityBranch(FacilityBranch_SearchRequest request);
+
 }
