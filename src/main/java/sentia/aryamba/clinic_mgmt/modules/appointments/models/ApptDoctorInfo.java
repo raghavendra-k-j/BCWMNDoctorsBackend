@@ -15,6 +15,7 @@ public class ApptDoctorInfo {
 
     @JsonSerialize(using = ToStringSerializer.class)
     private Long doctorId;
+    private String salutation;
     private String firstName;
     private String lastName;
     private String profilePictureUrl;
@@ -22,6 +23,4 @@ public class ApptDoctorInfo {
     private String email;
     private String phone;
     private String speciality;
-
-    
 }

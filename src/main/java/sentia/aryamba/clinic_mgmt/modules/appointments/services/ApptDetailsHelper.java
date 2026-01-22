@@ -1,5 +1,6 @@
 package sentia.aryamba.clinic_mgmt.modules.appointments.services;
 
+import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.*;
@@ -24,6 +25,7 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class ApptDetailsHelper {
 
+    private final ApptRepo apptRepo;
     private final PatientRepo patientRepo;
     private final DoctorRepo doctorRepo;
     private final StaffRepo staffRepo;
@@ -101,7 +103,7 @@ public class ApptDetailsHelper {
         paymentInfo.setApptId(apptPaymentEntity.getApptId());
         paymentInfo.setStatus(apptPaymentEntity.getStatus());
         paymentInfo.setTotalAmount(apptPaymentEntity.getTotalAmount());
-        paymentInfo.setPgRefId(apptPaymentEntity.getPgOrderId());
+        paymentInfo.setPgOrderId(apptPaymentEntity.getPgOrderId());
         paymentInfo.setUpdatedAt(apptPaymentEntity.getUpdatedAt());
 
         // Populate refund info if exists
@@ -234,9 +236,8 @@ public class ApptDetailsHelper {
     }
 
 
-    public ApptDetails buildApptDetails(Long apptId) {
-        ApptDetails apptDetails = new ApptDetails();
-        apptDetails.setApptId(apptId);
-        return apptDetails;
+    public ApptDetails buildApptDetails(@NotNull Long apptId) {
+        ApptEntity appointmentEntity = apptRepo.findById(apptId).orElse(null);
+        return buildApptDetails(appointmentEntity);
     }
 }

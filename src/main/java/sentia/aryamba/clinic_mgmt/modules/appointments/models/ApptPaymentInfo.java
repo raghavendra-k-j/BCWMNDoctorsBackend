@@ -7,6 +7,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptPaymentStatus;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.HumanReviewReason;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -24,8 +25,21 @@ public class ApptPaymentInfo {
     private Long apptId;
 
     private ApptPaymentStatus status;
+
     private BigDecimal totalAmount;
-    private String pgRefId;
+    private BigDecimal pgFee;
+    private BigDecimal netAmount;
+
+    private Boolean isPaymentReceived;
+    private Boolean isPaymentApproved;
+    private Boolean isPaymentReceivedPostCancel;
+
+    private String pgOrderId;
+    private String pgPaymentId;
+    private LocalDateTime lastPgSyncedAt;
+    private Boolean needsHumanReview;
+    private HumanReviewReason humanReviewReason;
+
     private ApptRefundInfo refundInfo;
     private LocalDateTime updatedAt;
 }
