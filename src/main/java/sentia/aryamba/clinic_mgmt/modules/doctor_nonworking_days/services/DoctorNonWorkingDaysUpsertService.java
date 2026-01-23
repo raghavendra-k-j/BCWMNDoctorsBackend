@@ -98,10 +98,13 @@ public class DoctorNonWorkingDaysUpsertService {
 
     @Transactional
     private ResEither<HttpError, DoctorNonWorkingDay> doUpdateDocNonWorkingDays(CurrentStaff actor, DoctorNonWorkingDaysUpsertReq req, DoctorNonWorkingDaysUpsertContext ctx) {
+
         // Perform Db Uniqueness Validation
-        var validationError = performUniquenessValidation(req);
-        if (validationError != null) {
-            return ResEither.error(validationError);
+        if(!ctx.isUpdate()) {
+            var validationError = performUniquenessValidation(req, ctx);
+            if (validationError != null) {
+                return ResEither.error(validationError);
+            }
         }
 
         // Build the Patient Entity
@@ -162,14 +165,16 @@ public class DoctorNonWorkingDaysUpsertService {
         return maxPregNo+1;
     }
 
-    private HttpError performUniquenessValidation(DoctorNonWorkingDaysUpsertReq req) {
+    private HttpError performUniquenessValidation(DoctorNonWorkingDaysUpsertReq req, DoctorNonWorkingDaysUpsertContext ctx) {
 
-        boolean exists = doctorNonWorkingDayRepository
-                .existsOverlappingDoctorNonWorkingDays(req.getDoctorId(), req.getLeaveFromDate(), req.getLeaveToDate());
+        if (!ctx.isUpdate()) {
+            boolean exists = doctorNonWorkingDayRepository
+                    .existsOverlappingDoctorNonWorkingDays(req.getDoctorId(), req.getLeaveDate());
 
-        if (exists) {
-            return HttpError.conflict(ms.get(MDoctorNonWorkingDays.doctorunavailability_exists_for_selecteddates_details));
+            if (exists) {
+                return HttpError.conflict(ms.get(MDoctorNonWorkingDays.doctorunavailability_exists_for_selecteddates_details));
 
+            }
         }
 
         return null;

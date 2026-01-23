@@ -95,26 +95,26 @@ public class DBConstants {
             // facility_branch Columns
             public static final String BRANCH_ID = "branch_id";
             public static final String FACILITY_ID = "facility_id";
-            public static final String BRANCH_NAME = "branch_name";
-            public static final String BRANCH_TYPE = "branch_type";
-            public static final String BRANCH_LOGO = "branch_logo";
-            public static final String BRANCH_ADDRESS_LINE1 = "branch_address_line1";
-            public static final String BRANCH_ADDRESS_LANDMARK = "branch_address_landmark";
-            public static final String BRANCH_CITY = "branch_city";
-            public static final String BRANCH_STATE = "branch_state";
-            public static final String BRANCH_PINCODE = "branch_pincode";
-            public static final String BRANCH_COUNTRY = "branch_country";
-            public static final String BRANCH_CONTACT_NUMBER = "branch_contact_number";
-            public static final String BRANCH_WEBSITE = "branch_website";
-            public static final String BRANCH_EMAIL = "branch_email";
-            public static final String BRANCH_IS_ACTIVE = "branch_is_active";
-            public static final String BRANCH_ACTIVATED_AT = "branch_activated_at";
-            public static final String BRANCH_INACTIVATED_AT = "branch_inactivated_at";
-            public static final String BRANCH_INACTIVE_REASON = "branch_inactive_reason";
+            public static final String BRANCH_NAME = "fbrn_name";
+            public static final String BRANCH_TYPE = "fbrn_type";
+            public static final String BRANCH_LOGO = "fbrn_logo";
+            public static final String BRANCH_ADDRESS_LINE1 = "fbrn_address_line1";
+            public static final String BRANCH_ADDRESS_LANDMARK = "fbrn_address_landmark";
+            public static final String BRANCH_CITY = "fbrn_city";
+            public static final String BRANCH_STATE = "fbrn_state";
+            public static final String BRANCH_PINCODE = "fbrn_pincode";
+            public static final String BRANCH_COUNTRY = "fbrn_country";
+            public static final String BRANCH_CONTACT_NUMBER = "fbrn_contact_number";
+            public static final String BRANCH_WEBSITE = "fbrn_website";
+            public static final String BRANCH_EMAIL = "fbrn_email";
+            public static final String BRANCH_IS_ACTIVE = "is_active";
+            public static final String BRANCH_ACTIVATED_AT = "activated_at";
+            public static final String BRANCH_INACTIVATED_AT = "inactivated_at";
+            public static final String BRANCH_INACTIVE_REASON = "inactivated_reason";
             public static final String CREATED_BY = "created_by";
-            public static final String CREATED_DATE = "created_date";
+            public static final String CREATED_DATE = "created_at";
             public static final String UPDATED_BY = "updated_by";
-            public static final String UPDATED_DATE = "updated_date";
+            public static final String UPDATED_DATE = "updated_at";
         }
     }
 

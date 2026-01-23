@@ -109,16 +109,15 @@ public class FacilityHolidayController {
         return ResponseEntity.ok(completeVisitDetailsDTO);
     }
 
-   /*
 
 
     // Update an existing availability
-    @PostMapping("/{doctorId}/{availabilityId}/update")
-    public ResponseEntity<DoctorAvailabilityDetails> update(HttpServletRequest request, @PathVariable("patientId") Long doctorId, @PathVariable Long availabilityId, @RequestBody DoctorAvailabilityUpsertReq req) {
-        CurrentStaff staff = currentActorService.requireStaffFromRequest(request);
-        req.setDoctorId(doctorId);
-        req.setDoctorAvailabilityId(availabilityId);
-        DoctorAvailabilityDetails res = doctorAvailabilityUpsertService.upsertDocAvailability(staff, req);
+    @PostMapping("/{facilityId}/{transId}/update")
+    public ResponseEntity<List<FacilityHolidayDetails>> update(HttpServletRequest request, @PathVariable("facilityId") Long facilityId, @PathVariable Long transId, @RequestBody FacilityHolidayUpsertReq req) {
+        CurrentStaff staff = currentStaffService.requireStaffFromRequest(request);
+        req.setFacilityId(facilityId);
+        req.setTransId(transId);
+        List<FacilityHolidayDetails> res = facilityHolidayUpsertService.upsertFacilityHoliday(staff, req);
         return ResponseEntity.ok(res);
-    }*/
+    }
 }

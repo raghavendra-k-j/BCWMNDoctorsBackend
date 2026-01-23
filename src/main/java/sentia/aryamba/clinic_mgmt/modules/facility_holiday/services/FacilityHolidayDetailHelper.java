@@ -34,6 +34,7 @@ public class FacilityHolidayDetailHelper {
         details.setHolidayId(entity.getHolidayId());
         details.setFromDate(entity.getFromDate());
         details.setToDate(entity.getToDate());
+        details.setFromTime(entity.getFromTime());
         details.setToTime(entity.getToTime());
         details.setReason(entity.getReason());
 
