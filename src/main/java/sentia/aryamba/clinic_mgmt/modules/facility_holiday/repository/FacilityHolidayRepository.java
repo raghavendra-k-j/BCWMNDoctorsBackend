@@ -23,11 +23,11 @@ public interface FacilityHolidayRepository extends JpaRepository<FacilityHoliday
 
     FacilityHoliday findByHolidayId(Long patientId);
 
-    List<FacilityHoliday> findByFacilityIdAndBranchIdAndTransId(Long facilityId, Long branchId, Long transId);
+    FacilityHoliday findByFacilityIdAndTransIdAndHolidayDate(Long facilityId,  Long transId,LocalDate holidayDate);
 
     List<FacilityHoliday> findByFacilityIdAndTransIdAndIsActiveTrue(Long facilityId, Integer holidayId);
 
-    @Query("""
+    /*@Query("""
     SELECT CASE WHEN COUNT(h) > 0 THEN true ELSE false END
     FROM FacilityHoliday h
     WHERE h.facilityId = :facilityId
@@ -38,5 +38,18 @@ public interface FacilityHolidayRepository extends JpaRepository<FacilityHoliday
             @Param("facilityId") Long facilityId,
             @Param("startDate") LocalDate startDate,
             @Param("endDate") LocalDate endDate
+    );*/
+
+
+    @Query("""
+    SELECT CASE WHEN COUNT(h) > 0 THEN true ELSE false END
+    FROM FacilityHoliday h
+    WHERE h.facilityId = :facilityId
+      AND h.isActive = true
+      AND h.holidayDate = :holidayDate
+""")
+    boolean existsOverlappingHoliday(
+            @Param("facilityId") Long facilityId,
+            @Param("holidayDate") LocalDate leaveDate
     );
 }

@@ -25,13 +25,13 @@ public class DoctorNonWorkingDaysHelperService {
     /**
      * Find patient by patientId within the scope of the current staff or return null if not found.
      */
-    public List<DoctorNonWorkingDay> findByIdInScope(CurrentStaff currentStaff, Long batchId, Long doctorId) {
+    public DoctorNonWorkingDay findByIdInScope(CurrentStaff currentStaff, Long batchId, Long doctorId) {
         // TODO: validate currentStaff scope when branch logic is confirmed
         var entity = doctorNonWorkingDayRepository.findByDoctorIdAndBatchId(doctorId,batchId);
         return entity.orElse(null);
     }
 
-    public List<DoctorNonWorkingDay> findByIdInScopeOrThrow(CurrentStaff currentStaff, Long batch,Long doctorId) {
+    public DoctorNonWorkingDay findByIdInScopeOrThrow(CurrentStaff currentStaff, Long batch,Long doctorId) {
         var entity = findByIdInScope(currentStaff, batch,doctorId);
         if (entity == null) {
             HttpError error = HttpError.notFound(ms.get(MPatientMgmt.patient_not_found_title, ms.get(MPatientMgmt.patient_not_found_details)));
@@ -40,7 +40,7 @@ public class DoctorNonWorkingDaysHelperService {
         return entity;
     }
 
-    public List<DoctorNonWorkingDay> findActiveByIdInScopeOrThrow(CurrentStaff currentStaff, Long batchId,Long doctorId) {
+    public DoctorNonWorkingDay findActiveByIdInScopeOrThrow(CurrentStaff currentStaff, Long batchId,Long doctorId) {
         var entity = findByIdInScopeOrThrow(currentStaff, batchId,doctorId);
        /* if (Boolean.FALSE.equals(entity.getAc())) {
             HttpError error = HttpError.conflict(ms.get(MPatientMgmt.patient_inactive_title, ms.get(MPatientMgmt.patient_inactive_details)));

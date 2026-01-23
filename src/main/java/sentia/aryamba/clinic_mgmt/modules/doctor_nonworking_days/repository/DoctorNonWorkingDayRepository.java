@@ -17,7 +17,7 @@ public interface DoctorNonWorkingDayRepository extends JpaRepository<DoctorNonWo
 
     List<DoctorNonWorkingDay> findByBranchIdAndDoctorIdAndIsActiveTrue(Long branchId, Long patientId);
 
-    Optional<List<DoctorNonWorkingDay>> findByDoctorIdAndBatchId(Long doctorId, Long batchId);
+    Optional<DoctorNonWorkingDay> findByDoctorIdAndBatchId(Long doctorId, Long batchId);
 
 
     @Query("SELECT COALESCE(MAX(o.batchId), 0) FROM DoctorNonWorkingDay o WHERE o.doctorId = :doctorId ")
@@ -40,7 +40,7 @@ public interface DoctorNonWorkingDayRepository extends JpaRepository<DoctorNonWo
             @Param("endDate") LocalDate endDate
     );*/
 
-    @Query("""
+   /* @Query("""
     SELECT CASE WHEN COUNT(n) > 0 THEN true ELSE false END
     FROM DoctorNonWorkingDay n
     WHERE n.doctorId = :doctorId
@@ -50,5 +50,18 @@ public interface DoctorNonWorkingDayRepository extends JpaRepository<DoctorNonWo
     boolean existsOverlappingDoctorNonWorkingDays(
             @Param("doctorId") Long doctorId,
             @Param("leaveDate") LocalDate leaveDate
+    );*/
+
+    @Query("""
+    SELECT CASE WHEN COUNT(n) > 0 THEN true ELSE false END
+    FROM DoctorNonWorkingDay n
+    WHERE n.doctorId = :doctorId
+      AND n.isActive = true
+      AND n.leaveDate = :leaveDate
+""")
+    boolean existsOverlappingDoctorNonWorkingDays(
+            @Param("doctorId") Long doctorId,
+            @Param("leaveDate") LocalDate leaveDate
     );
+
 }

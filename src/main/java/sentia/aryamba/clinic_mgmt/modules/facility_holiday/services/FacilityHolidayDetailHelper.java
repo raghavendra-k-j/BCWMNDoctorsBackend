@@ -32,11 +32,18 @@ public class FacilityHolidayDetailHelper {
         details.setDescription(entity.getDescription());
         details.setRecurrenceType(entity.getRecurrenceType());
         details.setHolidayId(entity.getHolidayId());
+        details.setHolidayDate(entity.getHolidayDate());
         details.setFromDate(entity.getFromDate());
         details.setToDate(entity.getToDate());
         details.setFromTime(entity.getFromTime());
         details.setToTime(entity.getToTime());
         details.setReason(entity.getReason());
+        details.setTransId(entity.getTransId());
+
+        if(details.getFromTime() == null && details.getToTime() == null)
+            details.setFullDay(true);
+        else
+            details.setFullDay(false);
 
         return details;
     }
@@ -112,6 +119,7 @@ public class FacilityHolidayDetailHelper {
 //            range.setToDate(group.get(0).getToDate());
             range.setDescription(group.get(0).getDescription());
             range.setReason(group.get(0).getReason());
+            range.setTransId(group.get(0).getTransId());
 
             if(range.getFromTime() == null && range.getToTime() == null)
                 range.setFullDay(true);
