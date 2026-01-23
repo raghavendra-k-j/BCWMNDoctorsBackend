@@ -17,7 +17,7 @@ public interface DoctorNonWorkingDayRepository extends JpaRepository<DoctorNonWo
 
     List<DoctorNonWorkingDay> findByBranchIdAndDoctorIdAndIsActiveTrue(Long branchId, Long patientId);
 
-    Optional<DoctorNonWorkingDay> findByDoctorIdAndBatchId(Long doctorId, Long batchId);
+    Optional<DoctorNonWorkingDay> findByDoctorIdAndBatchIdAndLeaveDate(Long doctorId, Long batchId,LocalDate leaveDate);
 
 
     @Query("SELECT COALESCE(MAX(o.batchId), 0) FROM DoctorNonWorkingDay o WHERE o.doctorId = :doctorId ")
@@ -63,5 +63,9 @@ public interface DoctorNonWorkingDayRepository extends JpaRepository<DoctorNonWo
             @Param("doctorId") Long doctorId,
             @Param("leaveDate") LocalDate leaveDate
     );
+
+
+     List<DoctorNonWorkingDay> findByDoctorIdAndBatchId(Long doctorId, Long batchId);
+
 
 }

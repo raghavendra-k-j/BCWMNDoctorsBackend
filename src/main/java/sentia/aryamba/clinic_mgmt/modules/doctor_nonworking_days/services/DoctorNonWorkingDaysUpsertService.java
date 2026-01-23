@@ -50,7 +50,7 @@ public class DoctorNonWorkingDaysUpsertService {
         // Prepare Context
         DoctorNonWorkingDaysUpsertContext ctx = new DoctorNonWorkingDaysUpsertContext();
         ctx.setActor(actor);
-        ctx.setUpdate(req.getDoctorNonworkingDaysId() != null && req.getDoctorNonworkingDaysId() != 0);
+        ctx.setUpdate(req.getBatchId() != null && req.getBatchId() != 0);
 
         // Permission Check
         if (ctx.isUpdate()) {
@@ -75,7 +75,7 @@ public class DoctorNonWorkingDaysUpsertService {
             // Do Update
             req.setLeaveDate(date);
             if (ctx.isUpdate()) {
-                DoctorNonWorkingDay existingHoliday = doctorNonWorkingDaysHelperService.findActiveByIdInScopeOrThrow(actor, req.getBatchId(),req.getDoctorId());
+                DoctorNonWorkingDay existingHoliday = doctorNonWorkingDaysHelperService.findActiveByIdInScopeOrThrow(actor, req.getBatchId(),req.getDoctorId(),date);
 //                ctx.setExistingHolidayByDate(date,existingPatient);
                 ctx.setExistingDoctorNonWorkingDays(existingHoliday);
             }

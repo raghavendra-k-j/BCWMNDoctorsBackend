@@ -70,13 +70,14 @@ public class DoctorNonWorkingDaysController {
 
 
     // Update an existing Doctor Non Working Days
-    @PostMapping("/{doctorId}/{leaveId}/update")
-    public ResponseEntity<List<DoctorNonworkingDaysDetails>> update(HttpServletRequest request, @PathVariable("patientId") Long doctorId, @PathVariable Long availabilityId, @RequestBody DoctorNonWorkingDaysUpsertReq req) {
+    @PostMapping("/{doctorId}/{transId}/update")
+    public ResponseEntity<List<DoctorNonworkingDaysDetails>> update(HttpServletRequest request, @PathVariable("doctorId") Long doctorId, @PathVariable Long transId, @RequestBody DoctorNonWorkingDaysUpsertReq req) {
         CurrentStaff staff = currentActorService.requireStaffFromRequest(request);
         req.setDoctorId(doctorId);
-        req.setDoctorNonworkingDaysId(availabilityId);
+        req.setBatchId(transId);
         List<DoctorNonworkingDaysDetails> res = doctorNonWorkingDaysUpsertService.upsertDocNonWorkingDays(staff, req);
         return ResponseEntity.ok(res);
     }
+
 
 }
