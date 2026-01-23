@@ -72,7 +72,7 @@ public class ApptConfirmationHelper {
         updateApptEntityAsConfirmed(apptEntity, now, actorType, actorId);
 
         // Update the ApptPaymentEntity as Paid
-        updateApptPaymentEntityAsPaid(apptEntity, apptPaymentEntity, now, pgOrder, pgPayment, actorType, actorId);
+        updateApptPaymentEntityAsPaid(apptPaymentEntity, now, pgOrder, pgPayment, actorType, actorId);
 
         // Create Meeting and Participants for online appointment
         ApptMeetingDto apptMeetingDto = createMeetingForApptIfApplicable(apptEntity, now, staffEntity, patientEntity, actorType, actorId);
@@ -139,7 +139,7 @@ public class ApptConfirmationHelper {
         apptMeetingRepo.save(apptMeetingEntity);
 
         // Create Meeting Participants
-        MeetingParticipantEntity staffParticipant = createMeetingParticipant(apptMeetingEntity, UserType.STAFF, staffEntity.getStaffId(), now);
+        MeetingParticipantEntity staffParticipant = createMeetingParticipant(apptMeetingEntity, UserType.STAFF, staffEntity.getStaffIdString(), now);
         MeetingParticipantEntity patientParticipant = createMeetingParticipant(apptMeetingEntity, UserType.PATIENT, patientEntity.getPatientId(), now);
         meetingParticipantRepo.saveAll(List.of(staffParticipant, patientParticipant));
 
@@ -150,7 +150,7 @@ public class ApptConfirmationHelper {
      * Creates a meeting participant entity and returns without saving.
      * Code Review: COMPLETED
      */
-    private MeetingParticipantEntity createMeetingParticipant(ApptMeetingEntity apptMeetingEntity, UserType participantType, Long participantId, LocalDateTime now) {
+    private MeetingParticipantEntity createMeetingParticipant(ApptMeetingEntity apptMeetingEntity, UserType participantType, String participantId, LocalDateTime now) {
         MeetingParticipantEntity participantEntity = new MeetingParticipantEntity();
 
         participantEntity.setMeetingParticipantId(apptIdGenerator.generateUniqueMeetingParticipantId());
@@ -171,7 +171,6 @@ public class ApptConfirmationHelper {
      * Code Review: COMPLETED
      */
     private void updateApptPaymentEntityAsPaid(
-            ApptEntity apptEntity,
             ApptPaymentEntity apptPaymentEntity,
             LocalDateTime now,
             PgOrder pgOrder, PgPayment pgPayment,

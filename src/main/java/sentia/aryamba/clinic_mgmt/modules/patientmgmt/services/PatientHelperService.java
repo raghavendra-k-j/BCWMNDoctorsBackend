@@ -159,7 +159,7 @@ public class PatientHelperService {
         return ResEither.value(patientEntity);
     }
 
-    public PatientEntity getPatientByIdOrThrowDataIntegrityException(@NotNull Long patientId) {
+    public PatientEntity getPatientByIdOrThrowDataIntegrityException(@NotNull String patientId) {
         return patientRepo.findById(patientId).orElseThrow(() -> new DataIntegrityException("Patient not found for patientId: " + patientId));
     }
     //#endregion

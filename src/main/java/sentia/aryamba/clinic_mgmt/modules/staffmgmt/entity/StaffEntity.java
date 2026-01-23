@@ -187,4 +187,9 @@ public class StaffEntity implements AuditTrackable<StaffEntity>, Cloneable, User
     public String getFullName() {
         return String.format("%s %s", firstName != null ? firstName : "", lastName != null ? lastName : "").trim();
     }
+
+    public String getStaffIdString() {
+        return staffId.toString();
+    }
+
 }
