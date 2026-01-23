@@ -90,7 +90,7 @@ public class ApptDetailsService {
             if (apptPaymentEntity == null) {
                 return null;
             }
-            return apptDetailsHelper.buildPaymentInfo(apptPaymentEntity);
+            return apptDetailsHelper.buildPaymentInfoOrNull(apptPaymentEntity);
         }
 
         Long facilityId = actor.getFacilityId();
@@ -118,7 +118,7 @@ public class ApptDetailsService {
         if (apptPaymentEntity == null) {
             return null;
         }
-        return apptDetailsHelper.buildPaymentInfo(apptPaymentEntity);
+        return apptDetailsHelper.buildPaymentInfoOrNull(apptPaymentEntity);
     }
 
 

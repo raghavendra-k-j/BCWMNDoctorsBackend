@@ -11,10 +11,6 @@ import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.AppointmentTypeMasterEntity;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.entity.DoctorSlotEntity;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.repos.DoctorSlotRepo;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.DoctorEntity;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.DoctorRepo;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -54,7 +50,6 @@ public class ApptDetailsHelper {
     }
 
 
-
     /**
      * Converts a DoctorSlotEntity to an ApptSlotInfo object.
      * Sets slot ID, start time, and end time.
@@ -75,17 +70,32 @@ public class ApptDetailsHelper {
 
     /**
      * Builds payment information including refund details if available.
-     * Populates payment status, amounts, reference IDs, and fetching associated refund status.
+     * Code Review: PARTIALLY COMPLETED
+     * TODO: Handle multiple refunds in future if business logic allows.
      */
-    public ApptPaymentInfo buildPaymentInfo(ApptPaymentEntity apptPaymentEntity) {
+    public ApptPaymentInfo buildPaymentInfoOrNull(ApptPaymentEntity apptPaymentEntity) {
         if (apptPaymentEntity == null) return null;
+
         ApptPaymentInfo paymentInfo = new ApptPaymentInfo();
+
         paymentInfo.setApptPaymentId(apptPaymentEntity.getApptPaymentId());
         paymentInfo.setApptId(apptPaymentEntity.getApptId());
+
         paymentInfo.setStatus(apptPaymentEntity.getStatus());
+
         paymentInfo.setTotalAmount(apptPaymentEntity.getTotalAmount());
+        paymentInfo.setPgFee(apptPaymentEntity.getPgFee());
+        paymentInfo.setNetAmount(apptPaymentEntity.getNetAmount());
+
+        paymentInfo.setIsPaymentReceived(apptPaymentEntity.getIsPaymentReceived());
+        paymentInfo.setIsPaymentApproved(apptPaymentEntity.getIsPaymentApproved());
+        paymentInfo.setIsPaymentReceivedPostCancel(apptPaymentEntity.getIsPaymentReceivedPostCancel());
+
         paymentInfo.setPgOrderId(apptPaymentEntity.getPgOrderId());
-        paymentInfo.setUpdatedAt(apptPaymentEntity.getUpdatedAt());
+        paymentInfo.setPgPaymentId(apptPaymentEntity.getPgPaymentId());
+        paymentInfo.setLastPgSyncedAt(apptPaymentEntity.getLastPgSyncedAt());
+        paymentInfo.setNeedsHumanReview(apptPaymentEntity.getNeedsHumanReview());
+        paymentInfo.setHumanReviewReason(apptPaymentEntity.getHumanReviewReason());
 
         // Populate refund info if exists
         Optional<ApptRefundEntity> refundOpt = apptRefundRepo.findByApptId(apptPaymentEntity.getApptId());
@@ -192,7 +202,7 @@ public class ApptDetailsHelper {
 
         // Update Payment Info
         Optional<ApptPaymentEntity> paymentOpt = apptPaymentRepo.findFirstByApptId(appointmentEntity.getApptId());
-        apptDetails.setPaymentInfo(buildPaymentInfo(paymentOpt.orElse(null)));
+        apptDetails.setPaymentInfo(buildPaymentInfoOrNull(paymentOpt.orElse(null)));
 
         // Update Meeting Details
         Optional<ApptMeetingEntity> meetingOpt = apptMeetingRepo.findByApptId(appointmentEntity.getApptId());

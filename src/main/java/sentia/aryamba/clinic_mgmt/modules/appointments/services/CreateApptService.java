@@ -379,6 +379,7 @@ public class CreateApptService {
         apptPayment.setStatus(ApptPaymentStatus.PENDING);
         apptPayment.setTotalAmount(apptEntity.getTotalAmount());
         apptPayment.setIsPaymentReceived(false);
+        apptPayment.setIsPaymentReceivedPostCancel(false);
 
         apptPayment.setCreatedBy(actor.getId());
         apptPayment.setCreatedByUserType(actor.getType());
