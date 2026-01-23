@@ -16,6 +16,7 @@ public class ApptSlotInfo {
 
     @JsonSerialize(using = ToStringSerializer.class)
     private Long slotId;
+
     private LocalDateTime startsAt;
     private LocalDateTime endsAt;
     private LocalDateTime holdExpiresAt;

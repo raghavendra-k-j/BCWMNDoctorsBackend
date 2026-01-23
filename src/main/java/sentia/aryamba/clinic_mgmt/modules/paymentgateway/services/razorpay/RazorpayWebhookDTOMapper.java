@@ -3,118 +3,132 @@ package sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.razorpay;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.PGEventType;
-import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.PGWebhookEvent;
-
-import java.util.ArrayList;
-import java.util.List;
+import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.PgWebhookEvent;
 
 /**
- * Mapper for converting Razorpay webhook DTOs to domain models.
+ * Mapper for converting Razorpay webhook JSON payloads to domain models.
+ * Code Review: COMPLETED
  */
-@Slf4j
-@Component
+@Service
 @RequiredArgsConstructor
+@Validated
 public class RazorpayWebhookDTOMapper {
 
+    /**
+     * Constants used for logging to find context in case of errors.
+     */
+    private static final String CONTEXT_WEBHOOK_EVENT = "RazorpayWebhookEvent";
+    private static final String CONTEXT_PAYMENT = "RazorpayPayment";
+
+
     private final ObjectMapper objectMapper;
-    private final RazorpayHelper razorpayHelper;
+    private final RazorpayJsonHelper jsonHelper;
+    private final RazorpayDtoHelper razorpayDtoHelper;
 
 
-    //#region Webhook Parsing
+    //#region Webhook JSON Parsing
 
     /**
-     * Parses raw JSON payload to RazorpayWebhookEvent with manual field mapping.
+     * Parses raw JSON payload to RazorpayWebhookEvent.
+     * Supports only events defined in {@link RazorpayEventType}.
+     * Code Review: COMPLETED
      */
-    public RazorpayWebhookEvent parseWebhookEvent(String jsonPayload) {
+    public RazorpayWebhookEvent parseWebhookEvent(@NotBlank String jsonPayload) {
         try {
             JsonNode root = objectMapper.readTree(jsonPayload);
 
             RazorpayWebhookEvent event = new RazorpayWebhookEvent();
-            event.setEntity(getStringOrNull(root, "entity"));
 
-            // Parse event type - required field
-            String eventTypeStr = requireString(root, "event", "RazorpayWebhookEvent");
+            String eventTypeStr = jsonHelper.getString(root, "event", CONTEXT_WEBHOOK_EVENT);
             event.setEventType(RazorpayEventType.requireFromValue(eventTypeStr));
 
             // Parse contains array
-            JsonNode containsNode = root.get("contains");
-            if (containsNode != null && containsNode.isArray()) {
-                List<String> contains = new ArrayList<>();
-                for (JsonNode item : containsNode) {
-                    contains.add(item.asText());
-                }
-                event.setContains(contains);
-            }
+            event.setContains(jsonHelper.getStringListOrEmpty(root, "contains"));
 
+            // Store payload for later extraction
             event.setPayload(root.get("payload"));
-
             return event;
         } catch (JsonProcessingException e) {
-            log.error("Failed to parse webhook payload", e);
             throw new IllegalArgumentException("Invalid webhook JSON payload format", e);
         }
     }
 
     /**
-     * Extracts payment from webhook payload (if present) with manual field mapping.
+     * Extracts RazorpayPayment from webhook event payload from payment related events.
+     * Code Review: COMPLETED
      */
-    public RazorpayPayment extractPaymentFromWebhook(RazorpayWebhookEvent event) {
-        if (!event.containsPayment() || event.getPayload() == null) {
+    public RazorpayPayment extractPaymentFromWebhook(@NotNull RazorpayWebhookEvent event) {
+        if (!event.getContains().contains(RazorpayWebhookEvent.KEY_PAYMENT)) {
             return null;
         }
-
-        JsonNode paymentNode = event.getPayload().path("payment").path("entity");
+        JsonNode paymentNode = jsonHelper.getNestedNode(event.getPayload(), "payment", "entity");
         if (paymentNode.isMissingNode()) {
             return null;
         }
+        return parsePaymentNode(paymentNode);
+    }
 
+    /**
+     * Parses a payment entity JsonNode into RazorpayPayment DTO.
+     * Code Review: COMPLETED
+     */
+    private RazorpayPayment parsePaymentNode(JsonNode paymentNode) {
         RazorpayPayment payment = new RazorpayPayment();
 
-        // Required fields
-        payment.setId(requireString(paymentNode, "id", "RazorpayPayment"));
-        payment.setOrderId(requireString(paymentNode, "order_id", "RazorpayPayment"));
-        payment.setAmount(requireInteger(paymentNode, "amount", "RazorpayPayment"));
+        // Identifiers
+        payment.setId(jsonHelper.getStringNonBlank(paymentNode, "id", CONTEXT_PAYMENT));
+        payment.setOrderId(jsonHelper.getStringNonBlank(paymentNode, "order_id", CONTEXT_PAYMENT));
 
-        // Parse status - required
-        String statusStr = requireString(paymentNode, "status", "RazorpayPayment");
-        payment.setStatus(RazorpayPaymentStatus.requireFromValue(statusStr));
+        // Amount, Captured, Status
+        payment.setAmount(jsonHelper.getInteger(paymentNode, "amount", CONTEXT_PAYMENT));
+        payment.setCaptured(jsonHelper.getBoolean(paymentNode, "captured", CONTEXT_PAYMENT));
+        payment.setStatus(RazorpayPaymentStatus.requireFromValue(jsonHelper.getString(paymentNode, "status", CONTEXT_PAYMENT)));
 
-        // Optional fields
-        payment.setMethod(getStringOrNull(paymentNode, "method"));
-        payment.setAmountRefunded(getIntegerOrNull(paymentNode, "amount_refunded"));
-        payment.setFee(getIntegerOrNull(paymentNode, "fee"));
+        // Payment Method
+        payment.setMethod(jsonHelper.getStringNullable(paymentNode, "method"));
 
-        // Parse refund status - optional
-        String refundStatusStr = getStringOrNull(paymentNode, "refund_status");
+        // Refund Fields
+        payment.setAmountRefunded(jsonHelper.getInteger(paymentNode, "amount_refunded", CONTEXT_PAYMENT));
+        String refundStatusStr = jsonHelper.getStringNullable(paymentNode, "refund_status");
         if (refundStatusStr != null) {
             payment.setRefundStatus(RazorpayPaymentRefundStatus.fromValue(refundStatusStr));
         }
+
+        // Fee
+        payment.setFee(jsonHelper.getIntegerNullable(paymentNode, "fee"));
 
         return payment;
     }
     //#endregion
 
 
-    //#region Domain Mapping
+    //#region Domain Model Mapping
 
     /**
-     * Converts RazorpayWebhookEvent to domain PGWebhookEvent.
+     * Converts RazorpayWebhookEvent to domain PgWebhookEvent.
+     * Code Review: COMPLETED
      */
-    public PGWebhookEvent toPGWebhookEvent(RazorpayWebhookEvent rzpEvent) {
+    public PgWebhookEvent toPgWebhookEvent(@NotNull RazorpayWebhookEvent rzpEvent) {
         RazorpayPayment rzpPayment = extractPaymentFromWebhook(rzpEvent);
-
-        return PGWebhookEvent.builder()
-                .eventType(mapToPGEventType(rzpEvent.getEventType()))
-                .payment(rzpPayment != null ? razorpayHelper.toPGPayment(rzpPayment) : null)
-                .build();
+        PgWebhookEvent pgEvent = new PgWebhookEvent();
+        pgEvent.setEventType(mapToPGEventType(rzpEvent.getEventType()));
+        if (rzpPayment != null) {
+            pgEvent.setPayment(razorpayDtoHelper.pgPaymentFromRazorpayPayment(rzpPayment));
+        } else {
+            pgEvent.setPayment(null);
+        }
+        return pgEvent;
     }
 
     /**
      * Maps RazorpayEventType to domain PGEventType.
+     * Code Review: COMPLETED
      */
     public PGEventType mapToPGEventType(RazorpayEventType rzpEventType) {
         if (rzpEventType == null) {
@@ -122,53 +136,9 @@ public class RazorpayWebhookDTOMapper {
         }
         return switch (rzpEventType) {
             case PAYMENT_AUTHORIZED -> PGEventType.PAYMENT_AUTHORIZED;
+            case PAYMENT_CAPTURED -> PGEventType.PAYMENT_CAPTURED;
+            case PAYMENT_FAILED -> PGEventType.PAYMENT_FAILED;
         };
-    }
-    //#endregion
-
-
-    //#region JSON Helpers
-
-    /**
-     * Gets string value or null if missing.
-     */
-    private String getStringOrNull(JsonNode node, String field) {
-        JsonNode fieldNode = node.get(field);
-        return (fieldNode != null && !fieldNode.isNull()) ? fieldNode.asText() : null;
-    }
-
-    /**
-     * Gets required string value, throws IllegalStateException if missing.
-     */
-    private String requireString(JsonNode node, String field, String context) {
-        String value = getStringOrNull(node, field);
-        if (value == null) {
-            throw new IllegalStateException(
-                    String.format("Required field '%s' is missing in %s", field, context)
-            );
-        }
-        return value;
-    }
-
-    /**
-     * Gets integer value or null if missing.
-     */
-    private Integer getIntegerOrNull(JsonNode node, String field) {
-        JsonNode fieldNode = node.get(field);
-        return (fieldNode != null && !fieldNode.isNull() && fieldNode.isNumber()) ? fieldNode.asInt() : null;
-    }
-
-    /**
-     * Gets required integer value, throws IllegalStateException if missing.
-     */
-    private Integer requireInteger(JsonNode node, String field, String context) {
-        Integer value = getIntegerOrNull(node, field);
-        if (value == null) {
-            throw new IllegalStateException(
-                    String.format("Required field '%s' is missing in %s", field, context)
-            );
-        }
-        return value;
     }
     //#endregion
 }

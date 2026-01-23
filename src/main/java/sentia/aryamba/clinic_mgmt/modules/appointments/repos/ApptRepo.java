@@ -1,7 +1,6 @@
 package sentia.aryamba.clinic_mgmt.modules.appointments.repos;
 
 import jakarta.persistence.LockModeType;
-import jakarta.validation.constraints.NotNull;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -13,11 +12,17 @@ import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.AppointmentDetails
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @Repository
 public interface ApptRepo extends JpaRepository<ApptEntity, Long>, QueryApptsRepo {
 
     Optional<ApptEntity> findByFacilityIdAndApptId(Long facilityId, Long apptId);
+
+    /**
+     * Code Review: COMPLETED
+     */
+    boolean existsByPatientIdAndApptId(Long patientId, Long apptId);
 
     @Query(value = "SELECT COALESCE(MAX(appointment_id),0) FROM appointment WHERE patient_id = :patientId FOR UPDATE", nativeQuery = true)
     int lockAndGetMaxApptId(@Param("patientId") String patientId);
@@ -46,13 +51,15 @@ public interface ApptRepo extends JpaRepository<ApptEntity, Long>, QueryApptsRep
             """)
     List<AppointmentDetailsForVisit> findLatestAppointmentWithPayment(String patientId);
 
-
-    //#region Overlapping Appointments with Pessimistic Lock
+    // #region Overlapping Appointments with Pessimistic Lock
 
     /**
-     * Finds overlapping appointments with PESSIMISTIC_WRITE lock to prevent race conditions.
-     * Checks TENTATIVE, CONFIRMED, and COMPLETED status appointments (excludes CANCELLED).
-     * Excludes adjacent times (9:00-9:30 + 9:30-10:00 allowed) but catches actual overlaps.
+     * Finds overlapping appointments with PESSIMISTIC_WRITE lock to prevent race
+     * conditions.
+     * Checks TENTATIVE, CONFIRMED, and COMPLETED status appointments (excludes
+     * CANCELLED).
+     * Excludes adjacent times (9:00-9:30 + 9:30-10:00 allowed) but catches actual
+     * overlaps.
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
@@ -67,11 +74,11 @@ public interface ApptRepo extends JpaRepository<ApptEntity, Long>, QueryApptsRep
             @Param("patientId") String patientId,
             @Param("startsAt") LocalDateTime startsAt,
             @Param("endsAt") LocalDateTime endsAt,
-            @Param("statuses") List<String> statuses
-    );
+            @Param("statuses") List<String> statuses);
 
     /**
-     * Same as {@link #findOverlappingAppointmentsWithLock(Long, LocalDateTime, LocalDateTime, List)}
+     * Same as
+     * {@link #findOverlappingAppointmentsWithLock(Long, LocalDateTime, LocalDateTime, List)}
      * But excludes a specific appointment ID (for rescheduling scenarios).
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -89,12 +96,9 @@ public interface ApptRepo extends JpaRepository<ApptEntity, Long>, QueryApptsRep
             @Param("startsAt") LocalDateTime startsAt,
             @Param("endsAt") LocalDateTime endsAt,
             @Param("statuses") List<String> statuses,
-            @Param("excludeApptId") Long excludeApptId
-    );
-    //#endregion
+            @Param("excludeApptId") Long excludeApptId);
+    // #endregion
 
-
-    //#region Expired Tentative Appointments (for scheduler)
 
     /**
      * Finds IDs of TENTATIVE appointments whose hold has expired.
@@ -118,7 +122,32 @@ public interface ApptRepo extends JpaRepository<ApptEntity, Long>, QueryApptsRep
     @Query("SELECT a FROM ApptEntity a WHERE a.apptId = :apptId")
     Optional<ApptEntity> findByIdWithLock(@Param("apptId") Long apptId);
 
+    /**
+     * Acquires an EXCLUSIVE WRITE LOCK (SELECT ... FOR UPDATE) on the appointment
+     * Code Review: COMPLETED
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT a FROM ApptEntity a WHERE a.apptId = :apptId")
+    Optional<ApptEntity> findByIdForExclusiveWrite(@Param("apptId") Long apptId);
 
-    //#endregion
+    /**
+     * Acquires an EXCLUSIVE WRITE LOCK (SELECT ... FOR UPDATE) on the appointment
+     * Code Review: COMPLETED
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT a FROM ApptEntity a WHERE a.facilityId = :facilityId AND a.apptId = :apptId")
+    Optional<ApptEntity> findByFacilityIdAndIdForExclusiveWrite(
+            @Param("facilityId") Long facilityId,
+            @Param("apptId") Long apptId);
+
+
+
+    /**
+     * Finds which of the given IDs already exist in the database.
+     * Used for efficient batch collision checking during ID generation.
+     * Code Review: COMPLETED
+     */
+    @Query("SELECT a.apptId FROM ApptEntity a WHERE a.apptId IN :ids")
+    Set<Long> findExistingIdsByIdIn(@Param("ids") List<Long> ids);
 
 }

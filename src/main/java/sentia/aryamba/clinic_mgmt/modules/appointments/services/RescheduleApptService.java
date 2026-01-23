@@ -10,7 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.validation.annotation.Validated;
-import sentia.aryamba.clinic_mgmt.core.exception.DataInConsistentException;
+import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
@@ -116,9 +116,7 @@ public class RescheduleApptService {
 
         // Fetch facility and branch (fetch-once pattern)
         FacilityEntity facilityEntity = facilityHelper.getActiveFacilityOrThrow(actor.getFacilityId());
-        BranchEntity branchEntity = apptEntity.getBranchId() != null
-                ? branchHelperService.getActiveBranchOrThrow(actor.getFacilityId(), apptEntity.getBranchId())
-                : null;
+        BranchEntity branchEntity = apptEntity.getBranchId() != null ? branchHelperService.getActiveBranchOrThrow(actor.getFacilityId(), apptEntity.getBranchId()) : null;
 
         // Fetch meeting and participants if present
         MeetingDto meetingDto = fetchMeetingIfPresent(apptEntity.getApptId());
@@ -127,25 +125,15 @@ public class RescheduleApptService {
         saveApptReschedule(apptEntity, rescheduleDto.newSlot(), req.getRescheduleReason(), actor.getId(), actor.getType());
 
         // Release old slot and book new slot
-        appSlotBookingHelper.releaseSlot(rescheduleDto.oldSlot(), actor.getId(), actor.getType());
-        appSlotBookingHelper.bookSlot(rescheduleDto.newSlot(), actor.getId(), actor.getType());
+        appSlotBookingHelper.releaseSlot(rescheduleDto.oldSlot(), now, actor.getType(), actor.getId());
+        appSlotBookingHelper.bookSlot(rescheduleDto.newSlot(), now, actor.getType(), actor.getId());
 
         // Update appointment with new slot details
         updateApptWithNewSlot(apptEntity, rescheduleDto.newSlot(), actor.getId(), actor.getType());
         apptRepo.save(apptEntity);
 
         // Build event dto with all fetched data
-        final ApptRescheduledEventDto eventDto = new ApptRescheduledEventDto(
-                actor,
-                rescheduleDto.oldSlot(),
-                rescheduleDto.newSlot(),
-                rescheduleDto.oldStaff(),
-                rescheduleDto.newStaff(),
-                rescheduleDto.patient(),
-                branchEntity,
-                facilityEntity,
-                meetingDto
-        );
+        final ApptRescheduledEventDto eventDto = new ApptRescheduledEventDto(actor, rescheduleDto.oldSlot(), rescheduleDto.newSlot(), rescheduleDto.oldStaff(), rescheduleDto.newStaff(), rescheduleDto.patient(), branchEntity, facilityEntity, meetingDto);
 
         // Register post-commit callback for sending notifications
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
@@ -205,9 +193,7 @@ public class RescheduleApptService {
      * Actor must reschedule with appropriate lead time based on actor type.
      */
     private HttpError checkRescheduleWindow(Long facilityId, UserType actorType, ApptEntity appt, LocalDateTime now) {
-        int minLeadTimeMinutes = actorType.isStaff()
-                ? apptConfigHelper.getStaffRescheduleMinLeadTimeMinutes(facilityId)
-                : apptConfigHelper.getPatientRescheduleMinLeadTimeMinutes(facilityId);
+        int minLeadTimeMinutes = actorType.isStaff() ? apptConfigHelper.getStaffRescheduleMinLeadTimeMinutes(facilityId) : apptConfigHelper.getPatientRescheduleMinLeadTimeMinutes(facilityId);
 
         // If min lead time is not set, allow rescheduling
         if (minLeadTimeMinutes <= 0) {
@@ -227,8 +213,7 @@ public class RescheduleApptService {
      */
     private RescheduleDto validateSlotAndEntities(CurrentActor actor, ApptEntity apptEntity, RescheduleApptReq req, LocalDateTime now) {
         // Get old slot for release
-        DoctorSlotEntity oldSlot = doctorSlotRepo.findById(apptEntity.getSlotId())
-                .orElseThrow(() -> new DataInConsistentException("Old slot not found for slotId: " + apptEntity.getSlotId()));
+        DoctorSlotEntity oldSlot = doctorSlotRepo.findById(apptEntity.getSlotId()).orElseThrow(() -> new DataIntegrityException("Old slot not found for slotId: " + apptEntity.getSlotId()));
 
         // Validate and lock new slot
         var slotEither = appSlotBookingHelper.validateAndLockSlot(actor.getFacilityId(), req.getNewSlotId(), now, true);
@@ -259,12 +244,7 @@ public class RescheduleApptService {
         PatientEntity patient = patientEither.getValue();
 
         // Check patient overlap (excluding current appointment)
-        var overlappingAppt = appSlotBookingHelper.checkPatientOverlap(
-                apptEntity.getPatientId(),
-                newSlot.getStartsAt(),
-                newSlot.getEndsAt(),
-                apptEntity.getApptId()
-        );
+        var overlappingAppt = appSlotBookingHelper.checkPatientOverlap(apptEntity.getPatientId(), newSlot.getStartsAt(), newSlot.getEndsAt(), apptEntity.getApptId());
         if (overlappingAppt != null) {
             String formattedStart = dateTimeUtils.fmtDateTime(overlappingAppt.getStartsAt());
             String formattedEnd = dateTimeUtils.fmtTime(overlappingAppt.getEndsAt());
@@ -365,38 +345,22 @@ public class RescheduleApptService {
     /**
      * Dto record holding validated slots, doctors, and patient entities.
      */
-    private record RescheduleDto(
-            DoctorSlotEntity oldSlot,
-            DoctorSlotEntity newSlot,
-            StaffEntity oldStaff,
-            StaffEntity newStaff,
-            PatientEntity patient
-    ) {
+    private record RescheduleDto(DoctorSlotEntity oldSlot, DoctorSlotEntity newSlot, StaffEntity oldStaff,
+                                 StaffEntity newStaff, PatientEntity patient) {
     }
 
     /**
      * Dto record holding meeting and participants if present.
      */
-    private record MeetingDto(
-            ApptMeetingEntity meeting,
-            List<MeetingParticipantEntity> participants
-    ) {
+    private record MeetingDto(ApptMeetingEntity meeting, List<MeetingParticipantEntity> participants) {
     }
 
     /**
      * Dto record containing all entities needed for appointment reschedule event.
      */
-    private record ApptRescheduledEventDto(
-            CurrentActor actor,
-            DoctorSlotEntity oldSlot,
-            DoctorSlotEntity newSlot,
-            StaffEntity oldStaff,
-            StaffEntity newStaff,
-            PatientEntity patient,
-            BranchEntity branch,
-            FacilityEntity facility,
-            MeetingDto meetingDto
-    ) {
+    private record ApptRescheduledEventDto(CurrentActor actor, DoctorSlotEntity oldSlot, DoctorSlotEntity newSlot,
+                                           StaffEntity oldStaff, StaffEntity newStaff, PatientEntity patient,
+                                           BranchEntity branch, FacilityEntity facility, MeetingDto meetingDto) {
     }
 
     //#endregion

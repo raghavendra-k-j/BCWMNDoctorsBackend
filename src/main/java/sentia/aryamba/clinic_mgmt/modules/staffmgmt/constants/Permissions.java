@@ -21,6 +21,7 @@ public final class Permissions {
 	public static final String ONLINE_APPOINTMENTS_EDIT = "online_appointments_edit";
 	public static final String ONLINE_APPOINTMENTS_RESCHEDULE = "online_appointments_reschedule";
 	public static final String ONLINE_APPOINTMENTS_CANCEL = "online_appointments_cancel";
+	public static final String ONLINE_APPOINTMENTS_COMPLETE = "online_appointments_complete";
 
 	// Staff Management
 	public static final String STAFF_VIEW = "staff_view";

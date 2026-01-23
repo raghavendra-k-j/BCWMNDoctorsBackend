@@ -34,6 +34,5 @@ public record ApptNotificationDto(
     String patientName,
     UserContactInfo patientContactInfo,
     
-    Long paymentId,
-    String paymentUid
+    Long paymentId
 ) {}

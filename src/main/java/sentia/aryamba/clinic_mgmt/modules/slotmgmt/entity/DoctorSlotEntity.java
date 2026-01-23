@@ -19,6 +19,10 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * Code Review: PENDING // TODO: Review the Code
+ * Table Review: PENDING // TODO: Review the Table
+ */
 @Entity
 @Table(name = DoctorSlotConst.TABLE_NAME)
 @Getter
@@ -52,8 +56,18 @@ public class DoctorSlotEntity implements AuditTrackable<DoctorSlotEntity>, Clone
     @Column(name = DoctorSlotConst.COL_HOLD_EXPIRES_AT)
     private LocalDateTime holdExpiresAt;
 
+    //TODO: Rename the column name to apptId for consistency
     @Column(name = DoctorSlotConst.COL_APPOINTMENT_ID)
     private Long appointmentId;
+
+    public void setApptId(Long apptId) {
+        this.appointmentId = apptId;
+    }
+
+    public Long getApptId() {
+        return this.appointmentId;
+    }
+
 
     @Column(name = EntityConst.COL_CREATED_BY)
     private Long createdBy;

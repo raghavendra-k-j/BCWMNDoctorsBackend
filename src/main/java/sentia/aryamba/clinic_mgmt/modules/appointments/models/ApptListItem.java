@@ -25,7 +25,10 @@ public class ApptListItem {
     private ApptStatus status;
 
     // Patient Info
+    private Long patientId;
     private String patientName;
+
+    private Long doctorId;
     private String doctorFirstName;
     private String doctorLastName;
 

@@ -3,7 +3,10 @@ package sentia.aryamba.clinic_mgmt.modules.appointments.services;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
+import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
@@ -149,50 +152,117 @@ public class AppSlotBookingHelper {
     //#endregion
 
 
-    //#region Slot Modification
+    //#region Slot Holding, Booking, and Releasing
 
     /**
      * Marks a slot as BOOKED and clears any hold expiry.
+     * Code Review: COMPLETED
      */
-    public void bookSlot(@NotNull DoctorSlotEntity slot, @NotNull Long updatedById, @NotNull UserType updatedByUserType) {
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void bookSlot(
+            @NotNull DoctorSlotEntity slot,
+            @NotNull LocalDateTime now,
+            UserType actorType,
+            Long actorId
+    ) {
+        // Clone for Audit
         DoctorSlotEntity oldSlot = slot.clone();
+
+        // Update the Values
         slot.setStatus(SlotStatus.BOOKED);
         slot.setHoldExpiresAt(null);
-        slot.setUpdatedBy(updatedById);
-        slot.setUpdatedByUserType(updatedByUserType);
+
+        slot.setUpdatedAt(now);
+        if (actorId != null && actorType != null) {
+            slot.setUpdatedByUserType(actorType);
+            slot.setUpdatedBy(actorId);
+        } else {
+            slot.setUpdatedByUserType(null);
+            slot.setUpdatedBy(null);
+        }
+
+        // Save
         doctorSlotRepo.save(slot);
-        auditHelperService.auditUpdates(slot, oldSlot, updatedById, updatedByUserType);
+
+        // Audit
+        auditHelperService.auditUpdates(slot, oldSlot, actorType, actorId);
     }
 
     /**
      * Marks a slot as ON_HOLD with expiry time and links it to an appointment.
+     * Code Review: COMPLETED
      */
-    public void holdSlot(@NotNull DoctorSlotEntity slot, @NotNull LocalDateTime holdExpiresAt, @NotNull Long appointmentId, @NotNull UserType userType, @NotNull Long userId) {
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void holdSlot(
+            @NotNull DoctorSlotEntity slot,
+            @NotNull LocalDateTime holdExpiresAt,
+            @NotNull Long apptId,
+            @NotNull LocalDateTime now,
+            @NotNull UserType actorType,
+            @NotNull Long actorId
+    ) {
+        // Clone for Audit
         DoctorSlotEntity oldSlot = slot.clone();
+
+        // Update Values
         slot.setStatus(SlotStatus.ON_HOLD);
         slot.setHoldExpiresAt(holdExpiresAt);
-        slot.setAppointmentId(appointmentId);
-        slot.setUpdatedBy(userId);
-        slot.setUpdatedByUserType(userType);
+        slot.setApptId(apptId);
+
+        slot.setUpdatedAt(now);
+        slot.setUpdatedByUserType(actorType);
+        slot.setUpdatedBy(actorId);
+
+        // Save
         doctorSlotRepo.save(slot);
-        auditHelperService.auditUpdates(slot, oldSlot, userId, userType);
+
+        // Audit
+        auditHelperService.auditUpdates(slot, oldSlot, actorType, actorId);
     }
 
     /**
      * Marks a slot as AVAILABLE and clears booking details.
+     * Code Review: COMPLETED
      */
-    public void releaseSlot(@NotNull DoctorSlotEntity slot, @NotNull Long userId, @NotNull UserType userType) {
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void releaseSlot(
+            @NotNull DoctorSlotEntity slot,
+            @NotNull LocalDateTime now,
+            @NotNull UserType actorType,
+            @NotNull Long actorId
+    ) {
+        // Clone for Audit
         DoctorSlotEntity oldSlot = slot.clone();
+
+        // Update Values
         slot.setStatus(SlotStatus.AVAILABLE);
         slot.setHoldExpiresAt(null);
-        slot.setAppointmentId(null);
-        if (userId != null && userType != null) {
-            slot.setUpdatedBy(userId);
-            slot.setUpdatedByUserType(userType);
+        slot.setApptId(null);
+
+        slot.setUpdatedAt(now);
+        if (actorId != null && actorType != null) {
+            slot.setUpdatedByUserType(actorType);
+            slot.setUpdatedBy(actorId);
+        } else {
+            slot.setUpdatedByUserType(null);
+            slot.setUpdatedBy(null);
         }
+
+        // Save
         doctorSlotRepo.save(slot);
-        auditHelperService.auditUpdates(slot, oldSlot, userId, userType);
+
+        // Audit
+        auditHelperService.auditUpdates(slot, oldSlot, actorType, actorId);
     }
     //#endregion
+
+
+    /**
+     * Retrieves the DoctorSlotEntity by slotId or throws DataIntegrityException if not found.
+     * Code Review: COMPLETED
+     */
+    public DoctorSlotEntity getDoctorSlotByIdOrThrowDataIntegrityException(@NotNull Long slotId) {
+        return doctorSlotRepo.findById(slotId).orElseThrow(() -> new DataIntegrityException("DoctorSlot not found for slotId: " + slotId));
+    }
 
 }

@@ -1,0 +1,27 @@
+ALTER TABLE `appointment_payment` 
+DROP COLUMN `appt_payment_uid`,
+CHANGE COLUMN `appy_pg_fee` `appy_pg_fee` DECIMAL(10,2) NULL DEFAULT NULL AFTER `appy_total_amount`,
+CHANGE COLUMN `created_by_user_type` `created_by_user_type` VARCHAR(20) NULL DEFAULT NULL AFTER `created_at`,
+CHANGE COLUMN `updated_by_user_type` `updated_by_user_type` VARCHAR(20) NULL DEFAULT NULL AFTER `updated_at`,
+CHANGE COLUMN `appointment_payments_id` `appointment_payment_id` BIGINT NOT NULL AUTO_INCREMENT ,
+CHANGE COLUMN `appointment_id` `appointment_id` BIGINT NOT NULL ,
+CHANGE COLUMN `appy_payment_amount` `appy_total_amount` DECIMAL(10,2) NULL DEFAULT NULL ;
+
+
+ALTER TABLE `appointment_payment` 
+CHANGE COLUMN `appy_payment_status` `appy_payment_status` VARCHAR(50) NOT NULL ,
+CHANGE COLUMN `appy_total_amount` `appy_total_amount` DECIMAL(10,2) NOT NULL ,
+CHANGE COLUMN `appy_pg_fee` `appy_pg_fee` DECIMAL(10,2) NULL ,
+CHANGE COLUMN `appy_pg_order_id` `appy_pg_order_id` VARCHAR(64) NULL ;
+
+ALTER TABLE `appointment_payment` 
+ADD COLUMN `appt_net_amount` DECIMAL(10,2) NULL AFTER `appy_pg_fee`;
+
+
+ALTER TABLE `appointment_payment` 
+ADD COLUMN `appy_is_payment_received_post_cancel` TINYINT(1) NULL AFTER `appt_net_amount`;
+
+
+ALTER TABLE `appointment_payment` 
+CHANGE COLUMN `appt_net_amount` `appy_net_amount` DECIMAL(10,2) NULL DEFAULT NULL ;
+

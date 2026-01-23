@@ -2,7 +2,7 @@ package sentia.aryamba.clinic_mgmt.modules.staffmgmt.services;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import sentia.aryamba.clinic_mgmt.core.exception.DataInConsistentException;
+import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.DoctorEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.DoctorDetails;
@@ -106,7 +106,7 @@ public class StaffDetailsHelper {
         if (role.getType().isDoctor()) {
             doctorEntity = doctorRepo.findByStaffId(staffEntity.getStaffId()).orElse(null);
             if (doctorEntity == null) {
-                throw new DataInConsistentException("Doctor role assigned but DoctorEntity not found for Staff ID: " + staffEntity.getStaffId());
+                throw new DataIntegrityException("Doctor role assigned but DoctorEntity not found for Staff ID: " + staffEntity.getStaffId());
             }
         }
 

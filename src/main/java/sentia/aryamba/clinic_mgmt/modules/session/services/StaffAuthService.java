@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.config.StaffConfig;
-import sentia.aryamba.clinic_mgmt.core.exception.DataInConsistentException;
+import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.IdentifierUtil;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
@@ -70,7 +70,7 @@ public class StaffAuthService {
         }
 
         // Fetch and verify role is active
-        RoleEntity role = roleRepo.findById(staff.getRoleId()).orElseThrow(() -> new DataInConsistentException("Role id " + staff.getRoleId() + " assigned to staff id " + staff.getStaffId() + " not found"));
+        RoleEntity role = roleRepo.findById(staff.getRoleId()).orElseThrow(() -> new DataIntegrityException("Role id " + staff.getRoleId() + " assigned to staff id " + staff.getStaffId() + " not found"));
         if (Boolean.FALSE.equals(role.getIsActive())) {
             throw HttpException.unauthorized(
                     ms.get(MIdentityAccess.login_failed_title),

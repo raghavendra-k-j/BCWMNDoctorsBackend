@@ -29,6 +29,9 @@ public enum MError implements Msg {
 
     resource_not_found_title("Resource Not Found"),
     resource_not_found_details("The requested resource({0}) with id({1}) was not found."),
+
+    //#region Common Invalid Request Errors
+    invalid_request_reasoned_detail("Invalid request. Reason: {0}."),
     ;
 
     public static final String PREFIX = "error.";

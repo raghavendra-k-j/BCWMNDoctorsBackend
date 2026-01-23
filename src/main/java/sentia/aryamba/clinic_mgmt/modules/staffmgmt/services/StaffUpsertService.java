@@ -9,7 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.validation.annotation.Validated;
-import sentia.aryamba.clinic_mgmt.core.exception.DataInConsistentException;
+import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
@@ -207,7 +207,7 @@ public class StaffUpsertService {
         if (roleEntity.getType().isDoctor()) {
             doctorEntity = doctorRepo.findById(req.getStaffId()).orElse(null);
             if (doctorEntity == null) {
-                throw new DataInConsistentException("Doctor entity not found for staffId: " + req.getStaffId() + " with doctor role id: " + roleEntity.getRoleId());
+                throw new DataIntegrityException("Doctor entity not found for staffId: " + req.getStaffId() + " with doctor role id: " + roleEntity.getRoleId());
             }
         }
 
@@ -364,7 +364,7 @@ public class StaffUpsertService {
         if (!ctx.isUpdate()) {
             staffEntity.setFacilityId(actor.getFacilityId());
             staffEntity.setBranchId(actor.getBranchId());
-            // FIXME: Branch id is not assigned here and should be handled once branch feature is confirmed
+            // TODO: Branch id is not assigned here and should be handled once branch feature is confirmed
             staffEntity.setRoleId(roleEntity.getRoleId());
             staffEntity.setIsActive(true);
             staffEntity.setCreatedBy(actor.getId());

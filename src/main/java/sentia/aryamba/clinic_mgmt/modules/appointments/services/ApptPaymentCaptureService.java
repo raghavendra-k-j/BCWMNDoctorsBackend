@@ -19,9 +19,9 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.CaptureApptPaymentReq;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
-import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.VerifyPaymentSignatureReq;
-import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.PGOrderService;
+import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.PgOrderService;
 
+//TODO: Remove the file
 @Service
 @Slf4j
 @Validated
@@ -31,8 +31,7 @@ public class ApptPaymentCaptureService {
     private final AppMessageSource ms;
     private final ApptRepo apptRepo;
     private final ApptPaymentRepo apptPaymentRepo;
-    private final PGOrderService pgOrderService;
-    private final ApptConfirmHelper apptConfirmHelper;
+    private final PgOrderService pgOrderService;
 
 
     @Transactional
@@ -51,7 +50,7 @@ public class ApptPaymentCaptureService {
         }
 
         // Acquire pessimistic lock on the Payment to prevent concurrent modifications
-        ApptPaymentEntity apptPaymentEntity = apptPaymentRepo.findByIdWithLock(apptEntity.getPaymentId()).orElse(null);
+        ApptPaymentEntity apptPaymentEntity = apptPaymentRepo.findByIdWithLock(apptEntity.getApptPaymentId()).orElse(null);
         if (apptPaymentEntity == null) {
             throw failCapturePayment(HttpError.notFound(ms.get(MApptMgmt.common_appt_payment_not_found_detail)));
         }
@@ -62,7 +61,7 @@ public class ApptPaymentCaptureService {
         }
 
         // Verify Payment Signature
-        boolean isSignVerified = pgOrderService.verifyPaymentSignature(apptEntity.getFacilityId(), new VerifyPaymentSignatureReq(req.getPgOrderId(), req.getPgPaymentId(), req.getPgSignature()));
+        boolean isSignVerified = pgOrderService.verifyPaymentSignature(apptEntity.getFacilityId(), req.getPgOrderId(), req.getPgPaymentId(), req.getPgSignature());
         if (!isSignVerified) {
             throw failCapturePayment(HttpError.badRequest(ms.get(MApptMgmt.capture_appt_payment_signature_verification_failed_detail)));
         }
@@ -73,9 +72,6 @@ public class ApptPaymentCaptureService {
         if (!ApptStatus.TENTATIVE.equals(apptStatus) || !ApptPaymentStatus.PENDING.equals(apptPaymentStatus)) {
             throw failCapturePayment(HttpError.badRequest(ms.get(MApptMgmt.capture_appt_payment_allowed_only_for_tentative_appt_detail)));
         }
-
-        // Use common finalize method
-        apptConfirmHelper.finalizePaymentCapture(apptEntity, apptPaymentEntity, req.getPgPaymentId());
     }
 
     private HttpException failCapturePayment(HttpError error) {

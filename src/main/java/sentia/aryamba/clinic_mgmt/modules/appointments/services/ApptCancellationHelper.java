@@ -83,7 +83,7 @@ public class ApptCancellationHelper {
 
         ApptPaymentEntity apptPaymentEntity = null;
         if (!isFreeAppt) {
-            apptPaymentEntity = apptHelper.getApptPaymentByIdOrThrow(apptEntity.getPaymentId());
+            apptPaymentEntity = apptHelper.getApptPaymentByIdOrThrow(apptEntity.getApptPaymentId());
             preview.setPaymentDone(ApptPaymentStatus.SUCCESS.equals(apptPaymentEntity.getStatus()));
         } else {
             preview.setPaymentDone(false);
@@ -127,7 +127,7 @@ public class ApptCancellationHelper {
 
         // Case 1: No lead time restriction (0 or negative)
         if (leadTimeMinutes <= 0) {
-            return new ApptCancellationWindow(true, leadTimeMinutes, null, null);
+            return new ApptCancellationWindow(true, leadTimeMinutes, null, now, null);
         }
 
         // Case 2: Standard restriction logic
@@ -148,6 +148,7 @@ public class ApptCancellationHelper {
                 !isDeadlinePassed,
                 leadTimeMinutes,
                 deadline,
+                now,
                 deadlineMessageStr
         );
     }
@@ -231,7 +232,7 @@ public class ApptCancellationHelper {
             String cancellationReason
     ) {
         // Release the slot
-        appSlotBookingHelper.releaseSlot(doctorSlotEntity, cancelledById, cancelledByUserType);
+        appSlotBookingHelper.releaseSlot(doctorSlotEntity, now, cancelledByUserType, cancelledById);
 
         // Update Appointment Entity
         ApptEntity oldApptEntity = apptEntity.clone();
@@ -354,7 +355,7 @@ public class ApptCancellationHelper {
         // Ids and Status
         refundEntity.setFacilityId(apptEntity.getFacilityId());
         refundEntity.setApptId(apptEntity.getApptId());
-        refundEntity.setApptPaymentId(apptEntity.getPaymentId());
+        refundEntity.setApptPaymentId(apptEntity.getApptPaymentId());
         refundEntity.setStatus(ApptRefundStatus.PENDING);
 
         // Tier and Amounts
@@ -419,8 +420,8 @@ public class ApptCancellationHelper {
 
         // Fetch payment entity if applicable
         ApptPaymentEntity apptPaymentEntity = null;
-        if (!Boolean.TRUE.equals(apptEntity.getIsFreeAppointment()) && apptEntity.getPaymentId() != null) {
-            apptPaymentEntity = apptPaymentRepo.findById(apptEntity.getPaymentId()).orElse(null);
+        if (!Boolean.TRUE.equals(apptEntity.getIsFreeAppointment()) && apptEntity.getApptPaymentId() != null) {
+            apptPaymentEntity = apptPaymentRepo.findById(apptEntity.getApptPaymentId()).orElse(null);
         }
 
         // Calculate refund if payment was successful

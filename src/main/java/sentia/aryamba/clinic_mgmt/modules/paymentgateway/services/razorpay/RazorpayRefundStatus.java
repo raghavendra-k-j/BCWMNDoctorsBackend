@@ -8,8 +8,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Represents the lifecycle states of a Razorpay Refund.
- * Belongs to {@link RazorpayRefund}.
+ * Represents the lifecycle states of {@link RazorpayRefund}.
  */
 @Getter
 public enum RazorpayRefundStatus {

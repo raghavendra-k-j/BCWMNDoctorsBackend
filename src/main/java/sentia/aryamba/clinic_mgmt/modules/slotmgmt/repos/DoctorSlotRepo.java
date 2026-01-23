@@ -15,5 +15,15 @@ public interface DoctorSlotRepo extends JpaRepository<DoctorSlotEntity, Long>, Q
     @Query("SELECT s FROM DoctorSlotEntity s WHERE s.facilityId = :facilityId AND s.slotId = :slotId")
     Optional<DoctorSlotEntity> findByFacilityIdAndSlotIdWithLock(@Param("facilityId") Long facilityId, @Param("slotId") Long slotId);
 
+
+
+    /**
+     * Acquires an EXCLUSIVE WRITE LOCK (SELECT ... FOR UPDATE) on the slot row.
+     * Code Review: COMPLETED
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT s FROM DoctorSlotEntity s WHERE s.slotId = :slotId")
+    Optional<DoctorSlotEntity> findBySlotIdForExclusiveWrite(@Param("slotId") Long slotId);
+
 }
 

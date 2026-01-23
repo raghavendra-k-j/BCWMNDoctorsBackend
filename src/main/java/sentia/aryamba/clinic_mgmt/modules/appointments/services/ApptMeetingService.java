@@ -265,7 +265,7 @@ public class ApptMeetingService {
     /**
      * Add a guest participant to the meeting.
      */
-    public MeetingParticipantInfo addParticipant(Long meetingId, Long staffId, String patientId) {
+    public MeetingParticipantInfo addParticipant(String meetingId, Long staffId, String patientId) {
         apptMeetingRepo.findById(meetingId)
                 .orElseThrow(() -> HttpException.fromError(
                         HttpError.notFound(ms.get(MError.resource_not_found_title), ms.get(MError.resource_not_found_details))
@@ -355,7 +355,7 @@ public class ApptMeetingService {
 
     //#region Helpers
     private ApptMeetingEntity getMeetingByUid(String meetingUid) {
-        return apptMeetingRepo.findByMeetingUid(meetingUid)
+        return apptMeetingRepo.findById(meetingUid)
                 .orElseThrow(() -> HttpException.fromError(
                         HttpError.notFound(ms.get(MApptMgmt.meeting_access_denied_title), ms.get(MApptMgmt.meeting_not_found_detail))
                 ));
@@ -387,8 +387,8 @@ public class ApptMeetingService {
         return null;
     }
 
-    private String getMeetingSessionId(Long apptMeetingId) {
-        return apptMeetingId.toString();
+    private String getMeetingSessionId(String apptMeetingId) {
+        return apptMeetingId;
     }
     //#endregion
 

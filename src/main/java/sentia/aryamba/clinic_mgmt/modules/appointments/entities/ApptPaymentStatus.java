@@ -18,6 +18,8 @@ import java.util.stream.Stream;
  *   ↓
  * SUCCESS | CANCELLED
  * </pre>
+ * <p>
+ * Code Review: COMPLETED
  */
 @AllArgsConstructor
 @Getter

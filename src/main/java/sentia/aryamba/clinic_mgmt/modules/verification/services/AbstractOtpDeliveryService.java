@@ -2,7 +2,7 @@ package sentia.aryamba.clinic_mgmt.modules.verification.services;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import sentia.aryamba.clinic_mgmt.core.exception.DataInConsistentException;
+import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MIdentityAccess;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.FacilityEntity;
@@ -77,7 +77,7 @@ public abstract class AbstractOtpDeliveryService {
     protected String getFacilityName(Long facilityId) {
         FacilityEntity facility = facilityRepo.findById(facilityId).orElse(null);
         if (facility == null || facility.getName() == null || facility.getName().isBlank()) {
-            throw new DataInConsistentException(
+            throw new DataIntegrityException(
                     ms.get(MIdentityAccess.email_otp_delivery_facility_not_found_detail)
             );
         }
