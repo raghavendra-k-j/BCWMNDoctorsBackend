@@ -159,7 +159,7 @@ public class ApptCancelService {
                         ms.get(MApptMgmt.cancel_appt_self_cancellation_disabled_detail)));
             }
             // Check if appointment belongs to patient
-            boolean exists = apptRepo.existsByPatientIdAndApptId(actor.getId(), apptId);
+            boolean exists = apptRepo.existsByPatientIdAndApptId(actor.getActorId(), apptId);
             if (!exists) {
                 throw failCancelAppt(HttpError.forbidden(
                         ms.get(MApptMgmt.cancel_appt_not_own_appointment_detail)));

@@ -176,7 +176,7 @@ public class AuthTokenService {
             return new AccessTokenDetails(
                     UserType.valueOf(claims.get(LoginSessionConst.CLAIM_USER_TYPE, String.class)),
                     claims.get(LoginSessionConst.CLAIM_FACILITY_ID, Long.class),
-                    claims.get(LoginSessionConst.CLAIM_USER_ID, Long.class),
+                    claims.get(LoginSessionConst.CLAIM_USER_ID, String.class),
                     claims.get(LoginSessionConst.CLAIM_SESSION_ID, Long.class)
             );
 

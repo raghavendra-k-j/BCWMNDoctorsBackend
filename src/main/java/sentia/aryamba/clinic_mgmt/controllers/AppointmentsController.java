@@ -260,7 +260,6 @@ public class AppointmentsController {
     //#region Payment Sync
 
 
-
     @PostMapping("/{apptId}/payment/reconcile")
     @Operation(summary = "Reconcile appointment payment status with PG")
     public ResponseEntity<ApptDetails> reconcilePayment(HttpServletRequest request, @PathVariable Long apptId) {

@@ -16,6 +16,9 @@ import java.util.Set;
 @Repository
 public interface StaffRepo extends JpaRepository<StaffEntity, Long>, QueryStaffsRepo {
 
+
+    Optional<StaffEntity> findByStaffId(Long staffId);
+
     Optional<StaffEntity> findFirstByFacilityIdAndBranchIdAndEmailIgnoreCase(Long facilityId, Long branchId, String email);
 
     Optional<StaffEntity> findFirstByFacilityIdAndBranchIdAndPhone(Long facilityId, Long branchId, String phone);
@@ -53,7 +56,8 @@ public interface StaffRepo extends JpaRepository<StaffEntity, Long>, QueryStaffs
 
     Optional<StaffEntity> findByFacilityIdAndStaffIdAndIsActiveTrue(@NotNull Long facilityId, @NotNull Long staffId);
 
-    Optional<StaffEntity> findByStaffIdAndRoleId(Long userId,Integer roleId);
+
+    Optional<StaffEntity> findByStaffIdAndRoleId(Long userId, Integer roleId);
 
     @Query("SELECT s FROM StaffEntity s WHERE s.staffId = :staffId AND s.isActive = true")
     Optional<StaffEntity> findByStaffIdAndIsActiveTrue(@NotNull Long staffId);

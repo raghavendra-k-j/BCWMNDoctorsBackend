@@ -22,7 +22,7 @@ public interface ApptRepo extends JpaRepository<ApptEntity, Long>, QueryApptsRep
     /**
      * Code Review: COMPLETED
      */
-    boolean existsByPatientIdAndApptId(Long patientId, Long apptId);
+    boolean existsByPatientIdAndApptId(String patientId, Long apptId);
 
     @Query(value = "SELECT COALESCE(MAX(appointment_id),0) FROM appointment WHERE patient_id = :patientId FOR UPDATE", nativeQuery = true)
     int lockAndGetMaxApptId(@Param("patientId") String patientId);

@@ -15,7 +15,7 @@ public class AccessTokenEnricher {
 
     public AccessTokenDetails enrichWithRole(AccessTokenDetails token) {
 
-        StaffEntity staff = staffRepository.findById(token.getUserId())
+        StaffEntity staff = staffRepository.findByStaffId(Long.parseLong(token.getUserId()))
                 .orElseThrow(() -> new IllegalStateException("Staff not found"));
 
         token.setStaffRole(staff.getRoleId()); // or staff.getRole().name()
