@@ -7,7 +7,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
-import sentia.aryamba.clinic_mgmt.core.exception.DataInConsistentException;
+import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.entity.*;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models.CompleteGynaecologyVisitDetails;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models.GynaeVisitSearchRequest;
@@ -76,7 +76,7 @@ public class GynaeVisitHistoryService {
         if(visit.getSeenBy() !=null ) {
             var doctorEntity = staffRepo.findById(visit.getSeenBy());
             if (doctorEntity.isEmpty()) {
-                throw new DataInConsistentException("Doctor not found for id: " + visit.getSeenBy() + " in visit id: " + visit.getVisitId());
+                throw new DataIntegrityException("Doctor not found for id: " + visit.getSeenBy() + " in visit id: " + visit.getVisitId());
             }
             visit.setDoctorName(doctorEntity.get().getFullName());
         }
