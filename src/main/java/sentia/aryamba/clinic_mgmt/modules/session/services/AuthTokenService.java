@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.config.AuthConfig;
+import sentia.aryamba.clinic_mgmt.modules.auth.entity.User;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.session.constants.LoginSessionConst;
 import sentia.aryamba.clinic_mgmt.modules.session.entities.LoginSessionEntity;
@@ -173,10 +174,15 @@ public class AuthTokenService {
 
             Claims claims = jws.getBody();
 
+            var userTypeStr = claims.get(LoginSessionConst.CLAIM_USER_TYPE, String.class);
+            UserType userType = UserType.requireFromValue(userTypeStr);
+            String userId = UserType.STAFF.equals(userType) ?
+                    String.valueOf(claims.get(LoginSessionConst.CLAIM_USER_ID, Long.class)) :
+                    claims.get(LoginSessionConst.CLAIM_USER_ID, String.class);
             return new AccessTokenDetails(
-                    UserType.valueOf(claims.get(LoginSessionConst.CLAIM_USER_TYPE, String.class)),
+                    userType,
                     claims.get(LoginSessionConst.CLAIM_FACILITY_ID, Long.class),
-                    claims.get(LoginSessionConst.CLAIM_USER_ID, String.class),
+                    userId,
                     claims.get(LoginSessionConst.CLAIM_SESSION_ID, Long.class)
             );
 
