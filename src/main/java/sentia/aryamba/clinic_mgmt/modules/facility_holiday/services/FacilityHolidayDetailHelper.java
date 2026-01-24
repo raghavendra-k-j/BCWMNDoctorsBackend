@@ -135,7 +135,7 @@ public class FacilityHolidayDetailHelper {
         return results;
     }
 
-    public List<FacilityHolidayDetails> buildScopedFacilityHolidayDetailsById(Long facilityId, Integer transId) {
+    public List<FacilityHolidayDetails> buildScopedFacilityHolidayDetailsById(Long facilityId, Long transId) {
         if (  facilityId == null) {
             return null;
         }

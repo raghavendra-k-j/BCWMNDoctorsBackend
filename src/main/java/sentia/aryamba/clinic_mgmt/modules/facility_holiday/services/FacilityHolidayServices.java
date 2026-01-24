@@ -55,7 +55,7 @@ public class FacilityHolidayServices {
     }
 
 
-    public List<FacilityHolidayDetails> getFacilityHolidayDetailsById(CurrentStaff staff, Long facilityId,Integer transId) {
+    public List<FacilityHolidayDetails> getFacilityHolidayDetailsById(CurrentStaff staff, Long facilityId,Long transId) {
         staffAccessService.ensureAuthorized(staff);
         if (facilityId == null) {
             throw HttpException.badRequest(ms.get(MDoctorNonWorkingDays.doctor_id_required));

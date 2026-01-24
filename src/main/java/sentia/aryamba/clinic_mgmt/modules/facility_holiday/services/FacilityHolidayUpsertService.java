@@ -41,6 +41,7 @@ public class FacilityHolidayUpsertService {
     private final FacilityHolidayDetailHelper facilityHolidayDetailHelper;
     private final FacilityHolidayRepository facilityHolidayRepository;
     private final TimeSlotGenerationService timeSlotGenerationService;
+    private final FacilityHolidayReplaceHelper facilityHolidayReplaceHelper;
 
 
 
@@ -70,6 +71,17 @@ public class FacilityHolidayUpsertService {
         }*/
 
         List<LocalDate> leaveDateList = DateFns.getDatesBetween(req.getFromDate(),req.getToDate());
+
+        // 🔥 NEW: replace date range (only for update)
+        if (ctx.isUpdate()) {
+            facilityHolidayReplaceHelper.replaceDateRange(
+                    actor,
+                    req.getFacilityId(),
+                    req.getTransId(),
+                    leaveDateList
+            );
+        }
+
         FacilityHoliday savedEntity = null;
         if(!ctx.isUpdate())
         {
@@ -199,7 +211,7 @@ public class FacilityHolidayUpsertService {
         return entity;
     }
 
-    public List<FacilityHolidayDetails> cancelHoliDay(CurrentStaff actor,Long facilityId, Integer transId) {
+    public List<FacilityHolidayDetails> cancelHoliDay(CurrentStaff actor,Long facilityId, Long transId) {
         // Permission Check
         staffAccessService.checkPermission(actor, Permissions.FACILITY_HOLIDAY_DELETE);
         List<FacilityHolidayDetails> doctorNonWorkingDayListUpdated = new ArrayList<>();

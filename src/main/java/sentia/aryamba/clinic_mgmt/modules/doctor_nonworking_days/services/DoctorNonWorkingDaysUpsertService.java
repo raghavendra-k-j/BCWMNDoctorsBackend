@@ -41,6 +41,7 @@ public class DoctorNonWorkingDaysUpsertService {
     private final DocNonWorkingDaysDetailHelper docNonWorkingDaysDetailHelper;
     private final DoctorNonWorkingDayRepository doctorNonWorkingDayRepository;
     private final TimeSlotGenerationService timeSlotGenerationService;
+    private final DoctorNonWorkingDayReplaceHelper doctorNonWorkingDayReplaceHelper;
 
     public List<DoctorNonworkingDaysDetails> upsertDocNonWorkingDays(CurrentStaff actor, @Valid DoctorNonWorkingDaysUpsertReq req) {
         List<DoctorNonworkingDaysDetails> doctorNonworkingDaysDetailsList = new ArrayList<>();
@@ -66,6 +67,18 @@ public class DoctorNonWorkingDaysUpsertService {
         }
 */
         List<LocalDate> leaveDateList = DateFns.getDatesBetween(req.getLeaveFromDate(), req.getLeaveToDate());
+
+        // 🔥 NEW: replace date range (only for update)
+        if (ctx.isUpdate()) {
+            doctorNonWorkingDayReplaceHelper.replaceDateRange(
+                    actor,
+                    req.getDoctorId(),
+                    req.getBatchId(),
+                    leaveDateList
+            );
+        }
+
+
         DoctorNonWorkingDay savedEntity = null;
         if (!ctx.isUpdate()){
             Long batchId = generateBatchId(req.getDoctorId());

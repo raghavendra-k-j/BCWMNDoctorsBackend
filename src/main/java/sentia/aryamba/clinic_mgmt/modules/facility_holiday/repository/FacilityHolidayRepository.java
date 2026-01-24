@@ -25,7 +25,7 @@ public interface FacilityHolidayRepository extends JpaRepository<FacilityHoliday
 
     FacilityHoliday findByFacilityIdAndTransIdAndHolidayDate(Long facilityId,  Long transId,LocalDate holidayDate);
 
-    List<FacilityHoliday> findByFacilityIdAndTransIdAndIsActiveTrue(Long facilityId, Integer holidayId);
+    List<FacilityHoliday> findByFacilityIdAndTransIdAndIsActiveTrue(Long facilityId, Long holidayId);
 
     /*@Query("""
     SELECT CASE WHEN COUNT(h) > 0 THEN true ELSE false END

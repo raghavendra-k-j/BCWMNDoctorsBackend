@@ -56,7 +56,7 @@ public class FacilityHolidayController {
     @PostMapping("/{facilityId}/{transId}/cancel")
     @Operation(summary = "Cancel Holiday", description = "Cancel a holiday")
     public ResponseEntity<List<FacilityHolidayDetails>> cancelHoliday(HttpServletRequest request, @PathVariable("facilityId") Long facilityId,
-                                                                      @PathVariable("transId") Integer transId
+                                                                      @PathVariable("transId") Long transId
                                                                      ) {
         CurrentStaff actor = currentStaffService.requireFromRequest(request);
         var facilityHolidayDetails = facilityHolidayUpsertService.cancelHoliDay(actor, facilityId,transId);
@@ -103,7 +103,7 @@ public class FacilityHolidayController {
 
     @Operation(summary = "get facility holiday details by facility id and holiday id")
     @GetMapping("/{facilityId}/{transId}")
-    public ResponseEntity<List<FacilityHolidayDetails>> getVisitDetail(HttpServletRequest request, @PathVariable Long facilityId, @PathVariable Integer transId) {
+    public ResponseEntity<List<FacilityHolidayDetails>> getVisitDetail(HttpServletRequest request, @PathVariable Long facilityId, @PathVariable Long transId) {
         CurrentStaff actor = currentStaffService.requireFromRequest(request);
         List<FacilityHolidayDetails> completeVisitDetailsDTO =  facilityHolidayServices.getFacilityHolidayDetailsById(actor,facilityId,transId);
         return ResponseEntity.ok(completeVisitDetailsDTO);
