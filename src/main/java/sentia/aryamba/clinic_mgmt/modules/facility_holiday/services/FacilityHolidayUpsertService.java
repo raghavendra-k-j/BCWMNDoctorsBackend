@@ -123,7 +123,10 @@ public class FacilityHolidayUpsertService {
     @Transactional
     private ResEither<HttpError, FacilityHoliday> doUpdateFacilityHoliday(CurrentStaff actor, FacilityHolidayUpsertReq req, FacilityHolidayUpsertContext ctx) {
         // Perform Db Uniqueness Validation
-        if(!ctx.isUpdate()) {
+        boolean isCreateForDate =
+                !ctx.isUpdate() || ctx.getExistingFacilityHoliday() == null;
+
+        if(isCreateForDate) {
             var validationError = performUniquenessValidation(req);
             if (validationError != null) {
                 return ResEither.error(validationError);

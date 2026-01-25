@@ -124,8 +124,11 @@ public class DoctorNonWorkingDaysUpsertService {
     @Transactional
     private ResEither<HttpError, DoctorNonWorkingDay> doUpdateDocNonWorkingDays(CurrentStaff actor, DoctorNonWorkingDaysUpsertReq req, DoctorNonWorkingDaysUpsertContext ctx) {
 
+        boolean isCreateForDate =
+                !ctx.isUpdate() || ctx.getExistingDoctorNonWorkingDays() == null;
+
         // Perform Db Uniqueness Validation
-        if(!ctx.isUpdate()) {
+        if(isCreateForDate) {
             var validationError = performUniquenessValidation(req, ctx);
             if (validationError != null) {
                 return ResEither.error(validationError);
