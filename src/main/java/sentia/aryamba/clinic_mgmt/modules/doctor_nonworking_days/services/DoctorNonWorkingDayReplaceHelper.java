@@ -28,14 +28,13 @@ public class DoctorNonWorkingDayReplaceHelper {
     @Transactional
     public void replaceDateRange(
             CurrentStaff actor,
-            Long facilityId,
+            Long doctorId,
             Long transId,
-            List<LocalDate> newDates
-    ) {
+            List<LocalDate> newDates) {
         // Fetch existing active holidays for this batch
         List<DoctorNonWorkingDay> existingHolidays =
-                doctorNonWorkingDayRepository.findByBranchIdAndDoctorIdAndIsActiveTrue(
-                        facilityId, transId);
+                doctorNonWorkingDayRepository.findByDoctorIdAndBatchId(
+                        doctorId, transId);
 
         Set<LocalDate> newDateSet = new HashSet<>(newDates);
 
