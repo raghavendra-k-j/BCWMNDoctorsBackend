@@ -41,12 +41,9 @@ public class AppSlotBookingHelper {
 
     /**
      * List of appointment statuses that block new appointment creation if overlapping.
+     * Code Review: COMPLETED
      */
-    public static final List<String> BLOCKING_NEW_APPT_STATUSES = List.of(
-            ApptStatus.TENTATIVE.getValue(),
-            ApptStatus.CONFIRMED.getValue(),
-            ApptStatus.COMPLETED.getValue()
-    );
+    public static final List<String> BLOCKING_NEW_APPT_STATUSES = List.of(ApptStatus.TENTATIVE.getValue(), ApptStatus.CONFIRMED.getValue(), ApptStatus.COMPLETED.getValue());
 
     //#endregion
 
@@ -55,54 +52,46 @@ public class AppSlotBookingHelper {
 
 
     /**
-     * Fetches and locks the slot to prevent concurrent modifications, then validates its availability.
-     * Checks if the slot adheres to business rules regarding past dates, minimum lead time, and future booking limits.
+     * Retrieves the slot and verifies it is eligible for booking.
+     * Availability, Booking Window (past, cutoff, future limit)
+     * Code Review: COMPLETED
      */
-    public ResEither<HttpError, DoctorSlotEntity> validateAndLockSlot(
-            @NotNull Long facilityId,
-            @NotNull Long slotId,
-            @NotNull LocalDateTime currentTime,
-            boolean isRescheduling) {
+    public ResEither<HttpError, DoctorSlotEntity> fetchAndVerifyBookableSlot(@NotNull Long facilityId, @NotNull Long slotId, @NotNull LocalDateTime currentTime, boolean isRescheduling) {
 
-        // Lock and fetch slot using pessimistic write lock
-        var doctorSlotEntity = doctorSlotRepo.findByFacilityIdAndSlotIdWithLock(facilityId, slotId).orElse(null);
+        // Fetch Slot
+        DoctorSlotEntity doctorSlotEntity = doctorSlotRepo.findByFacilityIdAndSlotId(facilityId, slotId).orElse(null);
         if (doctorSlotEntity == null) {
             return ResEither.error(HttpError.badRequest(ms.get(MApptMgmt.common_slot_not_found_detail)));
         }
 
-        // Slot must be AVAILABLE to proceed
+        // Slot must be available to proceed
         if (!SlotStatus.AVAILABLE.equals(doctorSlotEntity.getStatus())) {
             return ResEither.error(HttpError.badRequest(ms.get(MApptMgmt.common_slot_not_available_detail)));
         }
 
         // Time-based constraints (past, cutoff, future limit)
-        HttpError timeValidationError = validateSlotTimeConstraints(facilityId, doctorSlotEntity, currentTime, isRescheduling);
-        if (timeValidationError != null) {
-            return ResEither.error(timeValidationError);
+        HttpError bookingWindowError = validateBookingWindow(facilityId, doctorSlotEntity.getStartsAt(), currentTime, isRescheduling);
+        if (bookingWindowError != null) {
+            return ResEither.error(bookingWindowError);
         }
 
-        // All validations passed - return locked slot
+        // All validations passed
         return ResEither.value(doctorSlotEntity);
     }
 
     /**
      * Validates time-based business rules for the appointment slot.
-     * Ensures the slot is not in the past, meets the minimum lead time (cutoff) requirement, and is within the allowed booking window.
+     * Ensures the slot is not in the past, meets the minimum lead time requirement, and is within the allowed booking window.
+     * Code Review: COMPLETED
      */
-    private HttpError validateSlotTimeConstraints(
-            Long facilityId,
-            DoctorSlotEntity slot,
-            LocalDateTime currentTime,
-            boolean isRescheduling) {
-
-        LocalDateTime slotStartTime = slot.getStartsAt();
+    private HttpError validateBookingWindow(Long facilityId, LocalDateTime slotStartsAt, LocalDateTime currentTime, boolean isRescheduling) {
 
         // Prevent booking slots in the past
         // Example: Current time is 10:00 AM, slot is at 9:30 AM → Rejected
-        if (slotStartTime.isBefore(currentTime)) {
-            String formattedTime = dateTimeUtils.fmtDateTime(slotStartTime);
+        if (slotStartsAt.isBefore(currentTime)) {
+            String formattedSlotStartsAt = dateTimeUtils.fmtDateTime(slotStartsAt);
             String formattedCurrentTime = dateTimeUtils.fmtDateTime(currentTime);
-            return HttpError.badRequest(ms.get(MApptMgmt.common_slot_in_past_detail, formattedTime, formattedCurrentTime));
+            return HttpError.badRequest(ms.get(MApptMgmt.common_slot_in_past_detail, formattedSlotStartsAt, formattedCurrentTime));
         }
 
         // Enforce minimum lead time (cutoff time)
@@ -111,7 +100,7 @@ public class AppSlotBookingHelper {
         int minAdvanceBookingMinutes = apptConfigHelper.getMinAdvanceBookingMinutes(facilityId, isRescheduling);
         LocalDateTime earliestAllowedTime = currentTime.plusMinutes(minAdvanceBookingMinutes);
 
-        if (slotStartTime.isBefore(earliestAllowedTime)) {
+        if (slotStartsAt.isBefore(earliestAllowedTime)) {
             String formattedEarliestAllowedTime = dateTimeUtils.fmtDateTime(earliestAllowedTime);
             return HttpError.badRequest(ms.get(MApptMgmt.common_slot_too_soon_detail, minAdvanceBookingMinutes, formattedEarliestAllowedTime));
         }
@@ -120,7 +109,7 @@ public class AppSlotBookingHelper {
         // Example: Max booking is 7 days, today is Jan 1, slot on Jan 10 → Rejected
         // Slot must be on or before Jan 8
         LocalDate bookingLimitDate = apptConfigHelper.getBookingLimitDate(facilityId);
-        LocalDate slotDate = slotStartTime.toLocalDate();
+        LocalDate slotDate = slotStartsAt.toLocalDate();
 
         if (slotDate.isAfter(bookingLimitDate)) {
             String formattedLimitDate = dateTimeUtils.fmtDate(bookingLimitDate);
@@ -139,8 +128,9 @@ public class AppSlotBookingHelper {
     /**
      * Checks for any existing appointments for the patient that overlap with the requested slot duration.
      * Supports checking for new appointments (create) or excluding a specific appointment (reschedule) to prevent conflicts.
+     * Code Review: COMPLETED
      */
-    public ApptEntity checkPatientOverlap(@NotNull String patientId, @NotNull LocalDateTime startsAt, @NotNull LocalDateTime endsAt, Long excludeApptId) {
+    public ApptEntity findConflictingPatientAppt(@NotNull String patientId, @NotNull LocalDateTime startsAt, @NotNull LocalDateTime endsAt, Long excludeApptId) {
         List<ApptEntity> overlappingAppts;
         if (excludeApptId != null) {
             overlappingAppts = apptRepo.findOverlappingAppointmentsWithLockExcluding(patientId, startsAt, endsAt, BLOCKING_NEW_APPT_STATUSES, excludeApptId);
@@ -161,10 +151,16 @@ public class AppSlotBookingHelper {
     @Transactional(propagation = Propagation.MANDATORY)
     public void bookSlot(
             @NotNull DoctorSlotEntity slot,
+            @NotNull Long confirmingApptId,
             @NotNull LocalDateTime now,
             UserType actorType,
-            Long actorId
+            String actorId
     ) {
+        if (slot.getApptId() == null || !slot.getApptId().equals(confirmingApptId)) {
+            throw new IllegalStateException("Critical Data Error: Slot-Appt mismatch during booking for " +
+                    "slot id " + slot.getSlotId() + " and appt id " + confirmingApptId);
+        }
+
         // Clone for Audit
         DoctorSlotEntity oldSlot = slot.clone();
 
@@ -193,14 +189,7 @@ public class AppSlotBookingHelper {
      * Code Review: COMPLETED
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public void holdSlot(
-            @NotNull DoctorSlotEntity slot,
-            @NotNull LocalDateTime holdExpiresAt,
-            @NotNull Long apptId,
-            @NotNull LocalDateTime now,
-            @NotNull UserType actorType,
-            @NotNull Long actorId
-    ) {
+    public void holdSlot(@NotNull DoctorSlotEntity slot, @NotNull LocalDateTime holdExpiresAt, @NotNull Long apptId, @NotNull LocalDateTime now, @NotNull UserType actorType, @NotNull String actorId) {
         // Clone for Audit
         DoctorSlotEntity oldSlot = slot.clone();
 
@@ -221,48 +210,63 @@ public class AppSlotBookingHelper {
     }
 
     /**
-     * Marks a slot as AVAILABLE and clears booking details.
+     * Marks a slotEntity as AVAILABLE and clears booking details.
      * Code Review: COMPLETED
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public void releaseSlot(
-            @NotNull DoctorSlotEntity slot,
+            @NotNull DoctorSlotEntity slotEntity,
+            @NotNull Long expectedApptId,
             @NotNull LocalDateTime now,
             @NotNull UserType actorType,
-            @NotNull Long actorId
+            @NotNull String actorId
     ) {
+        if (slotEntity.getApptId() != null && !slotEntity.getApptId().equals(expectedApptId)) {
+            throw new IllegalStateException(String.format(
+                    "Critical Data Integrity Error: Attempting to release Slot %d for Appt %d, but it is currently linked to Appt %d",
+                    slotEntity.getSlotId(), expectedApptId, slotEntity.getApptId()
+            ));
+        }
+
         // Clone for Audit
-        DoctorSlotEntity oldSlot = slot.clone();
+        DoctorSlotEntity oldSlot = slotEntity.clone();
 
         // Update Values
-        slot.setStatus(SlotStatus.AVAILABLE);
-        slot.setHoldExpiresAt(null);
-        slot.setApptId(null);
+        slotEntity.setStatus(SlotStatus.AVAILABLE);
+        slotEntity.setHoldExpiresAt(null);
+        slotEntity.setApptId(null);
 
-        slot.setUpdatedAt(now);
+        slotEntity.setUpdatedAt(now);
         if (actorId != null && actorType != null) {
-            slot.setUpdatedByUserType(actorType);
-            slot.setUpdatedBy(actorId);
+            slotEntity.setUpdatedByUserType(actorType);
+            slotEntity.setUpdatedBy(actorId);
         } else {
-            slot.setUpdatedByUserType(null);
-            slot.setUpdatedBy(null);
+            slotEntity.setUpdatedByUserType(null);
+            slotEntity.setUpdatedBy(null);
         }
 
         // Save
-        doctorSlotRepo.save(slot);
+        doctorSlotRepo.save(slotEntity);
 
         // Audit
-        auditHelperService.auditUpdates(slot, oldSlot, actorType, actorId);
+        auditHelperService.auditUpdates(slotEntity, oldSlot, actorType, actorId);
     }
     //#endregion
 
 
+    //#region Fetch Slot
+
     /**
-     * Retrieves the DoctorSlotEntity by slotId or throws DataIntegrityException if not found.
+     * Fetches a slot by facility ID and appointment ID, throwing an exception if not found.
      * Code Review: COMPLETED
      */
-    public DoctorSlotEntity getDoctorSlotByIdOrThrowDataIntegrityException(@NotNull Long slotId) {
-        return doctorSlotRepo.findById(slotId).orElseThrow(() -> new DataIntegrityException("DoctorSlot not found for slotId: " + slotId));
+    public DoctorSlotEntity fetchAndAssertSlotByFacilityIdAndApptId(@NotNull Long facilityId, @NotNull Long apptId) {
+        DoctorSlotEntity doctorSlotEntity = doctorSlotRepo.findByFacilityIdAndSlotId(facilityId, apptId).orElse(null);
+        if (doctorSlotEntity == null) {
+            throw new DataIntegrityException("Slot not found for facilityId " + facilityId + " and slotId " + apptId);
+        }
+        return doctorSlotEntity;
     }
+
 
 }

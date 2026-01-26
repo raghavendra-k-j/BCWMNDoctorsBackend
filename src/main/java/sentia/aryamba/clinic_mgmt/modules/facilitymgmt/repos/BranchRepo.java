@@ -13,6 +13,10 @@ public interface BranchRepo extends JpaRepository<BranchEntity, Long> {
 
     BranchEntity findFirstByFacilityId(Long facilityId);
 
-    @Query("SELECT b.isActive FROM BranchEntity b WHERE b.facilityId = :facilityId AND b.branchId = :branchId")
-    Optional<Boolean> getIsActiveByFacilityIdAndBranchId(Long facilityId, Long branchId);
+    /**
+     * Check if a branch is active by facility ID and branch ID.
+     * Code Review: COMPLETED
+     */
+    @Query("SELECT COUNT(b) > 0 FROM BranchEntity b WHERE b.facilityId = :facilityId AND b.branchId = :branchId AND b.isActive = true")
+    boolean isBranchActive(Long facilityId, Long branchId);
 }

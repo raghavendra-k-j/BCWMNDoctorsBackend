@@ -17,15 +17,12 @@ import java.util.Set;
 @Repository
 public interface ApptRepo extends JpaRepository<ApptEntity, Long>, QueryApptsRepo {
 
-    Optional<ApptEntity> findByFacilityIdAndApptId(Long facilityId, Long apptId);
-
     /**
+     * Fetches an appointment by facility ID and appointment ID.
      * Code Review: COMPLETED
      */
-    boolean existsByPatientIdAndApptId(String patientId, Long apptId);
+    Optional<ApptEntity> findByFacilityIdAndApptId(Long facilityId, Long apptId);
 
-    @Query(value = "SELECT COALESCE(MAX(appointment_id),0) FROM appointment WHERE patient_id = :patientId FOR UPDATE", nativeQuery = true)
-    int lockAndGetMaxApptId(@Param("patientId") String patientId);
 
     @Query("""
                 SELECT new sentia.aryamba.clinic_mgmt.modules.patientvisit.models.AppointmentDetailsForVisit(
@@ -78,7 +75,7 @@ public interface ApptRepo extends JpaRepository<ApptEntity, Long>, QueryApptsRep
 
     /**
      * Same as
-     * {@link #findOverlappingAppointmentsWithLock(Long, LocalDateTime, LocalDateTime, List)}
+     * {@link #findOverlappingAppointmentsWithLock(String, LocalDateTime, LocalDateTime, List)}
      * But excludes a specific appointment ID (for rescheduling scenarios).
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -123,26 +120,6 @@ public interface ApptRepo extends JpaRepository<ApptEntity, Long>, QueryApptsRep
     Optional<ApptEntity> findByIdWithLock(@Param("apptId") Long apptId);
 
     /**
-     * Acquires an EXCLUSIVE WRITE LOCK (SELECT ... FOR UPDATE) on the appointment
-     * Code Review: COMPLETED
-     */
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT a FROM ApptEntity a WHERE a.apptId = :apptId")
-    Optional<ApptEntity> findByIdForExclusiveWrite(@Param("apptId") Long apptId);
-
-    /**
-     * Acquires an EXCLUSIVE WRITE LOCK (SELECT ... FOR UPDATE) on the appointment
-     * Code Review: COMPLETED
-     */
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT a FROM ApptEntity a WHERE a.facilityId = :facilityId AND a.apptId = :apptId")
-    Optional<ApptEntity> findByFacilityIdAndIdForExclusiveWrite(
-            @Param("facilityId") Long facilityId,
-            @Param("apptId") Long apptId);
-
-
-
-    /**
      * Finds which of the given IDs already exist in the database.
      * Used for efficient batch collision checking during ID generation.
      * Code Review: COMPLETED
@@ -150,4 +127,19 @@ public interface ApptRepo extends JpaRepository<ApptEntity, Long>, QueryApptsRep
     @Query("SELECT a.apptId FROM ApptEntity a WHERE a.apptId IN :ids")
     Set<Long> findExistingIdsByIdIn(@Param("ids") List<Long> ids);
 
+
+    /**
+     * Check whether an appointment exists for the given patient ID and appointment ID.
+     * Code Review: COMPLETED
+     */
+    boolean existsByApptIdAndPatientId(Long apptId, String patientId);
+
+    /**
+     * Check whether an appointment exists for the given appointment ID and doctor ID.
+     * Code Review: COMPLETED
+     */
+    boolean existsByApptIdAndDoctorId(Long apptId, Long doctorId);
+
+
+    Optional<ApptEntity> findByApptIdAndPatientId(Long appId, String patientId);
 }

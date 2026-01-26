@@ -9,6 +9,10 @@ import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.core.validations.TrimmedSize;
 import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptRescheduleConst;
 
+/**
+ * Dto for rescheduling an appointment.
+ * Code Review: COMPLETED
+ */
 @Getter
 @Setter
 @AllArgsConstructor

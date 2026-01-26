@@ -7,7 +7,6 @@ import java.time.LocalDateTime;
 
 public record ApptNotificationDto(
     Long apptId,
-    String apptCode,
     LocalDateTime startsAt,
     LocalDateTime endsAt,
     LocalDateTime holdExpiresAt,

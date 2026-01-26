@@ -33,6 +33,13 @@ public class AppApptConfig {
     @Value("${appointment.payment.max-pg-amount:50000}")
     private BigDecimal apptMaxPgAmt;
 
+    /**
+     * Minimum amount in INR required for refund.
+     * Amounts below this will be ineligible for refund.
+     * Default: ₹1
+     */
+    @Value("${appointment.payment.min-refund-amount:1}")
+    private BigDecimal apptMinRefundAmt;
     //#region Scheduler Configuration
 
     /**

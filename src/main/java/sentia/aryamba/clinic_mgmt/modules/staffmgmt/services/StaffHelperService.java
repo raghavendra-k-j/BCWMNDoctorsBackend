@@ -163,73 +163,6 @@ public class StaffHelperService {
     }
 
 
-    //#region GetActiveDoctor
-
-    /**
-     * Fetches and validates that the doctor (staff) is active and valid.
-     * Returns error if staff not found, inactive, or not a doctor.
-     */
-    public ResEither<HttpError, StaffEntity> getActiveDoctor(@NotNull Long facilityId, @NotNull Long doctorId) {
-        // Fetch Staff
-        Optional<StaffEntity> staffOpt = staffRepo.findByFacilityIdAndStaffId(facilityId, doctorId);
-        if (staffOpt.isEmpty()) {
-            return ResEither.error(HttpError.notFound(
-                    ms.get(MStaffMgmt.common_staff_not_found_title),
-                    ms.get(MStaffMgmt.common_staff_not_found_details)
-            ));
-        }
-
-        StaffEntity staffEntity = staffOpt.get();
-
-        // Validate Active Status
-        if (!Boolean.TRUE.equals(staffEntity.getIsActive())) {
-            return ResEither.error(HttpError.badRequest(
-                    ms.get(MStaffMgmt.common_staff_not_active_title),
-                    ms.get(MStaffMgmt.common_staff_not_active_detail)
-            ));
-        }
-
-        // Verify this staff is actually a doctor
-        boolean isDoctor = doctorRepo.existsById(staffEntity.getStaffId());
-        if (!isDoctor) {
-            return ResEither.error(HttpError.badRequest(
-                    ms.get(MStaffMgmt.common_staff_not_doctor_title),
-                    ms.get(MStaffMgmt.common_staff_not_doctor_detail)
-            ));
-        }
-
-        return ResEither.value(staffEntity);
-    }
-
-    /**
-     * Fetches and validates that the doctor (staff) exists and is a valid doctor.
-     * Does NOT check active status - useful for historical data (e.g., old doctor in reschedule).
-     * Returns error if staff not found or not a doctor.
-     */
-    public ResEither<HttpError, StaffEntity> getDoctor(@NotNull Long facilityId, @NotNull Long doctorId) {
-        // Fetch Staff
-        Optional<StaffEntity> staffOpt = staffRepo.findByFacilityIdAndStaffId(facilityId, doctorId);
-        if (staffOpt.isEmpty()) {
-            return ResEither.error(HttpError.notFound(
-                    ms.get(MStaffMgmt.common_staff_not_found_title),
-                    ms.get(MStaffMgmt.common_staff_not_found_details)
-            ));
-        }
-
-        StaffEntity staffEntity = staffOpt.get();
-
-        // Verify this staff is actually a doctor (no active status check)
-        boolean isDoctor = doctorRepo.existsById(staffEntity.getStaffId());
-        if (!isDoctor) {
-            return ResEither.error(HttpError.badRequest(
-                    ms.get(MStaffMgmt.common_staff_not_doctor_title),
-                    ms.get(MStaffMgmt.common_staff_not_doctor_detail)
-            ));
-        }
-
-        return ResEither.value(staffEntity);
-    }
-
     /**
      * Retrieves staff by ID or throws DataIntegrityException if not found.
      * Code Review: COMPLETED
@@ -237,7 +170,61 @@ public class StaffHelperService {
     public StaffEntity getStaffByIdOrThrowDataIntegrityException(@NotNull Long staffId) {
         return staffRepo.findById(staffId).orElseThrow(() -> new DataIntegrityException("Staff not found for id: " + staffId));
     }
+
+    /**
+     * Fetches and asserts that the doctor (staff) is active and valid.
+     * Throws HttpException if staff not found, inactive, or not a doctor.
+     * Code Review: COMPLETED
+     */
+    public StaffEntity fetchAndAssertDoctorActive(@NotNull Long facilityId, @NotNull Long doctorId, @NotNull String errorTitle) {
+        StaffEntity staffEntity = staffRepo.findByFacilityIdAndStaffId(facilityId, doctorId)
+                .orElseThrow(() -> HttpException.fromError(
+                        errorTitle,
+                        HttpError.notFound(ms.get(MStaffMgmt.common_staff_not_found_details))
+                ));
+
+        if (Boolean.FALSE.equals(staffEntity.getIsActive())) {
+            throw HttpException.fromError(
+                    errorTitle,
+                    HttpError.conflict(ms.get(MStaffMgmt.common_staff_not_active_detail))
+            );
+        }
+
+        boolean isDoctor = doctorRepo.existsById(staffEntity.getStaffId());
+        if (!isDoctor) {
+            throw HttpException.fromError(
+                    errorTitle,
+                    HttpError.badRequest(ms.get(MStaffMgmt.common_staff_not_doctor_detail))
+            );
+        }
+
+        return staffEntity;
+    }
     //#endregion
+
+    /**
+     * Fetches and validates that the doctor (staff) exists and is a valid doctor.
+     * Does NOT check active status - useful for historical data (e.g., old doctor in reschedule).
+     * Returns error if staff not found or not a doctor.
+     * Code Review: COMPLETED
+     */
+    public StaffEntity fetchAndAssertDoctor(@NotNull Long facilityId, @NotNull Long doctorId, String errorTitle) {
+        StaffEntity staffEntity = staffRepo.findByFacilityIdAndStaffId(facilityId, doctorId)
+                .orElseThrow(() -> HttpException.fromError(
+                        ms.get(MStaffMgmt.common_staff_not_found_title),
+                        HttpError.notFound(ms.get(MStaffMgmt.common_staff_not_found_details))
+                ));
+
+        boolean isDoctor = doctorRepo.existsById(staffEntity.getStaffId());
+        if (!isDoctor) {
+            throw HttpException.fromError(
+                    ms.get(MStaffMgmt.common_staff_not_doctor_title),
+                    HttpError.badRequest(ms.get(MStaffMgmt.common_staff_not_doctor_detail))
+            );
+        }
+
+        return staffEntity;
+    }
 
 
 }

@@ -12,6 +12,8 @@ import java.time.LocalDateTime;
 /**
  * Simplified reschedule info for ApptDetails.
  * Shows only the most recent reschedule with previous slot info.
+ * <p>
+ * Code Review: COMPLETED
  */
 @AllArgsConstructor
 @NoArgsConstructor
@@ -26,6 +28,4 @@ public class LastRescheduleInfo {
 
     private String rescheduleReason;
     private LocalDateTime rescheduledAt;
-
-    private int totalRescheduleCount;
 }

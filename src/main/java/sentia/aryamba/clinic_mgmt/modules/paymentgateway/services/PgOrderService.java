@@ -39,10 +39,25 @@ public interface PgOrderService {
 
     /**
      * Verifies the payment signature returned by the Checkout to ensure authenticity.
+     * Code Review: COMPLETED
      */
-    boolean verifyPaymentSignature(@NotNull Long facilityId, @NotBlank String pgOrderId, @NotBlank String pgPaymentId, @NotBlank String pgSignature);
+    boolean verifyPaymentSignature(
+            @NotNull Long facilityId,
+            @NotBlank String pgOrderId,
+            @NotBlank String pgPaymentId,
+            @NotBlank String pgSignature
+    );
 
-    boolean verifyWebhookSignature(@NotNull Long facilityId, @NotBlank String payload, @NotBlank String signature);
+
+    /**
+     * Verifies the webhook signature to ensure the webhook event is authentic.
+     * Code Review: COMPLETED
+     */
+    boolean verifyWebhookSignature(
+            @NotNull Long facilityId,
+            @NotBlank String payload,
+            @NotBlank String signature
+    );
 
     /**
      * Captures a payment for the given order and payment IDs.

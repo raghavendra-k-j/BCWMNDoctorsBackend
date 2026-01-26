@@ -61,7 +61,7 @@ public class ApptDetailsService {
         // Patient can only view their own appointments
         if (actor.getType().isPatient()) {
             CurrentPatient patient = (CurrentPatient) actor;
-            if (!appt.getPatientId().equals(patient.getId())) {
+            if (!appt.getPatientId().equals(patient.getActorId())) {
                 throw HttpException.fromError(HttpError.forbidden(ms.get(MApptMgmt.appt_not_found_error_detail)));
             }
         }
@@ -86,7 +86,7 @@ public class ApptDetailsService {
             if (appt == null) {
                 throw HttpException.fromError(HttpError.notFound(ms.get(MApptMgmt.appt_not_found_error_detail)));
             }
-            ApptPaymentEntity apptPaymentEntity = apptPaymentRepo.findFirstByApptId(apptId).orElse(null);
+            ApptPaymentEntity apptPaymentEntity = apptPaymentRepo.findByApptId(apptId).orElse(null);
             if (apptPaymentEntity == null) {
                 return null;
             }
@@ -114,7 +114,7 @@ public class ApptDetailsService {
             staffAccessService.checkPermission((CurrentStaff) actor, Permissions.ONLINE_APPOINTMENTS_VIEW);
         }
 
-        ApptPaymentEntity apptPaymentEntity = apptPaymentRepo.findFirstByApptId(apptId).orElse(null);
+        ApptPaymentEntity apptPaymentEntity = apptPaymentRepo.findByApptId(apptId).orElse(null);
         if (apptPaymentEntity == null) {
             return null;
         }

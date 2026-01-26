@@ -42,36 +42,72 @@ public class ApptPaymentEntity implements AuditTrackable<ApptPaymentEntity>, Clo
     @Convert(converter = ApptPaymentStatusConverter.class)
     private ApptPaymentStatus status;
 
+    /**
+     * Total amount charged for the appointment
+     */
     @Column(name = ApptPaymentConst.COL_TOTAL_AMOUNT, precision = EntityConst.AMOUNT_MAX_PRECISION, scale = EntityConst.AMOUNT_MAX_SCALE)
     private BigDecimal totalAmount;
 
+    /**
+     * Payment gateway fee charged for the appointment payment
+     * Only available if payment was received or null
+     */
     @Column(name = ApptPaymentConst.COL_PG_FEE, precision = EntityConst.AMOUNT_MAX_PRECISION, scale = EntityConst.AMOUNT_MAX_SCALE)
     private BigDecimal pgFee;
 
+    /**
+     * Net amount received after deducting payment gateway fees
+     * Only available if payment was received or null
+     */
     @Column(name = ApptPaymentConst.COL_NET_AMOUNT, precision = EntityConst.AMOUNT_MAX_PRECISION, scale = EntityConst.AMOUNT_MAX_SCALE)
     private BigDecimal netAmount;
 
+    /**
+     * Weather payment has been received for this appointment
+     */
     @Column(name = ApptPaymentConst.COL_IS_PAYMENT_RECEIVED)
     private Boolean isPaymentReceived;
 
+    /**
+     * Weather payment has been approved for this appointment
+     */
     @Column(name = ApptPaymentConst.COL_IS_PAYMENT_APPROVED)
     private Boolean isPaymentApproved;
 
+    /**
+     * Weather payment was received after appointment was cancelled
+     */
     @Column(name = ApptPaymentConst.COL_IS_PAYMENT_RECEIVED_POST_CANCEL)
     private Boolean isPaymentReceivedPostCancel;
 
+    /**
+     * Payment gateway order id associated with this payment
+     */
     @Column(name = ApptPaymentConst.COL_PG_ORDER_ID)
     private String pgOrderId;
 
+    /**
+     * Payment gateway payment id associated with successful payment
+     */
     @Column(name = ApptPaymentConst.COL_PG_PAYMENT_ID)
     private String pgPaymentId;
 
+    /**
+     * When was the payment received status last synced with payment gateway
+     */
     @Column(name = ApptPaymentConst.COL_LAST_PG_SYNCED_AT)
     private LocalDateTime lastPgSyncedAt;
 
+    /**
+     * In case of any discrepancies or issues with the payment, this flag indicates
+     * whether human review is needed to resolve the issue.
+     */
     @Column(name = ApptPaymentConst.COL_NEEDS_HUMAN_REVIEW)
     private Boolean needsHumanReview;
 
+    /**
+     * Reason for requiring human review.
+     */
     @Column(name = ApptPaymentConst.COL_HUMAN_REVIEW_REASON)
     @Convert(converter = HumanReviewReasonConverter.class)
     private HumanReviewReason humanReviewReason;
@@ -86,7 +122,7 @@ public class ApptPaymentEntity implements AuditTrackable<ApptPaymentEntity>, Clo
     private UserType createdByUserType;
 
     @Column(name = EntityConst.COL_CREATED_BY)
-    private Long createdBy;
+    private String createdBy;
 
     @Column(name = EntityConst.COL_UPDATED_AT, nullable = false)
     private LocalDateTime updatedAt;
@@ -96,7 +132,7 @@ public class ApptPaymentEntity implements AuditTrackable<ApptPaymentEntity>, Clo
     private UserType updatedByUserType;
 
     @Column(name = EntityConst.COL_UPDATED_BY)
-    private Long updatedBy;
+    private String updatedBy;
 
     @Version
     @Column(name = EntityConst.COL_VERSION, nullable = false)

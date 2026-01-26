@@ -6,7 +6,6 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import lombok.experimental.SuperBuilder;
 import sentia.aryamba.clinic_mgmt.constants.EntityConst;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
@@ -20,8 +19,10 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * Code Review: PENDING // TODO: Review the Code
- * Table Review: PENDING // TODO: Review the Table
+ * Code Review: COMPLETED
+ * Table Review: PENDING
+ * // TODO: Review the Table, Add Indexes and Relationships
+ * // TODO: use the same entity used by Arpita for Slot generation
  */
 @Entity
 @Table(name = DoctorSlotConst.TABLE_NAME)
@@ -29,7 +30,6 @@ import java.util.List;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@SuperBuilder
 public class DoctorSlotEntity implements AuditTrackable<DoctorSlotEntity>, Cloneable {
 
     @Id
@@ -56,21 +56,11 @@ public class DoctorSlotEntity implements AuditTrackable<DoctorSlotEntity>, Clone
     @Column(name = DoctorSlotConst.COL_HOLD_EXPIRES_AT)
     private LocalDateTime holdExpiresAt;
 
-    //TODO: Rename the column name to apptId for consistency
     @Column(name = DoctorSlotConst.COL_APPOINTMENT_ID)
-    private Long appointmentId;
-
-    public void setApptId(Long apptId) {
-        this.appointmentId = apptId;
-    }
-
-    public Long getApptId() {
-        return this.appointmentId;
-    }
-
+    private Long apptId;
 
     @Column(name = EntityConst.COL_CREATED_BY)
-    private Long createdBy;
+    private String createdBy;
 
     @Column(name = EntityConst.COL_CREATED_AT)
     private LocalDateTime createdAt;
@@ -80,7 +70,7 @@ public class DoctorSlotEntity implements AuditTrackable<DoctorSlotEntity>, Clone
     private UserType createdByUserType;
 
     @Column(name = EntityConst.COL_UPDATED_BY)
-    private Long updatedBy;
+    private String updatedBy;
 
     @Column(name = EntityConst.COL_UPDATED_AT)
     private LocalDateTime updatedAt;

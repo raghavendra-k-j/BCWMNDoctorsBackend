@@ -3,6 +3,7 @@ package sentia.aryamba.clinic_mgmt.modules.appointments.repos;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.MeetingParticipantEntity;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -29,6 +30,13 @@ public interface MeetingParticipantRepo extends JpaRepository<MeetingParticipant
      * Code Review: COMPLETED
      */
     List<MeetingParticipantEntity> findAllByApptMeetingId(String apptMeetingId);
+
+    /**
+     * Finds a meeting participant by meeting ID and user type.
+     * Used to find the doctor's participant during reschedule.
+     * Code Review: COMPLETED
+     */
+    Optional<MeetingParticipantEntity> findByApptMeetingIdAndUserType(String apptMeetingId, UserType userType);
 
     /**
      * Finds which of the given IDs already exist in the database.

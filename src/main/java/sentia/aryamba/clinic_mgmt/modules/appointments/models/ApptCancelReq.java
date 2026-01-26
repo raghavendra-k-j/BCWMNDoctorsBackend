@@ -1,7 +1,6 @@
 package sentia.aryamba.clinic_mgmt.modules.appointments.models;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.PositiveOrZero;
 import lombok.AllArgsConstructor;
@@ -16,6 +15,7 @@ import java.math.BigDecimal;
 
 /**
  * Request model for cancelling an appointment.
+ * Code Review: COMPLETED
  */
 @AllArgsConstructor
 @NoArgsConstructor
@@ -24,7 +24,6 @@ import java.math.BigDecimal;
 public class ApptCancelReq {
 
     @JsonIgnore
-    @Schema(hidden = true)
     private Long apptId;
 
     /**

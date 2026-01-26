@@ -5,19 +5,21 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import lombok.experimental.SuperBuilder;
 import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptRescheduleConst;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 
 import java.time.LocalDateTime;
 
+/**
+ * Code Review: COMPLETED
+ * Table Review: COMPLETED
+ */
 @Entity
 @Table(name = ApptRescheduleConst.TBL_APPT_RESCHEDULE)
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@SuperBuilder
 public class ApptRescheduleEntity {
 
     @Id
@@ -25,7 +27,7 @@ public class ApptRescheduleEntity {
     @Column(name = ApptRescheduleConst.COL_APPT_RESCHEDULE_ID)
     private Long apptRescheduleId;
 
-    @Column(name = ApptRescheduleConst.COL_APPT_ID, nullable = false)
+    @Column(name = ApptRescheduleConst.COL_APPT_ID)
     private Long apptId;
 
     @Column(name = ApptRescheduleConst.COL_PREV_SLOT_ID)
@@ -56,7 +58,7 @@ public class ApptRescheduleEntity {
     private String rescheduleReason;
 
     @Column(name = ApptRescheduleConst.COL_RESCHEDULED_BY)
-    private Long rescheduledBy;
+    private String rescheduledBy;
 
     @Enumerated(EnumType.STRING)
     @Column(name = ApptRescheduleConst.COL_RESCHEDULED_BY_USER_TYPE)

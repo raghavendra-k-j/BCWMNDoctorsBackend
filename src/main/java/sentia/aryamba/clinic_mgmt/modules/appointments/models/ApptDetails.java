@@ -14,7 +14,6 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ConsultationMode
 public class ApptDetails {
 
     private Long apptId;
-    private String apptCode;
     private ApptStatus status;
 
     private ApptPatientInfo patientInfo;

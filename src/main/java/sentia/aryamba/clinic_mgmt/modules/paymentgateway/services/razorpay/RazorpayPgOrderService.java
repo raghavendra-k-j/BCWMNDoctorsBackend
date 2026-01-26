@@ -184,10 +184,14 @@ public class RazorpayPgOrderService implements PgOrderService {
      * TODO: Implement Versioning of Secret Keys
      */
     @Override
-    public boolean verifyPaymentSignature(@NotNull Long facilityId, @NotBlank String pgOrderId, @NotBlank String pgPaymentId, @NotBlank String pgSignature) {
+    public boolean verifyPaymentSignature(
+            @NotNull Long facilityId,
+            @NotBlank String pgOrderId,
+            @NotBlank String pgPaymentId,
+            @NotBlank String pgSignature
+    ) {
         try {
             String keySecret = pgConfigHelper.getRazorpaySecret(facilityId);
-
             JSONObject options = new JSONObject();
             options.put("razorpay_order_id", pgOrderId);
             options.put("razorpay_payment_id", pgPaymentId);

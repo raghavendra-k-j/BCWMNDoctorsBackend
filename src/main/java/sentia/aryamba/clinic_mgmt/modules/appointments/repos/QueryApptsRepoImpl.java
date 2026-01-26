@@ -30,7 +30,7 @@ public class QueryApptsRepoImpl implements QueryApptsRepo {
 
     private static final String DATA_QUERY_TEMPLATE = """
             SELECT new sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptListItem(
-                a.apptId, a.apptCode, a.status,
+                a.apptId, a.status,
                 a.patientId, p.name,
                 a.doctorId, s.firstName, s.lastName,
                 ds.startsAt, ds.endsAt,
@@ -62,7 +62,6 @@ public class QueryApptsRepoImpl implements QueryApptsRepo {
 
     private static final Map<String, String> APPT_SORT_FIELDS = Map.ofEntries(
             Map.entry("apptId", "a.apptId"),
-            Map.entry("apptCode", "a.apptCode"),
             Map.entry("status", "a.status"),
             Map.entry("patientName", "p.name"),
             Map.entry("doctorFirstName", "s.firstName"),
@@ -90,7 +89,6 @@ public class QueryApptsRepoImpl implements QueryApptsRepo {
 
     private static final String SEARCH_FRAGMENT = """
              AND (
-                LOWER(a.apptCode) LIKE LOWER(CONCAT('%', :searchQuery, '%'))
                 OR LOWER(p.name) LIKE LOWER(CONCAT('%', :searchQuery, '%'))
                 OR LOWER(s.firstName) LIKE LOWER(CONCAT('%', :searchQuery, '%'))
                 OR LOWER(s.lastName) LIKE LOWER(CONCAT('%', :searchQuery, '%'))

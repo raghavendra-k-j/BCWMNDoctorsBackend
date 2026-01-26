@@ -25,47 +25,33 @@ public class BranchHelperService {
     private final AppMessageSource ms;
 
     /**
-     * Checks if a branch exists and is active. Throws exception if not.
+     * Asserts that the branch is active within the facility scope or throws 404 error.
+     * Code Review: COMPLETED
      */
-    public void checkBranchActiveOrThrow(@NotNull Long facilityId, @NotNull Long branchId) {
-        var isActive = branchRepo.getIsActiveByFacilityIdAndBranchId(facilityId, branchId)
-                .orElseThrow(() -> HttpException.fromError(
-                        ms.get(MFacilityMgmt.common_branch_not_found_or_inactive_title),
-                        HttpError.notFound(ms.get(MFacilityMgmt.common_branch_not_found_or_inactive_detail))
-                ));
-        if (Boolean.FALSE.equals(isActive)) {
-            throw HttpException.fromError(
-                    ms.get(MFacilityMgmt.common_branch_not_active_title),
-                    HttpError.conflict(ms.get(MFacilityMgmt.common_branch_not_active_detail))
-            );
+    public void assertBranchActive(@NotNull Long facilityId, @NotNull Long branchId, String errorTitle) {
+        boolean isBranchActive = branchRepo.isBranchActive(facilityId, branchId);
+        if (!isBranchActive) {
+            var error = HttpError.badRequest(ms.get(MFacilityMgmt.common_branch_not_found_or_inactive_detail));
+            throw HttpException.fromError(errorTitle, error);
         }
     }
 
     /**
-     * Fetches and validates branch within facility scope.
+     * Fetches the branch by facilityId and branchId, and asserts that it is active.
+     * Code Review: COMPLETED
      */
-    public BranchEntity getActiveBranchOrThrow(@NotNull Long facilityId, @NotNull Long branchId) {
+    public BranchEntity fetchAndAssertBranchActive(@NotNull Long facilityId, @NotNull Long branchId, String errorTitle) {
         BranchEntity branch = branchRepo.findByFacilityIdAndBranchId(facilityId, branchId)
                 .orElseThrow(() -> HttpException.fromError(
-                        ms.get(MFacilityMgmt.common_branch_not_found_or_inactive_title),
+                        errorTitle,
                         HttpError.notFound(ms.get(MFacilityMgmt.common_branch_not_found_or_inactive_detail))
                 ));
-
         if (Boolean.FALSE.equals(branch.getIsActive())) {
             throw HttpException.fromError(
-                    ms.get(MFacilityMgmt.common_branch_not_active_title),
+                    errorTitle,
                     HttpError.conflict(ms.get(MFacilityMgmt.common_branch_not_active_detail))
             );
         }
-
         return branch;
-    }
-
-    public BranchEntity getBranchOrThrow(@NotNull Long facilityId, @NotNull Long branchId) {
-        return branchRepo.findByFacilityIdAndBranchId(facilityId, branchId)
-                .orElseThrow(() -> HttpException.fromError(
-                        ms.get(MFacilityMgmt.common_branch_not_found_title),
-                        HttpError.notFound(ms.get(MFacilityMgmt.common_branch_not_found_details)
-                        )));
     }
 }

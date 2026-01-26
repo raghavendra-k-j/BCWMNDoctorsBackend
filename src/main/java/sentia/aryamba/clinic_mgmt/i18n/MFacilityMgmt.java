@@ -25,6 +25,7 @@ public enum MFacilityMgmt implements Msg {
     //#endregion
 
     //#region Common Branch Errors
+    // Code Review: COMPLETED
     common_branch_not_found_title("Branch Not Found"),
     common_branch_not_found_details("Branch does not exist."),
 

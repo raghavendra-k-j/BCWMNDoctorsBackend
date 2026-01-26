@@ -5,6 +5,7 @@ import jakarta.persistence.Converter;
 
 /**
  * JPA converter for RefundTier enum.
+ * Code Review: COMPLETED
  */
 @Converter(autoApply = true)
 public class RefundTierConverter implements AttributeConverter<RefundTier, String> {

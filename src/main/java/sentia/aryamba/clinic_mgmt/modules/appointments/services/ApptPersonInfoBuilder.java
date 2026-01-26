@@ -24,6 +24,7 @@ public class ApptPersonInfoBuilder {
     /**
      * Converts DoctorEntity and StaffEntity to an ApptDoctorInfo object.
      * Merges doctor-specific details and general staff bio-data.
+     * Code Review: PENDING
      */
     public ApptDoctorInfo toDoctorInfo(DoctorEntity doctorEntity, StaffEntity staffEntity) {
         if (doctorEntity == null && staffEntity == null) return null;
@@ -44,6 +45,7 @@ public class ApptPersonInfoBuilder {
     /**
      * Builds ApptDoctorInfo from a doctor ID.
      * Fetches both DoctorEntity and StaffEntity and converts them to ApptDoctorInfo.
+     * Code Review: PENDING
      */
     public ApptDoctorInfo buildApptDoctorInfo(Long doctorId) {
         if (doctorId == null) return null;

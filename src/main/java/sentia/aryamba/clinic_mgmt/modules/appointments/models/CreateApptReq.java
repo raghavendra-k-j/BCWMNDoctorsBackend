@@ -13,6 +13,10 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ConsultationMode
 
 import java.math.BigDecimal;
 
+/**
+ * Code Review: COMPLETED
+ * TODO: Avoid editing of the amount from the patient side
+ */
 @AllArgsConstructor
 @NoArgsConstructor
 @Getter
@@ -27,7 +31,7 @@ public class CreateApptReq {
 
     /**
      * ID of the branch where the appointment will take place.
-     * Required if consultation mode is not ONLINE.
+     * Required if consultation mode is not {@link ConsultationMode#ONLINE}.
      */
     private Long branchId;
 
@@ -47,13 +51,17 @@ public class CreateApptReq {
     @Size(max = ApptConst.REASON_MAX_LENGTH)
     private String reason;
 
+
     @Size(max = ApptConst.SYMPTOMS_MAX_LENGTH)
     private String symptoms;
 
+
     private Boolean hasRecordsToUpload;
 
+    /**
+     * Amount Edited by the Staff (if any)
+     */
     @NotNull
     @PositiveOrZero
     private BigDecimal totalAmount;
-
 }

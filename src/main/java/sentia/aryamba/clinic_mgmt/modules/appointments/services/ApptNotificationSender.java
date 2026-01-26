@@ -191,7 +191,7 @@ public class ApptNotificationSender {
             return null;
         }
 
-        ApptPaymentEntity payment = apptPaymentRepo.findFirstByApptId(apptId).orElse(null);
+        ApptPaymentEntity payment = apptPaymentRepo.findByApptId(apptId).orElse(null);
 
         UserContactInfo patientContact = new UserContactInfo(
             patient.getEmail(),
@@ -209,7 +209,6 @@ public class ApptNotificationSender {
 
         return new ApptNotificationDto(
             appt.getApptId(),
-            appt.getApptCode(),
             appt.getStartsAt(),
             appt.getEndsAt(),
             appt.getHoldExpiresAt(),

@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 
 /**
  * Domain model representing a payment gateway webhook event.
+ * Code Review: COMPLETED
  */
 @Data
 @Builder

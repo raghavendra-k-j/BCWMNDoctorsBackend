@@ -4,12 +4,15 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
 
 import java.time.LocalDateTime;
 
 /**
  * Context information for appointment cancellation preview.
+ * Provides complete breakdown of cancellation eligibility, refund calculations, and restrictions.
+ * Code Review: COMPLETED
  */
 @Getter
 @Setter
@@ -21,15 +24,20 @@ public class ApptCancellationPreview {
     private ApptStatus apptStatus;
     private LocalDateTime apptStartsAt;
 
-    private boolean isFreeAppointment;
-    private boolean isPaymentDone;
-    private boolean canStaffEditRefundAmount;
+    /**
+     * see {@link ApptEntity#getIsFreeAppointment()} for more details
+     */
+    private Boolean isFreeAppointment;
 
+    /**
+     * Computed Applicable cancellation window details.
+     * See {@link ApptCancellationWindow} for more details.
+     */
     private ApptCancellationWindow cancellationWindow;
 
     /**
-     * Null if cancellation is not allowed or if no payment was made.
+     * If not free appointment, contains payment related cancellation info
+     * See {@link CancellationPaymentPreview} for more details.
      */
-    private RefundCalculation refundCalculation;
-
+    private CancellationPaymentPreview payment;
 }

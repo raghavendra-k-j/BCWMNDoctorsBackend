@@ -171,8 +171,8 @@ public class ApptDetailsHelper {
             return null;
         }
         ApptCancellationInfo cancellationInfo = new ApptCancellationInfo();
-        cancellationInfo.setCancellationReason(apptEntity.getCancellationReason());
-        cancellationInfo.setCanceledAt(apptEntity.getCancelledAt());
+//        cancellationInfo.setCancellationReason(apptEntity.getCancellationReason());
+//        cancellationInfo.setCanceledAt(apptEntity.getCancelledAt());
         return cancellationInfo;
     }
 
@@ -184,7 +184,6 @@ public class ApptDetailsHelper {
         if (appointmentEntity == null) return null;
         ApptDetails apptDetails = new ApptDetails();
         apptDetails.setApptId(appointmentEntity.getApptId());
-        apptDetails.setApptCode(appointmentEntity.getApptCode());
         apptDetails.setStatus(appointmentEntity.getStatus());
 
         // Update Patient Info
@@ -201,7 +200,7 @@ public class ApptDetailsHelper {
         apptDetails.setSlotInfo(toSlotInfo(slotOpt.orElse(null)));
 
         // Update Payment Info
-        Optional<ApptPaymentEntity> paymentOpt = apptPaymentRepo.findFirstByApptId(appointmentEntity.getApptId());
+        Optional<ApptPaymentEntity> paymentOpt = apptPaymentRepo.findByApptId(appointmentEntity.getApptId());
         apptDetails.setPaymentInfo(buildPaymentInfoOrNull(paymentOpt.orElse(null)));
 
         // Update Meeting Details

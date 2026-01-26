@@ -86,7 +86,6 @@ public class ApptRescheduleHistoryService {
             return null;
         }
 
-        int totalCount = entities.size();
         ApptRescheduleEntity lastReschedule = entities.get(0);
 
         LastRescheduleInfo info = new LastRescheduleInfo();
@@ -99,7 +98,6 @@ public class ApptRescheduleHistoryService {
         ));
         info.setRescheduleReason(lastReschedule.getRescheduleReason());
         info.setRescheduledAt(lastReschedule.getRescheduledAt());
-        info.setTotalRescheduleCount(totalCount);
 
         return info;
     }
@@ -126,7 +124,7 @@ public class ApptRescheduleHistoryService {
         ));
 
         item.setRescheduleReason(entity.getRescheduleReason());
-        item.setRescheduledBy(buildStaffActor(entity.getRescheduledBy()));
+//        item.setRescheduledBy(buildStaffActor(entity.getRescheduledBy()));
         item.setRescheduledAt(entity.getRescheduledAt());
 
         return item;

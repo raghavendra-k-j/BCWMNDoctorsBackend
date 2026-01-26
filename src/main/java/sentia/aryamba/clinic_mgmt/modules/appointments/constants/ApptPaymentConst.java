@@ -18,6 +18,8 @@ public class ApptPaymentConst {
     public static final String COL_PG_FEE = "appy_pg_fee";
     public static final String COL_NET_AMOUNT = "appy_net_amount";
 
+    public static final String COL_ACCEPT_STATUS = "appy_accept_status";
+
     public static final String COL_IS_PAYMENT_RECEIVED = "appy_is_payment_received";
     public static final String COL_IS_PAYMENT_APPROVED = "appy_is_payment_approved";
     public static final String COL_IS_PAYMENT_RECEIVED_POST_CANCEL = "appy_is_payment_received_post_cancel";

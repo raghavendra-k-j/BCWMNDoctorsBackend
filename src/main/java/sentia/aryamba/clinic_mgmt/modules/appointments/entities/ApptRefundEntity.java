@@ -152,6 +152,5 @@ public class ApptRefundEntity implements AuditTrackable<ApptRefundEntity>, Clone
             throw new AssertionError("Clone not supported", e);
         }
     }
-
     //#endregion
 }

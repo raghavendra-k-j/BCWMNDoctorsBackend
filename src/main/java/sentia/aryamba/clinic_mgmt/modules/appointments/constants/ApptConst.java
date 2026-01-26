@@ -19,9 +19,6 @@ public class ApptConst {
     public static final String COL_SLOT_ID = "doctor_timeslots_id";
     public static final String COL_APPT_PAYMENT_ID = "appointment_payment_id";
 
-    // Code
-    public static final String COL_APPT_CODE = "apts_code";
-
     // Scheduling Details
     public static final String COL_APPT_DATE = "apts_date";
     public static final String COL_APTS_STARTS_AT = "apts_starts_at";
@@ -66,7 +63,6 @@ public class ApptConst {
     public static final String COL_CANCELLATION_REASON_CODE = "apts_cancellation_reason_code";
 
     // Data Length Constants
-    public static final int APPT_CODE_MAX_LENGTH = 20;
     public static final int REASON_MAX_LENGTH = 500;
     public static final int SYMPTOMS_MAX_LENGTH = 500;
     public static final int CANCELLATION_REASON_MAX_LENGTH = 500;

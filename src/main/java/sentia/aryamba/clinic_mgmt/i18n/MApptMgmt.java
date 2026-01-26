@@ -4,31 +4,29 @@ import lombok.Getter;
 
 public enum MApptMgmt implements Msg {
 
-    appt_not_found_error_title("Appointment Not Found"),
-    appt_not_found_error_detail("The appointment you are looking for does not exist."),
-    cancel_appt_already_cancelled_detail("The appointment has already been cancelled."),
-    cancel_appt_completed_cannot_cancel_detail("Completed appointments cannot be cancelled."),
-
-
     //#region Common Appt Errors
     // Code Review: COMPLETED
     common_appt_not_found_title("Appointment Not Found"),
     common_appt_not_found_detail("We could not find this appointment."),
+    common_appt_not_paid_detail("This appointment is marked as a free appointment with no payment required."),
 
     common_appt_payment_not_found_title("Payment Not Found"),
     common_appt_payment_not_found_detail("We are unable to find any payment details associated with this appointment."),
     //#endregion
 
+    //#region Get Appointment Errors
+    // Code Review: COMPLETED
+    appt_not_found_error_detail("The appointment you are looking for does not exist."),
+    //#endregion
 
     //#region Create Appointment Errors
+    // Code Review: COMPLETED
     create_appt_failed_title("Failed to create appointment"),
-    create_appt_self_booking_disabled_detail("Self-booking is currently disabled. Please contact staff to book an appointment."),
-    create_appt_self_booking_patient_mismatch_detail("You can only book appointments for yourself."),
     create_appt_amount_not_within_pg_limits("The payment amount must be between %s and %s to proceed."),
     //#endregion
 
-
     //#region Common Slot Errors
+    // Code Review: COMPLETED
     common_slot_not_found_detail("We couldn't find this appointment slot. It may have been removed or is no longer available."),
     common_slot_not_available_detail("This time slot is no longer available. Please choose another appointment time."),
     common_slot_in_past_detail("This slot time ({0}) has already passed. Current time is {1}. Please select a future time slot."),
@@ -39,26 +37,64 @@ public enum MApptMgmt implements Msg {
 
 
     //#region Reschedule Appointment Errors
+    // Code Review: COMPLETED
     reschedule_appt_failed_title("Failed to reschedule appointment"),
     reschedule_appt_not_found_detail("We couldn't find this appointment. It may have been cancelled or the reference is incorrect."),
     reschedule_appt_invalid_status_detail("This appointment cannot be rescheduled at this time. Only pending payment or confirmed appointments can be rescheduled."),
+    reschedule_appt_tentative_expired_detail("The time limit to confirm this booking has expired. Please start a new appointment."),
     reschedule_appt_same_slot_detail("You've selected the same time slot. Please choose a different time to reschedule your appointment."),
     reschedule_appt_outside_window_detail("This appointment cannot be rescheduled at this time. Please reschedule at least {0} minutes before the appointment start time."),
     reschedule_appt_self_reschedule_disabled_detail("Self-rescheduling is currently not available. Please contact staff for assistance."),
-    reschedule_appt_self_reschedule_patient_mismatch_detail("You can only reschedule your own appointments."),
+    //#endregion
+
+    //#region Complete Appointment Errors
+    // Code Review: COMPLETED
+    complete_appt_failed_title("Unable to mark appointment as completed"),
+    complete_appt_status_already_completed_detail("This appointment has already been marked as completed."),
+    complete_appt_status_not_confirmed_detail("Only confirmed appointments can be marked as completed."),
     //#endregion
 
 
     //#region Cancel Appointment Errors
-    get_cancellation_preview_failed_title("Failed to Retrieve Cancellation Preview"),
-    cancel_appt_failed_title("Failed to cancel appointment"),
-    cancel_appt_not_found_detail("We couldn't find this appointment. It may have been deleted or the appointment ID is incorrect."),
-    cancel_appt_invalid_status_detail("This appointment cannot be cancelled because it has already been completed, cancelled, or is no longer active."),
-    cancel_appt_outside_window_detail_patient("We are unable to cancel this appointment because the cancellation deadline has passed. To ensure smooth scheduling for our doctors, we require notice of at least {0} in advance. The last opportunity to cancel this appointment was {1}."),
-    cancel_appt_outside_window_detail_staff("Cancellation deadline has passed. This appointment required at least {0} notice in advance. The cancellation deadline was {1}."),
-    cancel_appt_not_own_appointment_detail("You can only cancel appointments that belong to you."),
-    cancel_appt_self_cancellation_disabled_detail("Self-cancellation is currently not available. Please contact staff for assistance."),
+    // Code Review: PENDING
+    cancel_appt_failed_title("Unable to cancel appointment"),
+    cancel_appt_invalid_status_detail("This appointment cannot be cancelled at this time."),
     //#endregion
+
+
+    //#region Accept Payment Common Errors
+    // Code Review: COMPLETED
+    accept_payment_invalid_pg_payment_id_detail("The provided payment ID is invalid."),
+    //#endregion
+
+    //#region Accept Payment From Webhook Errors
+    // Code Review: COMPLETED
+    webhook_accept_payment_failed_title("Unable to process payment notification"),
+    //#endregion
+
+    //#region Reconcile Payment Errors
+    appt_payment_accept_reconcile_title("Payment synchronization failed"),
+    //#endregion
+
+    //#region Accept Payment from Client Errors
+    // Code Review: COMPLETED
+    appt_payment_accept_failed_title("Payment confirmation failed"),
+    appt_payment_accept_sign_verification_failed_detail("For your security, this transaction was declined due to a verification mismatch. Please retry or contact support."),
+    accept_payment_unknow_error_detail("An unknown error occurred while confirming payment. Please try again or contact support."),
+    //#endregion
+
+    //#region Common Cancellation Messages (prefix: appt_cancel_common_)
+    appt_cancel_common_pg_fee_exceeds_amount("An internal error occurred while calculating refund. Please contact support."),
+    appt_cancel_common_invalid_refund_percentage("An internal error occurred with refund configuration. Please contact support."),
+    //#endregion
+
+
+    //#region Cancellation Preview Messages (prefix: appt_cancel_preview_)
+    appt_cancel_preview_failed_title("Unable to get cancellation preview"),
+    appt_cancel_preview_not_found_detail("We couldn't find this appointment. It may have been deleted or the appointment ID is incorrect."),
+    //#endregion
+
+
 
     //#region Refund Validation Errors
     refund_amount_cannot_be_negative("Refund amount cannot be negative."),
@@ -107,24 +143,11 @@ public enum MApptMgmt implements Msg {
     //#endregion
 
 
-    //#region Complete Appointment Errors
-    // Code Review: COMPLETED
-    complete_appt_failed_title("Failed to mark appointment as completed"),
-    complete_appt_status_already_completed_detail("This appointment has already been marked as completed."),
-    complete_appt_status_not_confirmed_detail("Only confirmed appointments can be marked as completed."),
-    //#endregion
-
-
     //#region Accept Payment Errors
     // Code Review: IN PROGRESS
-    accept_payment_failed_title("Failed to accept payment"),
     accept_payment_signature_verification_failed_detail("Payment signature verification failed. The payment may be invalid or tampered with."),
     accept_payment_free_appt_no_payment_detail("Cannot accept payment for a free appointment with no payment required."),
     common_appt_payment_record_not_found_detail("We are unable to find any payment records associated with this appointment."),
-    //#endregion
-
-    //#region Reconcile Payment Errors
-    reconcile_accept_payment_failed_title("Failed to reconcile and accept payment"),
     //#endregion
     ;
 

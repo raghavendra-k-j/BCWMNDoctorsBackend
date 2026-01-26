@@ -21,7 +21,6 @@ public class ApptListItem {
     @JsonSerialize(using = ToStringSerializer.class)
     private Long apptId;
 
-    private String apptCode;
     private ApptStatus status;
 
     // Patient Info

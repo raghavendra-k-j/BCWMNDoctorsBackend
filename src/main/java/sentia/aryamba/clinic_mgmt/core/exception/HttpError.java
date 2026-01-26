@@ -24,6 +24,19 @@ public class HttpError {
         this.detail = detail;
     }
 
+    //#region Custom Errors
+    public static HttpError custom(HttpStatus status, String title, String detail) {
+        HttpError error = new HttpError(title, detail);
+        error.setStatus(status);
+        return error;
+    }
+
+    public static HttpError custom(HttpStatus status, String detail) {
+        return custom(status, null, detail);
+    }
+    //#endregion
+
+
     // Bad Request
     public static HttpError badRequest(String detail) {
         return badRequest(null, detail);

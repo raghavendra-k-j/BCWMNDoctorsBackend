@@ -52,7 +52,7 @@ public class ApptMeetingEntity implements AuditTrackable<ApptMeetingEntity>, Clo
     private UserType createdByUserType;
 
     @Column(name = EntityConst.COL_CREATED_BY)
-    private Long createdBy;
+    private String createdBy;
 
     @Column(name = EntityConst.COL_UPDATED_AT)
     private LocalDateTime updatedAt;
@@ -62,7 +62,7 @@ public class ApptMeetingEntity implements AuditTrackable<ApptMeetingEntity>, Clo
     private UserType updatedByUserType;
 
     @Column(name = EntityConst.COL_UPDATED_BY)
-    private Long updatedBy;
+    private String updatedBy;
 
     @PrePersist
     protected void onCreate() {
