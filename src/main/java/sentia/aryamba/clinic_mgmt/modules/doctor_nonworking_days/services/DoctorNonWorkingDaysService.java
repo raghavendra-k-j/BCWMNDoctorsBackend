@@ -16,6 +16,7 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -60,7 +61,7 @@ public class DoctorNonWorkingDaysService {
 //        reason = StringUtils.trimToNull(reason);
 
         // Fetch Patient
-        List<DoctorNonWorkingDay> doctorNonWorkingDayList = doctorNonWorkingDaysHelperService.findByIdInScopeOrThrow(actor, batchId,doctorId);
+        List<DoctorNonWorkingDay> doctorNonWorkingDayList = doctorNonWorkingDayRepository.findByDoctorIdAndBatchId(doctorId,batchId);
         for(DoctorNonWorkingDay doctorNonWorkingDay : doctorNonWorkingDayList) {
             var patientEntity = doctorNonWorkingDay;
 

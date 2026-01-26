@@ -60,23 +60,24 @@ public class DoctorNonWorkingDaysController {
         return ResponseEntity.ok(nonworkingDaysDetails);
     }
 
-    @Operation(summary = "get availability details by doctor id and leave id")
+    @Operation(summary = "get Doctor Non Working Days details by doctor id and leave id")
     @GetMapping("/{doctorId}/{batchId}")
-    public ResponseEntity<List<DoctorNonworkingDaysDetails>> getVisitDetail(HttpServletRequest request, @PathVariable Long doctorId, @PathVariable Long batchId) {
+    public ResponseEntity<List<DoctorNonworkingDaysDetails>> getNonWorkingDayDetails(HttpServletRequest request, @PathVariable Long doctorId, @PathVariable Long batchId) {
         CurrentStaff actor = currentActorService.requireFromRequest(request);
         List<DoctorNonworkingDaysDetails> completeVisitDetailsDTO =  doctorNonWorkingDaysService.getNonWorkingDaysByDoctorIdAndId(actor,doctorId,batchId);
         return ResponseEntity.ok(completeVisitDetailsDTO);
     }
 
 
-   /* // Update an existing availability
-    @PostMapping("/{doctorId}/{leaveId}/update")
-    public ResponseEntity<List<DoctorNonworkingDaysDetails>> update(HttpServletRequest request, @PathVariable("patientId") Long doctorId, @PathVariable Long availabilityId, @RequestBody DoctorNonWorkingDaysUpsertReq req) {
+    // Update an existing Doctor Non Working Days
+    @PostMapping("/{doctorId}/{transId}/update")
+    public ResponseEntity<List<DoctorNonworkingDaysDetails>> update(HttpServletRequest request, @PathVariable("doctorId") Long doctorId, @PathVariable Long transId, @RequestBody DoctorNonWorkingDaysUpsertReq req) {
         CurrentStaff staff = currentActorService.requireStaffFromRequest(request);
         req.setDoctorId(doctorId);
-        req.setDoctorNonworkingDaysId(availabilityId);
+        req.setBatchId(transId);
         List<DoctorNonworkingDaysDetails> res = doctorNonWorkingDaysUpsertService.upsertDocNonWorkingDays(staff, req);
         return ResponseEntity.ok(res);
-    }*/
+    }
+
 
 }

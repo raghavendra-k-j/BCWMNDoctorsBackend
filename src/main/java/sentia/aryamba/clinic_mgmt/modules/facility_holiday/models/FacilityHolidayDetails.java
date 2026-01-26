@@ -25,6 +25,7 @@ public class FacilityHolidayDetails {
     private String recurrenceType;
     private LocalDate fromDate;
     private LocalDate toDate;
+    private Long transId;
 
     private String reason;
     private Boolean fullDay;
@@ -48,6 +49,7 @@ public class FacilityHolidayDetails {
 //        dto.setFullDay(entity.getF);
         dto.setFacilityId(entity.getFacilityId());
         dto.setBranchId(entity.getBranchId());
+        dto.setTransId(entity.getTransId());
         return dto;
     }
 }

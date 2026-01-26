@@ -11,6 +11,7 @@ import sentia.aryamba.clinic_mgmt.modules.doctor_nonworking_days.repository.Doct
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffActorService;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @Service
@@ -25,23 +26,23 @@ public class DoctorNonWorkingDaysHelperService {
     /**
      * Find patient by patientId within the scope of the current staff or return null if not found.
      */
-    public List<DoctorNonWorkingDay> findByIdInScope(CurrentStaff currentStaff, Long batchId, Long doctorId) {
+    public DoctorNonWorkingDay findByIdInScope(CurrentStaff currentStaff, Long batchId, Long doctorId, LocalDate leaveDate) {
         // TODO: validate currentStaff scope when branch logic is confirmed
-        var entity = doctorNonWorkingDayRepository.findByDoctorIdAndBatchId(doctorId,batchId);
+        var entity = doctorNonWorkingDayRepository.findByDoctorIdAndBatchIdAndLeaveDate(doctorId,batchId, leaveDate);
         return entity.orElse(null);
     }
 
-    public List<DoctorNonWorkingDay> findByIdInScopeOrThrow(CurrentStaff currentStaff, Long batch,Long doctorId) {
-        var entity = findByIdInScope(currentStaff, batch,doctorId);
-        if (entity == null) {
+    public DoctorNonWorkingDay findByIdInScopeOrThrow(CurrentStaff currentStaff, Long batch,Long doctorId, LocalDate leaveDate) {
+        var entity = findByIdInScope(currentStaff, batch,doctorId,leaveDate);
+        /*if (entity == null) {
             HttpError error = HttpError.notFound(ms.get(MPatientMgmt.patient_not_found_title, ms.get(MPatientMgmt.patient_not_found_details)));
             throw HttpException.fromError(error);
-        }
+        }*/
         return entity;
     }
 
-    public List<DoctorNonWorkingDay> findActiveByIdInScopeOrThrow(CurrentStaff currentStaff, Long batchId,Long doctorId) {
-        var entity = findByIdInScopeOrThrow(currentStaff, batchId,doctorId);
+    public DoctorNonWorkingDay findActiveByIdInScopeOrThrow(CurrentStaff currentStaff, Long batchId,Long doctorId, LocalDate leaveDate) {
+        var entity = findByIdInScopeOrThrow(currentStaff, batchId,doctorId,leaveDate);
        /* if (Boolean.FALSE.equals(entity.getAc())) {
             HttpError error = HttpError.conflict(ms.get(MPatientMgmt.patient_inactive_title, ms.get(MPatientMgmt.patient_inactive_details)));
             throw HttpException.fromError(error);

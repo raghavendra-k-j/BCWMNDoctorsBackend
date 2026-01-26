@@ -520,6 +520,9 @@ public class GynaecologyVisitUpsertService {
                 ? ctx.getExaminationEntity()
                 : new ExaminationEntity();
 
+        if(entity == null)
+            entity = new ExaminationEntity();
+
         CurrentStaff actor = ctx.getActor();
 
         if (!ctx.isUpdate()) {
@@ -555,6 +558,9 @@ public class GynaecologyVisitUpsertService {
         GynaecologyEntity entity = ctx.isUpdate()
                 ? ctx.getGynaecologyEntity()
                 : new GynaecologyEntity();
+
+        if(entity == null)
+            entity = new GynaecologyEntity();
 
         CurrentStaff actor = ctx.getActor();
 

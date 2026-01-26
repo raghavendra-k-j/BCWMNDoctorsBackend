@@ -53,17 +53,17 @@ public class FacilityHolidayController {
         return ResponseEntity.ok(patientDetails);
     }*/
 
-    @PostMapping("/{facilityId}/{branchId}/{transId}/cancel")
+    @PostMapping("/{facilityId}/{transId}/cancel")
     @Operation(summary = "Cancel Holiday", description = "Cancel a holiday")
     public ResponseEntity<List<FacilityHolidayDetails>> cancelHoliday(HttpServletRequest request, @PathVariable("facilityId") Long facilityId,
-                                                                      @PathVariable("branchId") Long branchId, @PathVariable("transId") Long transId
+                                                                      @PathVariable("transId") Long transId
                                                                      ) {
         CurrentStaff actor = currentStaffService.requireFromRequest(request);
-        var facilityHolidayDetails = facilityHolidayUpsertService.cancelHoliDay(actor, facilityId,branchId,transId);
+        var facilityHolidayDetails = facilityHolidayUpsertService.cancelHoliDay(actor, facilityId,transId);
         return ResponseEntity.ok(facilityHolidayDetails);
     }
 
-    @Operation(summary = "get facility holidays by doctorId")
+    @Operation(summary = "get facility holidays by facility id")
     @GetMapping("/{facilityId}")
     public ResponseEntity<List<FacilityHolidayDetails>> getFacilityHolidays(HttpServletRequest request, @PathVariable Long facilityId) {
         CurrentStaff actor = currentStaffService.requireFromRequest(request);
@@ -71,7 +71,7 @@ public class FacilityHolidayController {
         return ResponseEntity.ok(facilityHolidayDetails);
     }
 
-    @Operation(summary = "get facility holidays by doctorId with search")
+    @Operation(summary = "get facility holidays by facility id with search")
     @PostMapping("/{facilityId}")
     public ResponseEntity<PageResponse<FacilityHolidayDetails>> getFacilityHolidays(
             HttpServletRequest httpRequest,
@@ -103,22 +103,21 @@ public class FacilityHolidayController {
 
     @Operation(summary = "get facility holiday details by facility id and holiday id")
     @GetMapping("/{facilityId}/{transId}")
-    public ResponseEntity<List<FacilityHolidayDetails>> getVisitDetail(HttpServletRequest request, @PathVariable Long facilityId, @PathVariable Integer transId) {
+    public ResponseEntity<List<FacilityHolidayDetails>> getVisitDetail(HttpServletRequest request, @PathVariable Long facilityId, @PathVariable Long transId) {
         CurrentStaff actor = currentStaffService.requireFromRequest(request);
         List<FacilityHolidayDetails> completeVisitDetailsDTO =  facilityHolidayServices.getFacilityHolidayDetailsById(actor,facilityId,transId);
         return ResponseEntity.ok(completeVisitDetailsDTO);
     }
 
-   /*
 
 
     // Update an existing availability
-    @PostMapping("/{doctorId}/{availabilityId}/update")
-    public ResponseEntity<DoctorAvailabilityDetails> update(HttpServletRequest request, @PathVariable("patientId") Long doctorId, @PathVariable Long availabilityId, @RequestBody DoctorAvailabilityUpsertReq req) {
-        CurrentStaff staff = currentActorService.requireStaffFromRequest(request);
-        req.setDoctorId(doctorId);
-        req.setDoctorAvailabilityId(availabilityId);
-        DoctorAvailabilityDetails res = doctorAvailabilityUpsertService.upsertDocAvailability(staff, req);
+    @PostMapping("/{facilityId}/{transId}/update")
+    public ResponseEntity<List<FacilityHolidayDetails>> update(HttpServletRequest request, @PathVariable("facilityId") Long facilityId, @PathVariable Long transId, @RequestBody FacilityHolidayUpsertReq req) {
+        CurrentStaff staff = currentStaffService.requireStaffFromRequest(request);
+        req.setFacilityId(facilityId);
+        req.setTransId(transId);
+        List<FacilityHolidayDetails> res = facilityHolidayUpsertService.upsertFacilityHoliday(staff, req);
         return ResponseEntity.ok(res);
-    }*/
+    }
 }
