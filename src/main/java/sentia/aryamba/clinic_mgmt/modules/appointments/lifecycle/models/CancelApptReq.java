@@ -15,7 +15,6 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptCancellatio
 @Setter
 public class CancelApptReq {
 
-    @NotNull
     private Long apptId;
 
     @NotBlank

@@ -55,10 +55,13 @@ public enum MApptMgmt implements Msg {
     //#endregion
 
 
+
+
     //#region Cancel Appointment Errors
     // Code Review: PENDING
     cancel_appt_failed_title("Unable to cancel appointment"),
     cancel_appt_invalid_status_detail("This appointment cannot be cancelled at this time."),
+    cancel_appt_window_expired_detail("You can no longer cancel this appointment as the deadline ({0}) has passed. This policy helps us keep our doctors' schedules running smoothly for everyone."),
     //#endregion
 
 
@@ -92,6 +95,7 @@ public enum MApptMgmt implements Msg {
     //#region Cancellation Preview Messages (prefix: appt_cancel_preview_)
     appt_cancel_preview_failed_title("Unable to get cancellation preview"),
     appt_cancel_preview_not_found_detail("We couldn't find this appointment. It may have been deleted or the appointment ID is incorrect."),
+    appt_cancel_common_not_in_cancellable_status_detail("This appointment cannot be cancelled at this time."),
     //#endregion
 
 

@@ -22,13 +22,13 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptDetailsHelpe
 @Slf4j
 public class AcceptPaymentReconcileService {
 
-    private final AcceptPaymentService acceptPaymentService;
+    private final AcceptPaymentApi acceptPaymentApi;
     private final AppMessageSource ms;
     private final ApptDetailsHelper apptDetailsHelper;
 
     public ApptDetails acceptReconcile(@NotNull @Valid AcceptPaymentReconcileReq req) {
         try {
-            acceptPaymentService.accept(req.getApptId());
+            acceptPaymentApi.accept(req.getApptId());
             return apptDetailsHelper.buildApptDetails(req.getApptId());
         } catch (PaymentAlreadyAcceptedException e) {
             return apptDetailsHelper.buildApptDetails(req.getApptId());

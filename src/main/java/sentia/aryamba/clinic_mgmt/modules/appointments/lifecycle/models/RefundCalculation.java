@@ -1,35 +1,23 @@
 package sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models;
 
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.RefundTier;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+/**
+ * Dto representing the refund calculation details for an appointment cancellation.
+ * Code Review: COMPLETED
+ */
 @AllArgsConstructor
 @NoArgsConstructor
 @Getter
-@Setter
+@Builder
 public class RefundCalculation {
-
-    /**
-     * Original amount paid by patient for the appointment.
-     * Even if the payment is captured after post-cancellation, this reflects the amount paid.
-     */
-    private BigDecimal totalAmount;
-
-    /**
-     * Payment gateway fee that was deducted.
-     */
-    private BigDecimal pgFee;
-
-    /**
-     * Amount after Pg fee deduction: amountPaid - pgFeeDeducted.
-     */
-    private BigDecimal netAmount;
 
     /**
      * EARLY, LATE, or FULL_REFUND based on timing and payment state.
@@ -37,18 +25,17 @@ public class RefundCalculation {
     private RefundTier refundTier;
 
     /**
-     * Time that separates EARLY from LATE tier.
-     * Calculated as appointment start time minus earlyRefundCutoffMinutes.
-     * Example: If appointment starts at Jan 10, 2026 10:00 AM and cutoff is 24h(1440 minutes),
-     * the earlyRefundCutoffTime will be Jan 10, 2026 10:00 AM - 24h = Jan 9, 2026 10:00 AM.
-     */
-    private LocalDateTime earlyRefundCutoffTime;
-
-    /**
      * Cutoff in minutes before appointment.
      * Example: 24h = 1440 minutes.
      */
     private Integer earlyRefundCutoffMinutes;
+
+    /**
+     * Time that separates EARLY from LATE tier.
+     * Example: If appointment is at Jan 10, 2024, 10:00 AM and earlyRefundCutoffMinutes is 24h,
+     * then earlyRefundCutoffTime = Jan 9, 2024, 10:00 AM.
+     */
+    private LocalDateTime earlyRefundCutoffTime;
 
     /**
      * Percentage applied for this tier (0-100).
@@ -74,6 +61,7 @@ public class RefundCalculation {
 
     /**
      * Final refund amount to be processed.
+     * If isBelowMinRefundThreshold is true, this will be zero.
      */
     private BigDecimal refundAmount;
 

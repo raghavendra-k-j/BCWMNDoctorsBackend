@@ -15,11 +15,9 @@ import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
-import sentia.aryamba.clinic_mgmt.modules.commons.services.NamedLockService;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MApptMgmt;
-import sentia.aryamba.clinic_mgmt.i18n.MError;
 import sentia.aryamba.clinic_mgmt.modules.appointments.config.ApptThreadConfig;
 import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptKeys;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.*;
@@ -31,6 +29,7 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRescheduleRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.MeetingParticipantRepo;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.DateTimeUtils;
+import sentia.aryamba.clinic_mgmt.modules.commons.services.NamedLockService;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.BranchEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.FacilityEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.BranchHelperService;
@@ -79,6 +78,7 @@ public class RescheduleApptService {
     private final EntityManager entityManager;
     private final AuditHelperService auditHelperService;
     private final ApptConfirmationHelper apptConfirmationHelper;
+    private final ApptHelper apptHelper;
 
     @Qualifier(ApptThreadConfig.APPT_UPDATED_EVENT_EXECUTOR)
     private final Executor apptUpdatedEventExecutor;
@@ -102,7 +102,9 @@ public class RescheduleApptService {
         }
 
         // Check permissions and validate patient ownership
-        checkPermissionAndValidatePatientOwnership(actor, apptEntity);
+        apptHelper.checkPermissionForActor(
+                actor, apptEntity.getApptId(), Permissions.ONLINE_APPOINTMENTS_RESCHEDULE,
+                ms.get(MApptMgmt.reschedule_appt_failed_title));
 
         // Prevent rescheduling to same slot
         if (apptEntity.getSlotId().equals(req.getNewSlotId())) {
@@ -185,35 +187,6 @@ public class RescheduleApptService {
 
         return apptDetailsHelper.buildApptDetails(apptEntity);
     }
-
-
-    //#region Authorization and Patient Ownership Validation
-
-    /**
-     * Validates access permissions and patient ownership based on actor type.
-     * Staff requires RESCHEDULE permission; patients can only reschedule their own appointments.
-     * Code Review: COMPLETED
-     */
-    private void checkPermissionAndValidatePatientOwnership(CurrentActor actor, ApptEntity apptEntity) {
-        if (actor.getType().isStaff()) {
-            // Permission check for staff
-            staffAccessService.checkPermission(actor.asStaff(), Permissions.ONLINE_APPOINTMENTS_RESCHEDULE);
-            return;
-        }
-
-        if (actor.getType().isPatient()) {
-            // Patient can only reschedule their own appointments
-            if (!apptEntity.getPatientId().equals(actor.getActorId())) {
-                throw failRescheduleAppt(HttpError.forbidden(ms.get(MError.invalid_request_reasoned_detail, "You can only reschedule your own appointments.")));
-            }
-            return;
-        }
-
-        // Unknown actor type
-        throw new IllegalStateException("Unsupported actor type: " + actor.getType());
-    }
-
-    //#endregion
 
 
     //#region Validation Helpers

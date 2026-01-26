@@ -257,13 +257,15 @@ public class AppSlotBookingHelper {
     //#region Fetch Slot
 
     /**
-     * Fetches a slot by facility ID and appointment ID, throwing an exception if not found.
+     * Fetches a slot by facility ID and slot ID, throwing DataIntegrityException if not found.
      * Code Review: COMPLETED
      */
-    public DoctorSlotEntity fetchAndAssertSlotByFacilityIdAndApptId(@NotNull Long facilityId, @NotNull Long apptId) {
-        DoctorSlotEntity doctorSlotEntity = doctorSlotRepo.findByFacilityIdAndSlotId(facilityId, apptId).orElse(null);
+    public DoctorSlotEntity fetchAndAssertSlotByFacilityIdAndSlotId(@NotNull Long facilityId, @NotNull Long slotId) {
+        DoctorSlotEntity doctorSlotEntity = doctorSlotRepo.findByFacilityIdAndSlotId(facilityId, slotId).orElse(null);
         if (doctorSlotEntity == null) {
-            throw new DataIntegrityException("Slot not found for facilityId " + facilityId + " and slotId " + apptId);
+            throw new DataIntegrityException("Data integrity error: Slot not found for the given facility and slot ID.")
+                    .addDataItem("facilityId", facilityId)
+                    .addDataItem("slotId", slotId);
         }
         return doctorSlotEntity;
     }

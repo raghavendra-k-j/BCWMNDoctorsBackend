@@ -1,0 +1,294 @@
+package sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.services;
+
+import jakarta.validation.constraints.NotNull;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.*;
+import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.CancelNotAllowedInThisStatusException;
+import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.CancelWindowExpiredException;
+import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.ApptCancellationWindow;
+import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.RefundCalculation;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDetails;
+import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptCancellationRepo;
+import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
+import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.AppSlotBookingHelper;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptHelper;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptMeetingHelper;
+import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
+import sentia.aryamba.clinic_mgmt.modules.slotmgmt.entity.DoctorSlotEntity;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+/**
+ * API for cancelling the appointment
+ */
+@Service
+@Slf4j
+@RequiredArgsConstructor
+@Validated
+public class CancelApptApi {
+
+    private final ApptHelper apptHelper;
+    private final ApptRepo apptRepo;
+    private final ApptPaymentRepo apptPaymentRepo;
+    private final AuditHelperService auditHelperService;
+    private final ApptCancellationHelper cancellationHelper;
+    private final ApptMeetingHelper apptMeetingHelper;
+    private final AppSlotBookingHelper slotBookingHelper;
+    private final ApptCancellationRepo apptCancellationRepo;
+
+    /**
+     * Cancel the appointment
+     * Code Review: COMPLETED
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.READ_COMMITTED)
+    public ApptDetails cancel(
+            @NotNull Long apptId,
+            String reason,
+            boolean isSystemInitiated,
+            UserType actorType, String actorId,
+            String errorTitle
+    ) throws CancelNotAllowedInThisStatusException, CancelWindowExpiredException {
+        // Validate method arguments
+        validateCancelMethodArguments(reason, isSystemInitiated, actorType, actorId);
+
+        // Check permissions and lock appointment
+        LocalDateTime now = LocalDateTime.now();
+
+        // Lock appointment lifecycle for cancellation
+        apptHelper.lockApptLifecycle(apptId);
+
+
+        // Fetch appointment and payment entities
+        ApptEntity appt = apptHelper.fetchAndAssertApptById(apptId, errorTitle);
+        ApptStatus apptStatus = appt.getStatus();
+
+        // Validate if cancellation is allowed
+        validateCancellationAllowed(
+                apptStatus, isSystemInitiated, appt.getFacilityId(), actorType, appt.getStartsAt(), now);
+
+        ApptPaymentEntity apptPayment = null;
+
+        // Fetch payment details if not a free appointment
+        boolean isFreeAppt = Boolean.TRUE.equals(appt.getIsFreeAppointment());
+        if (!isFreeAppt) {
+            // For paid appointments, fetch payment details
+            apptPayment = apptHelper.fetchAndAssertApptPaymentByApptId(apptId, errorTitle);
+            ApptPaymentStatus apptPaymentStatus = apptPayment.getStatus();
+            if (!ApptPaymentStatus.PENDING.equals(apptPaymentStatus) && !ApptPaymentStatus.SUCCESS.equals(apptPaymentStatus)) {
+                String message = String.format("Cancellation not allowed for appointment with payment status: %s", apptPaymentStatus);
+                throw new IllegalStateException(message);
+            }
+        }
+
+        // Update appointment status
+        updateApptStatusToCancelled(appt, now, actorType, actorId);
+
+        // Fetch doctor slot to release
+        DoctorSlotEntity doctorSlotEntity = slotBookingHelper.fetchAndAssertSlotByFacilityIdAndSlotId(
+                appt.getFacilityId(), appt.getSlotId());
+
+        // Release booked slot
+        slotBookingHelper.releaseSlot(doctorSlotEntity, appt.getApptId(), now, actorType, actorId);
+
+        // Persist ApptPayment if not free appointment
+        if (!isFreeAppt) {
+            updateApptPaymentToCancelled(apptPayment, now, actorType, actorId);
+        }
+
+        // Create Cancellation Entity
+        createCancellationEntity(appt, isFreeAppt, apptPayment, reason, isSystemInitiated, actorType, actorId, now);
+
+
+        // If online consultation, ensure meeting participants are cleared
+        if (ConsultationMode.ONLINE.equals(appt.getConsultationMode())) {
+            apptMeetingHelper.closeMeeting(apptId, now, actorType, actorId, false);
+        }
+
+
+        return null;
+    }
+
+
+    /**
+     * Create appointment cancellation entity
+     */
+    private void createCancellationEntity(
+            ApptEntity appt, boolean isFreeAppt,
+            ApptPaymentEntity apptPayment,
+            String reason,
+            boolean isSystemInitiated,
+            UserType actorType, String actorId, LocalDateTime now
+    ) {
+        boolean isPaymentReceived = !isFreeAppt && apptPayment.getIsPaymentReceived();
+        RefundCalculation refundCalc = null;
+        BigDecimal totalAmount;
+        BigDecimal netAmount;
+        if (!isFreeAppt) {
+            totalAmount = apptPayment.getTotalAmount();
+            if (isPaymentReceived) {
+                netAmount = apptPayment.getNetAmount();
+                refundCalc = cancellationHelper.calculateRefund(
+                        appt.getFacilityId(), appt.getStartsAt(), now, totalAmount, netAmount, false
+                );
+            }
+        }
+        ApptCancellationEntity entity = new ApptCancellationEntity();
+        entity.setApptId(appt.getApptId());
+        entity.setCancellationReason(reason);
+        entity.setCancelledAt(now);
+        entity.setIsSystemInitiated(isSystemInitiated);
+        if (actorType != null && actorId != null) {
+            entity.setCancelledByUserType(actorType);
+            entity.setCancelledBy(actorId);
+        } else {
+            entity.setCancelledByUserType(null);
+            entity.setCancelledBy(null);
+        }
+
+        if (isPaymentReceived) {
+            assert refundCalc != null;
+            entity.setRefundTier(refundCalc.getRefundTier());
+            entity.setRefundPercentage(refundCalc.getRefundPercentage());
+            entity.setCalculatedRefundAmount(refundCalc.getCalculatedRefundAmount());
+            entity.setRefundAmount(refundCalc.getRefundAmount());
+            if (refundCalc.getIsBelowMinRefundThreshold()) {
+                entity.setRefundStatus(CancellationRefundStatus.INELIGIBLE);
+                entity.setIneligibleReason(RefundIneligibleReason.BELOW_MIN_AMOUNT);
+            } else {
+                entity.setRefundStatus(CancellationRefundStatus.CREATED);
+                entity.setIneligibleReason(null);
+            }
+        }
+
+        // Audit Fields
+        entity.setCreatedAt(now);
+        entity.setUpdatedAt(now);
+        if (actorType != null && actorId != null) {
+            entity.setCreatedByUserType(actorType);
+            entity.setCreatedBy(actorId);
+            entity.setUpdatedByUserType(actorType);
+            entity.setUpdatedBy(actorId);
+        }
+
+        // Save
+        apptCancellationRepo.save(entity);
+    }
+
+
+    /**
+     * Validate the arguments for the cancel method
+     * Code Review: COMPLETED
+     */
+    private void validateCancelMethodArguments(String reason, boolean isSystemInitiated, UserType actorType, String actorId) {
+        // If system initiated, actorType and actorId must be null
+        if (!isSystemInitiated && (actorType == null || actorId == null)) {
+            throw new IllegalArgumentException("Actor type and ID must be provided for non-system initiated cancellations.");
+        } else if (isSystemInitiated && (actorType != null || actorId != null)) {
+            throw new IllegalArgumentException("Actor type and ID must be null for system initiated cancellations.");
+        }
+
+        // if not system initiated, reason must be provided
+        if (!isSystemInitiated && StringUtils.isBlank(reason)) {
+            throw new IllegalArgumentException("Cancellation reason must be provided for non-system initiated cancellations.");
+        } else if (isSystemInitiated && StringUtils.isNotBlank(reason)) {
+            throw new IllegalArgumentException("Cancellation reason must be null or blank for system initiated cancellations.");
+        }
+    }
+
+    /**
+     * Validate if the appointment status allows cancellation
+     * Code Review: COMPLETED
+     */
+    private void validateCancellationAllowed(
+            ApptStatus apptStatus,
+            boolean isSystemInitiated,
+            @NotNull Long facilityId,
+            @NotNull UserType userType,
+            @NotNull LocalDateTime apptStartsAt,
+            @NotNull LocalDateTime wrtDateTime
+
+    ) throws CancelNotAllowedInThisStatusException, CancelWindowExpiredException {
+        boolean isCancellable = ApptStatus.TENTATIVE.equals(apptStatus) || ApptStatus.CONFIRMED.equals(apptStatus);
+        if (!isCancellable) {
+            String message = String.format("Cancellation not allowed for appointment status: %s", apptStatus);
+            throw new CancelNotAllowedInThisStatusException(message, apptStatus);
+        }
+
+        // If not system initiated, check cancellation window
+        if (!isSystemInitiated) {
+            ApptCancellationWindow window = cancellationHelper.calculateCancellationWindow(facilityId, userType, apptStartsAt, wrtDateTime);
+            if (!window.isAllowed()) {
+                String message = String.format("Cancellation not allowed within the defined cancellation window for status: %s", apptStatus);
+                throw new CancelWindowExpiredException(message, window);
+            }
+        }
+    }
+
+    /**
+     * Update appt entity as cancelled and audit the change
+     * Code Review: COMPLETED
+     */
+    private void updateApptStatusToCancelled(
+            @NotNull ApptEntity appt,
+            @NotNull LocalDateTime now,
+            UserType actorType,
+            String actorId
+    ) {
+        // Clone for audit
+        ApptEntity oldAppt = appt.clone();
+
+        // Update Fields
+        appt.setStatus(ApptStatus.CANCELLED);
+        appt.setUpdatedAt(now);
+        if (actorType != null && actorId != null) {
+            appt.setUpdatedByUserType(actorType);
+            appt.setUpdatedBy(actorId);
+        } else {
+            appt.setUpdatedByUserType(null);
+            appt.setUpdatedBy(null);
+        }
+
+        // Save
+        apptRepo.save(appt);
+        // Audit
+        auditHelperService.auditUpdates(appt, oldAppt, actorType, actorId);
+    }
+
+
+    /**
+     * Update appt payment entity as cancelled and audit the change
+     * Code Review: COMPLETED
+     */
+    private void updateApptPaymentToCancelled(ApptPaymentEntity apptPayment, LocalDateTime now, UserType actorType, String actorId) {
+        // Clone for audit
+        ApptPaymentEntity oldPayment = apptPayment.clone();
+        if (ApptPaymentStatus.PENDING.equals(apptPayment.getStatus())) {
+            // Update Fields
+            apptPayment.setStatus(ApptPaymentStatus.CANCELLED);
+            apptPayment.setUpdatedAt(now);
+            if (actorType != null && actorId != null) {
+                apptPayment.setUpdatedByUserType(actorType);
+                apptPayment.setUpdatedBy(actorId);
+            } else {
+                apptPayment.setUpdatedByUserType(null);
+                apptPayment.setUpdatedBy(null);
+            }
+
+            // Save
+            apptPaymentRepo.save(apptPayment);
+
+            // Audit
+            auditHelperService.auditUpdates(apptPayment, oldPayment, actorType, actorId);
+        }
+    }
+}

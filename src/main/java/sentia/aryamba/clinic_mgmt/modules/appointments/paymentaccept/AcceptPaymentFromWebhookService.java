@@ -24,7 +24,7 @@ public class AcceptPaymentFromWebhookService {
 
     private final PgOrderService pgOrderService;
     private final ApptPaymentRepo apptPaymentRepo;
-    private final AcceptPaymentService acceptPaymentService;
+    private final AcceptPaymentApi acceptPaymentApi;
 
     /**
      * Accept payment based on PG webhook event.
@@ -41,7 +41,7 @@ public class AcceptPaymentFromWebhookService {
         Long apptId = verifyResult.apptId();
 
         try {
-            acceptPaymentService.accept(apptId);
+            acceptPaymentApi.accept(apptId);
             log.debug("Webhook: Payment accepted successfully for appointment ID: {}", apptId);
         } catch (PaymentAlreadyAcceptedException e) {
             // Idempotent handling: payment already accepted

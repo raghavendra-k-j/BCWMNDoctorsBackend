@@ -46,7 +46,7 @@ import java.util.concurrent.ExecutorService;
 @Slf4j
 @RequiredArgsConstructor
 @Validated
-public class AcceptPaymentService {
+public class AcceptPaymentApi {
 
     private final ApptRepo apptRepo;
     private final ApptPaymentRepo apptPaymentRepo;
@@ -61,10 +61,10 @@ public class AcceptPaymentService {
     private final PostCancelPaymentAcceptService postCancelPaymentAcceptService;
 
     @Qualifier(ApptThreadConfig.APPT_CONFIRMED_EVENT_EXECUTOR)
-    private final ExecutorService confirmationExecutor;
+    private final ExecutorService apptConfirmedEventExecutor;
 
     @Qualifier(ApptThreadConfig.APPT_POST_CANCEL_PAYMENT_ACCEPTED_EXECUTOR)
-    private final ExecutorService postCancelPaymentAcceptedExecutor;
+    private final ExecutorService apptPostCancelPaymentAcceptedExecutor;
 
 
     @Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.READ_COMMITTED)
@@ -93,7 +93,7 @@ public class AcceptPaymentService {
         }
 
         // Fetch appointment payment entity
-        ApptPaymentEntity apptPayment = apptPaymentRepo.findByApptId(apptEntity.getApptPaymentId())
+        ApptPaymentEntity apptPayment = apptPaymentRepo.findById(apptEntity.getApptPaymentId())
                 .orElseThrow(() -> {
                     String errorMessage = String.format("No payment entity found for appointment payment id %d", apptEntity.getApptPaymentId());
                     var ex = new DataIntegrityException(errorMessage);
@@ -119,8 +119,10 @@ public class AcceptPaymentService {
         AcceptPaymentResult result = processPaymentByStatus(apptEntity.getStatus(), facilityId, pgPayment);
         if (result instanceof AcceptPaymentSuccessResult) {
             handleConfirmation(apptEntity, apptPayment, (AcceptPaymentSuccessResult) result, now);
+            return;
         } else if (result instanceof AcceptPaymentPostCancelStateResult) {
             handlePostCancelState(apptEntity, apptPayment, (AcceptPaymentPostCancelStateResult) result, now);
+            return;
         }
         throw new PaymentUnknowException("Unhandled AcceptPaymentResult type");
     }
@@ -143,7 +145,7 @@ public class AcceptPaymentService {
                     new TransactionSynchronization() {
                         @Override
                         public void afterCommit() {
-                            postCancelPaymentAcceptedExecutor.submit(() -> {
+                            apptPostCancelPaymentAcceptedExecutor.submit(() -> {
                                 log.debug("Payment accepted after cancellation: {}", appt.getApptId());
                             });
                         }
@@ -158,7 +160,7 @@ public class AcceptPaymentService {
      */
     private void handleConfirmation(ApptEntity apptEntity, ApptPaymentEntity apptPayment, AcceptPaymentSuccessResult result, LocalDateTime now) {
         Long facilityId = apptEntity.getFacilityId();
-        DoctorSlotEntity slot = bookingHelper.fetchAndAssertSlotByFacilityIdAndApptId(facilityId, apptEntity.getApptId());
+        DoctorSlotEntity slot = bookingHelper.fetchAndAssertSlotByFacilityIdAndSlotId(facilityId, apptEntity.getSlotId());
         StaffEntity staff = staffHelperService.getByFacilityIdAndStaffId(facilityId, apptEntity.getDoctorId());
         PatientEntity patient = patientHelperService.getByFacilityIdAndPatientId(facilityId, apptEntity.getPatientId());
 
@@ -174,7 +176,7 @@ public class AcceptPaymentService {
                 new TransactionSynchronization() {
                     @Override
                     public void afterCommit() {
-                        confirmationExecutor.submit(() -> {
+                        apptConfirmedEventExecutor.submit(() -> {
                             log.debug("Appointment confirmed for appointment ID: {}", apptEntity.getApptId());
                         });
                     }

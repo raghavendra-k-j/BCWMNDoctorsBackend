@@ -17,6 +17,12 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptMeetingEntit
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.MeetingParticipantEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptMeetingDto;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptMeetingRepo;
+import sentia.aryamba.clinic_mgmt.modules.appointments.repos.MeetingParticipantRepo;
+import sentia.aryamba.clinic_mgmt.modules.audit.AuditReq;
+import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
+
+import java.time.LocalDateTime;
 
 /**
  * Helper service for managing appointment meetings.
@@ -28,6 +34,8 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptMeetingRepo;
 public class ApptMeetingHelper {
 
     private final ApptMeetingRepo apptMeetingRepo;
+    private final MeetingParticipantRepo meetingParticipantRepo;
+    private final AuditHelperService auditHelperService;
 
     private static final char[] ALLOWED_CHARS = "0123456789abcdefghijklmnopqrstuvwxyz".toCharArray();
     private static final char[] PASSWORD_ALLOWED_CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ".toCharArray();
@@ -118,5 +126,69 @@ public class ApptMeetingHelper {
             ex.addDataItem("apptId", apptId);
             return ex;
         });
+    }
+
+    /**
+     * Mark all participants of the given meeting as having left the meeting.
+     * Sets their leftAt timestamp to the current time and clears their session tokens.
+     * Optionally sets the meeting EndedAt time if markMeetingAsEnded is true.
+     * Code Review: COMPLETED
+     */
+    public void closeMeeting(
+            @NotNull Long apptId,
+            @NotNull LocalDateTime now,
+            UserType actorType,
+            String actorId,
+            boolean markMeetingAsEnded
+    ) {
+        ApptMeetingEntity apptMeetingEntity = getApptMeetingByApptIdOrThrowDataIntegrityException(apptId);
+
+        // Update meeting entity end time if not already set and requested
+        if (markMeetingAsEnded && apptMeetingEntity.getEndedAt() == null) {
+            // Clone for audit
+            ApptMeetingEntity oldMeetingEntity = apptMeetingEntity.clone();
+
+            // Update fields
+            apptMeetingEntity.setEndedAt(now);
+            apptMeetingEntity.setUpdatedAt(now);
+            if (actorType != null && actorId != null) {
+                apptMeetingEntity.setUpdatedByUserType(actorType);
+                apptMeetingEntity.setUpdatedBy(actorId);
+            }
+
+            // Save
+            apptMeetingRepo.save(apptMeetingEntity);
+
+            // Audit
+            auditHelperService.auditUpdates(apptMeetingEntity, oldMeetingEntity, actorType, actorId);
+        }
+
+        // Fetch all participants of the meeting
+        List<MeetingParticipantEntity> participants = meetingParticipantRepo.findAllByApptMeetingId(apptMeetingEntity.getApptMeetingId());
+
+        // Prepare Batch Audit
+        List<AuditReq> auditBatch = new ArrayList<>();
+
+        for (MeetingParticipantEntity participant : participants) {
+            // Clone for Audit
+            MeetingParticipantEntity oldParticipant = participant.clone();
+
+            // Update leftAt if not already set
+            if (participant.getLeftAt() == null) {
+                participant.setLeftAt(now);
+            }
+            participant.setSessionToken(null);
+            participant.setIsLive(false);
+
+            // Prepare audit request
+            AuditReq req = auditHelperService.prepareAuditUpdates(participant, oldParticipant, actorType, actorId);
+            if (req != null) {
+                auditBatch.add(req);
+            }
+        }
+
+        // Batch Save & Audit
+        meetingParticipantRepo.saveAll(participants);
+        auditHelperService.doAuditBatch(auditBatch);
     }
 }

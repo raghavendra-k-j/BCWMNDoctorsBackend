@@ -4,12 +4,12 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import sentia.aryamba.clinic_mgmt.modules.appointments.paymentaccept.AcceptPaymentService;
+import sentia.aryamba.clinic_mgmt.modules.appointments.paymentaccept.AcceptPaymentApi;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.PgPayment;
 
 /**
  * Result of calling
- * {@link AcceptPaymentService#accept(Long)}}
+ * {@link AcceptPaymentApi#accept(Long)}}
  * after appointment was cancelled and successfully payment exists in Pg
  */
 @AllArgsConstructor

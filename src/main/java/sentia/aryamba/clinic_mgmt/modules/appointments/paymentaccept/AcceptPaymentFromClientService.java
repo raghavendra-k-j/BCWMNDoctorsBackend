@@ -25,7 +25,7 @@ import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.PgOrderService
 @Slf4j
 public class AcceptPaymentFromClientService {
 
-    private final AcceptPaymentService acceptPaymentService;
+    private final AcceptPaymentApi acceptPaymentApi;
     private final PgOrderService pgOrderService;
     private final AppMessageSource ms;
     private final ApptPaymentRepo apptPaymentRepo;
@@ -34,7 +34,7 @@ public class AcceptPaymentFromClientService {
     public ApptDetails acceptFromClient(@NotNull @Valid AcceptPaymentFromClientReq req) {
         verifySignature(req);
         try {
-            acceptPaymentService.accept(req.getApptId());
+            acceptPaymentApi.accept(req.getApptId());
             return apptDetailsHelper.buildApptDetails(req.getApptId());
         } catch (PaymentAlreadyAcceptedException e) {
             return apptDetailsHelper.buildApptDetails(req.getApptId());

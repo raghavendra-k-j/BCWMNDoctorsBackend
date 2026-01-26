@@ -3,6 +3,7 @@ package sentia.aryamba.clinic_mgmt.modules.appointments.services;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.*;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.*;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.*;
@@ -32,6 +33,7 @@ public class ApptDetailsHelper {
     private final ApptTypeRepo apptTypeRepo;
     private final ApptRescheduleHistoryService rescheduleHistoryService;
     private final ApptPersonInfoBuilder apptPersonInfoBuilder;
+    private final ApptCancellationRepo apptCancellationRepo;
 
     /**
      * Converts a PatientEntity to an ApptPatientInfo object.
@@ -170,9 +172,11 @@ public class ApptDetailsHelper {
         if (!ApptStatus.CANCELLED.equals(apptEntity.getStatus())) {
             return null;
         }
+        ApptCancellationEntity apptCancellation = apptCancellationRepo.findByApptId(apptEntity.getApptId())
+                .orElseThrow(() -> new DataIntegrityException("Cancellation info not found for cancelled appointment.").addDataItem("apptId", apptEntity.getApptId()));
         ApptCancellationInfo cancellationInfo = new ApptCancellationInfo();
-//        cancellationInfo.setCancellationReason(apptEntity.getCancellationReason());
-//        cancellationInfo.setCanceledAt(apptEntity.getCancelledAt());
+        cancellationInfo.setCancellationReason(apptCancellation.getCancellationReason());
+        cancellationInfo.setCanceledAt(apptCancellation.getCreatedAt());
         return cancellationInfo;
     }
 

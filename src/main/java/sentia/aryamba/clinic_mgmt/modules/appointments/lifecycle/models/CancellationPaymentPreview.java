@@ -1,27 +1,31 @@
-package sentia.aryamba.clinic_mgmt.modules.appointments.models;
+package sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models;
 
-import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
-import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptPaymentStatus;
+
+import java.math.BigDecimal;
 
 /**
  * Dto representing payment details related to appointment cancellation preview.
  * Code Review: COMPLETED
  */
 @AllArgsConstructor
-@NotNull
 @Getter
-@Setter
+@Builder
 public class CancellationPaymentPreview {
 
-    private ApptPaymentStatus paymentStatus;
+    private ApptPaymentStatus apptPaymentStatus;
+    private Boolean isPaymentReceived;
+    private Boolean isPaymentApproved;
+    private BigDecimal totalAmount;
+    private BigDecimal pgFee;
+    private BigDecimal netAmount;
 
     /**
      * Complete refund calculation breakdown including eligibility status.
      * Null if cancellation is not allowed or if no payment was made.
-     * See {@link RefundCalculation} for more details.
      */
     private RefundCalculation refundCalculation;
 

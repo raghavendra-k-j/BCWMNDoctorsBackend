@@ -20,9 +20,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * Manages the core appointment lifecycle.
- * Cancellation details are offloaded to ApptCancellationEntity.
  * * Code Review: COMPLETED
+ * //TODO: Add Inexes and Relationships
  */
 @Entity
 @Table(name = ApptConst.TBL_APPOINTMENT)
@@ -76,7 +75,7 @@ public class ApptEntity implements AuditTrackable<ApptEntity>, Cloneable {
     /**
      * Weather the appointment is free of cost.
      * If it is free of cost, no payment entity will be created.
-     * */
+     */
     @Column(name = ApptConst.COL_IS_FREE_APPOINTMENT)
     private Boolean isFreeAppointment;
 

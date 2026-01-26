@@ -6,7 +6,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
-import sentia.aryamba.clinic_mgmt.modules.commons.services.NamedLockService;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MApptMgmt;
 import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptKeys;
@@ -19,6 +18,9 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptMeetingRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.MeetingParticipantRepo;
+import sentia.aryamba.clinic_mgmt.modules.commons.services.NamedLockService;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
+import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 
 import java.util.List;
@@ -35,6 +37,28 @@ public class ApptHelper {
     private final ApptMeetingRepo apptMeetingRepo;
     private final MeetingParticipantRepo meetingParticipantRepo;
     private final NamedLockService namedLockService;
+    private final StaffAccessService staffAccessService;
+
+
+    /**
+     * Check weather the actor has permission to perform actions on appointment.
+     * Staff actors require specific permissions.
+     * Patient actors can only act on their own appointments.
+     * <p>
+     * Code Review: COMPLETED
+     */
+    public void checkPermissionForActor(@NotNull CurrentActor actor, Long apptId, String permission, String errorTitle) {
+        if (actor.getType().isStaff()) {
+            staffAccessService.checkPermission(actor.asStaff(), permission);
+        } else if (actor.getType().isPatient()) {
+            boolean exists = apptRepo.existsByApptIdAndPatientId(apptId, actor.getActorId());
+            if (!exists) {
+                HttpError error = HttpError.forbidden(ms.get(MApptMgmt.common_appt_not_found_detail));
+                throw HttpException.fromError(errorTitle, error);
+            }
+        }
+    }
+
 
     /**
      * Retrieves the appointment scheduling policy for a given facility and user type.
@@ -163,4 +187,12 @@ public class ApptHelper {
         return sb.toString();
     }
 
+    public ApptEntity fetchAndAssertApptById(@NotNull Long apptId, @NotNull String errorTitle) {
+        ApptEntity apptEntity = apptRepo.findById(apptId).orElse(null);
+        if (apptEntity == null) {
+            HttpError error = HttpError.notFound(ms.get(MApptMgmt.common_appt_not_found_detail));
+            throw HttpException.fromError(errorTitle, error);
+        }
+        return apptEntity;
+    }
 }

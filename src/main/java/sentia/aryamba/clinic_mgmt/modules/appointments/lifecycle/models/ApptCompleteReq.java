@@ -1,4 +1,4 @@
-package sentia.aryamba.clinic_mgmt.modules.appointments.models;
+package sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.AllArgsConstructor;
