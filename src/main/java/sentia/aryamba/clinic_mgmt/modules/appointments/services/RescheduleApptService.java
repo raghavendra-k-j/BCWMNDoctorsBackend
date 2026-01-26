@@ -1,21 +1,25 @@
 package sentia.aryamba.clinic_mgmt.modules.appointments.services;
 
+import jakarta.persistence.EntityManager;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.validation.annotation.Validated;
-import sentia.aryamba.clinic_mgmt.core.exception.DataInConsistentException;
+import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MApptMgmt;
+import sentia.aryamba.clinic_mgmt.modules.appointments.config.ApptThreadConfig;
+import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptKeys;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.*;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDetails;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.RescheduleApptReq;
@@ -23,7 +27,9 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptMeetingRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRescheduleRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.MeetingParticipantRepo;
+import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.DateTimeUtils;
+import sentia.aryamba.clinic_mgmt.modules.commons.services.NamedLockService;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.BranchEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.FacilityEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.BranchHelperService;
@@ -41,9 +47,11 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffHelperService;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.concurrent.Executor;
 
 /**
  * Service for handling appointment rescheduling by staff and patients.
+ * Code Review: COMPLETED
  */
 @Service
 @Slf4j
@@ -62,25 +70,30 @@ public class RescheduleApptService {
     private final ApptConfigHelper apptConfigHelper;
     private final AppMessageSource ms;
     private final DateTimeUtils dateTimeUtils;
-    private final ApptNotificationSender apptNotificationSender;
     private final StaffHelperService staffHelperService;
     private final PatientHelperService patientHelperService;
     private final FacilityHelper facilityHelper;
     private final BranchHelperService branchHelperService;
+    private final NamedLockService namedLockService;
+    private final EntityManager entityManager;
+    private final AuditHelperService auditHelperService;
+    private final ApptConfirmationHelper apptConfirmationHelper;
+    private final ApptHelper apptHelper;
 
+    @Qualifier(ApptThreadConfig.APPT_UPDATED_EVENT_EXECUTOR)
+    private final Executor apptUpdatedEventExecutor;
 
-    //#region Public Entry Point
 
     /**
      * Reschedules an appointment to a new time slot.
      * Uses READ_COMMITTED isolation to prevent dirty reads during slot validation.
+     * Code Review: COMPLETED
      */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public ApptDetails rescheduleAppt(@NotNull CurrentActor actor, @NotNull Long apptId, @Valid RescheduleApptReq req) {
         StringTrimmer.trimAllStringsToNull(req);
 
-        // Access validation
-        validateAccessAndPermissions(actor);
+        LocalDateTime now = LocalDateTime.now();
 
         // Fetch appointment
         ApptEntity apptEntity = apptRepo.findByFacilityIdAndApptId(actor.getFacilityId(), apptId).orElse(null);
@@ -88,126 +101,125 @@ public class RescheduleApptService {
             throw failRescheduleAppt(HttpError.notFound(ms.get(MApptMgmt.reschedule_appt_not_found_detail)));
         }
 
-        // Validate reschedulable status
-        HttpError statusError = validateReschedulableStatus(apptEntity);
-        if (statusError != null) {
-            throw failRescheduleAppt(statusError);
-        }
-
-        // Validate patient ownership for patient actors
-        if (actor.getType().isPatient() && !apptEntity.getPatientId().equals(actor.getId())) {
-            throw failRescheduleAppt(HttpError.forbidden(ms.get(MApptMgmt.reschedule_appt_self_reschedule_patient_mismatch_detail)));
-        }
-
-        // Check reschedule window
-        LocalDateTime now = LocalDateTime.now();
-        HttpError windowError = checkRescheduleWindow(actor.getFacilityId(), actor.getType(), apptEntity, now);
-        if (windowError != null) {
-            throw failRescheduleAppt(windowError);
-        }
+        // Check permissions and validate patient ownership
+        apptHelper.checkPermissionForActor(
+                actor, apptEntity.getApptId(), Permissions.ONLINE_APPOINTMENTS_RESCHEDULE,
+                ms.get(MApptMgmt.reschedule_appt_failed_title));
 
         // Prevent rescheduling to same slot
         if (apptEntity.getSlotId().equals(req.getNewSlotId())) {
             throw failRescheduleAppt(HttpError.badRequest(ms.get(MApptMgmt.reschedule_appt_same_slot_detail)));
         }
 
-        // Validate and acquire new slot and entities
-        RescheduleDto rescheduleDto = validateSlotAndEntities(actor, apptEntity, req, now);
+        // Acquire locks to prevent concurrent modifications (Cancel/Confirm) and overlapping bookings
+        // Order: Patient booking → Appt Lifecycle to prevent deadlocks
+        namedLockService.lock(String.format(ApptKeys.LOCK_APPT_BOOKING_PATIENT_KEY_PATTERN, apptEntity.getPatientId()));
+        namedLockService.lock(String.format(ApptKeys.LOCK_APPT_LIFECYCLE_KEY_PATTERN, apptEntity.getApptId()));
 
-        // Fetch facility and branch (fetch-once pattern)
-        FacilityEntity facilityEntity = facilityHelper.getActiveFacilityOrThrow(actor.getFacilityId());
-        BranchEntity branchEntity = apptEntity.getBranchId() != null
-                ? branchHelperService.getActiveBranchOrThrow(actor.getFacilityId(), apptEntity.getBranchId())
+        // Refresh appointment entity to get latest state after acquiring locks
+        entityManager.refresh(apptEntity);
+
+        // Validate reschedulable status
+        HttpError statusError = validateApptIsReschedulable(apptEntity, now);
+        if (statusError != null) {
+            throw failRescheduleAppt(statusError);
+        }
+
+        // Check reschedule window
+        HttpError windowError = checkRescheduleWindow(actor.getFacilityId(), actor.getType(), apptEntity, now);
+        if (windowError != null) {
+            throw failRescheduleAppt(windowError);
+        }
+
+        // Validate and acquire new slot and entities
+        RescheduleContext rescheduleContext = resolveRescheduleContext(actor, apptEntity, req, now);
+
+        // Fetch facility and branch
+        FacilityEntity facilityEntity = facilityHelper.fetchAndAssertFacilityActive(actor.getFacilityId(), ms.get(MApptMgmt.reschedule_appt_failed_title));
+        BranchEntity branchEntity = apptEntity.getBranchId() != null ?
+                branchHelperService.fetchAndAssertBranchActive(actor.getFacilityId(), apptEntity.getBranchId(), ms.get(MApptMgmt.reschedule_appt_failed_title))
                 : null;
 
-        // Fetch meeting and participants if present
-        MeetingDto meetingDto = fetchMeetingIfPresent(apptEntity.getApptId());
+        // Fetch meeting context if present
+        RescheduleMeetingContext meetingContext = fetchMeetingContextIfPresent(apptEntity.getApptId(), apptEntity.getConsultationMode());
 
         // Save reschedule history before updating
-        saveApptReschedule(apptEntity, rescheduleDto.newSlot(), req.getRescheduleReason(), actor.getId(), actor.getType());
+        saveApptRescheduleHistory(apptEntity,
+                rescheduleContext.newSlot(), req.getRescheduleReason(),
+                actor.getType(), actor.getActorId()
+        );
 
         // Release old slot and book new slot
-        appSlotBookingHelper.releaseSlot(rescheduleDto.oldSlot(), actor.getId(), actor.getType());
-        appSlotBookingHelper.bookSlot(rescheduleDto.newSlot(), actor.getId(), actor.getType());
+        appSlotBookingHelper.releaseSlot(rescheduleContext.oldSlot(), apptId, now, actor.getType(), actor.getActorId());
+        appSlotBookingHelper.bookSlot(rescheduleContext.newSlot(), apptEntity.getApptId(), now, actor.getType(), actor.getActorId());
 
-        // Update appointment with new slot details
-        updateApptWithNewSlot(apptEntity, rescheduleDto.newSlot(), actor.getId(), actor.getType());
+        // Update appointment with new slot details and audit
+        ApptEntity oldApptEntity = apptEntity.clone();
+        updateApptWithNewSlot(apptEntity, rescheduleContext.newSlot(), now, actor.getType(), actor.getActorId());
         apptRepo.save(apptEntity);
+        auditHelperService.auditUpdates(apptEntity, oldApptEntity, actor.getType(), actor.getActorId());
 
-        // Build event dto with all fetched data
+        // Update doctor participant if doctor changed (for ONLINE appointments only)
+        updateDoctorParticipantIfNeeded(
+                apptEntity,
+                rescheduleContext.oldStaff(), rescheduleContext.newStaff(),
+                now, actor.getType(), actor.getActorId()
+        );
+
+        // Build event Dto with all fetched data
         final ApptRescheduledEventDto eventDto = new ApptRescheduledEventDto(
-                actor,
-                rescheduleDto.oldSlot(),
-                rescheduleDto.newSlot(),
-                rescheduleDto.oldStaff(),
-                rescheduleDto.newStaff(),
-                rescheduleDto.patient(),
-                branchEntity,
-                facilityEntity,
-                meetingDto
+                apptEntity,
+                rescheduleContext.oldSlot(), rescheduleContext.newSlot(),
+                rescheduleContext.oldStaff(), rescheduleContext.newStaff(),
+                rescheduleContext.patient(),
+                branchEntity, facilityEntity,
+                meetingContext,
+                actor.getType(), actor.getActorId()
         );
 
         // Register post-commit callback for sending notifications
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                handleApptRescheduledEvent(apptEntity.getApptId(), eventDto);
+                apptUpdatedEventExecutor.execute(() -> handleApptRescheduledEvent(eventDto));
             }
         });
 
         return apptDetailsHelper.buildApptDetails(apptEntity);
     }
 
-    //#endregion
-
-
-    //#region Authorization and Patient Resolution
-
-    /**
-     * Validates access permissions based on actor type.
-     */
-    private void validateAccessAndPermissions(CurrentActor actor) {
-        if (actor.getType().isStaff()) {
-            // Permission check for staff
-            staffAccessService.checkPermission(actor.asStaff(), Permissions.ONLINE_APPOINTMENTS_RESCHEDULE);
-            return;
-        }
-
-        if (actor.getType().isPatient()) {
-            // Feature flag check for patient
-            boolean selfRescheduleEnabled = apptConfigHelper.isPatientSelfRescheduleEnabled(actor.getFacilityId());
-            if (!selfRescheduleEnabled) {
-                throw failRescheduleAppt(HttpError.forbidden(ms.get(MApptMgmt.reschedule_appt_self_reschedule_disabled_detail)));
-            }
-            return;
-        }
-
-        // Unknown actor type
-        throw new IllegalStateException("Unsupported actor type: " + actor.getType());
-    }
-
-    //#endregion
-
 
     //#region Validation Helpers
 
     /**
      * Only TENTATIVE and CONFIRMED appointments can be rescheduled.
+     * If TENTATIVE, the hold must not have expired.
+     * Code Review: COMPLETED
      */
-    private HttpError validateReschedulableStatus(ApptEntity apptEntity) {
-        if (ApptStatus.TENTATIVE.equals(apptEntity.getStatus()) || ApptStatus.CONFIRMED.equals(apptEntity.getStatus())) {
+    private HttpError validateApptIsReschedulable(ApptEntity apptEntity, LocalDateTime now) {
+        if (ApptStatus.CONFIRMED.equals(apptEntity.getStatus())) {
             return null;
         }
+        if (ApptStatus.TENTATIVE.equals(apptEntity.getStatus())) {
+            LocalDateTime slotHoldExpiresAt = apptEntity.getHoldExpiresAt();
+            if (slotHoldExpiresAt == null) {
+                throw new DataIntegrityException("Tentative appointment with id " + apptEntity.getApptId() + " has null holdExpiresAt.");
+            }
+            if (now.isBefore(slotHoldExpiresAt)) {
+                return null;
+            }
+            return HttpError.badRequest(ms.get(MApptMgmt.reschedule_appt_tentative_expired_detail));
+        }
+
         return HttpError.badRequest(ms.get(MApptMgmt.reschedule_appt_invalid_status_detail));
     }
 
     /**
      * Actor must reschedule with appropriate lead time based on actor type.
+     * Code Review: COMPLETED
      */
     private HttpError checkRescheduleWindow(Long facilityId, UserType actorType, ApptEntity appt, LocalDateTime now) {
-        int minLeadTimeMinutes = actorType.isStaff()
-                ? apptConfigHelper.getStaffRescheduleMinLeadTimeMinutes(facilityId)
-                : apptConfigHelper.getPatientRescheduleMinLeadTimeMinutes(facilityId);
+        int minLeadTimeMinutes = actorType.isStaff() ? apptConfigHelper.getStaffRescheduleMinLeadTimeMinutes(facilityId) : apptConfigHelper.getPatientRescheduleMinLeadTimeMinutes(facilityId);
 
         // If min lead time is not set, allow rescheduling
         if (minLeadTimeMinutes <= 0) {
@@ -223,68 +235,56 @@ public class RescheduleApptService {
     }
 
     /**
-     * Validates and acquires old slot, new slot, and related entities.
+     * Resolves and validates the reschedule context including old slot, new slot, and related entities.
+     * Code Review: COMPLETED
      */
-    private RescheduleDto validateSlotAndEntities(CurrentActor actor, ApptEntity apptEntity, RescheduleApptReq req, LocalDateTime now) {
+    private RescheduleContext resolveRescheduleContext(CurrentActor actor, ApptEntity apptEntity, RescheduleApptReq req, LocalDateTime now) {
         // Get old slot for release
-        DoctorSlotEntity oldSlot = doctorSlotRepo.findById(apptEntity.getSlotId())
-                .orElseThrow(() -> new DataInConsistentException("Old slot not found for slotId: " + apptEntity.getSlotId()));
+        DoctorSlotEntity oldSlot = doctorSlotRepo.findById(apptEntity.getSlotId()).orElseThrow(() -> new DataIntegrityException("Old slot not found for slotId: " + apptEntity.getSlotId()));
 
         // Validate and lock new slot
-        var slotEither = appSlotBookingHelper.validateAndLockSlot(actor.getFacilityId(), req.getNewSlotId(), now, true);
+        var slotEither = appSlotBookingHelper.fetchAndVerifyBookableSlot(actor.getFacilityId(), req.getNewSlotId(), now, true);
         if (slotEither.isError()) {
             throw failRescheduleAppt(slotEither.getError());
         }
         DoctorSlotEntity newSlot = slotEither.getValue();
 
         // Fetch old doctor (may not be active - they could have been deactivated after appointment was created)
-        var oldDoctorEither = staffHelperService.getDoctor(actor.getFacilityId(), oldSlot.getDoctorId());
-        if (oldDoctorEither.isError()) {
-            throw failRescheduleAppt(oldDoctorEither.getError());
-        }
-        StaffEntity oldStaff = oldDoctorEither.getValue();
-
-        // Validate new doctor is active
-        var newDoctorEither = staffHelperService.getActiveDoctor(actor.getFacilityId(), newSlot.getDoctorId());
-        if (newDoctorEither.isError()) {
-            throw failRescheduleAppt(newDoctorEither.getError());
-        }
-        StaffEntity newStaff = newDoctorEither.getValue();
-
-        // Validate patient is active
-        var patientEither = patientHelperService.getActivePatient(actor.getFacilityId(), apptEntity.getPatientId());
-        if (patientEither.isError()) {
-            throw failRescheduleAppt(patientEither.getError());
-        }
-        PatientEntity patient = patientEither.getValue();
+        var oldDoctor = staffHelperService.fetchAndAssertDoctor(actor.getFacilityId(), oldSlot.getDoctorId(), ms.get(MApptMgmt.reschedule_appt_failed_title));
+        var newDoctor = staffHelperService.fetchAndAssertDoctorActive(actor.getFacilityId(), newSlot.getDoctorId(), ms.get(MApptMgmt.reschedule_appt_failed_title));
+        var patientEntity = patientHelperService.fetchAndAssertPatientActive(actor.getFacilityId(), apptEntity.getPatientId(), ms.get(MApptMgmt.reschedule_appt_failed_title));
 
         // Check patient overlap (excluding current appointment)
-        var overlappingAppt = appSlotBookingHelper.checkPatientOverlap(
+        var overlappingAppt = appSlotBookingHelper.findConflictingPatientAppt(
                 apptEntity.getPatientId(),
                 newSlot.getStartsAt(),
                 newSlot.getEndsAt(),
                 apptEntity.getApptId()
         );
+
         if (overlappingAppt != null) {
             String formattedStart = dateTimeUtils.fmtDateTime(overlappingAppt.getStartsAt());
             String formattedEnd = dateTimeUtils.fmtTime(overlappingAppt.getEndsAt());
             throw failRescheduleAppt(HttpError.conflict(ms.get(MApptMgmt.common_patient_overlap_detail, formattedStart, formattedEnd)));
         }
 
-        return new RescheduleDto(oldSlot, newSlot, oldStaff, newStaff, patient);
+        return new RescheduleContext(oldSlot, newSlot, oldDoctor, newDoctor, patientEntity);
     }
 
     /**
      * Fetches meeting and participants if the appointment has an associated meeting.
+     * Code Review: COMPLETED
      */
-    private MeetingDto fetchMeetingIfPresent(Long apptId) {
-        ApptMeetingEntity meeting = apptMeetingRepo.findByApptId(apptId).orElse(null);
-        if (meeting == null) {
+    private RescheduleMeetingContext fetchMeetingContextIfPresent(Long apptId, ConsultationMode consultationMode) {
+        if (ConsultationMode.OFFLINE.equals(consultationMode)) {
             return null;
         }
-
+        ApptMeetingEntity meeting = apptMeetingRepo.findByApptId(apptId).orElse(null);
+        if (meeting == null) {
+            throw new DataIntegrityException("Appointment with id " + apptId + " has ONLINE consultation mode but no associated meeting found.");
+        }
         List<MeetingParticipantEntity> participants = meetingParticipantRepo.findAllByApptMeetingId(meeting.getApptMeetingId());
-        return new MeetingDto(meeting, participants);
+        return new RescheduleMeetingContext(meeting, participants);
     }
 
     //#endregion
@@ -294,42 +294,99 @@ public class RescheduleApptService {
 
     /**
      * Updates appointment entity with new slot details and audit fields.
+     * Code Review: COMPLETED
      */
-    private void updateApptWithNewSlot(ApptEntity appt, DoctorSlotEntity newSlot, Long updatedBy, UserType userType) {
+    private void updateApptWithNewSlot(
+            ApptEntity appt, DoctorSlotEntity newSlot,
+            LocalDateTime now, UserType actorType, String actorId
+    ) {
         appt.setSlotId(newSlot.getSlotId());
         appt.setDoctorId(newSlot.getDoctorId());
         appt.setApptDate(newSlot.getStartsAt().toLocalDate());
         appt.setStartsAt(newSlot.getStartsAt());
         appt.setEndsAt(newSlot.getEndsAt());
-        appt.setUpdatedBy(updatedBy);
-        appt.setUpdatedByUserType(userType);
+        appt.setUpdatedAt(now);
+        appt.setUpdatedBy(actorId);
+        appt.setUpdatedByUserType(actorType);
     }
 
     /**
      * Saves reschedule history record with audit fields.
+     * Code Review: COMPLETED
      */
-    private void saveApptReschedule(ApptEntity appt, DoctorSlotEntity newSlot, String rescheduleReason, Long rescheduledBy, UserType userType) {
-        var history = new ApptRescheduleEntity();
-        history.setApptId(appt.getApptId());
+    private void saveApptRescheduleHistory(
+            ApptEntity apptEntity,
+            DoctorSlotEntity newSlotEntity,
+            String rescheduleReason,
+            UserType actorType,
+            String actorId
+    ) {
+        ApptRescheduleEntity rescheduleEntity = new ApptRescheduleEntity();
+        rescheduleEntity.setApptId(apptEntity.getApptId());
 
         // Previous slot details
-        history.setPrevSlotId(appt.getSlotId());
-        history.setPrevStartsAt(appt.getStartsAt());
-        history.setPrevEndsAt(appt.getEndsAt());
-        history.setPrevDoctorId(appt.getDoctorId());
+        rescheduleEntity.setPrevSlotId(apptEntity.getSlotId());
+        rescheduleEntity.setPrevStartsAt(apptEntity.getStartsAt());
+        rescheduleEntity.setPrevEndsAt(apptEntity.getEndsAt());
+        rescheduleEntity.setPrevDoctorId(apptEntity.getDoctorId());
 
         // New slot details
-        history.setNewSlotId(newSlot.getSlotId());
-        history.setNewStartsAt(newSlot.getStartsAt());
-        history.setNewEndsAt(newSlot.getEndsAt());
-        history.setNewDoctorId(newSlot.getDoctorId());
+        rescheduleEntity.setNewSlotId(newSlotEntity.getSlotId());
+        rescheduleEntity.setNewStartsAt(newSlotEntity.getStartsAt());
+        rescheduleEntity.setNewEndsAt(newSlotEntity.getEndsAt());
+        rescheduleEntity.setNewDoctorId(newSlotEntity.getDoctorId());
 
         // Metadata
-        history.setRescheduleReason(rescheduleReason);
-        history.setRescheduledBy(rescheduledBy);
-        history.setRescheduledByUserType(userType);
+        rescheduleEntity.setRescheduleReason(rescheduleReason);
+        rescheduleEntity.setRescheduledBy(actorId);
+        rescheduleEntity.setRescheduledByUserType(actorType);
 
-        rescheduleHistoryRepo.save(history);
+        rescheduleHistoryRepo.save(rescheduleEntity);
+    }
+
+    //#endregion
+
+
+    //#region Meeting Participant Update
+
+    /**
+     * Updates meeting participant for new doctor when doctor changes.
+     * Deletes old doctor participant and creates new one.
+     * Only applicable for ONLINE appointments with existing meeting.
+     * Code Review: COMPLETED
+     */
+    private void updateDoctorParticipantIfNeeded(
+            ApptEntity apptEntity,
+            StaffEntity oldDoctor,
+            StaffEntity newDoctor,
+            LocalDateTime now,
+            UserType actorType,
+            String actorId
+    ) {
+        // Skip update if: Doctor is same OR Not Online OR No Meeting exists
+        if (oldDoctor.getStaffId().equals(newDoctor.getStaffId())
+                || !ConsultationMode.ONLINE.equals(apptEntity.getConsultationMode())
+                || apptEntity.getMeetingId() == null) {
+            return;
+        }
+        // Find old doctor's participant
+        MeetingParticipantEntity oldParticipant = meetingParticipantRepo
+                .findByApptMeetingIdAndUserType(apptEntity.getMeetingId(), UserType.STAFF).orElse(null);
+
+        if (oldParticipant == null) {
+            log.warn("No staff participant found for meetingId: {} during reschedule", apptEntity.getMeetingId());
+            return;
+        }
+
+        // Delete old participant and audit
+        meetingParticipantRepo.delete(oldParticipant);
+        auditHelperService.auditDelete(oldParticipant, actorType, actorId);
+
+        // Create new participant for new doctor using shared helper
+        MeetingParticipantEntity newParticipant = apptConfirmationHelper.createMeetingParticipant(
+                apptEntity.getMeetingId(), UserType.STAFF, newDoctor.getStaffIdString(), now
+        );
+        meetingParticipantRepo.save(newParticipant);
     }
 
     //#endregion
@@ -339,10 +396,11 @@ public class RescheduleApptService {
 
     /**
      * Handles post-commit tasks for rescheduled appointments.
-     * Logs event details and sends reschedule notification.
+     * Logs event details for notification processing.
+     * Code Review: COMPLETED
      */
-    private void handleApptRescheduledEvent(Long apptId, ApptRescheduledEventDto eventDto) {
-        apptNotificationSender.sendRescheduledNotification(apptId);
+    private void handleApptRescheduledEvent(ApptRescheduledEventDto eventDto) {
+        log.debug("Handling appointment rescheduled event for apptId: {}", eventDto.apptEntity().getApptId());
     }
 
     //#endregion
@@ -352,6 +410,7 @@ public class RescheduleApptService {
 
     /**
      * Helper method to wrap HttpError into an HttpException with a standardized title.
+     * Code Review: COMPLETED
      */
     private HttpException failRescheduleAppt(HttpError error) {
         return HttpException.fromError(ms.get(MApptMgmt.reschedule_appt_failed_title), error);
@@ -363,39 +422,36 @@ public class RescheduleApptService {
     //#region Inner Records
 
     /**
-     * Dto record holding validated slots, doctors, and patient entities.
+     * Context record holding validated slots, doctors, and patient entities.
+     * Code Review: COMPLETED
      */
-    private record RescheduleDto(
+    private record RescheduleContext(
             DoctorSlotEntity oldSlot,
-            DoctorSlotEntity newSlot,
-            StaffEntity oldStaff,
-            StaffEntity newStaff,
-            PatientEntity patient
+            DoctorSlotEntity newSlot, StaffEntity oldStaff,
+            StaffEntity newStaff, PatientEntity patient
     ) {
     }
 
     /**
-     * Dto record holding meeting and participants if present.
+     * Context record holding meeting and participants if present.
+     * Code Review: COMPLETED
      */
-    private record MeetingDto(
+    private record RescheduleMeetingContext(
             ApptMeetingEntity meeting,
-            List<MeetingParticipantEntity> participants
-    ) {
+            List<MeetingParticipantEntity> participants) {
     }
 
     /**
      * Dto record containing all entities needed for appointment reschedule event.
+     * Code Review: COMPLETED
      */
     private record ApptRescheduledEventDto(
-            CurrentActor actor,
-            DoctorSlotEntity oldSlot,
-            DoctorSlotEntity newSlot,
-            StaffEntity oldStaff,
-            StaffEntity newStaff,
-            PatientEntity patient,
-            BranchEntity branch,
-            FacilityEntity facility,
-            MeetingDto meetingDto
+            ApptEntity apptEntity,
+            DoctorSlotEntity oldSlot, DoctorSlotEntity newSlot,
+            StaffEntity oldStaff, StaffEntity newStaff, PatientEntity patient,
+            BranchEntity branch, FacilityEntity facility,
+            RescheduleMeetingContext meetingContext,
+            UserType actorType, String actorId
     ) {
     }
 

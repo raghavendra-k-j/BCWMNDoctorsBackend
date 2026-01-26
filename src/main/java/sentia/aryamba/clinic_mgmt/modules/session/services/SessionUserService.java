@@ -2,7 +2,7 @@ package sentia.aryamba.clinic_mgmt.modules.session.services;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import sentia.aryamba.clinic_mgmt.core.exception.DataInConsistentException;
+import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
 import sentia.aryamba.clinic_mgmt.modules.legaldocs.services.ConsentAcceptanceService;
 import sentia.aryamba.clinic_mgmt.modules.passwordreset.services.PasswordChangeRequirementService;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
@@ -42,7 +42,7 @@ public class SessionUserService {
      * Fetches the role from the database.
      */
     public StaffSessionUser buildStaffSessionUser(StaffEntity staff) {
-        RoleEntity role = roleRepo.findById(staff.getRoleId()).orElseThrow(() -> new DataInConsistentException("Role id " + staff.getRoleId() + " not found for staff id " + staff.getStaffId()));
+        RoleEntity role = roleRepo.findById(staff.getRoleId()).orElseThrow(() -> new DataIntegrityException("Role id " + staff.getRoleId() + " not found for staff id " + staff.getStaffId()));
         return buildStaffSessionUser(staff, role);
     }
 
@@ -80,7 +80,7 @@ public class SessionUserService {
         if (RoleType.DOCTOR.equals(role.getType())) {
             Boolean doctorProfileCompleted = doctorRepo.findByStaffId(staff.getStaffId())
                     .map(doctor -> Boolean.TRUE.equals(doctor.getDoctorProfileCompleted()))
-                    .orElseThrow(() -> new DataInConsistentException("Doctor entity not found for staff id: " + staff.getStaffId()));
+                    .orElseThrow(() -> new DataIntegrityException("Doctor entity not found for staff id: " + staff.getStaffId()));
             user.setDoctorProfileCompleted(doctorProfileCompleted);
         }
 

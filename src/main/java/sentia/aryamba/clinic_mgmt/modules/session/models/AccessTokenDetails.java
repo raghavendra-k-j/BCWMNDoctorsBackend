@@ -1,9 +1,5 @@
 package sentia.aryamba.clinic_mgmt.modules.session.models;
 
-/**
- * Represents the details extracted from a decoded access token.
- * Contains user identification and session context information.
- */
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -11,6 +7,11 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 
+/**
+ * Represents the details extracted from a decoded access token.
+ * Contains user identification and session context information.
+ * Code Review: COMPLETED
+ */
 @AllArgsConstructor
 @NoArgsConstructor
 @Getter
@@ -18,7 +19,7 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 public class AccessTokenDetails {
     private UserType userType;
     private Long facilityId;
-    private Long userId;
+    private String userId;
     private Long sessionId;
     private String sessionSecretKey;
     private Long staffRole;
@@ -26,7 +27,7 @@ public class AccessTokenDetails {
     public AccessTokenDetails(
             UserType userType,
             Long facilityId,
-            Long userId,
+            String userId,
             Long sessionId
     ) {
         this.userType = userType;
@@ -45,15 +46,6 @@ public class AccessTokenDetails {
     }
 
     public boolean isSuperAdmin() {
-        return UserType.STAFF.equals(userType) && staffRole == 4 ;
-    }
-
-
-    public Long getStaffId() {
-        return isStaff() ? userId : null;
-    }
-
-    public Long getPatientId() {
-        return isPatient() ? userId : null;
+        return UserType.STAFF.equals(userType) && staffRole == 4;
     }
 }

@@ -44,25 +44,24 @@ public class FacilityHelper {
         return facility;
     }
 
+
+
     /**
      * Fetches facility by ID with existence and active status validation.
+     * Code Review: COMPLETED
      */
-    public FacilityEntity getActiveFacilityOrThrow(@NotNull Long facilityId) {
+    public FacilityEntity fetchAndAssertFacilityActive(@NotNull Long facilityId, String errorTitle) {
         FacilityEntity facility = facilityRepo.findById(facilityId)
                 .orElseThrow(() -> HttpException.fromError(
-                        ms.get(MFacilityMgmt.facility_not_found_title),
-                        HttpError.notFound(ms.get(MFacilityMgmt.facility_not_found_details))
+                        errorTitle,
+                        HttpError.notFound(ms.get(MFacilityMgmt.common_facility_not_found_details))
                 ));
-
         if (Boolean.FALSE.equals(facility.getIsActive())) {
             throw HttpException.fromError(
-                    ms.get(MFacilityMgmt.common_facility_not_active_title),
+                    errorTitle,
                     HttpError.conflict(ms.get(MFacilityMgmt.common_facility_not_active_detail))
             );
         }
-
         return facility;
     }
-
-
 }

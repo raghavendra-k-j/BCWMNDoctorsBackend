@@ -6,7 +6,6 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import lombok.experimental.SuperBuilder;
 import sentia.aryamba.clinic_mgmt.constants.EntityConst;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
@@ -19,13 +18,18 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * Code Review: COMPLETED
+ * Table Review: PENDING
+ * // TODO: Review the Table, Add Indexes and Relationships
+ * // TODO: use the same entity used by Arpita for Slot generation
+ */
 @Entity
 @Table(name = DoctorSlotConst.TABLE_NAME)
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@SuperBuilder
 public class DoctorSlotEntity implements AuditTrackable<DoctorSlotEntity>, Cloneable {
 
     @Id
@@ -53,10 +57,10 @@ public class DoctorSlotEntity implements AuditTrackable<DoctorSlotEntity>, Clone
     private LocalDateTime holdExpiresAt;
 
     @Column(name = DoctorSlotConst.COL_APPOINTMENT_ID)
-    private Long appointmentId;
+    private Long apptId;
 
     @Column(name = EntityConst.COL_CREATED_BY)
-    private Long createdBy;
+    private String createdBy;
 
     @Column(name = EntityConst.COL_CREATED_AT)
     private LocalDateTime createdAt;
@@ -66,7 +70,7 @@ public class DoctorSlotEntity implements AuditTrackable<DoctorSlotEntity>, Clone
     private UserType createdByUserType;
 
     @Column(name = EntityConst.COL_UPDATED_BY)
-    private Long updatedBy;
+    private String updatedBy;
 
     @Column(name = EntityConst.COL_UPDATED_AT)
     private LocalDateTime updatedAt;

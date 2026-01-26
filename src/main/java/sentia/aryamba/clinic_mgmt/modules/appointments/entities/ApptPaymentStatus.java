@@ -10,21 +10,32 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * Represents the lifecycle status of an appointment payment.
- *
- * <p>Status flow:
- * <pre>
- * PENDING
- *   ↓
- * SUCCESS | CANCELLED
- * </pre>
+ * Represents the comprehensive lifecycle status of an appointment payment.
+ * <p>
+ * Flow: PENDING -> APPROVED -> SUCCESS -> [PARTIALLY_REFUNDED | REFUNDED]
+ * Terminal: CANCELLED (Initial failure or system void)
+ * <p>
+ * Code Review: COMPLETED
  */
 @AllArgsConstructor
 @Getter
 public enum ApptPaymentStatus {
 
+    /**
+     * Payment status was unknow/pending
+     */
     PENDING("PENDING", "Pending"),
+
+    /**
+     * Payment fully successfully captured either by merchant or payment gateway
+     * and money is with the merchant
+     */
     SUCCESS("SUCCESS", "Success"),
+
+    /**
+     * Payment cancelled because of appointment cancellation
+     * This may be updated to SUCCESS then refund later
+     */
     CANCELLED("CANCELLED", "Cancelled");
 
     private final String value;
@@ -35,9 +46,8 @@ public enum ApptPaymentStatus {
     @JsonCreator
     public static ApptPaymentStatus fromValue(String value) {
         if (value == null || value.isBlank()) return null;
-        return VALUES.get(value);
+        return VALUES.get(value.toUpperCase());
     }
-
 
     public static ApptPaymentStatus requireFromValue(String value) {
         ApptPaymentStatus status = fromValue(value);

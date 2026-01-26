@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
-import sentia.aryamba.clinic_mgmt.core.exception.DataInConsistentException;
+import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
 import sentia.aryamba.clinic_mgmt.modules.messaging.templates.MessagingTemplateMissingException;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AppLinkService;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.FacilityEntity;
@@ -91,7 +91,7 @@ public class UserTokenNotificationService {
      * Build Thymeleaf context for token email.
      */
     private Context buildContext(UserInfo userInfo, UserTokenEntity userToken, UserType userType) {
-        String facilityName = facilityRepo.findById(userInfo.facilityId).map(FacilityEntity::getName).orElseThrow(() -> new DataInConsistentException("Facility not found: " + userInfo.facilityId));
+        String facilityName = facilityRepo.findById(userInfo.facilityId).map(FacilityEntity::getName).orElseThrow(() -> new DataIntegrityException("Facility not found: " + userInfo.facilityId));
 
         Context context = new Context();
         context.setVariable("userName", userInfo.name);

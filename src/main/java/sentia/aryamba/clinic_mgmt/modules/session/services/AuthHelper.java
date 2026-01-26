@@ -8,11 +8,11 @@ import sentia.aryamba.clinic_mgmt.config.AuthConfig;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MIdentityAccess;
-import sentia.aryamba.clinic_mgmt.modules.security.services.PasswordService;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.UIDService;
-import sentia.aryamba.clinic_mgmt.modules.session.models.LogoutReason;
+import sentia.aryamba.clinic_mgmt.modules.security.services.PasswordService;
 import sentia.aryamba.clinic_mgmt.modules.session.entities.LoginSessionEntity;
 import sentia.aryamba.clinic_mgmt.modules.session.models.AccessTokenDetails;
+import sentia.aryamba.clinic_mgmt.modules.session.models.LogoutReason;
 import sentia.aryamba.clinic_mgmt.modules.session.models.RequestMetadata;
 import sentia.aryamba.clinic_mgmt.modules.session.repos.LoginSessionRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
@@ -249,9 +249,9 @@ public class AuthHelper {
      */
     private boolean isUserTypeMatch(AccessTokenDetails details, UserType expectedUserType) {
         if (expectedUserType == UserType.STAFF) {
-            return details.isStaff();
+            return UserType.STAFF.equals(details.getUserType());
         } else if (expectedUserType == UserType.PATIENT) {
-            return details.isPatient();
+            return UserType.PATIENT.equals(details.getUserType());
         }
         return false;
     }
@@ -265,7 +265,7 @@ public class AuthHelper {
      * The caller is responsible for setting user-type specific fields:
      * - userType, staffId, patientId, identifier
      *
-     * @param metadata    the request metadata for IP and User-Agent
+     * @param metadata   the request metadata for IP and User-Agent
      * @param sessionTtl the session time-to-live duration (uses DEFAULT_SESSION_TTL if null)
      * @return a new LoginSessionEntity with common fields populated
      */
@@ -336,8 +336,8 @@ public class AuthHelper {
      * @param userType the type of user (STAFF or PATIENT)
      * @param userId   the user ID (staffId for STAFF, patientId for PATIENT)
      */
-    public void logoutAllActiveSessionsForUser(UserType userType, Long userId,String patientId) {
-        logoutAllActiveSessionsForUser(userType, userId,patientId, LogoutReason.LOGGED_IN_ELSEWHERE);
+    public void logoutAllActiveSessionsForUser(UserType userType, Long userId, String patientId) {
+        logoutAllActiveSessionsForUser(userType, userId, patientId, LogoutReason.LOGGED_IN_ELSEWHERE);
     }
 
     /**
@@ -347,9 +347,9 @@ public class AuthHelper {
      * @param userId   the user ID (staffId for STAFF, patientId for PATIENT)
      * @param reason   the reason for logging out the sessions
      */
-    public void logoutAllActiveSessionsForUser(UserType userType, Long userId,String patientId, LogoutReason reason) {
+    public void logoutAllActiveSessionsForUser(UserType userType, Long userId, String patientId, LogoutReason reason) {
         LocalDateTime now = LocalDateTime.now();
-        sessionRepo.bulkDeactivateActiveSessions(userType, userId,patientId, now, reason);
+        sessionRepo.bulkDeactivateActiveSessions(userType, userId, patientId, now, reason);
     }
 
     /**

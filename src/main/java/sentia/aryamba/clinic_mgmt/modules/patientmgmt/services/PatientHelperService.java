@@ -3,7 +3,8 @@ package sentia.aryamba.clinic_mgmt.modules.patientmgmt.services;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import sentia.aryamba.clinic_mgmt.core.exception.DataInConsistentException;
+import org.springframework.validation.annotation.Validated;
+import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
@@ -13,7 +14,6 @@ import sentia.aryamba.clinic_mgmt.i18n.Msg;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
-import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffActorService;
 
 
@@ -24,6 +24,7 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffActorService;
  */
 @Service
 @RequiredArgsConstructor
+@Validated
 public class PatientHelperService {
 
     private final StaffActorService staffActorService;
@@ -124,16 +125,15 @@ public class PatientHelperService {
 
 
     /**
-     * Relatives the patient by facility id and patient id, if not found throws {@link DataInConsistentException}
+     * Relatives the patient by facility id and patient id, if not found throws {@link DataIntegrityException}
      */
     public PatientEntity getByFacilityIdAndPatientId(Long facilityId, String patientId) {
-        return patientRepo.findByFacilityIdAndPatientId(facilityId, patientId).orElseThrow(() -> new DataInConsistentException("Patient not found for facilityId: " + facilityId + " and patientId: " + patientId));
+        return patientRepo.findByFacilityIdAndPatientId(facilityId, patientId).orElseThrow(() -> new DataIntegrityException("Patient not found for facilityId: " + facilityId + " and patientId: " + patientId));
     }
 
 
-
-
     //#region GetActivePatient
+
     /**
      * Fetches and validates that the patient exists and is active.
      * Returns error if patient not found or inactive.
@@ -157,6 +157,28 @@ public class PatientHelperService {
             ));
         }
         return ResEither.value(patientEntity);
+    }
+
+    public PatientEntity getPatientByIdOrThrowDataIntegrityException(@NotNull String patientId) {
+        return patientRepo.findById(patientId).orElseThrow(() -> new DataIntegrityException("Patient not found for patientId: " + patientId));
+    }
+
+    /**
+     * Fetches and asserts that the patient exists and is active.
+     * Throws HttpException with provided errorTitle if patient not found or inactive.
+     * Code Review: COMPLETED
+     */
+    public PatientEntity fetchAndAssertPatientActive(@NotNull Long facilityId, @NotNull String patientId, String errorTitle) {
+        PatientEntity patientEntity = patientRepo.findByFacilityIdAndPatientId(facilityId, patientId).orElse(null);
+        if (patientEntity == null) {
+            HttpError error = HttpError.notFound(ms.get(MPatientMgmt.common_patient_not_found_details));
+            throw HttpException.fromError(errorTitle, error);
+        }
+        if (!Boolean.TRUE.equals(patientEntity.getIsActive())) {
+            HttpError error = HttpError.badRequest(ms.get(MPatientMgmt.common_patient_not_active_detail));
+            throw HttpException.fromError(errorTitle, error);
+        }
+        return patientEntity;
     }
     //#endregion
 

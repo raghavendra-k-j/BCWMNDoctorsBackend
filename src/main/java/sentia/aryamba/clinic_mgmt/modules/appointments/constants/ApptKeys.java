@@ -29,20 +29,6 @@ public class ApptKeys {
     public static final String MAX_FUTURE_BOOKING_DAYS = "appointments.max-future-booking-days";
 
     /**
-     * Whether patients can create their own appointments.
-     * Purpose: Toggles the ability for patients to use the self-service booking portal.
-     * Example: true -> 'Book Appointment' button is visible to patients; false -> visible only to staff.
-     */
-    public static final String PATIENT_SELF_BOOKING_ENABLED = "appointments.patient-self-booking-enabled";
-
-    /**
-     * Whether patients can reschedule their own appointments.
-     * Purpose: Controls if patients can modify existing bookings without staff intervention.
-     * Example: true -> Reschedule actions are enabled in the patient app.
-     */
-    public static final String PATIENT_SELF_RESCHEDULE_ENABLED = "appointments.patient-self-reschedule-enabled";
-
-    /**
      * Whether patients can cancel their own appointments.
      * Purpose: Controls if patients can cancel existing bookings without staff intervention.
      * Example: true -> Cancel actions are enabled in the patient app.
@@ -173,5 +159,30 @@ public class ApptKeys {
      */
     public static final String SYSTEM_CANCELLATION_REASON_PAYMENT_TIMEOUT = "appointments.system-cancellation-reason-payment-timeout";
 
+    //#endregion
+
+    //#region Payment Gateway
+    
+    /**
+     * Minimum interval in seconds between payment gateway sync requests.
+     * Purpose: Rate limits PG status checks to avoid API throttling.
+     * Example: 30 -> Sync at most once every 30 seconds.
+     */
+    public static final String PG_SYNC_MIN_INTERVAL_SECONDS = "appointments.pg-sync-min-interval-seconds";
+
+    //#endregion
+
+    //#region Lock Keys
+    /**
+     * Lock key pattern for appointment booking to prevent double booking.
+     * Format: appt_booking_patient:%s
+     */
+    public static final String LOCK_APPT_BOOKING_PATIENT_KEY_PATTERN = "appt_booking_patient:%s";
+
+    /**
+     * Lock key pattern for appointment lifecycle actions (Reschedule, Cancel, Confirm).
+     * Format: appt_lifecycle:%s
+     */
+    public static final String LOCK_APPT_LIFECYCLE_KEY_PATTERN = "appt_lifecycle:%s";
     //#endregion
 }

@@ -15,13 +15,10 @@ import java.util.List;
 @Setter
 public class ApptMeetingDetails {
 
-    @JsonSerialize(using = ToStringSerializer.class)
-    private Long apptMeetingId;
+    private String apptMeetingId;
 
     @JsonSerialize(using = ToStringSerializer.class)
     private Long apptId;
-
-    private String meetingUid;
 
     private List<MeetingParticipantInfo> participants;
 }

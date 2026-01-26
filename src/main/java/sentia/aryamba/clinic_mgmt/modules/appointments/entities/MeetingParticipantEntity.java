@@ -1,7 +1,10 @@
 package sentia.aryamba.clinic_mgmt.modules.appointments.entities;
 
 import jakarta.persistence.*;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.constants.EntityConst;
 import sentia.aryamba.clinic_mgmt.modules.appointments.constants.MeetingParticipantConst;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
@@ -12,22 +15,26 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * Code Review: COMPLETED
+ * Table Review: COMPLETED
+ * TODO: Add Indexes for frequently queried columns
+ * TODO: Add foreign key constraints if applicable
+ */
 @Entity
 @Table(name = MeetingParticipantConst.TBL_APPT_MEETING_PARTICIPANT)
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
 public class MeetingParticipantEntity implements AuditTrackable<MeetingParticipantEntity>, Cloneable {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = MeetingParticipantConst.COL_MEETING_PARTICIPANT_ID)
     private Long meetingParticipantId;
 
     @Column(name = MeetingParticipantConst.COL_APPT_MEETING_ID)
-    private Long apptMeetingId;
+    private String apptMeetingId;
 
     @Column(name = MeetingParticipantConst.COL_USER_TYPE)
     private UserType userType;

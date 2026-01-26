@@ -21,11 +21,13 @@ public class ApptListItem {
     @JsonSerialize(using = ToStringSerializer.class)
     private Long apptId;
 
-    private String apptCode;
     private ApptStatus status;
 
     // Patient Info
+    private String patientId;
     private String patientName;
+
+    private Long doctorId;
     private String doctorFirstName;
     private String doctorLastName;
 

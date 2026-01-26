@@ -8,8 +8,8 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Represents the refund status of a payment.
- * Belongs to {@link RazorpayPayment}
+ * Represents the refund status of {@link RazorpayPayment}.
+ * Code Review: COMPLETED
  */
 @Getter
 public enum RazorpayPaymentRefundStatus {

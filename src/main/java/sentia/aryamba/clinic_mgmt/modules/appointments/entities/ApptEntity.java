@@ -19,6 +19,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * * Code Review: COMPLETED
+ * //TODO: Add Inexes and Relationships
+ */
 @Entity
 @Table(name = ApptConst.TBL_APPOINTMENT)
 @Getter
@@ -28,7 +32,6 @@ import java.util.List;
 public class ApptEntity implements AuditTrackable<ApptEntity>, Cloneable {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = ApptConst.COL_APPT_ID)
     private Long apptId;
 
@@ -47,8 +50,8 @@ public class ApptEntity implements AuditTrackable<ApptEntity>, Cloneable {
     @Column(name = ApptConst.COL_SLOT_ID)
     private Long slotId;
 
-    @Column(name = ApptConst.COL_APPT_CODE)
-    private String apptCode;
+    @Column(name = ApptConst.COL_APPT_PAYMENT_ID)
+    private Long apptPaymentId;
 
     @Column(name = ApptConst.COL_APPT_DATE)
     private LocalDate apptDate;
@@ -64,16 +67,17 @@ public class ApptEntity implements AuditTrackable<ApptEntity>, Cloneable {
     private ApptStatus status;
 
     @Column(name = ApptConst.COL_MEETING_ID)
-    private Long meetingId;
+    private String meetingId;
 
     @Column(name = ApptConst.COL_TOTAL_AMOUNT, precision = EntityConst.AMOUNT_MAX_PRECISION, scale = EntityConst.AMOUNT_MAX_SCALE)
     private BigDecimal totalAmount;
 
+    /**
+     * Weather the appointment is free of cost.
+     * If it is free of cost, no payment entity will be created.
+     */
     @Column(name = ApptConst.COL_IS_FREE_APPOINTMENT)
     private Boolean isFreeAppointment;
-
-    @Column(name = ApptConst.COL_APTS_PAYMENT_ID)
-    private Long paymentId;
 
     @Column(name = ApptConst.COL_CONSULTATION_MODE)
     @Convert(converter = ConsultationModeConverter.class)
@@ -100,28 +104,21 @@ public class ApptEntity implements AuditTrackable<ApptEntity>, Cloneable {
     @Column(name = ApptConst.COL_HOLD_EXPIRES_AT)
     private LocalDateTime holdExpiresAt;
 
-    @Column(name = ApptConst.COL_CANCELLED_AT)
-    private LocalDateTime cancelledAt;
+    @Column(name = ApptConst.COL_CONFIRMED_AT)
+    private LocalDateTime confirmedAt;
 
-    @Column(name = ApptConst.COL_CANCELLATION_REASON)
-    private String cancellationReason;
+    @Column(name = ApptConst.COL_COMPLETED_AT)
+    private LocalDateTime completedAt;
 
-    @Column(name = ApptConst.COL_CANCELLED_BY_ID)
-    private Long cancelledById;
+    @Column(name = ApptConst.COL_COMPLETED_BY_ID)
+    private String completedById;
 
-    @Column(name = ApptConst.COL_CANCELLED_BY_USER_TYPE)
-    @Convert(converter = UserTypeConverter.class)
-    private UserType cancelledByUserType;
-
-    @Column(name = ApptConst.COL_CANCELLATION_REASON_CODE)
-    @Convert(converter = ApptCancelReasonCodeConverter.class)
-    private ApptCancelReasonCode cancellationReasonCode;
-
+    //#region Audit and Versioning Fields
     @Column(name = EntityConst.COL_CREATED_AT)
     private LocalDateTime createdAt;
 
     @Column(name = EntityConst.COL_CREATED_BY)
-    private Long createdBy;
+    private String createdBy;
 
     @Column(name = EntityConst.COL_CREATED_BY_USER_TYPE)
     @Convert(converter = UserTypeConverter.class)
@@ -131,7 +128,7 @@ public class ApptEntity implements AuditTrackable<ApptEntity>, Cloneable {
     private LocalDateTime updatedAt;
 
     @Column(name = EntityConst.COL_UPDATED_BY)
-    private Long updatedBy;
+    private String updatedBy;
 
     @Column(name = EntityConst.COL_UPDATED_BY_USER_TYPE)
     @Convert(converter = UserTypeConverter.class)
@@ -139,7 +136,8 @@ public class ApptEntity implements AuditTrackable<ApptEntity>, Cloneable {
 
     @Version
     @Column(name = EntityConst.COL_VERSION)
-    private Long version;
+    private Integer version;
+    //#endregion
 
     @PrePersist
     protected void onCreate() {
@@ -167,7 +165,7 @@ public class ApptEntity implements AuditTrackable<ApptEntity>, Cloneable {
     @Override
     @JsonIgnore
     public String getAuditRecordId() {
-        return apptId.toString();
+        return apptId != null ? apptId.toString() : null;
     }
 
     @Override

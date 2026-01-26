@@ -5,12 +5,28 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.ApptCancellationPreview;
+import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.ApptCompleteReq;
+import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.CancelApptReq;
+import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.services.ApptCancellationPreviewService;
+import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.services.ApptCompleteService;
+import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.services.CancelApptService;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.*;
+import sentia.aryamba.clinic_mgmt.modules.appointments.paymentaccept.AcceptPaymentFromClientService;
+import sentia.aryamba.clinic_mgmt.modules.appointments.paymentaccept.AcceptPaymentFromWebhookService;
+import sentia.aryamba.clinic_mgmt.modules.appointments.paymentaccept.AcceptPaymentReconcileService;
+import sentia.aryamba.clinic_mgmt.modules.appointments.paymentaccept.models.AcceptPaymentFromClientReq;
+import sentia.aryamba.clinic_mgmt.modules.appointments.paymentaccept.models.AcceptPaymentReconcileReq;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.*;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
+import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.PgWebhookEvent;
+import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.razorpay.RazorpayWebhookDTOMapper;
+import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.razorpay.RazorpayWebhookEvent;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
@@ -23,28 +39,30 @@ import java.util.List;
 @RestController
 @RequestMapping("/appointments")
 @RequiredArgsConstructor
+@Validated
 @Tag(name = "Appointments")
 public class AppointmentsController {
 
     private final QueryDoctorSlotsService queryDoctorSlotsService;
     private final CurrentActorService currentActorService;
     private final CreateApptService createApptService;
-    private final ApptCancelService apptCancelService;
-    private final ApptCancellationHelper apptCancellationHelper;
+    private final CancelApptService cancelApptService;
+    private final ApptCancellationPreviewService apptCancellationPreviewService;
     private final RescheduleApptService rescheduleApptService;
     private final ApptRescheduleHistoryService apptRescheduleHistoryService;
     private final QueryApptService queryApptService;
     private final ApptDetailsService apptDetailsService;
-    private final CompleteApptService completeApptService;
+    private final ApptCompleteService apptCompleteService;
     private final ApptMeetingService apptMeetingService;
     private final ApptHelper apptHelper;
-    private final ApptPaymentCaptureService apptPaymentCaptureService;
-    private final CaptureApptPaymentWebhookService captureApptPaymentWebhookService;
-    private final SyncApptPaymentService syncApptPaymentService;
+    private final AcceptPaymentReconcileService acceptPaymentReconcileService;
+    private final AcceptPaymentFromClientService acceptPaymentFromClientService;
+    private final AcceptPaymentFromWebhookService acceptPaymentFromWebhookService;
+    private final RazorpayWebhookDTOMapper razorpayWebhookDTOMapper;
 
 
     //#region Scheduling Policy
-
+    // Code Review: COMPLETED
     @Operation(summary = "Get the shared scheduling policy related to appointments")
     @GetMapping("/scheduling-policy")
     public ResponseEntity<?> getSchedulingPolicy(HttpServletRequest servletRequest) {
@@ -68,13 +86,13 @@ public class AppointmentsController {
 
 
     //#region Create Appointment
-
+    //Code Review: COMPLETED
     @PostMapping("/create")
     @Operation(summary = "Create a new appointment")
     public ResponseEntity<?> createAppointment(HttpServletRequest request, @Valid @RequestBody CreateApptReq req) {
         CurrentActor actor = currentActorService.requireActorFromRequest(request);
-        var res = createApptService.createAppt(actor, req);
-        return ResponseEntity.ok(res);
+        ApptDetails apptDetails = createApptService.createAppt(actor, req);
+        return ResponseEntity.ok(apptDetails);
     }
     //#endregion
 
@@ -84,16 +102,16 @@ public class AppointmentsController {
     @Operation(summary = "Get cancellation preview including refund details for UI preview")
     public ResponseEntity<ApptCancellationPreview> getApptCancellationPreview(HttpServletRequest request, @PathVariable Long apptId) {
         CurrentActor actor = currentActorService.requireActorFromRequest(request);
-        ApptCancellationPreview apptCancellationPreview = apptCancellationHelper.getApptCancellationPreview(actor, apptId);
+        ApptCancellationPreview apptCancellationPreview = apptCancellationPreviewService.getCancellationPreview(actor, apptId);
         return ResponseEntity.ok(apptCancellationPreview);
     }
 
     @PostMapping("/{apptId}/cancel")
     @Operation(summary = "Cancel an appointment")
-    public ResponseEntity<?> cancelAppointment(HttpServletRequest request, @PathVariable Long apptId, @Valid @RequestBody ApptCancelReq req) {
+    public ResponseEntity<?> cancelAppointment(HttpServletRequest request, @PathVariable Long apptId, @Valid @RequestBody CancelApptReq req) {
         CurrentActor actor = currentActorService.requireActorFromRequest(request);
         req.setApptId(apptId);
-        ApptDetails apptDetails = apptCancelService.cancelAppt(actor, req);
+        ApptDetails apptDetails = cancelApptService.cancel(actor, req);
         return ResponseEntity.ok(apptDetails);
     }
     //#endregion
@@ -103,10 +121,10 @@ public class AppointmentsController {
 
     @PostMapping("/{apptId}/reschedule")
     @Operation(summary = "Reschedule an appointment to a new time slot")
-    public ResponseEntity<ApptDetails> rescheduleAppointment(HttpServletRequest request, @Parameter(description = "ID of the appointment") @PathVariable Long apptId, @Valid @RequestBody RescheduleApptReq req) {
+    public ResponseEntity<ApptDetails> rescheduleAppointment(HttpServletRequest request, @PathVariable Long apptId, @Valid @RequestBody RescheduleApptReq req) {
         CurrentActor actor = currentActorService.requireActorFromRequest(request);
-        var res = rescheduleApptService.rescheduleAppt(actor, apptId, req);
-        return ResponseEntity.ok(res);
+        ApptDetails apptDetails = rescheduleApptService.rescheduleAppt(actor, apptId, req);
+        return ResponseEntity.ok(apptDetails);
     }
     //#endregion
 
@@ -148,23 +166,18 @@ public class AppointmentsController {
         var paymentInfo = apptDetailsService.getApptPaymentInfo(actor, apptId);
         return ResponseEntity.ok(paymentInfo);
     }
-
-    @PostMapping("/{apptId}/capture-payment")
-    @Operation(summary = "Capture payment success response from the client")
-    public ResponseEntity<Void> capturePayment(@PathVariable Long apptId, @Valid @RequestBody CaptureApptPaymentReq req) {
-        apptPaymentCaptureService.capturePayment(req);
-        return ResponseEntity.ok().build();
-    }
     //#endregion
 
 
     //#region Appointment Completion
+    // Code Review: COMPLETED
     @PostMapping("/{apptId}/complete")
-    @Operation(summary = "Complete appointment - marks appointment as completed and records meeting end time")
-    public ResponseEntity<?> completeAppt(HttpServletRequest request, @Parameter(description = "ID of the appointment") @PathVariable Long apptId) {
-        CurrentStaff actor = currentActorService.requireFromRequest(request);
-        var res = completeApptService.completeAppt(actor, apptId);
-        return ResponseEntity.ok(res);
+    @Operation(summary = "Complete appointment - marks appointment as completed")
+    public ResponseEntity<?> completeAppt(HttpServletRequest request, @PathVariable Long apptId, @Valid @RequestBody ApptCompleteReq req) {
+        CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
+        req.setApptId(apptId);
+        ApptDetails apptDetails = apptCompleteService.completeAppt(actor, req);
+        return ResponseEntity.ok(apptDetails);
     }
     //#endregion
 
@@ -208,7 +221,7 @@ public class AppointmentsController {
 
     @PostMapping("/meeting/{meetingId}/participants")
     @Operation(summary = "Add participant to meeting")
-    public ResponseEntity<?> addParticipant(HttpServletRequest request, @Parameter(description = "Meeting ID") @PathVariable Long meetingId, @RequestParam(required = false) Long staffId, @RequestParam(required = false) String patientId) {
+    public ResponseEntity<?> addParticipant(HttpServletRequest request, @PathVariable String meetingId, @RequestParam(required = false) Long staffId, @RequestParam(required = false) String patientId) {
         var participant = apptMeetingService.addParticipant(meetingId, staffId, patientId);
         return ResponseEntity.ok(participant);
     }
@@ -263,23 +276,36 @@ public class AppointmentsController {
 
     //#region Payment Sync
 
-    @PostMapping("/{apptId}/payments/sync")
-    @Operation(summary = "Manually sync payment status from payment gateway and capture if authorized")
-    public ResponseEntity<SyncApptPaymentRes> syncPayment(HttpServletRequest request, @Parameter(description = "ID of the appointment") @PathVariable Long apptId) {
-        currentActorService.requireStaffFromRequest(request);
-        var result = syncApptPaymentService.syncPayment(apptId);
+
+    @PostMapping("/{apptId}/payment/reconcile")
+    @Operation(summary = "Reconcile appointment payment status with PG")
+    public ResponseEntity<ApptDetails> reconcilePayment(HttpServletRequest request, @RequestBody AcceptPaymentReconcileReq req) {
+        CurrentActor actor = currentActorService.actorFromRequest(request);
+        ApptDetails result = acceptPaymentReconcileService.acceptReconcile(req);
         return ResponseEntity.ok(result);
     }
     //#endregion
 
 
-    //#region Payment Gateway Webhooks
+    //#region Capture Payments from Client
+    @PostMapping("/{apptId}/capture-payment")
+    @Operation(summary = "Capture payment success response from the client")
+    public ResponseEntity<?> capturePayment(@PathVariable Long apptId, @Valid @RequestBody AcceptPaymentFromClientReq req) {
+        req.setApptId(apptId);
+        ApptDetails apptDetails = acceptPaymentFromClientService.acceptFromClient(req);
+        return ResponseEntity.ok(apptDetails);
+    }
+    //#endregion
 
-    @PostMapping("/pg-webhook/authorized")
-    @Operation(summary = "Handle Razorpay payment.authorized webhook")
-    public ResponseEntity<Void> handleAuthorizedWebhook(@RequestBody String payload, @RequestHeader("X-Razorpay-Signature") String signature) {
-        captureApptPaymentWebhookService.processWebhook(payload, signature);
-        return ResponseEntity.ok().build();
+
+    //#region Payment Gateway Webhooks
+    @PostMapping("/webhooks/razorpay/payments")
+    @Operation(summary = "Handle Razorpay Payment Webhook")
+    public ResponseEntity<?> handleAuthorizedWebhook(@RequestBody String jsonPayload, @NotBlank @RequestHeader("X-Razorpay-Signature") String signature) {
+        RazorpayWebhookEvent webhookEvent = razorpayWebhookDTOMapper.parseWebhookEvent(jsonPayload);
+        PgWebhookEvent pgWebhookEvent = razorpayWebhookDTOMapper.toPgWebhookEvent(webhookEvent);
+        acceptPaymentFromWebhookService.acceptPayment(jsonPayload, signature, pgWebhookEvent);
+        return ResponseEntity.ok(webhookEvent);
     }
     //#endregion
 }

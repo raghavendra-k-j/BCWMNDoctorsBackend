@@ -9,6 +9,10 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+/**
+ * Code Review: COMPLETED
+ * TODO: Rename the values to uppercase for consistency
+ */
 @Getter
 @AllArgsConstructor
 public enum SlotStatus {
@@ -45,7 +49,7 @@ public enum SlotStatus {
         if (value == null || value.isBlank()) return null;
         return VALUES.get(value);
     }
-    
+
     public static SlotStatus requireFromValue(String value) {
         SlotStatus status = fromValue(value);
         if (status == null) {

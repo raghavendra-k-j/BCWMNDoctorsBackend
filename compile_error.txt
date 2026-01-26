@@ -1,0 +1,13 @@
+﻿[INFO] Scanning for projects...
+[INFO] 
+[INFO] -------------------------< sentia.aryamba:wmn >-------------------------
+[INFO] Building clinic_mgmt 17Jan2026T05058PM
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ wmn ---
+[INFO] Copying 3 resources from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.11.0:compile (default-compile) @ wmn ---
+[INFO] Changes detected - recompiling the module! :source
+[INFO] Compiling 1054 source files with javac [debug release 17] to target\classes

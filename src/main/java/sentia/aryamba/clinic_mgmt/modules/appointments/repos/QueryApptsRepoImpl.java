@@ -30,17 +30,19 @@ public class QueryApptsRepoImpl implements QueryApptsRepo {
 
     private static final String DATA_QUERY_TEMPLATE = """
             SELECT new sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptListItem(
-                a.apptId, a.apptCode, a.status,
-                p.name, s.firstName, s.lastName,
-                ds.startsAt, ds.endsAt, pay.status,
-                a.isFreeAppointment, a.createdAt
+                a.apptId, a.status,
+                a.patientId, p.name,
+                a.doctorId, s.firstName, s.lastName,
+                ds.startsAt, ds.endsAt,
+                pay.status, a.isFreeAppointment,
+                a.createdAt
             )
             FROM ApptEntity a
             LEFT JOIN DoctorEntity d ON a.doctorId = d.staffId
             LEFT JOIN StaffEntity s ON d.staffId = s.staffId
             LEFT JOIN PatientEntity p ON a.patientId = p.patientId
             LEFT JOIN DoctorSlotEntity ds ON a.slotId = ds.slotId
-            LEFT JOIN ApptPaymentEntity pay ON a.paymentId = pay.apptPaymentId
+            LEFT JOIN ApptPaymentEntity pay ON a.apptPaymentId = pay.apptPaymentId
             WHERE 1=1
             ${additionalWhere}
             ORDER BY ${orderBy}
@@ -53,14 +55,13 @@ public class QueryApptsRepoImpl implements QueryApptsRepo {
             LEFT JOIN StaffEntity s ON d.staffId = s.staffId
             LEFT JOIN PatientEntity p ON a.patientId = p.patientId
             LEFT JOIN DoctorSlotEntity ds ON a.slotId = ds.slotId
-            LEFT JOIN ApptPaymentEntity pay ON a.paymentId = pay.apptPaymentId
+            LEFT JOIN ApptPaymentEntity pay ON a.apptPaymentId = pay.apptPaymentId
             WHERE 1=1
             ${additionalWhere}
             """;
 
     private static final Map<String, String> APPT_SORT_FIELDS = Map.ofEntries(
             Map.entry("apptId", "a.apptId"),
-            Map.entry("apptCode", "a.apptCode"),
             Map.entry("status", "a.status"),
             Map.entry("patientName", "p.name"),
             Map.entry("doctorFirstName", "s.firstName"),
@@ -88,7 +89,6 @@ public class QueryApptsRepoImpl implements QueryApptsRepo {
 
     private static final String SEARCH_FRAGMENT = """
              AND (
-                LOWER(a.apptCode) LIKE LOWER(CONCAT('%', :searchQuery, '%'))
                 OR LOWER(p.name) LIKE LOWER(CONCAT('%', :searchQuery, '%'))
                 OR LOWER(s.firstName) LIKE LOWER(CONCAT('%', :searchQuery, '%'))
                 OR LOWER(s.lastName) LIKE LOWER(CONCAT('%', :searchQuery, '%'))

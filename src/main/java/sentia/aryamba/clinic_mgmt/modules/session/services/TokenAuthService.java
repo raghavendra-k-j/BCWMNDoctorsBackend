@@ -9,7 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.config.PatientConfig;
 import sentia.aryamba.clinic_mgmt.config.StaffConfig;
-import sentia.aryamba.clinic_mgmt.core.exception.DataInConsistentException;
+import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MIdentityAccess;
@@ -61,14 +61,14 @@ public class TokenAuthService {
         UserTokenEntity tokenEntity = userTokenService.validateToken(req.getFacilityId(), req.getToken()).filter(UserTokenEntity::isStaffToken).orElseThrow(() -> HttpException.unauthorized(ms.get(MIdentityAccess.login_failed_title), ms.get(MIdentityAccess.invalid_or_expired_token_detail)));
 
         // Fetch and validate staff
-        StaffEntity staff = staffRepo.findById(tokenEntity.getStaffId()).orElseThrow(() -> new DataInConsistentException("Staff not found: " + tokenEntity.getStaffId()));
+        StaffEntity staff = staffRepo.findById(tokenEntity.getStaffId()).orElseThrow(() -> new DataIntegrityException("Staff not found: " + tokenEntity.getStaffId()));
 
         if (Boolean.FALSE.equals(staff.getIsActive())) {
             throw HttpException.unauthorized(ms.get(MIdentityAccess.login_failed_title), ms.get(MIdentityAccess.user_inactive_detail));
         }
 
         // Fetch and validate role
-        RoleEntity role = roleRepo.findById(staff.getRoleId()).orElseThrow(() -> new DataInConsistentException("Role not found: roleId=" + staff.getRoleId() + ", staffId=" + staff.getStaffId()));
+        RoleEntity role = roleRepo.findById(staff.getRoleId()).orElseThrow(() -> new DataIntegrityException("Role not found: roleId=" + staff.getRoleId() + ", staffId=" + staff.getStaffId()));
 
         if (Boolean.FALSE.equals(role.getIsActive())) {
             throw HttpException.unauthorized(ms.get(MIdentityAccess.login_failed_title), ms.get(MIdentityAccess.role_inactive_detail));
@@ -100,7 +100,7 @@ public class TokenAuthService {
         UserTokenEntity tokenEntity = userTokenService.validateToken(req.getFacilityId(), req.getToken()).filter(UserTokenEntity::isPatientToken).orElseThrow(() -> HttpException.unauthorized(ms.get(MIdentityAccess.login_failed_title), ms.get(MIdentityAccess.invalid_or_expired_token_detail)));
 
         // Fetch and validate patient
-        PatientEntity patient = patientRepo.findById(tokenEntity.getPatientId()).orElseThrow(() -> new DataInConsistentException("Patient not found: " + tokenEntity.getPatientId()));
+        PatientEntity patient = patientRepo.findById(tokenEntity.getPatientId()).orElseThrow(() -> new DataIntegrityException("Patient not found: " + tokenEntity.getPatientId()));
 
         if (Boolean.FALSE.equals(patient.getIsActive())) {
             throw HttpException.unauthorized(ms.get(MIdentityAccess.login_failed_title), ms.get(MIdentityAccess.user_inactive_detail));

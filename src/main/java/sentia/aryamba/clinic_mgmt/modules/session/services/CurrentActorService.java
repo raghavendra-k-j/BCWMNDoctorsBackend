@@ -242,7 +242,7 @@ public class CurrentActorService {
             throw HttpException.unauthorized(ms.get(MIdentityAccess.session_invalid_title), ms.get(MIdentityAccess.session_type_expected_staff_detail));
         }
 
-        StaffEntity staff = staffRepo.findById(tokenDetails.getUserId()).orElseThrow(() -> HttpException.unauthorized(ms.get(MIdentityAccess.login_failed_title), ms.get(MIdentityAccess.staff_not_found_detail)));
+        StaffEntity staff = staffRepo.findByStaffId(Long.parseLong(tokenDetails.getUserId())).orElseThrow(() -> HttpException.unauthorized(ms.get(MIdentityAccess.login_failed_title), ms.get(MIdentityAccess.staff_not_found_detail)));
 
         if (Boolean.FALSE.equals(staff.getIsActive())) {
             throw HttpException.unauthorized(ms.get(MIdentityAccess.login_failed_title), ms.get(MIdentityAccess.staff_inactive_detail));
@@ -284,7 +284,7 @@ public class CurrentActorService {
             throw HttpException.unauthorized(ms.get(MIdentityAccess.session_invalid_title), ms.get(MIdentityAccess.session_type_expected_staff_detail));
         }
 
-        StaffEntity staff = staffRepo.findByStaffIdAndRoleId(tokenDetails.getUserId(),4).orElseThrow(() -> HttpException.unauthorized(ms.get(MIdentityAccess.login_failed_title), ms.get(MIdentityAccess.staff_not_found_detail)));
+        StaffEntity staff = staffRepo.findByStaffIdAndRoleId(Long.parseLong(tokenDetails.getUserId()),4).orElseThrow(() -> HttpException.unauthorized(ms.get(MIdentityAccess.login_failed_title), ms.get(MIdentityAccess.staff_not_found_detail)));
 
         if (Boolean.FALSE.equals(staff.getIsActive())) {
             throw HttpException.unauthorized(ms.get(MIdentityAccess.login_failed_title), ms.get(MIdentityAccess.staff_inactive_detail));

@@ -150,7 +150,7 @@ public class QueryDoctorSlotsService {
         doctorInfo.setLastName(proj.getLastName());
         doctorInfo.setProfilePictureUrl(proj.getProfilePictureUrl());
         doctorInfo.setShowProfilePicture(proj.getShowProfilePicture());
-        doctorInfo.setSpecialization(proj.getSpecialization());
+        doctorInfo.setSpeciality(proj.getSpecialization());
         doctorInfo.setYearsOfExperience(proj.getYearsOfExperience());
         item.setDoctor(doctorInfo);
 

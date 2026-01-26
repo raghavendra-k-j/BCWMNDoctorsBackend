@@ -28,7 +28,6 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.RoleUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.PermissionRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.RolePermissionRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.RoleRepo;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -48,7 +47,6 @@ public class RoleUpsertService {
     private final RolePermissionRepo rolePermissionRepo;
     private final RoleHelperService roleHelperService;
     private final PermissionRepo permissionRepo;
-    private final StaffRepo staffRepo;
 
     //#region Create Role
     @Transactional

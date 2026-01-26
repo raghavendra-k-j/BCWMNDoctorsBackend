@@ -6,7 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
-import sentia.aryamba.clinic_mgmt.core.exception.DataInConsistentException;
+import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
@@ -89,10 +89,10 @@ public class UserOnboardingStatusService {
         status.setContactVerificationStatus(vStatus);
 
         // Check Doctor Profile requirements
-        RoleEntity roleType = roleRepo.findById(staffEntity.getRoleId()).orElseThrow(() -> new DataInConsistentException("Role not found for roleId: " + staffEntity.getRoleId()));
+        RoleEntity roleType = roleRepo.findById(staffEntity.getRoleId()).orElseThrow(() -> new DataIntegrityException("Role not found for roleId: " + staffEntity.getRoleId()));
         if (roleType.getType().isDoctor()) {
             DoctorEntity doctorEntity = doctorRepo.findById(staffEntity.getStaffId())
-                    .orElseThrow(() -> new DataInConsistentException("DoctorEntity not found for the staffEntity id: " + staffEntity.getStaffId()));
+                    .orElseThrow(() -> new DataIntegrityException("DoctorEntity not found for the staffEntity id: " + staffEntity.getStaffId()));
 
             status.setDoctorProfileSetupEnabled(IDAConfigurationHelper.getDoctorProfileSetupEnabled(facilityId));
             status.setDoctorProfileSetupRequired(IDAConfigurationHelper.getStaffDoctorProfileSetupRequired(facilityId));

@@ -10,6 +10,8 @@ import java.time.LocalDate;
 /**
  * Appointment configuration settings for a facility.
  * Used for API responses and validation logic.
+ * <p>
+ * Code Review: COMPLETED
  */
 @AllArgsConstructor
 @NoArgsConstructor

@@ -3,7 +3,8 @@ package sentia.aryamba.clinic_mgmt.modules.staffmgmt.services;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import sentia.aryamba.clinic_mgmt.core.exception.DataInConsistentException;
+import org.springframework.validation.annotation.Validated;
+import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
@@ -28,6 +29,7 @@ import java.util.Optional;
  */
 @Service
 @RequiredArgsConstructor
+@Validated
 public class StaffHelperService {
 
     private final StaffRepo staffRepo;
@@ -129,12 +131,12 @@ public class StaffHelperService {
     /**
      * If the staff entity corresponds to a doctor role, fetch and return the associated DoctorEntity.
      * If the staff entity does not correspond to a doctor role, return null.
-     * If the role or doctor entity is not found, throw DataInConsistentException.
+     * If the role or doctor entity is not found, throw DataIntegrityException.
      */
     public DoctorEntity findDoctorEntityIfDoctor(StaffEntity staffEntity) {
-        var roleEntity = roleRepo.findById(staffEntity.getRoleId()).orElseThrow(() -> new DataInConsistentException("Role not found for id: " + staffEntity.getRoleId()));
+        var roleEntity = roleRepo.findById(staffEntity.getRoleId()).orElseThrow(() -> new DataIntegrityException("Role not found for id: " + staffEntity.getRoleId()));
         if (RoleType.DOCTOR.equals(roleEntity.getType())) {
-            return doctorRepo.findById(staffEntity.getStaffId()).orElseThrow(() -> new DataInConsistentException("Doctor entity not found for staff id: " + staffEntity.getStaffId()));
+            return doctorRepo.findById(staffEntity.getStaffId()).orElseThrow(() -> new DataIntegrityException("Doctor entity not found for staff id: " + staffEntity.getStaffId()));
         } else {
             return null;
         }
@@ -143,7 +145,7 @@ public class StaffHelperService {
 
     /**
      * Helper function where staff must be a doctor and return the DoctorEntity.
-     * If not a doctor, throw DataInConsistentException.
+     * If not a doctor, throw DataIntegrityException.
      */
     public DoctorEntity requireDoctorEntityDoctor(StaffEntity staffEntity) {
         DoctorEntity doctorEntity = findDoctorEntityIfDoctor(staffEntity);
@@ -154,80 +156,75 @@ public class StaffHelperService {
     }
 
     /**
-     * Relatives the staff by facility id and staff id, if not found throws {@link DataInConsistentException}
+     * Relatives the staff by facility id and staff id, if not found throws {@link DataIntegrityException}
      */
     public StaffEntity getByFacilityIdAndStaffId(Long facilityId, Long doctorId) {
-        return staffRepo.findByFacilityIdAndStaffId(facilityId, doctorId).orElseThrow(() -> new DataInConsistentException("Staff not found for facilityId: " + facilityId + " and staffId: " + doctorId));
+        return staffRepo.findByFacilityIdAndStaffId(facilityId, doctorId).orElseThrow(() -> new DataIntegrityException("Staff not found for facilityId: " + facilityId + " and staffId: " + doctorId));
     }
 
-
-
-    //#region GetActiveDoctor
 
     /**
-     * Fetches and validates that the doctor (staff) is active and valid.
-     * Returns error if staff not found, inactive, or not a doctor.
+     * Retrieves staff by ID or throws DataIntegrityException if not found.
+     * Code Review: COMPLETED
      */
-    public ResEither<HttpError, StaffEntity> getActiveDoctor(@NotNull Long facilityId, @NotNull Long doctorId) {
-        // Fetch Staff
-        Optional<StaffEntity> staffOpt = staffRepo.findByFacilityIdAndStaffId(facilityId, doctorId);
-        if (staffOpt.isEmpty()) {
-            return ResEither.error(HttpError.notFound(
-                    ms.get(MStaffMgmt.common_staff_not_found_title),
-                    ms.get(MStaffMgmt.common_staff_not_found_details)
-            ));
+    public StaffEntity getStaffByIdOrThrowDataIntegrityException(@NotNull Long staffId) {
+        return staffRepo.findById(staffId).orElseThrow(() -> new DataIntegrityException("Staff not found for id: " + staffId));
+    }
+
+    /**
+     * Fetches and asserts that the doctor (staff) is active and valid.
+     * Throws HttpException if staff not found, inactive, or not a doctor.
+     * Code Review: COMPLETED
+     */
+    public StaffEntity fetchAndAssertDoctorActive(@NotNull Long facilityId, @NotNull Long doctorId, @NotNull String errorTitle) {
+        StaffEntity staffEntity = staffRepo.findByFacilityIdAndStaffId(facilityId, doctorId)
+                .orElseThrow(() -> HttpException.fromError(
+                        errorTitle,
+                        HttpError.notFound(ms.get(MStaffMgmt.common_staff_not_found_details))
+                ));
+
+        if (Boolean.FALSE.equals(staffEntity.getIsActive())) {
+            throw HttpException.fromError(
+                    errorTitle,
+                    HttpError.conflict(ms.get(MStaffMgmt.common_staff_not_active_detail))
+            );
         }
 
-        StaffEntity staffEntity = staffOpt.get();
-
-        // Validate Active Status
-        if (!Boolean.TRUE.equals(staffEntity.getIsActive())) {
-            return ResEither.error(HttpError.badRequest(
-                    ms.get(MStaffMgmt.common_staff_not_active_title),
-                    ms.get(MStaffMgmt.common_staff_not_active_detail)
-            ));
-        }
-
-        // Verify this staff is actually a doctor
         boolean isDoctor = doctorRepo.existsById(staffEntity.getStaffId());
         if (!isDoctor) {
-            return ResEither.error(HttpError.badRequest(
-                    ms.get(MStaffMgmt.common_staff_not_doctor_title),
-                    ms.get(MStaffMgmt.common_staff_not_doctor_detail)
-            ));
+            throw HttpException.fromError(
+                    errorTitle,
+                    HttpError.badRequest(ms.get(MStaffMgmt.common_staff_not_doctor_detail))
+            );
         }
 
-        return ResEither.value(staffEntity);
+        return staffEntity;
     }
+    //#endregion
 
     /**
      * Fetches and validates that the doctor (staff) exists and is a valid doctor.
      * Does NOT check active status - useful for historical data (e.g., old doctor in reschedule).
      * Returns error if staff not found or not a doctor.
+     * Code Review: COMPLETED
      */
-    public ResEither<HttpError, StaffEntity> getDoctor(@NotNull Long facilityId, @NotNull Long doctorId) {
-        // Fetch Staff
-        Optional<StaffEntity> staffOpt = staffRepo.findByFacilityIdAndStaffId(facilityId, doctorId);
-        if (staffOpt.isEmpty()) {
-            return ResEither.error(HttpError.notFound(
-                    ms.get(MStaffMgmt.common_staff_not_found_title),
-                    ms.get(MStaffMgmt.common_staff_not_found_details)
-            ));
-        }
+    public StaffEntity fetchAndAssertDoctor(@NotNull Long facilityId, @NotNull Long doctorId, String errorTitle) {
+        StaffEntity staffEntity = staffRepo.findByFacilityIdAndStaffId(facilityId, doctorId)
+                .orElseThrow(() -> HttpException.fromError(
+                        ms.get(MStaffMgmt.common_staff_not_found_title),
+                        HttpError.notFound(ms.get(MStaffMgmt.common_staff_not_found_details))
+                ));
 
-        StaffEntity staffEntity = staffOpt.get();
-
-        // Verify this staff is actually a doctor (no active status check)
         boolean isDoctor = doctorRepo.existsById(staffEntity.getStaffId());
         if (!isDoctor) {
-            return ResEither.error(HttpError.badRequest(
+            throw HttpException.fromError(
                     ms.get(MStaffMgmt.common_staff_not_doctor_title),
-                    ms.get(MStaffMgmt.common_staff_not_doctor_detail)
-            ));
+                    HttpError.badRequest(ms.get(MStaffMgmt.common_staff_not_doctor_detail))
+            );
         }
 
-        return ResEither.value(staffEntity);
+        return staffEntity;
     }
-    //#endregion
+
 
 }

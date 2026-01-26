@@ -9,6 +9,10 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+/**
+ * Mode of consultation - Online or Offline
+ * Code Review: COMPLETED
+ */
 @Getter
 @AllArgsConstructor
 public enum ConsultationMode {

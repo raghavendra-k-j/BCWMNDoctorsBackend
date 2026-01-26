@@ -18,6 +18,6 @@ public class DoctorInfo {
     private String phone;
     private String profilePictureUrl;
     private Boolean showProfilePicture;
-    private String specialization;
+    private String speciality;
     private Integer yearsOfExperience;
 }

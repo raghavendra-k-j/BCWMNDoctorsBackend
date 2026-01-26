@@ -50,7 +50,7 @@ public class FacilityBranch_Controller {
     @Operation(summary = "Create a new facility")
     @PostMapping
     public ResponseEntity<FacilityBranch_DTO> createFacilityBranch(@Valid @RequestBody FacilityBranch_DTO facilityDTO) {
-        // Don’t set facilityId here; DB will generateMeetingUid it
+        // Don’t set facilityId here; DB will generate it
         FacilityBranch facilityBranch = FacilityBranch_ResponseDto.toEntity(facilityDTO, true);
         facilityBranch.setBranchId(null); // Ensure it's  null
         FacilityBranch saved = facilityBranchCrudService.createFacilityBranch(facilityBranch);

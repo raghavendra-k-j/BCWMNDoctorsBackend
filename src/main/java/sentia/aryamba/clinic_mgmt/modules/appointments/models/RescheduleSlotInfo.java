@@ -6,13 +6,14 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import sentia.aryamba.clinic_mgmt.modules.slotmgmt.models.DoctorInfo;
 
 import java.time.LocalDateTime;
 
 /**
  * Slot information for reschedule history display.
  * Contains slot timing and embedded doctor info.
+ * <p>
+ * Code Review: COMPLETED
  */
 @AllArgsConstructor
 @NoArgsConstructor
@@ -26,5 +27,5 @@ public class RescheduleSlotInfo {
     private LocalDateTime startsAt;
     private LocalDateTime endsAt;
 
-    private DoctorInfo doctorInfo;
+    private ApptDoctorInfo doctorInfo;
 }

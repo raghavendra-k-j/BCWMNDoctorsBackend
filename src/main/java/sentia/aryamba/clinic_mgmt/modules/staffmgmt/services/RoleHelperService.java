@@ -4,7 +4,7 @@ import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
-import sentia.aryamba.clinic_mgmt.core.exception.DataInConsistentException;
+import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
@@ -95,7 +95,7 @@ public class RoleHelperService {
     public RoleBase requireRoleBaseById(Long roleId) {
         RoleBase roleBase = findRoleBaseById(roleId);
         if (roleBase == null) {
-            throw new DataInConsistentException("Role ID not found: " + roleId);
+            throw new DataIntegrityException("Role ID not found: " + roleId);
         }
         return roleBase;
     }

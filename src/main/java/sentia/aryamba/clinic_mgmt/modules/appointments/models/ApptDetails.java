@@ -12,23 +12,27 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ConsultationMode
 @Getter
 @Setter
 public class ApptDetails {
+
     private Long apptId;
-    private String apptCode;
     private ApptStatus status;
 
     private ApptPatientInfo patientInfo;
     private ApptDoctorInfo doctorInfo;
     private ApptSlotInfo slotInfo;
+
+    private ConsultationMode consultationMode;
     private Boolean isFreeAppointment;
+
     private ApptPaymentInfo paymentInfo;
+    private ApptBranchInfo branchInfo;
     private ApptMeetingDetails meetingDetails;
+
     private LastRescheduleInfo lastRescheduleInfo;
     private ApptCancellationInfo cancellationInfo;
 
-
-    private ConsultationMode consultationMode;
     private ClinicalCategory clinicalCategory;
     private ApptType apptType;
     private String reason;
     private String symptoms;
+
 }

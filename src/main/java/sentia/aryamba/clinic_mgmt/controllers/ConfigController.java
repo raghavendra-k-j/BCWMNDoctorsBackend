@@ -4,14 +4,11 @@ import io.swagger.v3.oas.annotations.Operation;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.FacilityConfig;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.FacilityBranchService;
-import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.PgUiConfig;
-import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.PGConfigHelper;
+import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.PgUiData;
+import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.PgConfigHelper;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 
@@ -22,7 +19,7 @@ public class ConfigController {
 
     private final FacilityBranchService facilityBranchService;
     private final CurrentActorService currentActorService;
-    private final PGConfigHelper pgConfigHelper;
+    private final PgConfigHelper pgConfigHelper;
 
 
     /**
@@ -38,13 +35,14 @@ public class ConfigController {
     }
 
     /**
-     * Get payment gateway ui configuration for checkout.
+     * Get payment gateway ui data for checkout.
+     * Code Review: COMPLETED
      */
-    @Operation(summary = "Get Payment Gateway UI Configuration for Checkout")
-    @GetMapping("/pg-ui-config")
-    public ResponseEntity<PgUiConfig> getPgUiConfig(HttpServletRequest servletRequest) {
+    @Operation(summary = "Get Payment Gateway UI Data for Checkout")
+    @GetMapping("/{facilityId}/pg-ui-data")
+    public ResponseEntity<PgUiData> getPgUiData(@PathVariable("facilityId") Long facilityId, HttpServletRequest servletRequest) {
         CurrentActor actor = currentActorService.actorFromRequest(servletRequest);
-        var config = pgConfigHelper.getPgUiConfig(actor.getFacilityId());
+        var config = pgConfigHelper.getPgUiData(facilityId);
         return ResponseEntity.ok(config);
     }
 

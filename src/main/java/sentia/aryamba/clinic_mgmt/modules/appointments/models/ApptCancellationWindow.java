@@ -7,6 +7,13 @@ import lombok.Setter;
 
 import java.time.LocalDateTime;
 
+/**
+ * Result of cancellation window computation.
+ * Contains both
+ * - pure computational results
+ * - optional presentation data(notAllowedMessage).
+ * Code Review: COMPLETED
+ */
 @Getter
 @Setter
 @NoArgsConstructor
@@ -19,17 +26,26 @@ public class ApptCancellationWindow {
     private boolean allowed;
 
     /**
-     * The configured lead time (minutes) required before appointment start.
+     * The configured lead time (minutes) before appointment start.
+     * Example: 60 means cancellation must be done at least 60 minutes before start time.
      */
     private Integer leadTimeMinutes;
 
     /**
-     * The exact date/time after which cancellation is forbidden.
+     * Cutoff time after which cancellation is forbidden. Null if leadTimeMinutes is 0.
+     * Calculated as appointment start time minus lead time at the time of computation.
      */
     private LocalDateTime deadline;
 
     /**
-     * If allowed = false, this contains the localized reason (e.g., "Too late").
+     * The reference "now" time used for computation.
+     */
+    private LocalDateTime wrtDateTime;
+
+    /**
+     * Optional user-friendly message explaining why cancellation is not allowed.
+     * Null when allowed=true or when message generation is not requested.
+     * This is a presentation concern, not part of the core computation.
      */
     private String notAllowedMessage;
 }

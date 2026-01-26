@@ -9,6 +9,13 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+/**
+ * Represents the lifecycle status of an appointment.
+ * TENTATIVE -> CANCELLED (Terminal)
+ * TENTATIVE -> CONFIRMED -> COMPLETED (Terminal)
+ * <p>
+ * Code Review: COMPLETED
+ */
 @AllArgsConstructor
 @Getter
 public enum ApptStatus {
