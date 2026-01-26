@@ -38,6 +38,7 @@ public class ApptListItem {
     // Payment Info
     private ApptPaymentStatus paymentStatus;
     private Boolean isFreeAppointment;
+    private Boolean hasRecordsToUpload;
 
     // Audit Info
     private LocalDateTime createdAt;

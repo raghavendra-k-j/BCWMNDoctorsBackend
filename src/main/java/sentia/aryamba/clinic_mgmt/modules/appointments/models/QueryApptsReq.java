@@ -23,7 +23,11 @@ public class QueryApptsReq extends PagedReq {
     private String patientId;
     private List<ApptStatus> statuses;
     private List<ApptPaymentStatus> paymentStatuses;
+    private Boolean isFreeAppointment;
 
     private LocalDateTime slotStartsAt;
     private LocalDateTime slotEndsAt;
+
+    private LocalDateTime createdAtFrom;
+    private LocalDateTime createdAtTo;
 }

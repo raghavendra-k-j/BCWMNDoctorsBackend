@@ -34,7 +34,7 @@ public class QueryApptsRepoImpl implements QueryApptsRepo {
                 a.patientId, p.name,
                 a.doctorId, s.firstName, s.lastName,
                 ds.startsAt, ds.endsAt,
-                pay.status, a.isFreeAppointment,
+                pay.status, a.isFreeAppointment, a.hasRecordsToUpload,
                 a.createdAt
             )
             FROM ApptEntity a
@@ -86,6 +86,10 @@ public class QueryApptsRepoImpl implements QueryApptsRepo {
     private static final String PAYMENT_STATUSES_FRAGMENT = " AND pay.status IN :paymentStatuses";
     private static final String SLOT_STARTS_AT_FRAGMENT = " AND ds.startsAt >= :startsAt";
     private static final String SLOT_ENDS_AT_FRAGMENT = " AND ds.endsAt < :endsAt";
+
+    private static final String CREATED_AT_FROM_FRAGMENT = " AND a.createdAt >= :createdAtFrom";
+    private static final String CREATED_AT_TO_FRAGMENT = " AND a.createdAt < :createdAtTo";
+    private static final String IS_FREE_APPOINTMENT_FRAGMENT = " AND a.isFreeAppointment = :isFreeAppointment";
 
     private static final String SEARCH_FRAGMENT = """
              AND (
@@ -154,6 +158,18 @@ public class QueryApptsRepoImpl implements QueryApptsRepo {
             additionalWhere.append(SLOT_ENDS_AT_FRAGMENT);
         }
 
+        if (specs.getCreatedAtFrom() != null) {
+            additionalWhere.append(CREATED_AT_FROM_FRAGMENT);
+        }
+
+        if (specs.getCreatedAtTo() != null) {
+            additionalWhere.append(CREATED_AT_TO_FRAGMENT);
+        }
+
+        if (specs.getIsFreeAppointment() != null) {
+            additionalWhere.append(IS_FREE_APPOINTMENT_FRAGMENT);
+        }
+
         if (specs.getSearchQuery() != null && !specs.getSearchQuery().isBlank()) {
             Long idQuery = ParseUtils.toLongOrNull(specs.getSearchQuery());
             Map<String, String> searchPlaceholders = new HashMap<>();
@@ -194,6 +210,18 @@ public class QueryApptsRepoImpl implements QueryApptsRepo {
 
         if (specs.getSlotEndsAt() != null) {
             params.put("endsAt", specs.getSlotEndsAt());
+        }
+
+        if (specs.getCreatedAtFrom() != null) {
+            params.put("createdAtFrom", specs.getCreatedAtFrom());
+        }
+
+        if (specs.getCreatedAtTo() != null) {
+            params.put("createdAtTo", specs.getCreatedAtTo());
+        }
+
+        if (specs.getIsFreeAppointment() != null) {
+            params.put("isFreeAppointment", specs.getIsFreeAppointment());
         }
 
         if (specs.getSearchQuery() != null && !specs.getSearchQuery().isBlank()) {
