@@ -29,7 +29,7 @@ public class FacilityBranch_ServiceImpl implements FacilityBranch_CRUDService,Fa
         }
 
         branch.setBranchId(null); // let DB auto-generateMeetingUid
-        branch.setCreatedDate(LocalDateTime.now());
+//        branch.setCreatedDate(LocalDateTime.now());
         return facilityBranchRepository.save(branch);
     }
 

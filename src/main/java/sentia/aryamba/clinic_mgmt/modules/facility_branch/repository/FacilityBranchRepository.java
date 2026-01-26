@@ -12,6 +12,9 @@ public interface FacilityBranchRepository extends JpaRepository<FacilityBranch, 
     Optional<Facility> findByBranchName(String branch_name);
     boolean existsByBranchName(String branch_name);
 
-    List<FacilityBranch> findByFacilityIdAndBranchIsActiveTrue(Integer facilityId);
+    FacilityBranch findByFacilityIdAndBranchIdAndIsActiveTrue(Long facilityId, Long branchId);
 
+    boolean existsByFacilityIdAndBranchIdAndIsActiveTrue(Long facilityId, Long branchId);
+
+    List<FacilityBranch> findByFacilityIdAndIsActiveTrue(Long facilityId);
 }

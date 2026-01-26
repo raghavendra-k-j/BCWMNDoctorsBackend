@@ -15,8 +15,8 @@ public class FacilityBranch_DTO {
     @Schema(description = "branchId ID (auto-generated)", accessMode = Schema.AccessMode.READ_ONLY)
     @JsonProperty(access = Access.READ_ONLY)
 
-        private Integer branchId;
-        private Integer facilityId;
+        private Long branchId;
+        private Long facilityId;
         private String branchName;
         private String branchType;
         private String branchLogo;
@@ -33,9 +33,9 @@ public class FacilityBranch_DTO {
         private LocalDateTime branchActivatedAt;
         private LocalDateTime branchInactivatedAt;
         private String branchInactiveReason;
-        private String createdBy;
+        private Long createdBy;
         private LocalDateTime createdDate;
-        private String updatedBy;
+        private Long updatedBy;
         private LocalDateTime updatedDate;
 }
 

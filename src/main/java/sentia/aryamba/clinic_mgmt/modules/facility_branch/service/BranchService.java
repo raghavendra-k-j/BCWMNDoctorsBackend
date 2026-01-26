@@ -13,16 +13,16 @@ public class BranchService {
 
     FacilityBranchRepository facilityBranchRepository;
 
-    public List<FacilityBranchResponse> getBranchesByFacility(Integer facilityId) {
+    public List<FacilityBranchResponse> getBranchesByFacility(Long facilityId) {
         return facilityBranchRepository
-                .findByFacilityIdAndBranchIsActiveTrue(facilityId)
+                .findByFacilityIdAndIsActiveTrue(facilityId)
                 .stream()
                 .map(b -> new FacilityBranchResponse(
                         b.getBranchId(),
                         b.getBranchName(),
                         b.getBranchType(),
                         b.getBranchCity(),
-                        b.getBranchIsActive()
+                        b.getIsActive()
                 ))
                 .toList();
     }

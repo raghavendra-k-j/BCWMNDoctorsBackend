@@ -24,14 +24,14 @@ public class FacilityBranch_ResponseDto {
         dto.setBranchContactNumber(facilityBranch.getBranchContactNumber());
         dto.setBranchWebsite(facilityBranch.getBranchWebsite());
         dto.setBranchEmail(facilityBranch.getBranchEmail());
-        dto.setBranchIsActive(facilityBranch.getBranchIsActive());
-        dto.setBranchActivatedAt(facilityBranch.getBranchActivatedAt());
-        dto.setBranchInactivatedAt(facilityBranch.getBranchInactivatedAt());
-        dto.setBranchInactiveReason(facilityBranch.getBranchInactiveReason());
+        dto.setBranchIsActive(facilityBranch.getIsActive());
+        dto.setBranchActivatedAt(facilityBranch.getActivatedAt());
+        dto.setBranchInactivatedAt(facilityBranch.getInactivatedAt());
+        dto.setBranchInactiveReason(facilityBranch.getInactiveReason());
         dto.setCreatedBy(facilityBranch.getCreatedBy());
-        dto.setCreatedDate(facilityBranch.getCreatedDate());
+//        dto.setCreatedDate(facilityBranch.getCreatedDate());
         dto.setUpdatedBy(facilityBranch.getUpdatedBy());
-        dto.setUpdatedDate(facilityBranch.getUpdatedDate());
+//        dto.setUpdatedDate(facilityBranch.getUpdatedDate());
 
         return dto;
 
@@ -61,10 +61,10 @@ public class FacilityBranch_ResponseDto {
         facilityBranch.setBranchContactNumber(dto.getBranchContactNumber());
         facilityBranch.setBranchWebsite(dto.getBranchWebsite());
         facilityBranch.setBranchEmail(dto.getBranchEmail());
-        facilityBranch.setBranchIsActive(dto.getBranchIsActive());
-        facilityBranch.setBranchActivatedAt(dto.getBranchActivatedAt());
-        facilityBranch.setBranchInactivatedAt(dto.getBranchInactivatedAt());
-        facilityBranch.setBranchInactiveReason(dto.getBranchInactiveReason());
+        facilityBranch.setIsActive(dto.getBranchIsActive());
+        facilityBranch.setActivatedAt(dto.getBranchActivatedAt());
+        facilityBranch.setInactivatedAt(dto.getBranchInactivatedAt());
+        facilityBranch.setInactiveReason(dto.getBranchInactiveReason());
         facilityBranch.setCreatedBy(dto.getCreatedBy());
         facilityBranch.setUpdatedBy(dto.getUpdatedBy());
 

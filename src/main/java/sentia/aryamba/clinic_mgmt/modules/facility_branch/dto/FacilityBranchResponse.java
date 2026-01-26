@@ -7,7 +7,7 @@ import lombok.Data;
 @AllArgsConstructor
 public class FacilityBranchResponse {
 
-    private Integer branchId;
+    private Long branchId;
     private String branchName;
     private String branchType;
     private String branchCity;

@@ -4,7 +4,16 @@ package sentia.aryamba.clinic_mgmt.modules.facility_branch.entity;
 import jakarta.persistence.*;
 import lombok.*;
 import java.time.LocalDateTime;
+import java.util.List;
+
 import sentia.aryamba.clinic_mgmt.constants.DBConstants;
+import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
+import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
+import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
+import sentia.aryamba.clinic_mgmt.modules.commons.entities.AuditableActivatableEntity;
+import sentia.aryamba.clinic_mgmt.modules.commons.entities.AuditableEntity;
+import sentia.aryamba.clinic_mgmt.modules.medicalhistorymaster.constants.MedicalHistoryMasterConstants;
+import sentia.aryamba.clinic_mgmt.modules.medicalhistorymaster.entity.MedicalHistoryMaster;
 
 
 @Entity
@@ -14,15 +23,15 @@ import sentia.aryamba.clinic_mgmt.constants.DBConstants;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class FacilityBranch {
+public class FacilityBranch extends AuditableEntity implements AuditTrackable<FacilityBranch>,Cloneable{
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = DBConstants.TblFacility_Branch.Columns.BRANCH_ID)
-    private Integer branchId;
+    private Long branchId;
 
     @Column(name = DBConstants.TblFacility_Branch.Columns.FACILITY_ID, nullable = false)
-    private Integer facilityId;
+    private Long facilityId;
 
     @Column(name = DBConstants.TblFacility_Branch.Columns.BRANCH_NAME)
     private String branchName;
@@ -61,27 +70,58 @@ public class FacilityBranch {
     private String branchEmail;
 
     @Column(name = DBConstants.TblFacility_Branch.Columns.BRANCH_IS_ACTIVE)
-    private Boolean branchIsActive = true;
+    private Boolean isActive = true;
 
-    @Column(name = DBConstants.TblFacility_Branch.Columns.BRANCH_ACTIVATED_AT)
-    private LocalDateTime branchActivatedAt = LocalDateTime.now();
+    @Column(name = DBConstants.DeactivatableColumns.ACTIVATED_AT)
+    private LocalDateTime activatedAt;
 
-    @Column(name = DBConstants.TblFacility_Branch.Columns.BRANCH_INACTIVATED_AT)
-    private LocalDateTime branchInactivatedAt;
+    @Column(name = DBConstants.DeactivatableColumns.INACTIVATED_AT)
+    private LocalDateTime inactivatedAt;
 
-    @Column(name = DBConstants.TblFacility_Branch.Columns.BRANCH_INACTIVE_REASON)
-    private String branchInactiveReason;
+    @Column(name = DBConstants.DeactivatableColumns.INACTIVE_REASON)
+    private String inactiveReason;
 
-    @Column(name = DBConstants.TblFacility_Branch.Columns.CREATED_BY, nullable = false)
-    private String createdBy;
+    @Column(name = DBConstants.BasicDateColumns.CREATED_BY, nullable = false)
+    private Long createdBy;
 
-    @Column(name = DBConstants.TblFacility_Branch.Columns.CREATED_DATE, updatable = false)
-    private LocalDateTime createdDate = LocalDateTime.now();
+    @Column(name = DBConstants.BasicDateColumns.CREATED_DATE, updatable = false)
+    private LocalDateTime createdAt = LocalDateTime.now();
 
-    @Column(name = DBConstants.TblFacility_Branch.Columns.UPDATED_BY)
-    private String updatedBy;
+    @Column(name = DBConstants.BasicDateColumns.UPDATED_BY)
+    private Long updatedBy;
 
-    @Column(name = DBConstants.TblFacility_Branch.Columns.UPDATED_DATE)
-    private LocalDateTime updatedDate = LocalDateTime.now();
+    @Column(name = DBConstants.BasicDateColumns.UPDATED_DATE)
+    private LocalDateTime updatedAt;
+
+    @Override
+    public List<AuditValue> getAuditData(FacilityBranch oldEntity) {
+        return AuditUtils.compareEntities(oldEntity, this);
+
+    }
+    @Override
+    public List<AuditValue> getDeleteAuditData() {
+        return AuditUtils.getDeleteAuditData(this);
+    }
+
+    @Override
+    public String getAuditRecordId() {
+        return this.branchId.toString();
+    }
+
+    @Override
+    public String getTableName() {
+        return DBConstants.TblFacility_Branch.TABLE_NAME;
+
+    }
+
+
+    @Override
+    public FacilityBranch clone() {
+        try {
+            return (FacilityBranch) super.clone();
+        } catch (CloneNotSupportedException e) {
+            throw new AssertionError();
+        }
+    }
 }
 
