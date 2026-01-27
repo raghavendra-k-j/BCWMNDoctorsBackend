@@ -55,7 +55,7 @@ public class AccountSetupService {
         if (actor.getType().isStaff()) {
             return accountSetupHelper.getAccountSetupStatusForStaff(actor.getId());
         } else if (actor.getType().isPatient()) {
-            return accountSetupHelper.getAccountSetupStatusForPatient(actor.getId().toString());
+            return accountSetupHelper.getAccountSetupStatusForPatient(actor.getActorId());
         } else {
             throw new UnsupportedOperationException("Unsupported user type: " + actor.getType());
         }
@@ -69,7 +69,7 @@ public class AccountSetupService {
         if (actor.getType().isStaff()) {
             accountSetupHelper.recomputeAccountSetupStatusForStaff(actor.getId());
         } else if (actor.getType().isPatient()) {
-            accountSetupHelper.recomputeAccountSetupStatusForPatient(actor.getId().toString());
+            accountSetupHelper.recomputeAccountSetupStatusForPatient(actor.getActorId());
         } else {
             throw new UnsupportedOperationException("Unsupported user type: " + actor.getType());
         }

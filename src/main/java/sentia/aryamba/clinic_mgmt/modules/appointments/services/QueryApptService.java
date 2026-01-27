@@ -40,8 +40,11 @@ public class QueryApptService {
                 req.getPatientId(),
                 req.getStatuses(),
                 req.getPaymentStatuses(),
+                req.getIsFreeAppointment(),
                 req.getSlotStartsAt(),
-                req.getSlotEndsAt()
+                req.getSlotEndsAt(),
+                req.getCreatedAtFrom(),
+                req.getCreatedAtTo()
         );
 
         PagedDbRes<ApptListItem> dbRes = apptRepo.queryAppts(specs);

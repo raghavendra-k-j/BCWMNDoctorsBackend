@@ -25,7 +25,7 @@ public class AppLinkService {
     }
 
     public String getTokenLoginUrl(Long facilityId, String token) {
-        return URLUtils.buildUrl(getBaseUrl(facilityId), "/auth/token", Map.of("token", token));
+        return URLUtils.buildUrl(getBaseUrl(facilityId), "/token-login", Map.of("token", token));
     }
 
     public String getAccountSetupUrl(Long facilityId, String token) {
