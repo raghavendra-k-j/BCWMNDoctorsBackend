@@ -33,6 +33,8 @@ public class ApptCancellationConst {
     public static final String COL_REFUND_STATUS = "apcl_refund_status";
     public static final String COL_REFUND_INELIGIBLE_REASON = "apcl_refund_ineligible_reason";
     public static final String COL_REFUND_MODE = "apcl_refund_mode";
+    public static final String COL_APPT_PG_REFUND_ID = "apcl_pg_refund_id";
+    public static final String COL_REFUNDED_AT = "apcl_refunded_at";
 
     // Constraints
     public static final int CANCELLATION_REASON_MAX_LENGTH = 500;

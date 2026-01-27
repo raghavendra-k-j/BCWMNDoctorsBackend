@@ -26,4 +26,6 @@ public class ApptRefundInfo {
     private CancellationRefundStatus refundStatus;
     private RefundIneligibleReason ineligibleReason;
     private RefundMode refundMode;
+    private String pgRefundId;
+    private String refundedAt;
 }

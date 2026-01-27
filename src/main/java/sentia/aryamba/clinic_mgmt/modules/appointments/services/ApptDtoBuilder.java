@@ -37,6 +37,7 @@ public class ApptDtoBuilder {
     private final MeetingParticipantRepo meetingParticipantRepo;
     private final ApptRescheduleHistoryService rescheduleHistoryService;
     private final ApptRepo apptRepo;
+    private final ApptRefundRepo apptRefundRepo;
 
 
     /**
@@ -207,6 +208,16 @@ public class ApptDtoBuilder {
         info.setRefundAmount(cancellation.getRefundAmount());
         info.setRefundStatus(cancellation.getRefundStatus());
         info.setIneligibleReason(cancellation.getIneligibleReason());
+
+        if (cancellation.getApptPgRefundId() != null) {
+            apptRefundRepo.findById(cancellation.getApptPgRefundId()).ifPresent(refundEntity -> {
+                info.setPgRefundId(refundEntity.getPgRefundId());
+            });
+        }
+
+        if (cancellation.getRefundedAt() != null) {
+            info.setRefundedAt(cancellation.getRefundedAt().toString());
+        }
         return info;
     }
 
