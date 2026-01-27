@@ -16,6 +16,7 @@ public interface DiagnosisRepository  extends
     DiagnosisEntity findByVisitDiagnosisId(Integer visitDiagnosisId);
 
     List<DiagnosisEntity> findByPatientIdAndVisitIdAndVisitType(String patientId, Integer visitId, String visitType);
+    List<DiagnosisEntity> findByPatientIdAndVisitId(String patientId, Integer visitId);
 
 
     @Query("""
@@ -24,4 +25,17 @@ public interface DiagnosisRepository  extends
     WHERE d.visitId = :visitId and d.patientId = :patientId   ORDER BY d.visitDiagnosisId
 """)
     List<DiagnosisEntity> findByVisitId(String patientId, @Param("visitId") Integer visitId);
+
+
+    @Query("""
+    SELECT d
+    FROM DiagnosisEntity d
+    WHERE d.patientId = :patientId and ( d.diagnosisFinalStatus IS NULL OR d.diagnosisFinalStatus = '' )  ORDER BY d.visitDiagnosisId
+""")
+    List<DiagnosisEntity> findActiveDiagnosisByPatientId(String patientId);
+
+
+    List<DiagnosisEntity> findByPatientIdAndVisitIdOrderByCreatedAtAsc(String patientId, Integer visitId);
+
+
 }

@@ -33,7 +33,7 @@ public class DoctorNonWorkingDayReplaceHelper {
             List<LocalDate> newDates) {
         // Fetch existing active holidays for this batch
         List<DoctorNonWorkingDay> existingHolidays =
-                doctorNonWorkingDayRepository.findByDoctorIdAndBatchId(
+                doctorNonWorkingDayRepository.findByDoctorIdAndBatchIdAndIsActiveTrue(
                         doctorId, transId);
 
         Set<LocalDate> newDateSet = new HashSet<>(newDates);

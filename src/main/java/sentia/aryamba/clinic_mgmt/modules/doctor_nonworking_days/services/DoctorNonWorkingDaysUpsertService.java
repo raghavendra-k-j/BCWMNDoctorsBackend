@@ -28,6 +28,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -66,6 +68,26 @@ public class DoctorNonWorkingDaysUpsertService {
             ctx.setExistingDoctorNonWorkingDays(existingDoctorNonWorkingday.get(0));
         }
 */
+
+        if (ctx.isUpdate()) {
+            List<DoctorNonWorkingDay> existingDays =
+                    doctorNonWorkingDayRepository
+                            .findByDoctorIdAndBatchIdAndIsActiveTrue(
+                                    req.getDoctorId(),
+                                    req.getBatchId()
+                            );
+
+            ctx.setExistingDays(existingDays);
+        }
+
+        Set<LocalDate> existingDates =
+                ctx.isUpdate()
+                        ? ctx.getExistingDays()
+                        .stream()
+                        .map(DoctorNonWorkingDay::getLeaveDate)
+                        .collect(Collectors.toSet())
+                        : Set.of();
+
         List<LocalDate> leaveDateList = DateFns.getDatesBetween(req.getLeaveFromDate(), req.getLeaveToDate());
 
         // 🔥 NEW: replace date range (only for update)

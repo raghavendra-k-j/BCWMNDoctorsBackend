@@ -20,4 +20,7 @@ public interface DiagnosisFollowUpReposistory  extends JpaRepository<DiagnosisFo
     WHERE df.visitId = :visitId and df.patientId = :patientId   ORDER BY df.diagnosisFollowupId
 """)
     List<DiagnosisFollowupEntity> findByVisitId(String patientId, @Param("visitId") Integer visitId);
+
+    List<DiagnosisFollowupEntity> findByVisitDiagnosisIdOrderByCreatedAtAsc(Long visitDiagnosisId);
+
 }

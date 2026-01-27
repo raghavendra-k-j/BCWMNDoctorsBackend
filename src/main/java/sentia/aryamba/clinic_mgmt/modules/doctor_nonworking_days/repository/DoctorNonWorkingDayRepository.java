@@ -65,7 +65,7 @@ public interface DoctorNonWorkingDayRepository extends JpaRepository<DoctorNonWo
     );
 
 
-     List<DoctorNonWorkingDay> findByDoctorIdAndBatchId(Long doctorId, Long batchId);
+     List<DoctorNonWorkingDay> findByDoctorIdAndBatchIdAndIsActiveTrue(Long doctorId, Long batchId);
 
 
 }

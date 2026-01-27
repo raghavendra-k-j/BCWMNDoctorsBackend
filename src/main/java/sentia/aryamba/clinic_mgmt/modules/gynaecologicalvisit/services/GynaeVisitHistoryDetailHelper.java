@@ -3,6 +3,8 @@ package sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.services;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
+import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.entity.DiagnosisEntity;
+import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models.DiagnosisDetails;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.AppointmentDetailsForVisit;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 
@@ -26,4 +28,6 @@ public class GynaeVisitHistoryDetailHelper {
             return appointmentEntityList.get(0);
 
     }
+
+
 }

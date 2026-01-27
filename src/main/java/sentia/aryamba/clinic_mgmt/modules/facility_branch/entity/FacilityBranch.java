@@ -123,5 +123,18 @@ public class FacilityBranch extends AuditableEntity implements AuditTrackable<Fa
             throw new AssertionError();
         }
     }
+
+    @PrePersist
+    protected void onCreate() {
+        if (isActive == null) isActive = Boolean.TRUE;
+        if (createdAt == null) createdAt = LocalDateTime.now();
+        if (updatedAt == null) updatedAt = LocalDateTime.now();
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        if (isActive == null) isActive = Boolean.TRUE;
+        updatedAt = LocalDateTime.now();
+    }
 }
 

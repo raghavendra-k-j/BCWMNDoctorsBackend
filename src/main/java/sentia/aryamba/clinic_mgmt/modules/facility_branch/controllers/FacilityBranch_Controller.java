@@ -9,17 +9,16 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import sentia.aryamba.clinic_mgmt.core.pagination.PageResponse;
+import sentia.aryamba.clinic_mgmt.modules.commons.models.DeactivateEntityReq;
+import sentia.aryamba.clinic_mgmt.modules.facility.entity.Facility;
 import sentia.aryamba.clinic_mgmt.modules.facility_branch.dto.*;
 import sentia.aryamba.clinic_mgmt.modules.facility_branch.entity.FacilityBranch;
-import sentia.aryamba.clinic_mgmt.modules.facility_branch.service.BranchService;
-import sentia.aryamba.clinic_mgmt.modules.facility_branch.service.FacilityBranchUpsertService;
-import sentia.aryamba.clinic_mgmt.modules.facility_branch.service.FacilityBranch_CRUDService;
-import sentia.aryamba.clinic_mgmt.modules.facility_branch.service.FacilityBranch_Service;
-import sentia.aryamba.clinic_mgmt.modules.medicalhistorymaster.models.MedicalHistoryMasterDetails;
-import sentia.aryamba.clinic_mgmt.modules.medicalhistorymaster.models.MedicalHistoryMasterUpsertRequest;
+import sentia.aryamba.clinic_mgmt.modules.facility_branch.service.*;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.FacilityDetails;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.FacilityLogoService;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorymaster.services.MedicalHistoryMasterDataServie;
-import sentia.aryamba.clinic_mgmt.modules.medicalhistorymaster.services.MedicalHistoryMasterUpsertService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 
@@ -31,12 +30,10 @@ import java.util.List;
 @Tag(name = "Facility Branch Management", description = "Operations for managing facility Branch")
 public class FacilityBranch_Controller {
 
-    private final FacilityBranch_CRUDService facilityBranchCrudService;
-    private final FacilityBranch_Service facilityBranchService;
-    private final BranchService branchService;
 
+    private final BranchService branchService;
+    private final FacilityBranchLogoService facilityLogoService;
     private final CurrentActorService currentActorService;
-    private final MedicalHistoryMasterDataServie doctorNonWorkingDaysService;
     private final FacilityBranchUpsertService facilityBranchUpsertService;
 
 /*
@@ -69,15 +66,15 @@ public class FacilityBranch_Controller {
         return ResponseEntity.ok(FacilityBranch_ResponseDto.toDTO(updated));
     }*/
 
-    // Get Facility by ID
+  /*  // Get Facility by ID
     @Operation(summary = "Get a facility by ID")
     @GetMapping("/{branchId}")
     public ResponseEntity<FacilityBranch_DTO> getFacilityBranch_ById(@PathVariable Integer branchId) {
         FacilityBranch facility = facilityBranchCrudService.getFacilityBranch_ById(branchId);
         return ResponseEntity.ok(FacilityBranch_ResponseDto.toDTO(facility));
-    }
+    }*/
 
-    // Get All Facilities (with pagination)
+   /* // Get All Facilities (with pagination)
     @Operation(summary = "Get all facilities")
     @GetMapping
     public ResponseEntity<PageResponse<FacilityBranch_DTO>> getAllFacilityBranches(
@@ -100,9 +97,9 @@ public class FacilityBranch_Controller {
         );
 
         return ResponseEntity.ok(response);
-    }
+    }*/
 
-    // Dynamic Search
+  /*  // Dynamic Search
     @Operation(summary = "Search facilities with filters")
     @PostMapping("/search")
     public ResponseEntity<PageResponse<FacilityBranch_DTO>> searchFacilityBranches(@RequestBody FacilityBranch_SearchRequest request) {
@@ -118,35 +115,90 @@ public class FacilityBranch_Controller {
         );
 
         return ResponseEntity.ok(response);
-    }
+    }*/
 
 
     @GetMapping("/{facilityId}/branches")
     public ResponseEntity<List<FacilityBranchResponse>> getBranches(
-            @PathVariable Long facilityId
-    ) {
+            @PathVariable Long facilityId) {
+
         return ResponseEntity.ok(branchService.getBranchesByFacility(facilityId));
+
     }
-
-
 
 
     @PostMapping
     @Operation(summary = "Create Branch", description = "Create a new Branch")
     public ResponseEntity<FacilityBranchDetails> createFacilityBranch(HttpServletRequest request, @Valid @RequestBody FacilityBranchUpsertReq req) {
         CurrentStaff actor = currentActorService.requireFromRequest(request);
-        FacilityBranchDetails medicaHistoryMasterDetails = facilityBranchUpsertService.upsertMedicalHistoryMaster(actor, req);
-        return ResponseEntity.ok(medicaHistoryMasterDetails);
+        FacilityBranchDetails branchDetails = facilityBranchUpsertService.upsertFacilityBranch(actor, req);
+        return ResponseEntity.ok(branchDetails);
     }
 
-    // Update an existing availability
+    // Update an existing branch
     @PostMapping("/{facilityId}/{branchId}/update")
-    @Operation(summary = "Edit Medical history master", description = "Edit a new medical history master")
+    @Operation(summary = "Edit Branch", description = "Edit Branch")
     public ResponseEntity<FacilityBranchDetails> update(HttpServletRequest request, @PathVariable("facilityId") Long  facilityId,@PathVariable("branchId") Long branchId, @RequestBody FacilityBranchUpsertReq req) {
         CurrentStaff staff = currentActorService.requireStaffFromRequest(request);
         req.setFacilityId(facilityId);
         req.setBranchId(branchId);
-        FacilityBranchDetails res = facilityBranchUpsertService.upsertMedicalHistoryMaster(staff, req);
+        FacilityBranchDetails res = facilityBranchUpsertService.upsertFacilityBranch(staff, req);
         return ResponseEntity.ok(res);
+    }
+
+
+    @Operation(summary = "get facility branch by facility id with search")
+    @PostMapping("/{facilityId}")
+    public ResponseEntity<PageResponse<FacilityBranchDetails>> getFacilityBranch(
+            HttpServletRequest httpRequest,
+            @PathVariable Long facilityId,
+            @RequestBody FacilityBranch_SearchRequest request
+    ) {
+
+        CurrentStaff actor = currentActorService.requireFromRequest(httpRequest);
+
+        Page<FacilityBranch> page =
+                branchService.searchReports(facilityId, request);
+
+        PageResponse<FacilityBranchDetails> response =
+                new PageResponse<>(
+                        page.getContent()
+                                .stream()
+                                .map(FacilityBranchDetails::toDTO)
+                                .toList(),
+                        page.getNumber(),
+                        page.getSize(),
+                        page.getTotalElements(),
+                        page.getTotalPages(),
+                        page.isLast()
+                );
+
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/{facilityId}/{branchId}/delete")
+    @Operation(summary = "Delete Branch", description = "Delete a branch")
+    public ResponseEntity<FacilityBranchDetails> deleteBranch(HttpServletRequest request, @PathVariable("facilityId") Long facilityId,
+                                                                      @PathVariable("branchId") Long branchId, @Valid @RequestBody DeactivateEntityReq req
+    ) {
+        CurrentStaff actor = currentActorService.requireFromRequest(request);
+        var facilityBranchDetails = facilityBranchUpsertService.deleteBranch(actor, facilityId,branchId,req.getReason());
+        return ResponseEntity.ok(facilityBranchDetails);
+    }
+
+    @Operation(summary = "get facility branch details by facility id and branch id")
+    @GetMapping("/{facilityId}/{branchId}")
+    public ResponseEntity<FacilityBranchDetails> getBranchDetail(HttpServletRequest request, @PathVariable Long facilityId, @PathVariable Long branchId) {
+        CurrentStaff actor = currentActorService.requireFromRequest(request);
+        FacilityBranchDetails completeVisitDetailsDTO =  branchService.getFacilityBranchDetailsById(actor,facilityId,branchId);
+        return ResponseEntity.ok(completeVisitDetailsDTO);
+    }
+
+    @PostMapping("/{facilityId}/{branchId}/logo")
+    @Operation(summary = "Update branch Logo")
+    public ResponseEntity<FacilityBranchDetails> updateLogo(HttpServletRequest request, @PathVariable("facilityId") Long facilityId, @PathVariable("branchId") Long branchId, @RequestParam(value = "file", required = false) MultipartFile file) {
+        CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
+        var updated = facilityLogoService.updateLogo(actor, facilityId,branchId, file);
+        return ResponseEntity.ok(updated);
     }
 }

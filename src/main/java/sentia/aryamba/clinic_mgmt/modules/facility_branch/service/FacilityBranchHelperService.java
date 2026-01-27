@@ -2,7 +2,10 @@ package sentia.aryamba.clinic_mgmt.modules.facility_branch.service;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
+import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
+import sentia.aryamba.clinic_mgmt.i18n.MBranch;
 import sentia.aryamba.clinic_mgmt.modules.facility_branch.entity.FacilityBranch;
 import sentia.aryamba.clinic_mgmt.modules.facility_branch.repository.FacilityBranchRepository;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
@@ -18,7 +21,7 @@ public class FacilityBranchHelperService {
 
 
     /**
-     * Find patient by patientId within the scope of the current staff or return null if not found.
+     * Find branch by branchId within the scope of the current staff or return null if not found.
      */
     public FacilityBranch findByIdInScope(CurrentStaff currentStaff, Long facilityId, Long branchId) {
         // TODO: validate currentStaff scope when branch logic is confirmed
@@ -28,19 +31,19 @@ public class FacilityBranchHelperService {
 
     public FacilityBranch findByIdInScopeOrThrow(CurrentStaff currentStaff, Long facilityId,Long branchId) {
         var entity = findByIdInScope(currentStaff, facilityId,branchId);
-       /* if (entity == null) {
-            HttpError error = HttpError.notFound(ms.get(MFacilityHoliday.get_faciityholiday_failed_title, ms.get(MFacilityHoliday.get_faciityholiday_failed_details)));
+        if (entity == null) {
+            HttpError error = HttpError.notFound(ms.get(MBranch.branch_not_found_title, ms.get(MBranch.branch_not_found_details)));
             throw HttpException.fromError(error);
-        }*/
+        }
         return entity;
     }
 
     public FacilityBranch findActiveByIdInScopeOrThrow(CurrentStaff currentStaff, Long facilityId,Long branchId) {
         var entity = findByIdInScopeOrThrow(currentStaff, facilityId,branchId);
-       /* if (Boolean.FALSE.equals(entity.getAc())) {
-            HttpError error = HttpError.conflict(ms.get(MPatientMgmt.patient_inactive_title, ms.get(MPatientMgmt.patient_inactive_details)));
+        if (Boolean.FALSE.equals(entity.getIsActive())) {
+            HttpError error = HttpError.conflict(ms.get(MBranch.common_branch_not_active_title, ms.get(MBranch.common_branch_not_active_detail)));
             throw HttpException.fromError(error);
-        }*/
+        }
         return entity;
     }
 }

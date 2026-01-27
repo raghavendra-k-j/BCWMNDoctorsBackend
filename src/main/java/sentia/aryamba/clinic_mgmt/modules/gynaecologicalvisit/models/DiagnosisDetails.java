@@ -4,6 +4,7 @@ import lombok.*;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Getter
 @Setter
@@ -12,9 +13,9 @@ import java.time.LocalDateTime;
 @Builder
 public class DiagnosisDetails {
 
-    private Long visitDiagnosisId;
+    private Integer visitDiagnosisId;
     private String patientId;
-    private Long visitId;
+    private Integer visitId;
     private String visitType;
     private String icdCode;
     private String diagnosisInitialStatus;
@@ -28,4 +29,7 @@ public class DiagnosisDetails {
     private LocalDateTime createdAt;
     private Integer updatedBy;
     private LocalDateTime updatedAt;
+
+    private List<DiagnosisFollowUpDetails> followUps;
+
 }

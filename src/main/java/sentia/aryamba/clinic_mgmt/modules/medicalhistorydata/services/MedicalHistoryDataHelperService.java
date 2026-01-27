@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
+import sentia.aryamba.clinic_mgmt.i18n.MMedicalHistory;
 import sentia.aryamba.clinic_mgmt.i18n.MPatientMgmt;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.entity.MedicalHistoryData;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.repository.MedicalHistoryDataRepository;
@@ -38,7 +39,7 @@ public class MedicalHistoryDataHelperService {
     public MedicalHistoryData findByIdInScopeOrThrow(CurrentActor CurrentPatient, Long Id) {
         var entity = findByIdInScope(CurrentPatient, Id);
         if (entity == null) {
-            HttpError error = HttpError.notFound(ms.get(MPatientMgmt.patient_not_found_title, ms.get(MPatientMgmt.patient_not_found_details)));
+            HttpError error = HttpError.notFound(ms.get(MMedicalHistory.update_patientmedicalhistory_failed_title, ms.get(MMedicalHistory.create_patientmedicalhistory_failed_title)));
             throw HttpException.fromError(error);
         }
         return entity;

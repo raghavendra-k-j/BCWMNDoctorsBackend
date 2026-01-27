@@ -14,8 +14,10 @@ import sentia.aryamba.clinic_mgmt.i18n.MDoctorNonWorkingDays;
 import sentia.aryamba.clinic_mgmt.i18n.MFacilityHoliday;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.commons.utils.DateFns;
+import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.DoctorNonWorkingDay;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.FacilityHoliday;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.service.TimeSlotGenerationService;
+import sentia.aryamba.clinic_mgmt.modules.doctor_nonworking_days.models.DoctorNonWorkingDaysUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.facility_holiday.context.FacilityHolidayUpsertContext;
 import sentia.aryamba.clinic_mgmt.modules.facility_holiday.models.FacilityHolidayDetails;
 import sentia.aryamba.clinic_mgmt.modules.facility_holiday.models.FacilityHolidayUpsertReq;
@@ -28,6 +30,9 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -65,10 +70,19 @@ public class FacilityHolidayUpsertService {
         }
 
         // Fetch Active Patient for Update
-       /* if (ctx.isUpdate()) {
+        if (ctx.isUpdate()) {
             List<FacilityHoliday> existingPatient = facilityHolidayHelperService.findActiveByIdInScopeOrThrow(actor, req.getFacilityId(),req.getTransId());
-            ctx.setExistingFacilityHoliday(existingPatient);
-        }*/
+            ctx.setExistingFacilityHolidayList(existingPatient);
+
+            existingPatient.forEach(h -> h.setHolidayDate(h.getHolidayDate()));
+
+            Map<LocalDate, FacilityHoliday> existingHolidayMap =
+                    existingPatient.stream()
+                            .collect(Collectors.toMap(
+                                    FacilityHoliday::getExistingHolidayDate,
+                                    h -> h));
+            ctx.setExistingHolidayMap(existingHolidayMap);
+        }
 
         List<LocalDate> leaveDateList = DateFns.getDatesBetween(req.getFromDate(),req.getToDate());
 
@@ -91,14 +105,14 @@ public class FacilityHolidayUpsertService {
         for(LocalDate date : leaveDateList) {
             // Do Update
             req.setHolidayDate(date);
-            if (ctx.isUpdate()) {
+            /*if (ctx.isUpdate()) {
                 FacilityHoliday existingHoliday = facilityHolidayHelperService.findActiveByIdInScopeOrThrow(actor, req.getFacilityId(),req.getTransId(),date);
 //                ctx.setExistingHolidayByDate(date,existingPatient);
                 ctx.setExistingFacilityHoliday(existingHoliday);
-            }
+            }*/
             ResEither<HttpError, FacilityHoliday> upsertEither = doUpdateFacilityHoliday(actor, req, ctx);
             if (upsertEither.isError()) {
-                String title = ctx.isUpdate() ? ms.get(MDoctorNonWorkingDays.create_doctor_failed_title) : ms.get(MDoctorNonWorkingDays.create_doctor_failed_title);
+                String title = ctx.isUpdate() ? ms.get(MFacilityHoliday.create_facility_holiday_failed_title) : ms.get(MFacilityHoliday.update_facility_holiday_failed_title);
                 throw HttpException.fromError(title, upsertEither.getError());
             }
             savedEntity = upsertEither.getValue();
@@ -123,21 +137,38 @@ public class FacilityHolidayUpsertService {
     @Transactional
     private ResEither<HttpError, FacilityHoliday> doUpdateFacilityHoliday(CurrentStaff actor, FacilityHolidayUpsertReq req, FacilityHolidayUpsertContext ctx) {
         // Perform Db Uniqueness Validation
-        boolean isCreateForDate =
-                !ctx.isUpdate() || ctx.getExistingFacilityHoliday() == null;
+        boolean isCreateForDate = !ctx.isUpdate() ;
 
-        if(isCreateForDate) {
+        boolean isUpdate = ctx.isUpdate();
+
+//        if(isCreateForDate || isUpdate) {
             var validationError = performUniquenessValidation(req);
             if (validationError != null) {
                 return ResEither.error(validationError);
             }
-        }
+//        }
 
         FacilityHoliday oldEntity = null;
 
         if (ctx.isUpdate()) {
             FacilityHoliday existing =
-                    ctx.getExistingFacilityHoliday();
+                    ctx.getExistingHolidayMap().get(req.getExistingHolidayDate());
+            ctx.setExistingFacilityHoliday(existing);
+
+            if (ctx.getExistingFacilityHoliday() != null) {
+
+                boolean changed = hasChanges(
+                        ctx.getExistingFacilityHoliday(),
+                        req
+                );
+
+                if (!changed) {
+                    return ResEither.error(
+                            HttpError.badRequest("No changes made")
+                    );
+                }
+            }
+
 
            /* if (existing == null) {
                 return ResEither.error(
@@ -175,7 +206,7 @@ public class FacilityHolidayUpsertService {
     private HttpError performUniquenessValidation(FacilityHolidayUpsertReq req) {
 
         boolean exists = facilityHolidayRepository
-                .existsOverlappingHoliday(req.getFacilityId(), req.getHolidayDate());
+                .existsOverlappingHoliday(req.getFacilityId(), req.getHolidayDate(),req.getTransId());
 
         if (exists) {
             return HttpError.conflict(ms.get(MFacilityHoliday.faciityholiday_exists_for_selecteddates_details));
@@ -311,4 +342,18 @@ public class FacilityHolidayUpsertService {
 
         return maxPregNo+1;
     }
+
+    private boolean hasChanges(
+            FacilityHoliday existing,
+            FacilityHolidayUpsertReq req
+    ) {
+        return !Objects.equals(existing.getHolidayDate(), req.getHolidayDate())
+//                || !Objects.equals(existing.getFromDate(), req.getFromDate())
+//                || !Objects.equals(existing.getToDate(), req.getToDate())
+                || !Objects.equals(existing.getFromTime(), req.getFromTime())
+                || !Objects.equals(existing.getToTime(), req.getToTime())
+                || !Objects.equals(existing.getReason(), req.getReason())
+                || !Objects.equals(existing.getDescription(), req.getDescription());
+    }
+
 }

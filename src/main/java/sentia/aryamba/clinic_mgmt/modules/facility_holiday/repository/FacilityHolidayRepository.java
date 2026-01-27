@@ -6,7 +6,6 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.FacilityHoliday;
-import sentia.aryamba.clinic_mgmt.modules.patientreports.entity.PatientUploadedReport;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -23,7 +22,7 @@ public interface FacilityHolidayRepository extends JpaRepository<FacilityHoliday
 
     FacilityHoliday findByHolidayId(Long patientId);
 
-    FacilityHoliday findByFacilityIdAndTransIdAndHolidayDate(Long facilityId,  Long transId,LocalDate holidayDate);
+    FacilityHoliday findByFacilityIdAndTransIdAndHolidayDateAndIsActiveTrue(Long facilityId, Long transId, LocalDate holidayDate);
 
     List<FacilityHoliday> findByFacilityIdAndTransIdAndIsActiveTrue(Long facilityId, Long holidayId);
 
@@ -47,9 +46,12 @@ public interface FacilityHolidayRepository extends JpaRepository<FacilityHoliday
     WHERE h.facilityId = :facilityId
       AND h.isActive = true
       AND h.holidayDate = :holidayDate
+      AND h.transId != :transId
 """)
     boolean existsOverlappingHoliday(
             @Param("facilityId") Long facilityId,
-            @Param("holidayDate") LocalDate leaveDate
-    );
+            @Param("holidayDate") LocalDate leaveDate,
+            @Param("transId") Long transId
+
+            );
 }

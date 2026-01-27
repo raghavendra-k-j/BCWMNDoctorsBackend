@@ -27,4 +27,5 @@ public class FacilityHolidayUpsertReq {
     private String reason;
     private LocalTime fromTime;
     private LocalTime toTime;
+    private LocalDate existingHolidayDate;
 }

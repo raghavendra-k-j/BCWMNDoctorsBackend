@@ -466,7 +466,13 @@ public class GynaecologyVisitUpsertService {
 
 
         entity.setFollowUpDate(req.getFollowUpDate());
+        entity.setDoctorPrivateNotes(req.getDoctorPrivateNotes());
+        entity.setFollowUpMode(req.getFollowUpMode());
+        entity.setFollowUpInstruction(req.getFollowUpInstructions());
         entity.setAdvice(req.getAdvice());
+        entity.setDoctorPrivateNotes(req.getDoctorPrivateNotes());
+        entity.setFollowUpMode(req.getFollowUpMode());
+        entity.setFollowUpInstruction(req.getFollowUpInstructions());
 
 
         return entity;
@@ -576,6 +582,7 @@ public class GynaecologyVisitUpsertService {
         entity.setMicturition(req.getMicturition());
         entity.setMicturitionComments(req.getMicturitionComments());
         entity.setMenstrualStatus(req.getMenstrualStatus());
+        entity.setMenopauseAttainedYear(req.getMenopauseAttainedYear());
         entity.setInterMenstrualSpotting(req.getInterMenstrualSpotting());
         entity.setMenstrualPattern(req.getMenstrualPattern());
         entity.setCervicalScreeningDone(req.getCervicalScreeningDone());

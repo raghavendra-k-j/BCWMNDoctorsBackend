@@ -13,6 +13,7 @@ import sentia.aryamba.clinic_mgmt.modules.patientvisit.constants.VisitHistoryCon
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.Year;
 import java.util.List;
 
 @Entity
@@ -39,9 +40,6 @@ public class GynaecologyEntity  extends AuditableEntity
     @Column(name = GynaecologyConstants.COL_PRESENT_COMPLAINTS)
     private String presentComplaints;
 
-    @Column(name = GynaecologyConstants.COL_MENSTRUAL_STATUS)
-    private String menstrualStatus;
-
     @Column(name = GynaecologyConstants.COL_CERVICAL_SCREENING_DONE)
     private String cervicalScreeningDone;
 
@@ -53,6 +51,12 @@ public class GynaecologyEntity  extends AuditableEntity
 
     @Column(name = GynaecologyConstants.COL_CERVICAL_SCREENING_RESULT)
     private String cervicalScreeningResult;
+
+    @Column(name = GynaecologyConstants.COL_MENSTRUAL_STATUS)
+    private String menstrualStatus;
+
+    @Column(name = GynaecologyConstants.COL_MENOPAUSE_ATTAINED_YEAR)
+    private Year menopauseAttainedYear;
 
     @Column(name = GynaecologyConstants.COL_LMP)
     private LocalDate lmp;
