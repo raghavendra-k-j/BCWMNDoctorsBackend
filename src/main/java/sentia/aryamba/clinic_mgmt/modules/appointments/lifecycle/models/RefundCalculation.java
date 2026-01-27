@@ -65,4 +65,18 @@ public class RefundCalculation {
      */
     private BigDecimal refundAmount;
 
+    /**
+     * Policy details used for this calculation.
+     */
+    private PolicyInfo policyInfo;
+
+    @AllArgsConstructor
+    @NoArgsConstructor
+    @Getter
+    @Builder
+    public static class PolicyInfo {
+        private Integer earlyPercentage;
+        private Integer latePercentage;
+        private Integer earlyRefundCutoffMinutes;
+    }
 }

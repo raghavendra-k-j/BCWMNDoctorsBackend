@@ -37,7 +37,6 @@ import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.FacilityHelper;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.PatientHelperService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
-import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.entity.DoctorSlotEntity;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.repos.DoctorSlotRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
@@ -64,9 +63,8 @@ public class RescheduleApptService {
     private final ApptRescheduleRepo rescheduleHistoryRepo;
     private final ApptMeetingRepo apptMeetingRepo;
     private final MeetingParticipantRepo meetingParticipantRepo;
-    private final StaffAccessService staffAccessService;
     private final AppSlotBookingHelper appSlotBookingHelper;
-    private final ApptDetailsHelper apptDetailsHelper;
+    private final ApptDtoBuilder apptDtoBuilder;
     private final ApptConfigHelper apptConfigHelper;
     private final AppMessageSource ms;
     private final DateTimeUtils dateTimeUtils;
@@ -185,7 +183,7 @@ public class RescheduleApptService {
             }
         });
 
-        return apptDetailsHelper.buildApptDetails(apptEntity);
+        return apptDtoBuilder.buildApptDetails(apptEntity);
     }
 
 
