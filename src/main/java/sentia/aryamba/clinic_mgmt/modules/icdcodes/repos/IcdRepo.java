@@ -8,17 +8,16 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import sentia.aryamba.clinic_mgmt.modules.icdcodes.entities.IcdEntity;
 
-import java.util.List;
 import java.util.Optional;
 
+/**
+ * Code Review: COMPLETED
+ */
 @Repository
 public interface IcdRepo extends JpaRepository<IcdEntity, Long> {
 
     Optional<IcdEntity> findByCodeAndIcdVersion(String code, String icdVersion);
 
-    List<IcdEntity> findAllByCode(String code);
-
-    boolean existsByCode(String code);
 
     @Query("""
             SELECT i FROM IcdEntity i

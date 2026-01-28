@@ -1,11 +1,11 @@
 package sentia.aryamba.clinic_mgmt.modules.icdcodes.models;
 
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
+/**
+ * Model representing an ICD code.
+ * Code Review: COMPLETED
+ */
 @Getter
 @Setter
 @NoArgsConstructor

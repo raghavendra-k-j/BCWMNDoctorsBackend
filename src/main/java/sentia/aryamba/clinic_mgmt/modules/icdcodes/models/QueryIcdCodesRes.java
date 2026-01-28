@@ -6,6 +6,10 @@ import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
 
 import java.util.List;
 
+/**
+ * Response model for querying ICD codes with pagination.
+ * Code Review: COMPLETED
+ */
 @Getter
 @Setter
 public class QueryIcdCodesRes extends PagedRes<IcdCode> {
