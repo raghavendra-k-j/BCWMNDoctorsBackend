@@ -252,6 +252,7 @@ public class PatientUpsertService {
 
         // Basic Fields
         entity.setHospitalNo(req.getHospitalNo());
+        entity.setRegMode(req.getRegMode());
         entity.setName(req.getName());
         entity.setDob(req.getDob());
         entity.setAge(DateFns.years(req.getDob()));

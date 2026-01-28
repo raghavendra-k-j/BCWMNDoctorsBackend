@@ -41,6 +41,9 @@ public class PatientEntity extends MessageTemplateData implements AuditTrackable
     @Column(name = PatientConst.COL_BRANCH_ID)
     private Long branchId;
 
+    @Column(name = PatientConst.COL_REG_MODE)
+    private String regMode;
+
     @Column(name = PatientConst.COL_SALUTATION)
     private String salutation;
 

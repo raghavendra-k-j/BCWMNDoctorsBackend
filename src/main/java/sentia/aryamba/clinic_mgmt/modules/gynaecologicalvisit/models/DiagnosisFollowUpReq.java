@@ -17,7 +17,7 @@ public class DiagnosisFollowUpReq {
 
     private Integer visitId;
 
-    private Boolean initialOrigin;
+    private String initialOrigin;
 
     private String diagnosisStatus;
 

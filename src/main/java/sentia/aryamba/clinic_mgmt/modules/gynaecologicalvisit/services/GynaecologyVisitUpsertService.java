@@ -145,6 +145,10 @@ public class GynaecologyVisitUpsertService {
             GynaecologyVisitUpsertReq req,
             GynaecologyVisitUpsertContext ctx) {
 
+        ExaminationEntity examination = null;
+        VisitHeaderEntity visit = null;
+        GynaecologyEntity gynecology = null;
+
         List<DiagnosisFollowupEntity> diagnosisFollowUpEntityList = new ArrayList<>();
 
         // Perform Db Uniqueness Validation
@@ -167,8 +171,10 @@ public class GynaecologyVisitUpsertService {
 
 
         // Build visit
-        VisitHeaderEntity visit = buildVisitHeaderEntity(req.getVisitHeaderReq(), ctx);
-        visit = visitHistoryRepo.save(visit);
+        if(req.getVisitHeaderReq() != null) {
+             visit = buildVisitHeaderEntity(req.getVisitHeaderReq(), ctx);
+            visit = visitHistoryRepo.save(visit);
+        }
 
         // Save prescriptions
         List<MedicalHistoryData> medicalHistoryDataList = buildMedicalHistoryEntities(req.getMedicalHistoryDataList(), visit, ctx);
@@ -179,11 +185,15 @@ public class GynaecologyVisitUpsertService {
         if (ctx.isUpdate()) {
             diagnosisFollowUpEntityList = buildDiagnosisFollowUpEntities(req.getDiagnosisFollowUpReqList(), visit, ctx);
         }
-        ExaminationEntity examination = buildExaminationEntity(req.getExaminationReq(), ctx, visit.getVisitType());
-        examination = examinationRepository.save(examination);
+        if(req.getExaminationReq() != null) {
+             examination = buildExaminationEntity(req.getExaminationReq(), ctx, visit.getVisitType());
+            examination = examinationRepository.save(examination);
+        }
 
-        GynaecologyEntity gynecology = buildGynaecologyEntity(req.getGynaecologyReq(), ctx);
-        gynecology = gynaecologyRepository.save(gynecology);
+        if(req.getGynaecologyReq() != null) {
+             gynecology = buildGynaecologyEntity(req.getGynaecologyReq(), ctx);
+            gynecology = gynaecologyRepository.save(gynecology);
+        }
 
         // Save prescriptions
         List<PrescriptionDetailsEntity> presList = buildPrescriptionEntities(req.getPrescriptionReqList(), visit, ctx);
@@ -194,23 +204,29 @@ public class GynaecologyVisitUpsertService {
 
         /// After preparing the AuditTrail , Saving the data in DB.
         /// Because fetching the old record from the DB after saving to prepare AuditTrail will result the same data as new
+        if(medicalHistoryDataList != null)
         medicalHistoryDataList = medicalHistoryDataRepository.saveAll(medicalHistoryDataList);
-        diagnosisEntityList = diagnosisRepository.saveAll(diagnosisEntityList);
+        if(diagnosisEntityList != null)
+            diagnosisEntityList = diagnosisRepository.saveAll(diagnosisEntityList);
+        if(presList != null)
         presList = prescriptionDetailsRepository.saveAll(presList);
+
+        if(invList != null)
         invList = investigationHistoryRepository.saveAll(invList);
 
-        if (ctx.isUpdate())
+        if (ctx.isUpdate() && diagnosisFollowUpEntityList != null)
             diagnosisFollowUpReposistory.saveAll(diagnosisFollowUpEntityList);
 
 
         // Audit
         if (ctx.isUpdate()) {
+            if(visit != null && oldVisitEntity != null)
             auditHelperService.auditUpdates(visit, oldVisitEntity, actor);
 
-            if(oldgynaecologyEntity != null)
+            if(oldgynaecologyEntity != null && gynecology != null)
             auditHelperService.auditUpdates(gynecology, oldgynaecologyEntity, actor);
 
-            if(oldExaminationEntity != null)
+            if(oldExaminationEntity != null && examination != null)
             auditHelperService.auditUpdates(examination, oldExaminationEntity, actor);
 
 
@@ -330,6 +346,7 @@ public class GynaecologyVisitUpsertService {
                 diagnosisEntity.setVisitId(visit.getVisitId());
                 diagnosisEntity.setVisitType(visit.getVisitType());
                 diagnosisEntity.setPatientId(req.getPatientId());
+                diagnosisEntity.setDiagnosisName(req.getDiagnosisName());
                 diagnosisEntity.setIcdCode(req.getIcdCode());
                 diagnosisEntity.setDiagnosisInitialStatus(req.getDiagnosisInitialStatus());
                 diagnosisEntity.setCreatedBy(actor.getId());
@@ -637,6 +654,7 @@ public class GynaecologyVisitUpsertService {
             if (diagnosisFollowupEntity == null) {
 
                 diagnosisFollowupEntity = new DiagnosisFollowupEntity();
+                diagnosisFollowupEntity.setVisitDiagnosisId(req.getVisitDiagnosisId());
                 diagnosisFollowupEntity.setVisitId(visit.getVisitId());
                 diagnosisFollowupEntity.setPatientId(req.getPatientId());
                 diagnosisFollowupEntity.setCreatedBy(actor.getId());

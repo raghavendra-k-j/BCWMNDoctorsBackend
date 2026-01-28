@@ -31,6 +31,230 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+
+@Service
+@RequiredArgsConstructor
+@Validated
+public class DoctorNonWorkingDaysUpsertService {
+
+    private final StaffAccessService staffAccessService;
+    private final AuditHelperService auditHelperService;
+    private final AppMessageSource ms;
+    private final DoctorNonWorkingDayRepository doctorNonWorkingDayRepository;
+    private final TimeSlotGenerationService timeSlotGenerationService;
+    private final DocNonWorkingDaysDetailHelper docNonWorkingDaysDetailHelper;
+
+    // =====================================================
+    // PUBLIC API
+    // =====================================================
+
+    @Transactional
+    public List<DoctorNonworkingDaysDetails> upsertDocNonWorkingDays(
+            CurrentStaff actor,
+            @Valid DoctorNonWorkingDaysUpsertReq req
+    ) {
+
+        StringTrimmer.trimAllStringsToNull(req);
+
+        boolean isUpdate = req.getBatchId() != null && req.getBatchId() > 0;
+        boolean isDateRangeUpdate =
+                req.getLeaveFromDate() != null && req.getLeaveToDate() != null;
+
+        // ---------------- Permission ----------------
+        if (isUpdate) {
+            staffAccessService.checkPermission(actor, Permissions.DOCTOR_NONWORKING_DAYS_EDIT);
+        } else {
+            staffAccessService.checkPermission(actor, Permissions.DOCTOR_NONWORKING_DAYS_CREATE);
+        }
+
+        // =====================================================
+        // 1️⃣ UPDATE – METADATA ONLY (NO DATE CHANGE)
+        // =====================================================
+        if (isUpdate && !isDateRangeUpdate) {
+            return updateMetadataOnly(actor, req);
+        }
+
+        // =====================================================
+        // 2️⃣ CREATE or DATE-RANGE UPDATE
+        // =====================================================
+        if (!isUpdate) {
+            req.setBatchId(generateBatchId(req.getDoctorId()));
+        }
+
+        List<LocalDate> newDates =
+                DateFns.getDatesBetween(req.getLeaveFromDate(), req.getLeaveToDate());
+
+        // Existing active dates (only for update)
+        List<DoctorNonWorkingDay> existing =
+                isUpdate
+                        ? doctorNonWorkingDayRepository
+                        .findByDoctorIdAndBatchIdAndIsActiveTrue(
+                                req.getDoctorId(), req.getBatchId())
+                        : List.of();
+
+        Set<LocalDate> existingDates =
+                existing.stream()
+                        .map(DoctorNonWorkingDay::getLeaveDate)
+                        .collect(Collectors.toSet());
+
+        // =====================================================
+        // 2A️⃣ INACTIVATE REMOVED DATES (UPDATE ONLY)
+        // =====================================================
+        if (isUpdate) {
+            existing.stream()
+                    .filter(d -> !newDates.contains(d.getLeaveDate()))
+                    .forEach(d -> {
+                        d.setIsActive(false);
+                        d.setUpdatedBy(actor.getId());
+                        doctorNonWorkingDayRepository.save(d);
+                    });
+        }
+
+        // =====================================================
+        // 2B️⃣ INSERT / UPDATE DATES
+        // =====================================================
+        List<DoctorNonworkingDaysDetails> response = new ArrayList<>();
+
+        for (LocalDate date : newDates) {
+
+            // Duplicate check (skip same-batch existing dates)
+            if (!existingDates.contains(date)) {
+                boolean duplicate =
+                        doctorNonWorkingDayRepository
+                                .existsByDoctorIdAndLeaveDateAndIsActiveTrue(
+                                        req.getDoctorId(), date);
+
+                if (duplicate) {
+                    throw HttpException.notFound(
+                            ms.get(MDoctorNonWorkingDays
+                                    .doctorunavailability_exists_for_selecteddates_details)
+                    );
+                }
+            }
+
+            DoctorNonWorkingDay entity =
+                    existing.stream()
+                            .filter(e -> e.getLeaveDate().equals(date))
+                            .findFirst()
+                            .orElseGet(DoctorNonWorkingDay::new);
+
+            DoctorNonWorkingDay oldEntity =
+                    entity.getLeaveDate() != null ? entity.clone() : null;
+
+            buildEntity(entity, req, actor, date);
+
+            entity = doctorNonWorkingDayRepository.save(entity);
+
+            if (oldEntity != null) {
+                auditHelperService.auditUpdates(entity, oldEntity, actor);
+            }
+
+            response.add(
+                    docNonWorkingDaysDetailHelper
+                            .buildNonWorkingDetailsFromEntity(entity)
+            );
+
+            inactivateTimeslots(actor, entity);
+        }
+
+        return response;
+    }
+
+    // =====================================================
+    // METADATA ONLY UPDATE
+    // =====================================================
+    private List<DoctorNonworkingDaysDetails> updateMetadataOnly(
+            CurrentStaff actor,
+            DoctorNonWorkingDaysUpsertReq req
+    ) {
+
+        List<DoctorNonWorkingDay> existing =
+                doctorNonWorkingDayRepository
+                        .findByDoctorIdAndBatchIdAndIsActiveTrue(
+                                req.getDoctorId(), req.getBatchId());
+
+        if (existing.isEmpty()) {
+            throw HttpException.notFound("Non-working days not found");
+        }
+
+        List<DoctorNonworkingDaysDetails> response = new ArrayList<>();
+
+        for (DoctorNonWorkingDay entity : existing) {
+
+            DoctorNonWorkingDay old = entity.clone();
+
+            entity.setReason(req.getReason());
+            entity.setDescription(req.getDescription());
+            entity.setUpdatedBy(actor.getId());
+
+            entity = doctorNonWorkingDayRepository.save(entity);
+
+            auditHelperService.auditUpdates(entity, old, actor);
+
+            response.add(
+                    docNonWorkingDaysDetailHelper
+                            .buildNonWorkingDetailsFromEntity(entity)
+            );
+        }
+        return response;
+    }
+
+    // =====================================================
+    // HELPERS
+    // =====================================================
+
+    private void buildEntity(
+            DoctorNonWorkingDay entity,
+            DoctorNonWorkingDaysUpsertReq req,
+            CurrentStaff actor,
+            LocalDate date
+    ) {
+        if (entity.getLeaveId() == null) {
+            entity.setDoctorId(req.getDoctorId());
+            entity.setBatchId(req.getBatchId());
+            entity.setBranchId(actor.getBranchId());
+            entity.setCreatedBy(actor.getId());
+            entity.setIsActive(true);
+        }
+
+        entity.setLeaveDate(date);
+        entity.setFromDateTime(req.getFromTime());
+        entity.setToDateTime(req.getToTime());
+        entity.setReason(req.getReason());
+        entity.setDescription(req.getDescription());
+        entity.setUpdatedBy(actor.getId());
+    }
+
+    private void inactivateTimeslots(CurrentStaff actor, DoctorNonWorkingDay entity) {
+        if (!timeSlotGenerationService.isTimeSlotsAvailable(entity.getLeaveDate())) {
+            return;
+        }
+
+        LocalDateTime from = entity.getFromDateTime() != null
+                ? entity.getLeaveDate().atTime(entity.getFromDateTime())
+                : null;
+
+        LocalDateTime to = entity.getToDateTime() != null
+                ? entity.getLeaveDate().atTime(entity.getToDateTime())
+                : null;
+
+        timeSlotGenerationService.inactivateDoctorTimeslots(
+                actor,
+                entity.getDoctorId(),
+                entity.getLeaveDate(),
+                from,
+                to
+        );
+    }
+
+    private Long generateBatchId(Long doctorId) {
+        Long max = doctorNonWorkingDayRepository.findMaxBatchId(doctorId);
+        return max == null ? 1 : max + 1;
+    }
+}
+
+
+/*
 @Service
 @RequiredArgsConstructor
 @Validated
@@ -62,12 +286,15 @@ public class DoctorNonWorkingDaysUpsertService {
             staffAccessService.checkPermission(actor, Permissions.DOCTOR_NONWORKING_DAYS_CREATE);
         }
 
-        /*// Fetch Active Doctor non-working day for Update
+        */
+/*//*
+/ Fetch Active Doctor non-working day for Update
         if (ctx.isUpdate()) {
             List<DoctorNonWorkingDay> existingDoctorNonWorkingday = doctorNonWorkingDaysHelperService.findActiveByIdInScopeOrThrow(actor, req.getBatchId(),req.getDoctorId());
             ctx.setExistingDoctorNonWorkingDays(existingDoctorNonWorkingday.get(0));
         }
-*/
+*//*
+
 
         if (ctx.isUpdate()) {
             List<DoctorNonWorkingDay> existingDays =
@@ -171,12 +398,14 @@ public class DoctorNonWorkingDaysUpsertService {
             DoctorNonWorkingDay existing =
                     ctx.getExistingDoctorNonWorkingDays();
 
-           /* if (existing == null) {
+           */
+/* if (existing == null) {
                 return ResEither.error(
                         HttpError.notFound("Holiday not found for date " + req.getHolidayDate())
                 );
             }
-*/
+*//*
+
             if (existing != null)
                 oldEntity = existing.clone();
         }
@@ -184,12 +413,15 @@ public class DoctorNonWorkingDaysUpsertService {
         // Build the Patient Entity
 //        DoctorNonWorkingDay oldDocNonWorkingDaysEntity = ctx.isUpdate() ? ctx.getExistingDoctorNonWorkingDays().clone() : null;
 
-/*//       26Nov2025 Arpitha
+*/
+/*//*
+/       26Nov2025 Arpitha
         if(!ctx.isUpdate())
         {
             Long patientId = generateNewPatientId(actor.getBranchId(),actor.getFacilityId());
             req.setPatientId(patientId);
-        }*/
+        }*//*
+
 
         DoctorNonWorkingDay doctorNonWorkingDaysEntity = buildDocNonWorkingDayEntity(req, ctx);
 
@@ -258,3 +490,4 @@ public class DoctorNonWorkingDaysUpsertService {
         return null;
     }
 }
+*/

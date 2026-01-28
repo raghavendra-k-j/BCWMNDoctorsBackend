@@ -10,6 +10,7 @@ public class DiagnosisConstants {
     public static final String VISIT_ID = "visit_id";
     public static final String VISIT_TYPE = "visit_type";
 
+    public static final String DIAG_NAME = "diag_name";
     public static final String ICD_CODE = "icd_code";
     public static final String INITIAL_STATUS = "diag_initial_status";
     public static final String TREATMENT = "diag_treatment";

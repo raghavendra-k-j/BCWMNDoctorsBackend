@@ -17,7 +17,6 @@ import java.util.Map;
 @Setter
 public class GynaecologyVisitUpsertContext {
 
-
     private boolean isUpdate;
     private CurrentStaff actor;
     private VisitHeaderEntity existingVisitHeader;
@@ -34,7 +33,5 @@ public class GynaecologyVisitUpsertContext {
     private Map<Integer, PrescriptionDetailsEntity> existingPrescriptionList;
     private Map<Integer, InvestigationHistoryEntity> existingInvestigationList;
     private Map<Integer,DiagnosisFollowupEntity> existingDiagmosisFollwoUpList;
-
-
 
 }

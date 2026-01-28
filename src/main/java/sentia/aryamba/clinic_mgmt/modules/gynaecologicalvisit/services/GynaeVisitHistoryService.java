@@ -16,13 +16,8 @@ import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.entity.MedicalHisto
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.repository.MedicalHistoryDataRepository;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.InvestigationHistoryEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.PrescriptionDetailsEntity;
-import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.VisitHistoryEntity;
-import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.CompleteVisitDetailsDTO;
-import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.VisitSearchRequest;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.InvestigationHistoryRepository;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.PrescriptionDetailsRepository;
-import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.VisitHistoryRepository;
-import sentia.aryamba.clinic_mgmt.modules.patientvisit.specs.VisitsSpecification;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 
 import java.util.List;
@@ -138,22 +133,24 @@ public class GynaeVisitHistoryService {
     public List<DiagnosisDetails> getDiagnosisFlow(String patientId, Integer visitId) {
 
         List<DiagnosisEntity> diagnoses =
-                diagnosisRepository.findByPatientIdAndVisitIdOrderByCreatedAtAsc(patientId,visitId);
+                diagnosisRepository.findByPatientIdAndVisitIdOrderByCreatedAtAsc(patientId,visitId-1);
 
         return diagnoses.stream()
-                .filter(d -> visitId == null || d.getVisitId() <= visitId)
+                //.filter(d -> visitId == null || d.getVisitId() <= visitId)
                 .map(diagnosis -> {
 
                     List<DiagnosisFollowupEntity> followups =
-                            diagnosisFollowUpReposistory.findByVisitDiagnosisIdOrderByCreatedAtAsc(
-                                    diagnosis.getVisitDiagnosisId().longValue()
+                            diagnosisFollowUpReposistory.findByVisitIdAndVisitDiagnosisIdOrderByCreatedAtAsc(
+                                   visitId, diagnosis.getVisitDiagnosisId().longValue()
                             );
 
                     List<DiagnosisFollowUpDetails> followupDtos =
                             followups.stream()
-                                    .filter(f -> visitId == null || f.getVisitId() <= visitId)
+                                   // .filter(f -> visitId == null || f.getVisitId() <= visitId)
                                     .map(f -> DiagnosisFollowUpDetails.builder()
                                             .diagnosisFollowupId(f.getDiagnosisFollowupId())
+                                            .patientId(f.getPatientId())
+                                            .visitDiagnosisId(f.getVisitDiagnosisId())
                                             .visitId(f.getVisitId())
                                             .initialOrigin(f.getInitialOrigin())
                                             .diagnosisStatus(f.getDiagnosisStatus())
@@ -165,11 +162,13 @@ public class GynaeVisitHistoryService {
 
                     return DiagnosisDetails.builder()
                             .patientId(diagnosis.getPatientId())
+                            .diagnosisName(diagnosis.getDiagnosisName())
                             .icdCode(diagnosis.getIcdCode())
                             .visitType(diagnosis.getVisitType())
                             .visitId(diagnosis.getVisitId())
                             .notes(diagnosis.getNotes())
                             .visitDiagnosisId(diagnosis.getVisitDiagnosisId())
+                            .diagnosisName(diagnosis.getDiagnosisName())
                             .icdCode(diagnosis.getIcdCode())
                             .diagnosisInitialStatus(diagnosis.getDiagnosisInitialStatus())
                             .diagnosisTreatment(diagnosis.getDiagnosisTreatment())

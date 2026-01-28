@@ -18,6 +18,7 @@ public class PatientRegDetails {
     private String womanId;
     private Integer facilityId;
     private Integer branchId;
+    private String regMode;
     private String userId;
     private String womanName;
     private String photoUrl;

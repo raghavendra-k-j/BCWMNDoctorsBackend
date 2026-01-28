@@ -13,6 +13,9 @@ public final class PatientConst {
     public static final String COL_FACILITY_ID = "facility_id";//TODO - to be removed - Bindu
     public static final String COL_BRANCH_ID = "branch_id";
 
+    public static final String COL_REG_MODE = "pati_reg_mode";
+
+
     // Patient Number
     public static final String COL_HOSPITAL_NO = "pati_hospital_no";
 

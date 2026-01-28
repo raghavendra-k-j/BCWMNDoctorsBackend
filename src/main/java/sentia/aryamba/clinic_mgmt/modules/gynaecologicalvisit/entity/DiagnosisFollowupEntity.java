@@ -38,7 +38,7 @@ public class DiagnosisFollowupEntity  extends AuditableEntity
     private Integer visitId;
 
     @Column(name = DiagnosisFollowUpConstants.COL_INITIAL_ORIGIN)
-    private Boolean initialOrigin;
+    private String initialOrigin;
 
     @Column(name = DiagnosisFollowUpConstants.COL_STATUS)
     private String diagnosisStatus;

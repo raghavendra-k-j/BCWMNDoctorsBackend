@@ -16,9 +16,9 @@ public class DiagnosisFollowUpDetails {
     private Long visitDiagnosisId;
 
     private Integer visitId;
-    private String visitType;
+//    private String visitType;
 
-    private Boolean initialOrigin;
+    private String initialOrigin;
 
     private String diagnosisStatus;
 

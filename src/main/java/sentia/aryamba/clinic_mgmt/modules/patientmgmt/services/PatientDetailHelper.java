@@ -41,6 +41,7 @@ public class PatientDetailHelper {
         details.setPatientId(entity.getPatientId());
         details.setFacilityId(entity.getFacilityId());
         details.setBranchId(entity.getBranchId());
+        details.setRegMode(entity.getRegMode());
 
         // Basic Info
         details.setHospitalNo(entity.getHospitalNo());

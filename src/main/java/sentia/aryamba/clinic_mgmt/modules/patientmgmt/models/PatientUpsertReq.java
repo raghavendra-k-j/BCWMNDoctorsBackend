@@ -30,6 +30,8 @@ public class PatientUpsertReq {
 
     private Long branchId;
 
+    private String regMode;
+
     @Size(max = PatientConst.HOSPITAL_NO_MAX_LEN)
     private String hospitalNo;
 
