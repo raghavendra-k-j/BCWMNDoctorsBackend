@@ -21,6 +21,7 @@ public class ApptThreadConfig {
     public static final String APPT_UPDATED_EVENT_EXECUTOR = "apptUpdatedEventExecutor";
     public static final String APPT_CONFIRMED_EVENT_EXECUTOR = "apptConfirmedEventExecutor";
     public static final String APPT_POST_CANCEL_PAYMENT_ACCEPTED_EXECUTOR = "apptPostCancelPaymentAcceptedExecutor";
+    public static final String APPT_REFUND_EXECUTOR = "apptRefundExecutor";
 
     @Bean(name = APPT_CREATE_NOTIFICATION_EXECUTOR)
     public Executor apptCreateNotificationExecutor() {
@@ -70,6 +71,11 @@ public class ApptThreadConfig {
     @Bean(name = APPT_POST_CANCEL_PAYMENT_ACCEPTED_EXECUTOR)
     public ExecutorService apptPostCancelPaymentAcceptedExecutor() {
         return createExecutorService("Appt-PostCancel-PaymentAccepted-");
+    }
+
+    @Bean(name = APPT_REFUND_EXECUTOR)
+    public ExecutorService apptRefundExecutor() {
+        return createExecutorService("Appt-Refund-");
     }
 
     private Executor createExecutor(String threadNamePrefix) {

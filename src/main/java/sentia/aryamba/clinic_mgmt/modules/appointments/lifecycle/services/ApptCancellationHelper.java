@@ -130,6 +130,11 @@ public class ApptCancellationHelper {
                 .minRefundProcessingThreshold(minThreshold)
                 .isBelowMinRefundThreshold(isBelowThreshold)
                 .refundAmount(isBelowThreshold ? BigDecimal.ZERO : calculatedRefundAmount)
+                .policyInfo(RefundCalculation.PolicyInfo.builder()
+                        .earlyPercentage(earlyRefundPercentage)
+                        .latePercentage(lateRefundPercentage)
+                        .earlyRefundCutoffMinutes(earlyRefundCutoffMinutes)
+                        .build())
                 .build();
     }
 

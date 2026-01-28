@@ -16,7 +16,9 @@ public enum MApptMgmt implements Msg {
 
     //#region Get Appointment Errors
     // Code Review: COMPLETED
-    appt_not_found_error_detail("The appointment you are looking for does not exist."),
+    get_appt_failed_title("Unable to retrieve appointment"),
+    get_appt_not_found_detail("The appointment you are looking for does not exist."),
+    get_appt_payment_info_failed_title("Unable to retrieve appointment payment info"),
     //#endregion
 
     //#region Create Appointment Errors

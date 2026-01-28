@@ -54,14 +54,14 @@ public class ApptRescheduleHistoryService {
         // Fetch appointment and validate access
         ApptEntity appt = apptRepo.findByFacilityIdAndApptId(facilityId, apptId).orElse(null);
         if (appt == null) {
-            throw HttpException.fromError(HttpError.notFound(ms.get(MApptMgmt.appt_not_found_error_detail)));
+            throw HttpException.fromError(HttpError.notFound(ms.get(MApptMgmt.get_appt_not_found_detail)));
         }
 
         // Patient can only view their own appointments
         if (actor.getType().isPatient()) {
             CurrentPatient patient = (CurrentPatient) actor;
             if (!appt.getPatientId().equals(patient.getId())) {
-                throw HttpException.fromError(HttpError.forbidden(ms.get(MApptMgmt.appt_not_found_error_detail)));
+                throw HttpException.fromError(HttpError.forbidden(ms.get(MApptMgmt.get_appt_not_found_detail)));
             }
         }
 

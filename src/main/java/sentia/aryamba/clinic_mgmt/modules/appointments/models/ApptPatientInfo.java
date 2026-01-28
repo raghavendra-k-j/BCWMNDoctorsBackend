@@ -7,6 +7,10 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+/**
+ * Dto representing patient information in an appointment.
+ * Code Review: COMPLETED
+ */
 @AllArgsConstructor
 @NoArgsConstructor
 @Getter
@@ -21,5 +25,5 @@ public class ApptPatientInfo {
     private String phone;
     private String email;
 
-    
+
 }

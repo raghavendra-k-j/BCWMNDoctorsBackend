@@ -16,7 +16,7 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDetails;
 import sentia.aryamba.clinic_mgmt.modules.appointments.paymentaccept.exceptions.*;
 import sentia.aryamba.clinic_mgmt.modules.appointments.paymentaccept.models.AcceptPaymentFromClientReq;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
-import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptDetailsHelper;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptDtoBuilder;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.PgOrderService;
 
 @Service
@@ -29,15 +29,15 @@ public class AcceptPaymentFromClientService {
     private final PgOrderService pgOrderService;
     private final AppMessageSource ms;
     private final ApptPaymentRepo apptPaymentRepo;
-    private final ApptDetailsHelper apptDetailsHelper;
+    private final ApptDtoBuilder apptDtoBuilder;
 
     public ApptDetails acceptFromClient(@NotNull @Valid AcceptPaymentFromClientReq req) {
         verifySignature(req);
         try {
             acceptPaymentApi.accept(req.getApptId());
-            return apptDetailsHelper.buildApptDetails(req.getApptId());
+            return apptDtoBuilder.buildApptDetails(req.getApptId());
         } catch (PaymentAlreadyAcceptedException e) {
-            return apptDetailsHelper.buildApptDetails(req.getApptId());
+            return apptDtoBuilder.buildApptDetails(req.getApptId());
         } catch (NoSuccessfulPaymentException | RefundExistsBeforeAcceptException | PaymentUnknowException |
                  FreeApptException e) {
             var error = HttpError.serverError(ms.get(MApptMgmt.accept_payment_invalid_pg_payment_id_detail));

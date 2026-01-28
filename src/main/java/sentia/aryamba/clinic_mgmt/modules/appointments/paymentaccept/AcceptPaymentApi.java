@@ -23,6 +23,7 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.paymentaccept.exceptions.
 import sentia.aryamba.clinic_mgmt.modules.appointments.paymentaccept.models.AcceptPaymentPostCancelStateResult;
 import sentia.aryamba.clinic_mgmt.modules.appointments.paymentaccept.models.AcceptPaymentResult;
 import sentia.aryamba.clinic_mgmt.modules.appointments.paymentaccept.models.AcceptPaymentSuccessResult;
+import sentia.aryamba.clinic_mgmt.modules.appointments.refund.services.ApptRefundExecutorService;
 import sentia.aryamba.clinic_mgmt.modules.appointments.refund.services.PostCancelPaymentAcceptService;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
@@ -65,6 +66,11 @@ public class AcceptPaymentApi {
 
     @Qualifier(ApptThreadConfig.APPT_POST_CANCEL_PAYMENT_ACCEPTED_EXECUTOR)
     private final ExecutorService apptPostCancelPaymentAcceptedExecutor;
+
+    @Qualifier(ApptThreadConfig.APPT_REFUND_EXECUTOR)
+    private final ExecutorService apptRefundExecutor;
+
+    private final ApptRefundExecutorService apptRefundExecutorService;
 
 
     @Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.READ_COMMITTED)
@@ -139,7 +145,7 @@ public class AcceptPaymentApi {
             postCancelPaymentAcceptService.updateApprovedStatus(appt.getApptId());
         } else if (AcceptPaymentPostCancelStateResult.Status.RECEIVED.equals(status)) {
             // Create refund record
-            postCancelPaymentAcceptService.createRefund(appt.getApptId());
+            Long refundId = postCancelPaymentAcceptService.createRefund(appt.getApptId());
             // Register post-commit callback
             TransactionSynchronizationManager.registerSynchronization(
                     new TransactionSynchronization() {
@@ -147,6 +153,15 @@ public class AcceptPaymentApi {
                         public void afterCommit() {
                             apptPostCancelPaymentAcceptedExecutor.submit(() -> {
                                 log.debug("Payment accepted after cancellation: {}", appt.getApptId());
+                            });
+
+                            // Schedule async refund execution
+                            apptRefundExecutor.submit(() -> {
+                                try {
+                                    apptRefundExecutorService.executeRefund(refundId);
+                                } catch (Exception e) {
+                                    log.error("Async refund execution failed for refundId: {}", refundId, e);
+                                }
                             });
                         }
                     }

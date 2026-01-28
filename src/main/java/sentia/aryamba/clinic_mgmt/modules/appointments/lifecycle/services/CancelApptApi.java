@@ -4,19 +4,25 @@ import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.validation.annotation.Validated;
+import sentia.aryamba.clinic_mgmt.modules.appointments.config.ApptThreadConfig;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.*;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.CancelNotAllowedInThisStatusException;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.CancelWindowExpiredException;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.ApptCancellationWindow;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.RefundCalculation;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDetails;
+import sentia.aryamba.clinic_mgmt.modules.appointments.refund.services.ApptRefundExecutorService;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptCancellationRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
+import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRefundRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.AppSlotBookingHelper;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptHelper;
@@ -27,6 +33,7 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.concurrent.ExecutorService;
 
 /**
  * API for cancelling the appointment
@@ -45,6 +52,11 @@ public class CancelApptApi {
     private final ApptMeetingHelper apptMeetingHelper;
     private final AppSlotBookingHelper slotBookingHelper;
     private final ApptCancellationRepo apptCancellationRepo;
+    private final ApptRefundRepo apptRefundRepo;
+    private final ApptRefundExecutorService apptRefundExecutorService;
+
+    @Qualifier(ApptThreadConfig.APPT_REFUND_EXECUTOR)
+    private final ExecutorService apptRefundExecutor;
 
     /**
      * Cancel the appointment
@@ -155,6 +167,8 @@ public class CancelApptApi {
             entity.setCancelledBy(null);
         }
 
+        Long refundIdForAsyncExecution = null;
+
         if (isPaymentReceived) {
             assert refundCalc != null;
             entity.setRefundTier(refundCalc.getRefundTier());
@@ -167,6 +181,25 @@ public class CancelApptApi {
             } else {
                 entity.setRefundStatus(CancellationRefundStatus.CREATED);
                 entity.setIneligibleReason(null);
+
+                // Create ApptRefundEntity for eligible refunds
+                ApptRefundEntity refundEntity = ApptRefundEntity.builder()
+                        .facilityId(appt.getFacilityId())
+                        .apptId(appt.getApptId())
+                        .apptPaymentId(apptPayment.getApptPaymentId())
+                        .status(ApptRefundStatus.PENDING)
+                        .refundTier(refundCalc.getRefundTier())
+                        .refundPercentage(refundCalc.getRefundPercentage())
+                        .calculatedRefundAmount(refundCalc.getCalculatedRefundAmount())
+                        .finalRefundAmount(refundCalc.getRefundAmount())
+                        .createdAt(now)
+                        .updatedAt(now)
+                        .build();
+                refundEntity = apptRefundRepo.save(refundEntity);
+                refundIdForAsyncExecution = refundEntity.getRefundId();
+
+                // Link refund to cancellation entity
+                entity.setApptPgRefundId(refundIdForAsyncExecution);
             }
         }
 
@@ -182,6 +215,30 @@ public class CancelApptApi {
 
         // Save
         apptCancellationRepo.save(entity);
+
+        // Schedule async refund execution after transaction commits
+        if (refundIdForAsyncExecution != null) {
+            scheduleRefundExecution(refundIdForAsyncExecution);
+        }
+    }
+
+    /**
+     * Schedules refund execution to run asynchronously after transaction commits.
+     * Uses TransactionSynchronization to ensure refund is only executed after DB commit.
+     */
+    private void scheduleRefundExecution(Long refundId) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                apptRefundExecutor.submit(() -> {
+                    try {
+                        apptRefundExecutorService.executeRefund(refundId);
+                    } catch (Exception e) {
+                        log.error("Async refund execution failed for refundId: {}", refundId, e);
+                    }
+                });
+            }
+        });
     }
 
 

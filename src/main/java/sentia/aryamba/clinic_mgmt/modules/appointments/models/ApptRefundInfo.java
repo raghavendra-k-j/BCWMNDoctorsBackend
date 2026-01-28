@@ -4,16 +4,28 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptRefundStatus;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.CancellationRefundStatus;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.RefundIneligibleReason;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.RefundMode;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.RefundTier;
 
-import java.time.LocalDateTime;
+import java.math.BigDecimal;
 
+/**
+ * Code Review: COMPLETED
+ */
 @AllArgsConstructor
 @NoArgsConstructor
 @Setter
 @Getter
 public class ApptRefundInfo {
-    private Double refundAmount;
-    private ApptRefundStatus status;
-    private LocalDateTime updatedAt;
+    private RefundTier refundTier;
+    private Integer refundPercentage;
+    private BigDecimal calculatedRefundAmount;
+    private BigDecimal refundAmount;
+    private CancellationRefundStatus refundStatus;
+    private RefundIneligibleReason ineligibleReason;
+    private RefundMode refundMode;
+    private String pgRefundId;
+    private String refundedAt;
 }
