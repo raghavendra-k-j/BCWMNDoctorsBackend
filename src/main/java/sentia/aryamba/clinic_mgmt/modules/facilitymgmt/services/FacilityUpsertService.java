@@ -149,7 +149,7 @@ public class FacilityUpsertService {
 
         // Fetch Active facility for Update
         if (ctx.isUpdate()) {
-            FacilityEntity existingPatient = facilityHelper.findByIdAndScope(actor, req.getFacilityId());
+            FacilityEntity existingPatient = facilityHelper.findById( req.getFacilityId());
             ctx.setExistingFacility(existingPatient);
         }
 

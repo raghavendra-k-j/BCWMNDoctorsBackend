@@ -83,7 +83,7 @@ public class FacilityLogoService {
      */
     private ResEither<HttpError, FacilityEntity> doUpdateLogo(CurrentStaff actor, Long facilityId, MultipartFile file) {
         // Fetch existing facility entity
-        FacilityEntity facility = facilityHelper.findByIdAndScopeOrThrow(actor, facilityId);
+        FacilityEntity facility = facilityHelper.findById(facilityId);
 
         // Clone entity for audit trail
         FacilityEntity oldFacility = facility.clone();
