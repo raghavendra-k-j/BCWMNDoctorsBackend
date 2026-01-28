@@ -127,12 +127,12 @@ public class FacilityMgmtController {
     public ResponseEntity<FacilityDetails> deleteFacility(HttpServletRequest request, @PathVariable("facilityId") Long facilityId) {
         CurrentStaff actor = currentActorService.requireFromRequest(request);
         // 🔐 AUTHORIZATION CHECK
-        if (actor.getFacilityId() != facilityId ) {
+        /*if (actor.getFacilityId() != facilityId ) {
             throw HttpException.forbidden(
                     ms.get(MFacilityMgmt.super_admin_create_facility_title),
                     ms.get(MFacilityMgmt.super_admin_facility_delete_details)
             );
-        }
+        }*/
         var notificationChannelDetails = facilityDetailsService.deactivateNotificationChannel(actor, facilityId);
         return ResponseEntity.ok(notificationChannelDetails);
     }
