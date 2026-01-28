@@ -11,7 +11,7 @@ import sentia.aryamba.clinic_mgmt.modules.icdcodes.constants.IcdConst;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = IcdConst.TBL_ICD10_CODES)
+@Table(name = IcdConst.TBL_ICD_CODE)
 @Getter
 @Setter
 @NoArgsConstructor
@@ -23,11 +23,14 @@ public class IcdEntity {
     @Column(name = IcdConst.COL_ICD_CODE_ID)
     private Long icdCodeId;
 
-    @Column(name = IcdConst.COL_ICD_CODE, length = IcdConst.ICD_CODE_MAX_LENGTH, nullable = false, unique = true)
-    private String icd10Code;
+    @Column(name = IcdConst.COL_CODE, length = IcdConst.ICD_CODE_MAX_LENGTH, nullable = false)
+    private String code;
 
-    @Column(name = IcdConst.COL_DESCRIPTION, columnDefinition = "TEXT")
-    private String description;
+    @Column(name = IcdConst.COL_TITLE, length = IcdConst.ICD_TITLE_MAX_LENGTH, nullable = false)
+    private String title;
+
+    @Column(name = IcdConst.COL_VERSION, length = IcdConst.ICD_VERSION_MAX_LENGTH, nullable = false)
+    private String icdVersion;
 
     @Column(name = EntityConst.COL_CREATED_AT, updatable = false)
     private LocalDateTime createdAt;

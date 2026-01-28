@@ -7,11 +7,13 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import sentia.aryamba.clinic_mgmt.modules.icdcodes.models.IcdCode;
 import sentia.aryamba.clinic_mgmt.modules.icdcodes.models.QueryIcdCodesReq;
 import sentia.aryamba.clinic_mgmt.modules.icdcodes.models.QueryIcdCodesRes;
 import sentia.aryamba.clinic_mgmt.modules.icdcodes.services.IcdCodeService;
@@ -34,15 +36,17 @@ public class IcdCodeController {
 
     @GetMapping("/{id}")
     @Operation(summary = "Get ICD-10 code by ID")
-    public ResponseEntity<sentia.aryamba.clinic_mgmt.modules.icdcodes.models.IcdCode> getIcdCodeById(@PathVariable Long id) {
+    public ResponseEntity<IcdCode> getIcdCodeById(@PathVariable Long id) {
         var result = icdCodeService.getIcdCodeById(id);
         return ResponseEntity.ok(result);
     }
 
-    @GetMapping("/code/{icdCode}")
+    @GetMapping("/code/{code}")
     @Operation(summary = "Get ICD-10 code by code string")
-    public ResponseEntity<sentia.aryamba.clinic_mgmt.modules.icdcodes.models.IcdCode> getIcdCodeByCode(@PathVariable String icdCode) {
-        var result = icdCodeService.getIcdCodeByCode(icdCode);
+    public ResponseEntity<IcdCode> getIcdCodeByCode(
+            @PathVariable String code,
+            @RequestParam(required = false) String version) {
+        var result = icdCodeService.getIcdCodeByCode(code, version);
         return ResponseEntity.ok(result);
     }
 }

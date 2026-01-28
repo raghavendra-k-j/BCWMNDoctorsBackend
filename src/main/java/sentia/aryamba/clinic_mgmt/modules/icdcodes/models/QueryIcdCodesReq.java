@@ -12,4 +12,5 @@ import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedReq;
 @AllArgsConstructor
 public class QueryIcdCodesReq extends PagedReq {
     private String searchQuery;
+    private String icdVersion;
 }

@@ -13,6 +13,7 @@ import lombok.Setter;
 @Builder
 public class IcdCode {
     private Long id;
-    private String icdCode;
-    private String description;
+    private String code;
+    private String title;
+    private String icdVersion;
 }

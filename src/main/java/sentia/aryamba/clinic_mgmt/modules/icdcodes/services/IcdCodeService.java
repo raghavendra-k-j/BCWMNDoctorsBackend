@@ -14,7 +14,10 @@ import org.springframework.validation.annotation.Validated;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
+import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
+import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
+import sentia.aryamba.clinic_mgmt.i18n.MIcdCodes;
 import sentia.aryamba.clinic_mgmt.modules.icdcodes.entities.IcdEntity;
 import sentia.aryamba.clinic_mgmt.modules.icdcodes.models.IcdCode;
 import sentia.aryamba.clinic_mgmt.modules.icdcodes.models.QueryIcdCodesReq;
@@ -35,9 +38,9 @@ public class IcdCodeService {
         StringTrimmer.trimAllStringsToNull(req);
         req.normalizePageParams();
 
-        Pageable pageable = PageRequest.of(req.getPageNumber(), req.getPageSize(), Sort.by("icd10Code").ascending());
+        Pageable pageable = PageRequest.of(req.getPageNumber(), req.getPageSize(), Sort.by("code").ascending());
         
-        Page<IcdEntity> page = icdRepo.search(req.getSearchQuery(), pageable);
+        Page<IcdEntity> page = icdRepo.search(req.getSearchQuery(), req.getIcdVersion(), pageable);
 
         List<IcdCode> items = page.getContent().stream()
                 .map(this::mapToListItem)
@@ -54,26 +57,33 @@ public class IcdCodeService {
     private IcdCode mapToListItem(IcdEntity entity) {
         return IcdCode.builder()
                 .id(entity.getIcdCodeId())
-                .icdCode(entity.getIcd10Code())
-                .description(entity.getDescription())
+                .code(entity.getCode())
+                .title(entity.getTitle())
+                .icdVersion(entity.getIcdVersion())
                 .build();
     }
 
     @Transactional(readOnly = true)
     public IcdCode getIcdCodeById(@NotNull Long id) {
-        return icdRepo.findById(id)
-                .map(this::mapToListItem)
-                .orElseThrow(() -> sentia.aryamba.clinic_mgmt.core.exception.HttpException.fromError(
-                        sentia.aryamba.clinic_mgmt.core.exception.HttpError.notFound("ICD Code Not Found", "The requested ICD code ID was not found.")
-                ));
+        var optIcdEntity = icdRepo.findById(id);
+        if (optIcdEntity.isEmpty()) {
+            throw HttpException.fromError(HttpError.notFound(
+                    MIcdCodes.get_icd_code_by_id_not_found_title,
+                    MIcdCodes.get_icd_code_by_id_not_found_detail
+            ));
+        }
+        return mapToListItem(optIcdEntity.get());
     }
 
     @Transactional(readOnly = true)
-    public IcdCode getIcdCodeByCode(@NotNull String code) {
-        return icdRepo.findByIcd10Code(code)
-                .map(this::mapToListItem)
-                .orElseThrow(() -> sentia.aryamba.clinic_mgmt.core.exception.HttpException.fromError(
-                        sentia.aryamba.clinic_mgmt.core.exception.HttpError.notFound("ICD Code Not Found", "The requested ICD code was not found.")
-                ));
+    public IcdCode getIcdCodeByCode(@NotNull String code, @NotNull String version) {
+        var optIcdEntity = icdRepo.findByCodeAndIcdVersion(code, version);
+        if (optIcdEntity.isEmpty()) {
+            throw HttpException.fromError(HttpError.notFound(
+                    MIcdCodes.get_icd_code_by_code_not_found_title,
+                    MIcdCodes.get_icd_code_by_code_not_found_detail
+            ));
+        }
+        return mapToListItem(optIcdEntity.get());
     }
 }
