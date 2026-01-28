@@ -14,7 +14,7 @@ import sentia.aryamba.clinic_mgmt.i18n.MApptMgmt;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDetails;
 import sentia.aryamba.clinic_mgmt.modules.appointments.paymentaccept.exceptions.*;
 import sentia.aryamba.clinic_mgmt.modules.appointments.paymentaccept.models.AcceptPaymentReconcileReq;
-import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptDetailsHelper;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptDtoBuilder;
 
 @Service
 @RequiredArgsConstructor
@@ -24,14 +24,14 @@ public class AcceptPaymentReconcileService {
 
     private final AcceptPaymentApi acceptPaymentApi;
     private final AppMessageSource ms;
-    private final ApptDetailsHelper apptDetailsHelper;
+    private final ApptDtoBuilder apptDtoBuilder;
 
     public ApptDetails acceptReconcile(@NotNull @Valid AcceptPaymentReconcileReq req) {
         try {
             acceptPaymentApi.accept(req.getApptId());
-            return apptDetailsHelper.buildApptDetails(req.getApptId());
+            return apptDtoBuilder.buildApptDetails(req.getApptId());
         } catch (PaymentAlreadyAcceptedException e) {
-            return apptDetailsHelper.buildApptDetails(req.getApptId());
+            return apptDtoBuilder.buildApptDetails(req.getApptId());
         } catch (NoSuccessfulPaymentException | RefundExistsBeforeAcceptException | PaymentUnknowException |
                  FreeApptException e) {
             var error = HttpError.serverError(ms.get(MApptMgmt.accept_payment_invalid_pg_payment_id_detail));

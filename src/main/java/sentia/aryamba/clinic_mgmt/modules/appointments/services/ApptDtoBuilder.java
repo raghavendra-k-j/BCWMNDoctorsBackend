@@ -1,0 +1,321 @@
+package sentia.aryamba.clinic_mgmt.modules.appointments.services;
+
+import jakarta.validation.constraints.NotNull;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.*;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.*;
+import sentia.aryamba.clinic_mgmt.modules.appointments.repos.*;
+import sentia.aryamba.clinic_mgmt.modules.commons.models.Actor;
+import sentia.aryamba.clinic_mgmt.modules.commons.services.ActorService;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.BranchEntity;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.BranchRepo;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.AppointmentTypeMasterEntity;
+import sentia.aryamba.clinic_mgmt.modules.slotmgmt.entity.DoctorSlotEntity;
+import sentia.aryamba.clinic_mgmt.modules.slotmgmt.repos.DoctorSlotRepo;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+@Service
+@Validated
+@RequiredArgsConstructor
+public class ApptDtoBuilder {
+
+    private final ApptCancellationRepo apptCancellationRepo;
+    private final ApptPersonInfoBuilder apptPersonInfoBuilder;
+    private final DoctorSlotRepo doctorSlotRepo;
+    private final BranchRepo branchRepo;
+    private final ClinicalCategoryRepo clinicalCategoryRepo;
+    private final ApptTypeRepo apptTypeRepo;
+    private final ActorService actorService;
+    private final ApptPaymentRepo apptPaymentRepo;
+    private final ApptMeetingRepo apptMeetingRepo;
+    private final MeetingParticipantRepo meetingParticipantRepo;
+    private final ApptRescheduleHistoryService rescheduleHistoryService;
+    private final ApptRepo apptRepo;
+    private final ApptRefundRepo apptRefundRepo;
+
+
+    /**
+     * Builds appointment details DTO from appointment entity.
+     * Code Review: COMPLETED
+     */
+    public ApptDetails buildApptDetails(@NotNull Long apptId) {
+        ApptEntity appt = apptRepo.findById(apptId).orElse(null);
+        if (appt == null) {
+            throw new IllegalStateException("Appointment not found for ID: " + apptId);
+        }
+        return buildApptDetails(appt);
+    }
+
+
+    /**
+     * Get appointment details from appointment entity.
+     * Code Review: COMPLETED
+     */
+    public ApptDetails buildApptDetails(@NotNull ApptEntity appt) {
+        ApptDetails apptDetails = new ApptDetails();
+
+        apptDetails.setApptId(appt.getApptId());
+        apptDetails.setStatus(appt.getStatus());
+
+        apptDetails.setPatientInfo(apptPersonInfoBuilder.buildAndAssertPatientInfo(appt.getPatientId()));
+        apptDetails.setDoctorInfo(apptPersonInfoBuilder.buildApptDoctorInfo(appt.getDoctorId()));
+        apptDetails.setSlotInfo(buildSlotInfo(appt.getSlotId()));
+
+        apptDetails.setConsultationMode(appt.getConsultationMode());
+        apptDetails.setIsFreeAppointment(appt.getIsFreeAppointment());
+
+        if (!appt.getIsFreeAppointment()) {
+            apptDetails.setPaymentInfo(buildPaymentInfo(appt.getApptPaymentId(), appt.getStatus()));
+        }
+        if (appt.getBranchId() != null) {
+            apptDetails.setBranchInfo(buildApptBranchInfo(appt.getBranchId()));
+        }
+        apptDetails.setMeetingDetails(buildMeetingDetails(appt.getApptId()));
+        apptDetails.setLastRescheduleInfo(buildLastRescheduleInfo(appt.getApptId()));
+        if (ApptStatus.CANCELLED.equals(appt.getStatus())) {
+            apptDetails.setCancellationInfo(buildCancellationInfo(appt.getApptId()));
+        }
+
+        apptDetails.setClinicalCategory(buildClinicalCategory(appt.getClinicalCategoryId()));
+        apptDetails.setApptType(buildApptType(appt.getApptTypeId()));
+        apptDetails.setReason(appt.getReason());
+        apptDetails.setSymptoms(appt.getSymptoms());
+
+        return apptDetails;
+    }
+
+
+    /**
+     * Builds clinical category DTO from clinical category ID.
+     * Code Review: COMPLETED
+     */
+    public ClinicalCategory buildClinicalCategory(@NotNull Long clinicalCategoryId) {
+        ClinicalCategoryEntity clinicalCategoryEntity = clinicalCategoryRepo.findById(clinicalCategoryId).orElse(null);
+        if (clinicalCategoryEntity == null) {
+            throw new IllegalStateException("Clinical Category not found for ID: " + clinicalCategoryId);
+        }
+        ClinicalCategory clinicalCategory = new ClinicalCategory();
+        clinicalCategory.setClinicalCategoryId(clinicalCategoryEntity.getClinicalCategoryId());
+        clinicalCategory.setName(clinicalCategoryEntity.getName());
+        return clinicalCategory;
+    }
+
+    /**
+     * constructing the Appointment Type object from its ID.
+     * Fetches and sets the appointment type name and ID.
+     */
+    public ApptType buildApptType(@NotNull Long apptTypeId) {
+        AppointmentTypeMasterEntity apptTypeEntity = apptTypeRepo.findById(apptTypeId).orElse(null);
+        if (apptTypeEntity == null) {
+            throw new IllegalStateException("Appointment Type not found for ID: " + apptTypeId);
+        }
+        ApptType apptType = new ApptType();
+        apptType.setApptTypeId(apptTypeEntity.getId());
+        apptType.setName(apptTypeEntity.getName());
+        return apptType;
+    }
+
+
+    /**
+     * Builds appointment slot info DTO from slot ID.
+     * Code Review: COMPLETED
+     */
+    public ApptSlotInfo buildSlotInfo(@NotNull Long slotId) {
+        Optional<DoctorSlotEntity> slotOpt = doctorSlotRepo.findById(slotId);
+        if (slotOpt.isEmpty()) {
+            throw new IllegalStateException("Slot not found for ID: " + slotId);
+        }
+        return buildSlotInfo(slotOpt.get());
+    }
+
+    /**
+     * Builds appointment slot info DTO from doctor slot entity.
+     * Code Review: COMPLETED
+     */
+    public ApptSlotInfo buildSlotInfo(@NotNull DoctorSlotEntity doctorSlotEntity) {
+        ApptSlotInfo slotInfo = new ApptSlotInfo();
+        slotInfo.setSlotId(doctorSlotEntity.getSlotId());
+        slotInfo.setStartsAt(doctorSlotEntity.getStartsAt());
+        slotInfo.setEndsAt(doctorSlotEntity.getEndsAt());
+        if (doctorSlotEntity.getHoldExpiresAt() != null) {
+            LocalDateTime now = LocalDateTime.now();
+            slotInfo.setIsHoldExpired(now.isAfter(doctorSlotEntity.getHoldExpiresAt()));
+            slotInfo.setHoldExpiresAt(doctorSlotEntity.getHoldExpiresAt());
+        }
+        return slotInfo;
+    }
+
+
+    /**
+     * Builds appointment branch info DTO from branch entity.
+     * Code Review: COMPLETED
+     */
+    public ApptBranchInfo buildApptBranchInfo(@NotNull BranchEntity branchEntity) {
+        ApptBranchInfo branchInfo = new ApptBranchInfo();
+        branchInfo.setBranchId(branchEntity.getBranchId());
+        branchInfo.setFacilityId(branchEntity.getFacilityId());
+        branchInfo.setName(branchEntity.getName());
+        return branchInfo;
+    }
+
+    /**
+     * Builds appointment branch info DTO from branch ID.
+     * Code Review: COMPLETED
+     */
+    private ApptBranchInfo buildApptBranchInfo(@NotNull Long branchId) {
+        BranchEntity branchEntity = branchRepo.findById(branchId).orElseThrow(() -> new IllegalStateException("Branch not found with ID: " + branchId));
+        return buildApptBranchInfo(branchEntity);
+    }
+
+
+    /**
+     * Builds appointment cancellation info DTO from appointment entity.
+     * Code Review: COMPLETED
+     */
+    public ApptCancellationInfo buildCancellationInfo(@NotNull Long apptId) {
+        var cancellationOpt = apptCancellationRepo.findByApptId(apptId);
+        if (cancellationOpt.isEmpty()) {
+            throw new IllegalStateException("Cancellation info not found for cancelled appointment with ID: " + apptId);
+        }
+        ApptCancellationEntity entity = cancellationOpt.get();
+        ApptCancellationInfo cancellationInfo = new ApptCancellationInfo();
+        cancellationInfo.setCancellationReason(entity.getCancellationReason());
+        cancellationInfo.setCanceledAt(entity.getCreatedAt());
+        cancellationInfo.setIsSystemInitiated(entity.getIsSystemInitiated());
+        if (!entity.getIsSystemInitiated()) {
+            Actor cancelledBy = actorService.getActor(entity.getCreatedByUserType(), entity.getCancelledBy());
+            cancellationInfo.setCancelledBy(cancelledBy);
+        }
+        return cancellationInfo;
+    }
+
+
+    /**
+     * Builds appointment refund info DTO from cancellation entity.
+     * Code Review: COMPLETED
+     */
+    private ApptRefundInfo buildRefundInfo(@NotNull ApptCancellationEntity cancellation) {
+        ApptRefundInfo info = new ApptRefundInfo();
+        info.setRefundTier(cancellation.getRefundTier());
+        info.setRefundPercentage(cancellation.getRefundPercentage());
+        info.setCalculatedRefundAmount(cancellation.getCalculatedRefundAmount());
+        info.setRefundAmount(cancellation.getRefundAmount());
+        info.setRefundStatus(cancellation.getRefundStatus());
+        info.setIneligibleReason(cancellation.getIneligibleReason());
+
+        if (cancellation.getApptPgRefundId() != null) {
+            apptRefundRepo.findById(cancellation.getApptPgRefundId()).ifPresent(refundEntity -> {
+                info.setPgRefundId(refundEntity.getPgRefundId());
+            });
+        }
+
+        if (cancellation.getRefundedAt() != null) {
+            info.setRefundedAt(cancellation.getRefundedAt().toString());
+        }
+        return info;
+    }
+
+    /**
+     * Builds appointment payment info DTO from appointment payment entity and optional cancellation entity.
+     * Code Review: COMPLETED
+     */
+    private ApptPaymentInfo buildPaymentInfo(@NotNull Long apptPaymentId, @NotNull ApptStatus apptStatus) {
+        ApptPaymentEntity apptPayment = apptPaymentRepo.findById(apptPaymentId).orElse(null);
+        if (apptPayment == null) {
+            throw new IllegalStateException("Appointment Payment not found with ID: " + apptPaymentId);
+        }
+        ApptCancellationEntity cancellation = null;
+        if (ApptStatus.CANCELLED.equals(apptStatus)) {
+            cancellation = apptCancellationRepo.findByApptId(apptPayment.getApptId()).orElse(null);
+        }
+        return buildApptPaymentInfo(apptPayment, cancellation);
+    }
+
+
+    public ApptPaymentInfo buildApptPaymentInfo(@NotNull Long apptPaymentId, @NotNull ApptStatus apptStatus) {
+        ApptPaymentEntity apptPayment = apptPaymentRepo.findById(apptPaymentId).orElse(null);
+        if (apptPayment == null) {
+            throw new IllegalStateException("Appointment Payment not found with ID: " + apptPaymentId);
+        }
+        ApptCancellationEntity cancellation = null;
+        if (ApptStatus.CANCELLED.equals(apptStatus)) {
+            cancellation = apptCancellationRepo.findByApptId(apptPayment.getApptId()).orElse(null);
+        }
+        return buildApptPaymentInfo(apptPayment, cancellation);
+    }
+
+
+    /**
+     * Code Review: COMPLETED
+     */
+    public ApptPaymentInfo buildApptPaymentInfo(@NotNull ApptPaymentEntity apptPayment, ApptCancellationEntity cancellation) {
+        ApptPaymentInfo paymentInfo = new ApptPaymentInfo();
+
+        paymentInfo.setApptPaymentId(apptPayment.getApptPaymentId());
+        paymentInfo.setApptId(apptPayment.getApptId());
+
+        paymentInfo.setStatus(apptPayment.getStatus());
+
+        paymentInfo.setTotalAmount(apptPayment.getTotalAmount());
+        paymentInfo.setPgFee(apptPayment.getPgFee());
+        paymentInfo.setNetAmount(apptPayment.getNetAmount());
+
+        paymentInfo.setIsPaymentReceived(apptPayment.getIsPaymentReceived());
+        paymentInfo.setIsPaymentApproved(apptPayment.getIsPaymentApproved());
+        paymentInfo.setIsPaymentReceivedPostCancel(apptPayment.getIsPaymentReceivedPostCancel());
+
+        paymentInfo.setPgOrderId(apptPayment.getPgOrderId());
+        paymentInfo.setPgPaymentId(apptPayment.getPgPaymentId());
+        paymentInfo.setLastPgSyncedAt(apptPayment.getLastPgSyncedAt());
+        paymentInfo.setNeedsHumanReview(apptPayment.getNeedsHumanReview());
+        paymentInfo.setHumanReviewReason(apptPayment.getHumanReviewReason());
+
+        // Populate refund info if exists
+        if (cancellation != null) {
+            ApptRefundInfo refundInfo = buildRefundInfo(cancellation);
+            paymentInfo.setRefundInfo(refundInfo);
+        }
+
+        return paymentInfo;
+    }
+
+
+    /**
+     * Builds appointment meeting details DTO.
+     * Code Review: COMPLETED
+     */
+    public ApptMeetingDetails buildMeetingDetails(@NotNull Long apptId) {
+        ApptMeetingEntity apptMeetingEntity = apptMeetingRepo.findByApptId(apptId).orElse(null);
+        if (apptMeetingEntity == null) return null;
+
+        ApptMeetingDetails meetingDetails = new ApptMeetingDetails();
+        meetingDetails.setApptMeetingId(apptMeetingEntity.getApptMeetingId());
+        meetingDetails.setApptId(apptMeetingEntity.getApptId());
+        // Fetch participants for this meeting
+        var participants = meetingParticipantRepo.findAllByApptMeetingId(apptMeetingEntity.getApptMeetingId());
+        List<MeetingParticipantInfo> participantInfoList = new ArrayList<>();
+        for (MeetingParticipantEntity participantEntity : participants) {
+            MeetingParticipantInfo participantInfo = new MeetingParticipantInfo();
+            participantInfo.setMeetingParticipantId(participantEntity.getMeetingParticipantId());
+            participantInfo.setPassword(participantEntity.getPassword());
+            participantInfo.setUserType(participantEntity.getUserType());
+            participantInfoList.add(participantInfo);
+        }
+        meetingDetails.setParticipants(participantInfoList);
+        return meetingDetails;
+    }
+
+    /**
+     * Builds last reschedule info.
+     * Code Review: COMPLETED
+     */
+    public LastRescheduleInfo buildLastRescheduleInfo(@NotNull Long apptId) {
+        return rescheduleHistoryService.getLastRescheduleInfo(apptId);
+    }
+}

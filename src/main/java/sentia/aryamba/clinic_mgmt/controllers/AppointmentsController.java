@@ -161,7 +161,7 @@ public class AppointmentsController {
 
     @GetMapping("/{apptId}/payment-info")
     @Operation(summary = "Get payment information")
-    public ResponseEntity<?> getPaymentInfo(HttpServletRequest request, @Parameter(description = "ID of the appointment") @PathVariable Long apptId) {
+    public ResponseEntity<?> getPaymentInfo(HttpServletRequest request, @PathVariable Long apptId) {
         CurrentActor actor = currentActorService.requireActorFromRequest(request);
         var paymentInfo = apptDetailsService.getApptPaymentInfo(actor, apptId);
         return ResponseEntity.ok(paymentInfo);

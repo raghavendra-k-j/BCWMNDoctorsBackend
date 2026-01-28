@@ -79,6 +79,12 @@ public class ApptCancellationEntity implements AuditTrackable<ApptCancellationEn
     @Convert(converter = RefundModeConverter.class)
     private RefundMode refundMode;
 
+    @Column(name = ApptCancellationConst.COL_APPT_PG_REFUND_ID)
+    private Long apptPgRefundId;
+
+    @Column(name = ApptCancellationConst.COL_REFUNDED_AT)
+    private LocalDateTime refundedAt;
+
     //#region Audit and Versioning Fields
     @Column(name = EntityConst.COL_CREATED_AT)
     private LocalDateTime createdAt;

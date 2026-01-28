@@ -4,6 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import sentia.aryamba.clinic_mgmt.modules.commons.models.Actor;
 
 import java.time.LocalDateTime;
 
@@ -14,4 +15,6 @@ import java.time.LocalDateTime;
 public class ApptCancellationInfo {
     private String cancellationReason;
     private LocalDateTime canceledAt;
+    private Boolean isSystemInitiated;
+    private Actor cancelledBy;
 }
