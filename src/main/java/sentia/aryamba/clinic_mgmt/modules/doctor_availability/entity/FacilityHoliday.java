@@ -36,6 +36,9 @@ public class FacilityHoliday  extends AuditableActivatableEntity implements Audi
     @Column(name = DBConstants.TblFacilityHoliday.HOLIDAY_DATE)
     private LocalDate holidayDate;
 
+    @Transient
+    private LocalDate existingHolidayDate;
+
     @Column(name = DBConstants.TblFacilityHoliday.DESCRIPTION)
     private String description;
 

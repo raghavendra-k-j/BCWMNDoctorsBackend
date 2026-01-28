@@ -3,6 +3,7 @@ package sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models;
 import lombok.*;
 
 import java.time.LocalDate;
+import java.time.Year;
 
 @Getter
 @Setter
@@ -21,6 +22,7 @@ public class GynaecologyReq {
     private LocalDate cervicalScreeningDate;
     private String cervicalScreeningResult;
     private LocalDate lmp;
+    private Year menopauseAttainedYear;
     private Integer para;
     private String contraception;
     private String menstrualPattern;

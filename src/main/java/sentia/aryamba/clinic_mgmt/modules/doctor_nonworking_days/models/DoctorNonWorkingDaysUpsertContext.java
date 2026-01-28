@@ -9,6 +9,7 @@ import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.FacilityHol
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 
 import javax.print.Doc;
+import java.util.List;
 
 @NoArgsConstructor
 @Getter
@@ -18,4 +19,6 @@ public class DoctorNonWorkingDaysUpsertContext {
     private boolean isUpdate;
     private CurrentStaff actor;
     private DoctorNonWorkingDay existingDoctorNonWorkingDays;
+    private List<DoctorNonWorkingDay> existingDays;
+
 }

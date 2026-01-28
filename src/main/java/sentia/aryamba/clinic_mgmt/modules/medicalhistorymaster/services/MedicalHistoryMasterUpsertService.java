@@ -10,6 +10,7 @@ import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MDoctorAvailability;
+import sentia.aryamba.clinic_mgmt.i18n.MMedicalHistory;
 import sentia.aryamba.clinic_mgmt.i18n.MPatientMgmt;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorymaster.MedicalHistoryMasterUpsertContext;
@@ -57,7 +58,7 @@ public class MedicalHistoryMasterUpsertService {
         // Do Update
         ResEither<HttpError, MedicalHistoryMaster> upsertEither = doUpdatePatient(actor, req, ctx);
         if (upsertEither.isError()) {
-            String title = ctx.isUpdate() ? ms.get(MPatientMgmt.update_patient_failed_title) : ms.get(MPatientMgmt.create_patient_failed_title);
+            String title = ctx.isUpdate() ? ms.get(MMedicalHistory.update_patientmedicalhistory_failed_title) : ms.get(MMedicalHistory.create_patientmedicalhistory_failed_title);
             throw HttpException.fromError(title, upsertEither.getError());
         }
 

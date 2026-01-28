@@ -24,6 +24,9 @@ public class GynaeVisitListItemDTO {
     private LocalDate followUpDate;
     private LocalDate visitDate;
     private String presentCompliants;
+    private String doctorPrivateNotes;
+    private String followUpMode;
+    private String followUpInstructions;
 
     // Entity → DTO
     public static GynaeVisitListItemDTO toDTO(VisitHeaderEntity entity) {
@@ -37,6 +40,9 @@ public class GynaeVisitListItemDTO {
         dto.setVisitCategory(entity.getVisitCategory());
         dto.setConsultationMode(entity.getConsultationMode());
         dto.setFollowUpDate(entity.getFollowUpDate());
+        dto.setDoctorPrivateNotes(entity.getDoctorPrivateNotes());
+        dto.setFollowUpMode(entity.getFollowUpMode());
+        dto.setFollowUpInstructions(entity.getFollowUpInstruction());
 //        dto.setPresentCompliants(entity.p);
         return dto;
     }

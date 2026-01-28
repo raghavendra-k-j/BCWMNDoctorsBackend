@@ -8,6 +8,8 @@ public enum MFacilityMgmt implements Msg {
     facility_not_found_details("The requested facility could not be found."),
 
     update_facility_failed_title("Failed to Update Facility"),
+    create_facility_failed_title("Failed to Create Facility"),
+
     update_logo_failed_title("Failed to Update Logo"),
     remove_logo_failed_title("Failed to Remove Logo"),
     super_admin_create_facility_title("No access!"),

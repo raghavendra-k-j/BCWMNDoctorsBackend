@@ -17,6 +17,8 @@ public class GynaecologyConstants {
 
 
     public static final String COL_MENSTRUAL_STATUS = "gyne_menstrual_status";
+    public static final String COL_MENOPAUSE_ATTAINED_YEAR = "gyne_menopause_attained_year";
+
     public static final String COL_LMP = "gyne_lmp";
     public static final  String COL_PARA = "gyne_para";
     public static final String COL_CONTRACEPTION= "gyne_contraception";

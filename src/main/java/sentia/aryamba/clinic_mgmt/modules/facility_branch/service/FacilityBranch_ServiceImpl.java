@@ -1,3 +1,4 @@
+/*
 package sentia.aryamba.clinic_mgmt.modules.facility_branch.service;
 
 import jakarta.persistence.criteria.Predicate;
@@ -81,3 +82,4 @@ public class FacilityBranch_ServiceImpl implements FacilityBranch_CRUDService,Fa
         return facilityBranchRepository.findAll(spec, pageable);
     }
 }
+*/

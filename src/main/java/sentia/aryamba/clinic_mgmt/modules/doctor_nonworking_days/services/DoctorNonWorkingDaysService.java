@@ -61,7 +61,7 @@ public class DoctorNonWorkingDaysService {
 //        reason = StringUtils.trimToNull(reason);
 
         // Fetch Patient
-        List<DoctorNonWorkingDay> doctorNonWorkingDayList = doctorNonWorkingDayRepository.findByDoctorIdAndBatchId(doctorId,batchId);
+        List<DoctorNonWorkingDay> doctorNonWorkingDayList = doctorNonWorkingDayRepository.findByDoctorIdAndBatchIdAndIsActiveTrue(doctorId,batchId);
         for(DoctorNonWorkingDay doctorNonWorkingDay : doctorNonWorkingDayList) {
             var patientEntity = doctorNonWorkingDay;
 

@@ -20,6 +20,9 @@ public class FacilityHolidayUpsertContext {
     private boolean isUpdate;
     private CurrentStaff actor;
     private FacilityHoliday existingFacilityHoliday;
+    private List<FacilityHoliday> existingFacilityHolidayList;
+    private Map<LocalDate,FacilityHoliday> existingHolidayMap;
+
    /* private Map<LocalDate, FacilityHoliday> existingHolidayByDate;
 
     public FacilityHoliday getExistingForDate(LocalDate date) {

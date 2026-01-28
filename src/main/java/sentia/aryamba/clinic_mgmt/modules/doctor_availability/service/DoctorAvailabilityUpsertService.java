@@ -11,16 +11,12 @@ import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MDoctorAvailability;
-import sentia.aryamba.clinic_mgmt.i18n.MFacilityHoliday;
-import sentia.aryamba.clinic_mgmt.i18n.MPatientMgmt;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.DoctorAvailability;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.models.DoctorAvailabilityDetails;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.models.DoctorAvailabilityUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.models.DoctorUpsertContext;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.repository.DoctorAvailabilityRepository;
-import sentia.aryamba.clinic_mgmt.modules.facility_holiday.context.FacilityHolidayUpsertContext;
-import sentia.aryamba.clinic_mgmt.modules.facility_holiday.models.FacilityHolidayUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
@@ -65,7 +61,7 @@ public class DoctorAvailabilityUpsertService {
         // Do Update
         ResEither<HttpError, DoctorAvailability> upsertEither = doUpdatePatient(actor, req, ctx);
         if (upsertEither.isError()) {
-            String title = ctx.isUpdate() ? ms.get(MPatientMgmt.update_patient_failed_title) : ms.get(MPatientMgmt.create_patient_failed_title);
+            String title = ctx.isUpdate() ? ms.get(MDoctorAvailability.update_doctor_availability_failed_title) : ms.get(MDoctorAvailability.create_doctor_availability_failed_title);
             throw HttpException.fromError(title, upsertEither.getError());
         }
 

@@ -156,7 +156,7 @@ public class FacilityUpsertService {
         // Do Update
         ResEither<HttpError, FacilityEntity> upsertEither = doUpdatePatient(actor, req, ctx);
         if (upsertEither.isError()) {
-            String title = ctx.isUpdate() ? ms.get(MPatientMgmt.update_patient_failed_title) : ms.get(MPatientMgmt.create_patient_failed_title);
+            String title = ctx.isUpdate() ? ms.get(MFacilityMgmt.update_facility_failed_title) : ms.get(MFacilityMgmt.create_facility_failed_title);
             throw HttpException.fromError(title, upsertEither.getError());
         }
 
@@ -213,7 +213,7 @@ public class FacilityUpsertService {
         entity.setFacilityCode(req.getFacilityCode());
         entity.setName(req.getName());
         entity.setType(req.getType());
-        entity.setLogoUrl(req.getLogoUrl());
+//        entity.setLogoUrl(req.getLogoUrl());
         entity.setCity(req.getCity());
         entity.setCountry(req.getCountry());
         entity.setAddressLine1(req.getAddressLine1());

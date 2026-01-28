@@ -26,4 +26,7 @@ public class VisitHeaderReq {
     private LocalTime visitTime;
     private String advice;
     private LocalDate followUpDate;
+    private String doctorPrivateNotes;
+    private String followUpMode;
+    private String followUpInstructions;
 }

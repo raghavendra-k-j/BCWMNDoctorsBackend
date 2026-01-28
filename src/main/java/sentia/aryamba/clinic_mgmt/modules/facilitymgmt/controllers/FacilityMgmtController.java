@@ -86,12 +86,12 @@ public class FacilityMgmtController {
     public ResponseEntity<FacilityDetails> createFacility(HttpServletRequest request, @Valid @RequestBody UpsertFacilityRequest req) {
         CurrentStaff actor = currentActorService.requireFromRequest(request);
         // 🔐 AUTHORIZATION CHECK
-        if (actor.getRoleId() !=4 ) {
+       /* if (actor.getRoleId() !=4 ) {
             throw HttpException.forbidden(
                     ms.get(MFacilityMgmt.super_admin_create_facility_title),
                     ms.get(MFacilityMgmt.super_admin_create_facility_details)
             );
-        }
+        }*/
         FacilityDetails facilityDetails = facilityUpsertService.upsertFacility(actor, req);
         return ResponseEntity.ok(facilityDetails);
     }

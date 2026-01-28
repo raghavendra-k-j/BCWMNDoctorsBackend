@@ -2,6 +2,7 @@ package sentia.aryamba.clinic_mgmt.modules.facility_branch.service;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
@@ -9,8 +10,8 @@ import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
+import sentia.aryamba.clinic_mgmt.i18n.MBranch;
 import sentia.aryamba.clinic_mgmt.i18n.MDoctorAvailability;
-import sentia.aryamba.clinic_mgmt.i18n.MPatientMgmt;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.facility_branch.context.FacilityBranchUpsertContext;
 import sentia.aryamba.clinic_mgmt.modules.facility_branch.dto.FacilityBranchDetails;
@@ -21,6 +22,8 @@ import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
 
+import java.time.LocalDateTime;
+
 @Service
 @RequiredArgsConstructor
 public class FacilityBranchUpsertService {
@@ -29,11 +32,11 @@ public class FacilityBranchUpsertService {
     private final StaffAccessService staffAccessService;
     private final AuditHelperService auditHelperService;
     private final AppMessageSource ms;
-    private final FacilityBranchHelperService medicalHistoryMasterHelperService;
-    private final FacilityBranchRepository medicalHistoryMasterRepoistory;
-    private final FacilityBranchDetailHelper medicalHistoryMasterDetailHelper;
+    private final FacilityBranchHelperService facilityBranchHelperService;
+    private final FacilityBranchRepository facilityBranchRepository;
+    private final FacilityBranchDetailHelper facilityBranchDetailHelper;
 
-    public FacilityBranchDetails upsertMedicalHistoryMaster(CurrentStaff actor, @Valid FacilityBranchUpsertReq req) {
+    public FacilityBranchDetails upsertFacilityBranch(CurrentStaff actor, @Valid FacilityBranchUpsertReq req) {
         // Trim All String Fields
         StringTrimmer.trimAllStringsToNull(req);
 
@@ -44,21 +47,21 @@ public class FacilityBranchUpsertService {
 
         // Permission Check
         if (ctx.isUpdate()) {
-            staffAccessService.checkPermission(actor, Permissions.MEDICAL_HISTORY_MASTER_CREATE);
+            staffAccessService.checkPermission(actor, Permissions.BRANCH_EDIT);
         } else {
-            staffAccessService.checkPermission(actor, Permissions.MEDICAL_HISTORY_MASTER_EDIT);
+            staffAccessService.checkPermission(actor, Permissions.BRANCH_CREATE);
         }
 
-        // Fetch Active Patient for Update
+        // Fetch Active branch for Update
         if (ctx.isUpdate()) {
-            FacilityBranch existingMedicalHistory = medicalHistoryMasterHelperService.findActiveByIdInScopeOrThrow(actor, req.getFacilityId(),req.getBranchId());
-            ctx.setExistingFacilityBranch(existingMedicalHistory);
+            FacilityBranch existingBranch = facilityBranchHelperService.findActiveByIdInScopeOrThrow(actor, req.getFacilityId(),req.getBranchId());
+            ctx.setExistingFacilityBranch(existingBranch);
         }
 
         // Do Update
-        ResEither<HttpError, FacilityBranch> upsertEither = doUpdatePatient(actor, req, ctx);
+        ResEither<HttpError, FacilityBranch> upsertEither = doUpdateBranch(actor, req, ctx);
         if (upsertEither.isError()) {
-            String title = ctx.isUpdate() ? ms.get(MPatientMgmt.update_patient_failed_title) : ms.get(MPatientMgmt.create_patient_failed_title);
+            String title = ctx.isUpdate() ? ms.get(MBranch.update_branch_failed_title) : ms.get(MBranch.create_branch_failed);
             throw HttpException.fromError(title, upsertEither.getError());
         }
 
@@ -66,19 +69,19 @@ public class FacilityBranchUpsertService {
         // Build and Return patient Detail
         FacilityBranch savedEntity = upsertEither.getValue();
 
-        return medicalHistoryMasterDetailHelper.buildPatientDetailsFromEntity(savedEntity);
+        return facilityBranchDetailHelper.buildBranchDetailsFromEntity(savedEntity);
     }
 
     @Transactional
-    private ResEither<HttpError, FacilityBranch> doUpdatePatient(CurrentStaff actor, FacilityBranchUpsertReq req, FacilityBranchUpsertContext ctx) {
+    private ResEither<HttpError, FacilityBranch> doUpdateBranch(CurrentStaff actor, FacilityBranchUpsertReq req, FacilityBranchUpsertContext ctx) {
         // Perform Db Uniqueness Validation
         var validationError = performUniquenessValidation(req, ctx);
         if (validationError != null) {
             return ResEither.error(validationError);
         }
 
-        // Build the Patient Entity
-        FacilityBranch oldPatientEntity = ctx.isUpdate() ? ctx.getExistingFacilityBranch().clone() : null;
+        // Build the Branch Entity
+        FacilityBranch oldBranchEntity = ctx.isUpdate() ? ctx.getExistingFacilityBranch().clone() : null;
 
 /*//       26Nov2025 Arpitha
         if(!ctx.isUpdate())
@@ -87,22 +90,22 @@ public class FacilityBranchUpsertService {
             req.setPatientId(patientId);
         }*/
 
-        FacilityBranch patientEntity = buildPatientEntity(req, ctx);
+        FacilityBranch branchEntity = buildBranchEntity(req, ctx);
 
         // Persist Patient Entity
-        patientEntity = medicalHistoryMasterRepoistory.save(patientEntity);
+        branchEntity = facilityBranchRepository.save(branchEntity);
 
         // Audit Changes
         if (ctx.isUpdate()) {
-            auditHelperService.auditUpdates(patientEntity, oldPatientEntity, actor);
+            auditHelperService.auditUpdates(branchEntity, oldBranchEntity, actor);
         }
 
-        return ResEither.value(patientEntity);
+        return ResEither.value(branchEntity);
     }
 
 
     // Build Patient Entity from Request and Context
-    private FacilityBranch buildPatientEntity(FacilityBranchUpsertReq req, FacilityBranchUpsertContext ctx) {
+    private FacilityBranch buildBranchEntity(FacilityBranchUpsertReq req, FacilityBranchUpsertContext ctx) {
         FacilityBranch entity = ctx.isUpdate() ? ctx.getExistingFacilityBranch() : new FacilityBranch();
 
         CurrentStaff actor = ctx.getActor();
@@ -133,7 +136,7 @@ public class FacilityBranchUpsertService {
     private HttpError performUniquenessValidation(FacilityBranchUpsertReq req, FacilityBranchUpsertContext ctx) {
 
         if (!ctx.isUpdate()) {
-            boolean exists = medicalHistoryMasterRepoistory
+            boolean exists = facilityBranchRepository
                     .existsByFacilityIdAndBranchIdAndIsActiveTrue(req.getFacilityId(), req.getBranchId());
 
             if (exists) {
@@ -143,5 +146,44 @@ public class FacilityBranchUpsertService {
         }
 
         return null;
+    }
+
+    public FacilityBranchDetails deleteBranch(CurrentStaff actor, Long facilityId, Long branchId, String reason) {
+        // Permission Check
+        staffAccessService.checkPermission(actor, Permissions.BRANCH_DELETE);
+
+//         Sanitize reason
+        reason = StringUtils.trimToNull(reason);
+
+        // Fetch Facility branch
+       FacilityBranch facilityBranch = facilityBranchRepository.findByFacilityIdAndBranchIdAndIsActiveTrue(facilityId,branchId);
+            var entity = facilityBranch;
+
+            // If already inactive, silently return Facility holiday details
+
+
+            // Clone old entity for audit
+        FacilityBranch oldEntity = entity.clone();
+
+            // Deactivate
+            LocalDateTime now = LocalDateTime.now();
+            entity.setIsActive(false);
+            entity.setInactivatedAt(now);
+            entity.setInactiveReason(reason);
+            entity.setUpdatedBy(actor.getId());;
+
+            // Persist branch
+            entity = facilityBranchRepository.save(entity);
+
+            // TODO: Cascade deactivation to related entities if needed
+
+            // Audit Changes
+            auditHelperService.auditUpdates(entity, oldEntity, actor);
+
+
+
+            // Build and Return branch Details
+        return facilityBranchDetailHelper.buildBranchDetailsFromEntity(facilityBranch);
+
     }
 }

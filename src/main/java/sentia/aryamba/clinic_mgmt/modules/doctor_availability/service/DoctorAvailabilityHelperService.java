@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
+import sentia.aryamba.clinic_mgmt.i18n.MDoctorAvailability;
 import sentia.aryamba.clinic_mgmt.i18n.MPatientMgmt;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.DoctorAvailability;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.repository.DoctorAvailabilityRepository;
@@ -34,7 +35,7 @@ public class DoctorAvailabilityHelperService {
     public DoctorAvailability findByIdInScopeOrThrow(CurrentStaff currentStaff, Long patientId) {
         var entity = findByIdInScope(currentStaff, patientId);
         if (entity == null) {
-            HttpError error = HttpError.notFound(ms.get(MPatientMgmt.patient_not_found_title, ms.get(MPatientMgmt.patient_not_found_details)));
+            HttpError error = HttpError.notFound(ms.get(MDoctorAvailability.get_doctor_availability_failed_title, ms.get(MDoctorAvailability.get_doctor_availability_failed_details)));
             throw HttpException.fromError(error);
         }
         return entity;
@@ -43,7 +44,7 @@ public class DoctorAvailabilityHelperService {
     public DoctorAvailability findActiveByIdInScopeOrThrow(CurrentStaff currentStaff, Long patientId) {
         var entity = findByIdInScopeOrThrow(currentStaff, patientId);
         if (Boolean.FALSE.equals(entity.getIsActive())) {
-            HttpError error = HttpError.conflict(ms.get(MPatientMgmt.patient_inactive_title, ms.get(MPatientMgmt.patient_inactive_details)));
+            HttpError error = HttpError.conflict(ms.get(MDoctorAvailability.common_doctor_availability_not_active_title, ms.get(MDoctorAvailability.common_doctor_availability_not_active_detail)));
             throw HttpException.fromError(error);
         }
         return entity;

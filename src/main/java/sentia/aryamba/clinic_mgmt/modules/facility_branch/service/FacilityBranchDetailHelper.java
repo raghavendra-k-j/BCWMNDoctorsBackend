@@ -4,14 +4,15 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.modules.facility_branch.dto.FacilityBranchDetails;
 import sentia.aryamba.clinic_mgmt.modules.facility_branch.entity.FacilityBranch;
-import sentia.aryamba.clinic_mgmt.modules.medicalhistorymaster.entity.MedicalHistoryMaster;
-import sentia.aryamba.clinic_mgmt.modules.medicalhistorymaster.models.MedicalHistoryMasterDetails;
+import sentia.aryamba.clinic_mgmt.modules.facility_branch.repository.FacilityBranchRepository;
 
 @Service
 @RequiredArgsConstructor
 public class FacilityBranchDetailHelper {
 
-    public FacilityBranchDetails buildPatientDetailsFromEntity(FacilityBranch entity) {
+    private final FacilityBranchRepository facilityBranchRepository;
+
+    public FacilityBranchDetails buildBranchDetailsFromEntity(FacilityBranch entity) {
         if (entity == null) {
             return null;
         }
@@ -32,7 +33,52 @@ public class FacilityBranchDetailHelper {
         details.setBranchContactNumber(entity.getBranchContactNumber());
         details.setBranchWebsite(entity.getBranchWebsite());
         details.setBranchEmail(entity.getBranchEmail());
+        details.setBranchIsActive(entity.getIsActive());
+        details.setBranchInactiveReason(entity.getInactiveReason());
+        details.setBranchInactivatedAt(entity.getInactivatedAt());
 
         return details;
     }
+
+    public FacilityBranchDetails buildScopedFacilityBranchDetailsById(Long facilityId, Long branchId) {
+        if (  facilityId == null) {
+            return null;
+        }
+        FacilityBranch currentFacilityBranchOpt =
+                facilityBranchRepository.findByFacilityIdAndBranchIdAndIsActiveTrue(facilityId,branchId);
+
+        if(currentFacilityBranchOpt != null)
+        return mapToDetails(currentFacilityBranchOpt);
+        else
+            return null;
+       /* return currentNonWorkingOpt.stream()
+                .map(this::mapToNonWorkingDetails)
+                .collect(Collectors.toList());*/
+
+    }
+
+
+    private FacilityBranchDetails mapToDetails(FacilityBranch entity) {
+        FacilityBranchDetails dto = new FacilityBranchDetails();
+
+        dto.setBranchId(entity.getBranchId());
+        dto.setFacilityId(entity.getFacilityId());
+        dto.setBranchName(entity.getBranchName());
+        dto.setBranchLogo(entity.getBranchLogo());
+        dto.setBranchAddressLandmark(entity.getBranchAddressLandmark());
+        dto.setBranchAddressLine1(entity.getBranchAddressLine1());
+        dto.setBranchType(entity.getBranchType());
+        dto.setBranchCountry(entity.getBranchCountry());
+        dto.setBranchCity(entity.getBranchCity());
+        dto.setBranchState(entity.getBranchState());
+        dto.setBranchEmail(entity.getBranchEmail());
+        dto.setBranchContactNumber(entity.getBranchContactNumber());
+        dto.setBranchPincode(entity.getBranchPincode());
+        dto.setBranchWebsite(entity.getBranchWebsite());
+
+
+
+        return dto;
+    }
+
 }

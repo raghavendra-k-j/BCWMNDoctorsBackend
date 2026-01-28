@@ -67,6 +67,15 @@ public class VisitHeaderEntity extends AuditableEntity
     @Column(name = VisitHeaderConstants.COL_FOLLOWUP_DATE)
     private LocalDate followUpDate;
 
+    @Column(name = VisitHeaderConstants.COL_DOCTOR_PRIVATE_NOTES)
+    private String doctorPrivateNotes;
+
+    @Column(name = VisitHeaderConstants.COL_FOLLOWUP_MODE)
+    private String followUpMode;
+
+    @Column(name = VisitHeaderConstants.COL_FOLLOWUP_INSTRUCTION)
+    private String followUpInstruction;
+
     @Column(name = VisitHeaderConstants.COL_ADVICE)
     private String advice;
 

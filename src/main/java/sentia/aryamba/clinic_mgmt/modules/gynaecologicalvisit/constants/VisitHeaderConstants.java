@@ -18,4 +18,8 @@ public class VisitHeaderConstants {
     public static final String COL_VISIT_TIME = "vhea_visit_time";
     public static final String COL_ADVICE = "vhea_advice";
     public static final String COL_FOLLOWUP_DATE = "vhea_followup_date";
+
+    public static final String COL_DOCTOR_PRIVATE_NOTES = "vhea_doctor_private_notes";
+    public static final String COL_FOLLOWUP_MODE = "vhea_followup_mode";
+    public static final String COL_FOLLOWUP_INSTRUCTION = "vhea_followup_instruction";
 }
