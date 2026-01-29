@@ -31,4 +31,5 @@ public abstract class CurrentActor {
     public CurrentStaff asStaff() {
         return (CurrentStaff) this;
     }
+
 }

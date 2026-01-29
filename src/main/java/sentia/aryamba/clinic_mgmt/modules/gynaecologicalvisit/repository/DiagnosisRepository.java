@@ -38,4 +38,22 @@ public interface DiagnosisRepository  extends
     List<DiagnosisEntity> findByPatientIdAndVisitIdOrderByCreatedAtAsc(String patientId, Integer visitId);
 
 
+    @Query("""
+    SELECT d
+    FROM DiagnosisEntity d
+    WHERE d.patientId = :patientId
+      AND d.visitId < :currentVisitId
+      AND d.visitId = (
+          SELECT MAX(d2.visitId)
+          FROM DiagnosisEntity d2
+          WHERE d2.patientId = :patientId
+            AND d2.visitId < :currentVisitId order by createdAt Asc
+      )
+""")
+    List<DiagnosisEntity> findLatestPreviousDiagnosis(
+            @Param("patientId") String patientId,
+            @Param("currentVisitId") Integer currentVisitId
+    );
+
+
 }

@@ -26,7 +26,9 @@ import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 
 @Service
@@ -89,6 +91,10 @@ public class VisitHistoryUpsertService {
             VisitHistoryUpsertReq req,
             VisitUpsertContext ctx) {
 
+        VisitHistoryDTO visitHistoryDTO = new VisitHistoryDTO();
+        List<PrescriptionDetailsDTO> prescriptionDetailsDTOS = new ArrayList<>();
+        List<InvestigationHistoryDTO> investigationsDetailsDTOS = new ArrayList<>();
+
         // Perform Db Uniqueness Validation
         var validationError = performUniquenessValidation(req, ctx);
         if (validationError != null) {
@@ -140,10 +146,21 @@ public class VisitHistoryUpsertService {
         presRepo.saveAll(presList);
         invRepo.saveAll(invList);
 
+
+        prescriptionDetailsDTOS =
+                presList.stream()
+                        .map(PrescriptionDetailsDTO::toDTO)
+                        .collect(Collectors.toList());
+
+        investigationsDetailsDTOS =
+                invList.stream()
+                        .map(InvestigationHistoryDTO::toDTO)
+                        .collect(Collectors.toList());
+
         CompleteVisitDetailsDTO completeVisitDetailsDTO = new CompleteVisitDetailsDTO();
-        completeVisitDetailsDTO.setInvestigations(invList);
-        completeVisitDetailsDTO.setPrescriptions(presList);
-        completeVisitDetailsDTO.setVisitHistoryEntity(visit);
+        completeVisitDetailsDTO.setInvestigations(investigationsDetailsDTOS);
+        completeVisitDetailsDTO.setPrescriptions(prescriptionDetailsDTOS);
+        completeVisitDetailsDTO.setVisitHistoryEntity(visitHistoryDTO);
 
         return ResEither.value(completeVisitDetailsDTO);
     }
@@ -192,6 +209,7 @@ public class VisitHistoryUpsertService {
             p.setBranchId(visit.getBranchId());
 
             p.setMedName(req.getMedName());
+            p.setIsCurrentMedication(req.getIsCurrentMedication());
             p.setDose(req.getDose());
             p.setFrequency(req.getFrequency());
             p.setDuration(req.getDuration());

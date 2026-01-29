@@ -90,7 +90,7 @@ public class FacilityDetailsService {
         performValidationforDeactivation(facilityId);
 
         // Fetch notification channel
-        var notificationChannelEntity = facilityHelper.findByIdAndScopeOrThrow(actor, facilityId);
+        var notificationChannelEntity = facilityHelper.findById(facilityId);
 
         // If already inactive, silently return notification channel details
         if (Boolean.FALSE.equals(notificationChannelEntity.getIsActive())) {

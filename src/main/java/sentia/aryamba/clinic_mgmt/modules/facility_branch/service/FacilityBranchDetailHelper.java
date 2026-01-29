@@ -36,6 +36,7 @@ public class FacilityBranchDetailHelper {
         details.setBranchIsActive(entity.getIsActive());
         details.setBranchInactiveReason(entity.getInactiveReason());
         details.setBranchInactivatedAt(entity.getInactivatedAt());
+        details.setBranchLogo(entity.getBranchLogo());
 
         return details;
     }

@@ -14,10 +14,7 @@ import sentia.aryamba.clinic_mgmt.i18n.MVisitHistory;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.InvestigationHistoryEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.PrescriptionDetailsEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.VisitHistoryEntity;
-import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.CompleteVisitDetailsDTO;
-import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.VisitHistoryDetails;
-import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.VisitListItemDTO;
-import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.VisitSearchRequest;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.*;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.InvestigationHistoryRepository;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.PrescriptionDetailsRepository;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.VisitHistoryRepository;
@@ -146,6 +143,11 @@ public class VisitHistoryService {
 
     public CompleteVisitDetailsDTO getCompleteVisit(String patientId,Integer visitId) {
 
+        VisitHistoryDTO visitHistoryDTO = new VisitHistoryDTO();
+        List<PrescriptionDetailsDTO> prescriptionDetailsDTOS = new ArrayList<>();
+        List<InvestigationHistoryDTO> investigationsDetailsDTOS = new ArrayList<>();
+
+
         VisitHistoryEntity visit = visitHistoryRepository.findVisitDetails(patientId,visitId);
         if (visit == null)
             throw new RuntimeException("Visit not found");
@@ -157,10 +159,22 @@ public class VisitHistoryService {
 
         visit.setDoctorName(doctorEntity.get().getFullName());
 
+
+
         List<PrescriptionDetailsEntity> prescriptions = prescriptionDetailsRepository.findByVisitId(patientId,visitId);
         List<InvestigationHistoryEntity> investigations = investigationHistoryRepository.findByVisitId(patientId,visitId);
 
-        return new CompleteVisitDetailsDTO(visit,prescriptions,investigations);
+        prescriptionDetailsDTOS =
+                prescriptions.stream()
+                        .map(PrescriptionDetailsDTO::toDTO)
+                        .collect(Collectors.toList());
+
+        investigationsDetailsDTOS =
+                investigations.stream()
+                        .map(InvestigationHistoryDTO::toDTO)
+                        .collect(Collectors.toList());
+
+        return new CompleteVisitDetailsDTO(visitHistoryDTO.toDTO(visit),prescriptionDetailsDTOS.stream().toList(),investigationsDetailsDTOS);
     }
 
 /*

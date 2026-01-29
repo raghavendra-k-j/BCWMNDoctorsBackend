@@ -214,7 +214,7 @@ public class GynaecologyVisitUpsertService {
         if(invList != null)
         invList = investigationHistoryRepository.saveAll(invList);
 
-        if (ctx.isUpdate() && diagnosisFollowUpEntityList != null)
+        if (diagnosisFollowUpEntityList != null)
             diagnosisFollowUpReposistory.saveAll(diagnosisFollowUpEntityList);
 
 
@@ -705,6 +705,7 @@ public class GynaecologyVisitUpsertService {
 
             p.setDoctorId(visit.getSeenBy());
             p.setMedName(req.getMedName());
+            p.setIsCurrentMedication(req.getIsCurrentMedication());
             p.setDose(req.getDose());
             p.setFrequency(req.getFrequency());
             p.setDuration(req.getDuration());

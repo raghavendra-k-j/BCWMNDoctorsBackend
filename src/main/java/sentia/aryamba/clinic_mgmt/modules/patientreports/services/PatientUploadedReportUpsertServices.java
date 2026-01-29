@@ -175,13 +175,20 @@ public class PatientUploadedReportUpsertServices {
 //            entity.setAvailabilityId(req.getDoctorAvailabilityId()); AUto increment column
             // TODO: Branch Id logic is not clear, so not setting it now
 //            entity.setBranchId(actor.getBranchId()); // TODO: Remove it once branch logic is clear
-            entity.setCreatedBy(actor.getId());
+            if(actor.getType().isPatient())
+                entity.setCreatedBy(actor.getActorId());
+            else
+            entity.setCreatedBy(actor.getId().toString());
             entity.setPatientId(req.getPatientId());
             entity.setAppointmentId(req.getAppointmentId());
             entity.setVisitId(req.getVisitId());
             entity.setVisitType(req.getVisitType());
         }
-        entity.setUpdatedBy(actor.getId());;
+        if(actor.getType().isPatient())
+            entity.setUpdatedBy(actor.getActorId());
+        else
+        entity.setUpdatedBy(actor.getId().toString());
+
         entity.setDoctorId(req.getDoctorId());
 
         // Basic Fields
@@ -223,7 +230,10 @@ public class PatientUploadedReportUpsertServices {
         if(req != null)
         patientUploadedReportEntity.setInactivatedReason(req.getReason());
         patientUploadedReportEntity.setInactivatedAt(LocalDateTime.now());
-        patientUploadedReportEntity.setUpdatedBy(actor.getId());;
+        if(actor.getType().isPatient())
+            patientUploadedReportEntity.setUpdatedBy(actor.getActorId());
+        else
+        patientUploadedReportEntity.setUpdatedBy(actor.getId().toString());;
 
         // Save
         patientUploadedReportEntity = patientUploadedReportRepository.save(patientUploadedReportEntity);
@@ -287,7 +297,10 @@ public class PatientUploadedReportUpsertServices {
                 entity = new PatientUploadedReport();
                 //TODO: Branch Id logic is not clear, so not setting it now
                 entity.setBranchId(branchEntity.getBranchId());
-                entity.setCreatedBy(actor.getId());
+                if(actor.getType().isPatient())
+                    entity.setCreatedBy(actor.getActorId());
+                else
+                entity.setCreatedBy(actor.getId().toString());
                 entity.setPatientId(req.getPatientId());
                 entity.setAppointmentId(req.getAppointmentId());
                 entity.setVisitId(req.getVisitId());
@@ -295,7 +308,10 @@ public class PatientUploadedReportUpsertServices {
             }
 
             // Common fields
-            entity.setUpdatedBy(actor.getId());;
+            if(actor.getType().isPatient())
+                entity.setUpdatedBy(actor.getActorId());
+            else
+            entity.setUpdatedBy(actor.getId().toString());;
             entity.setDoctorId(req.getDoctorId());
 
             entity.setReportName(req.getReportName());

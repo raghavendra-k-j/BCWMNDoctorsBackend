@@ -212,7 +212,7 @@ public class DoctorNonWorkingDaysUpsertService {
         if (entity.getLeaveId() == null) {
             entity.setDoctorId(req.getDoctorId());
             entity.setBatchId(req.getBatchId());
-            entity.setBranchId(actor.getBranchId());
+            entity.setBranchId(2000L);
             entity.setCreatedBy(actor.getId());
             entity.setIsActive(true);
         }

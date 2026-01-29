@@ -15,6 +15,8 @@ public class PrescriptionNotesConstants {
     public static final String COL_VISIT_TYPE = "visit_type";
 
     public static final String COL_NOTE_ID = "note_id";
+    public static final String COL_IsCurrentMedication = "pres_isCurrentMedication";
+
 
     public static final String COL_PRES_MED_NAME = "pres_med_name";
     public static final String COL_PRES_DOSE = "pres_dose";

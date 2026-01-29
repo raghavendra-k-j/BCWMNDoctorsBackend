@@ -55,7 +55,7 @@ public class PatientUploadedReportDetailService {
         details.setCreatedAt(entity.getCreatedAt());
         details.setUpdatedAt(entity.getUpdatedAt());
 
-        Long createdById = entity.getCreatedBy();
+     /*   Long createdById = entity.getCreatedBy();
         Long updatedById = entity.getUpdatedBy();
 
         Set<Long> actorIds = new HashSet<>(2);
@@ -64,7 +64,7 @@ public class PatientUploadedReportDetailService {
         var actors = staffActorService.findAllByIds(actorIds);
 
         details.setCreator(createdById != null ? actors.get(createdById) : null);
-        details.setUpdater(updatedById != null ? actors.get(updatedById) : null);
+        details.setUpdater(updatedById != null ? actors.get(updatedById) : null);*/
 
         return details;
     }

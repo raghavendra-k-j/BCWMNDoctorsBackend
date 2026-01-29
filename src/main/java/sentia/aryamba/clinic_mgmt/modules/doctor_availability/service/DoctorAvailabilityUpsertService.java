@@ -115,7 +115,7 @@ public class DoctorAvailabilityUpsertService {
 //            entity.setAvailabilityId(req.getDoctorAvailabilityId()); AUto increment column
             entity.setFacilityId(actor.getFacilityId());
             // TODO: Branch Id logic is not clear, so not setting it now
-            entity.setBranchId(actor.getBranchId()); // TODO: Remove it once branch logic is clear
+            entity.setBranchId(2000L); // TODO: Remove it once branch logic is clear
             entity.setCreatedBy(actor.getId());
         }
         entity.setUpdatedBy(actor.getId());;
