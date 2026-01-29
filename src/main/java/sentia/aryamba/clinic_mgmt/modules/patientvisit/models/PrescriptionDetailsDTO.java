@@ -26,6 +26,7 @@ public class PrescriptionDetailsDTO {
     private String visitType;
 
     private Integer noteId;
+    private Boolean isCurrentMedication;
 
     private String medName;
 
@@ -46,6 +47,7 @@ public class PrescriptionDetailsDTO {
         PrescriptionDetailsDTO dto = new PrescriptionDetailsDTO();
         dto.setPresscriptionId(entity.getPresscriptionId());
         dto.setDose(entity.getDose());
+        dto.setIsCurrentMedication(entity.getIsCurrentMedication());
         dto.setBranchId(entity.getBranchId());
         dto.setDuration(entity.getDuration());
         dto.setFrequency(entity.getFrequency());
@@ -56,6 +58,7 @@ public class PrescriptionDetailsDTO {
 //        dto.setDoctorId(entity.getdo());
         dto.setMeanTime(entity.getMeanTime());
         dto.setMedName(entity.getMedName());
+        dto.setIsCurrentMedication(entity.getIsCurrentMedication());
         dto.setNoteId(entity.getNoteId());
         dto.setVisitId(entity.getVisitId());
 

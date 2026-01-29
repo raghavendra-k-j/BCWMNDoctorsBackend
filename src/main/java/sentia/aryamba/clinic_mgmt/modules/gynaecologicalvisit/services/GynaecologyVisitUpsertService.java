@@ -705,6 +705,7 @@ public class GynaecologyVisitUpsertService {
 
             p.setDoctorId(visit.getSeenBy());
             p.setMedName(req.getMedName());
+            p.setIsCurrentMedication(req.getIsCurrentMedication());
             p.setDose(req.getDose());
             p.setFrequency(req.getFrequency());
             p.setDuration(req.getDuration());

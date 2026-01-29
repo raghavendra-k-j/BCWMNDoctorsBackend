@@ -96,7 +96,7 @@ public class GynaeVisitHistoryService {
     public List<DiagnosisDetails> getPreviousVisitDiagnosisDetails(String patientId, Integer visitId)
      {
         List<DiagnosisEntity> list =
-                diagnosisRepository.findByPatientIdAndVisitId(patientId, visitId-1);
+                diagnosisRepository.findLatestPreviousDiagnosis(patientId, visitId);
 
         if (list.isEmpty()) {
             return List.of();
@@ -133,7 +133,7 @@ public class GynaeVisitHistoryService {
     public List<DiagnosisDetails> getDiagnosisFlow(String patientId, Integer visitId) {
 
         List<DiagnosisEntity> diagnoses =
-                diagnosisRepository.findByPatientIdAndVisitIdOrderByCreatedAtAsc(patientId,visitId-1);
+                diagnosisRepository.findLatestPreviousDiagnosis(patientId,visitId);
 
         return diagnoses.stream()
                 //.filter(d -> visitId == null || d.getVisitId() <= visitId)

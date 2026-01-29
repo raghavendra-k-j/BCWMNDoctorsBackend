@@ -21,6 +21,8 @@ public class PrescriptionReq {
     private String visitType;
 
     private Integer noteId;
+    private Boolean isCurrentMedication;
+
 
     private LocalDateTime visitDate;
 

@@ -209,6 +209,7 @@ public class VisitHistoryUpsertService {
             p.setBranchId(visit.getBranchId());
 
             p.setMedName(req.getMedName());
+            p.setIsCurrentMedication(req.getIsCurrentMedication());
             p.setDose(req.getDose());
             p.setFrequency(req.getFrequency());
             p.setDuration(req.getDuration());

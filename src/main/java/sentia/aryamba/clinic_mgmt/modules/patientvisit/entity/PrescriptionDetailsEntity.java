@@ -47,6 +47,9 @@ public class PrescriptionDetailsEntity extends AuditableEntity
     @Column(name = PrescriptionNotesConstants.COL_NOTE_ID)
     private Integer noteId;
 
+    @Column(name = PrescriptionNotesConstants.COL_IsCurrentMedication)
+    private Boolean isCurrentMedication;
+
     @Column(name = PrescriptionNotesConstants.COL_PRES_MED_NAME)
     private String medName;
 
