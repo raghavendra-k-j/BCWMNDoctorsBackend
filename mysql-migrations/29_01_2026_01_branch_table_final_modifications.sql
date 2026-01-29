@@ -59,3 +59,30 @@ DELETE FROM role_type_permission WHERE srtp_role_type = 'super admin';
 DELETE FROM role_type_permission WHERE srtp_role_type = 'super_admin';
 DELETE FROM role_type_permission WHERE srtp_role_type IN ('front desk', 'front_desk');
 SET SQL_SAFE_UPDATES = 1;
+
+
+
+-- ==========================================================
+-- STEP 1: DROP ALL FOREIGN KEYS LINKED TO FACILITY
+-- ==========================================================
+ALTER TABLE `doctor_availability` DROP FOREIGN KEY `fk_doctor_availability_facility`;
+ALTER TABLE `doctor_details`      DROP FOREIGN KEY `doctor_details_facility`;
+ALTER TABLE `email_configuration` DROP FOREIGN KEY `email_configuration_facility`;
+ALTER TABLE `email_templates`     DROP FOREIGN KEY `email_template_facility`;
+ALTER TABLE `facility_holiday`    DROP FOREIGN KEY `fk_facility_holiday_facility`;
+ALTER TABLE `sms_template`        DROP FOREIGN KEY `sms_template_facility`;
+ALTER TABLE `staff_role`          DROP FOREIGN KEY `staff_role_facility`;
+ALTER TABLE `visit_header`        DROP FOREIGN KEY `fk_visit_header_facility`;
+ALTER TABLE `webpage`             DROP FOREIGN KEY `fk_webpage_facility`;
+ALTER TABLE `whatsapp_template`   DROP FOREIGN KEY `whatsapp_template_facility`;
+
+-- ==========================================================
+-- STEP 2: MODIFY THE PARENT TABLE (INT -> BIGINT)
+-- ==========================================================
+ALTER TABLE `facility`
+MODIFY `facility_id` BIGINT NOT NULL AUTO_INCREMENT;
+
+
+ALTER TABLE `facility`
+ADD COLUMN `fcty_brand_name` VARCHAR(50) NULL AFTER `fcty_name`;
+
