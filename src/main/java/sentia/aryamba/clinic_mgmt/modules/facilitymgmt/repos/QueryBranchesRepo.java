@@ -1,8 +1,8 @@
-package sentia.aryamba.clinic_mgmt.modules.facility_branch.repository;
+package sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos;
 
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedDbRes;
-import sentia.aryamba.clinic_mgmt.modules.facility_branch.models.BranchListItem;
-import sentia.aryamba.clinic_mgmt.modules.facility_branch.specs.QueryBranchesSpecs;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.BranchListItem;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.specification.QueryBranchesSpecs;
 
 /**
  * Custom Branch Query Repository for Complex Queries.

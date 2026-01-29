@@ -1,11 +1,11 @@
-package sentia.aryamba.clinic_mgmt.modules.facility_branch.service;
+package sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services;
 
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
-import sentia.aryamba.clinic_mgmt.modules.facility_branch.entity.BranchEntity;
-import sentia.aryamba.clinic_mgmt.modules.facility_branch.models.BranchDetails;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.BranchEntity;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.BranchDetails;
 
 /**
  * Shared Dto Mapper for Branch related entities and DTOs.

@@ -1,4 +1,4 @@
-package sentia.aryamba.clinic_mgmt.modules.facility_branch.models;
+package sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models;
 
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
@@ -6,7 +6,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import sentia.aryamba.clinic_mgmt.modules.facility_branch.entity.BranchType;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.BranchType;
 
 import java.time.LocalDateTime;
 

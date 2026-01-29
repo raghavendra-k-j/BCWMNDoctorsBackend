@@ -1,4 +1,4 @@
-package sentia.aryamba.clinic_mgmt.modules.facility_branch.config;
+package sentia.aryamba.clinic_mgmt.modules.facilitymgmt.config;
 
 import jakarta.annotation.PostConstruct;
 import lombok.Getter;

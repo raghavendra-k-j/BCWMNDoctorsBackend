@@ -1,4 +1,4 @@
-package sentia.aryamba.clinic_mgmt.modules.facility_branch.models;
+package sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models;
 
 import jakarta.validation.constraints.NotNull;
 import lombok.Getter;

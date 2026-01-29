@@ -1,4 +1,4 @@
-package sentia.aryamba.clinic_mgmt.modules.facility_branch.service;
+package sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -17,12 +17,11 @@ import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MBranch;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.DeactivateEntityReq;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
-import sentia.aryamba.clinic_mgmt.modules.facility_branch.config.BranchConfig;
-import sentia.aryamba.clinic_mgmt.modules.facility_branch.entity.BranchEntity;
-import sentia.aryamba.clinic_mgmt.modules.facility_branch.models.BranchDetails;
-import sentia.aryamba.clinic_mgmt.modules.facility_branch.models.BranchUpsertReq;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.config.BranchConfig;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.BranchEntity;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.BranchDetails;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.BranchUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.facility_branch.repository.BranchRepo;
-import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.FacilityHelper;
 import sentia.aryamba.clinic_mgmt.modules.filestorage.LocalFileStorageService;
 import sentia.aryamba.clinic_mgmt.modules.filestorage.SaveFileRes;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;

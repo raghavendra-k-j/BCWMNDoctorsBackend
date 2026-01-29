@@ -1,4 +1,4 @@
-package sentia.aryamba.clinic_mgmt.modules.facility_branch.service;
+package sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services;
 
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -8,10 +8,10 @@ import lombok.RequiredArgsConstructor;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedDbRes;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
-import sentia.aryamba.clinic_mgmt.modules.facility_branch.models.BranchListItem;
-import sentia.aryamba.clinic_mgmt.modules.facility_branch.models.QueryBranchesReq;
-import sentia.aryamba.clinic_mgmt.modules.facility_branch.repository.QueryBranchesRepo;
-import sentia.aryamba.clinic_mgmt.modules.facility_branch.specs.QueryBranchesSpecs;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.BranchListItem;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.QueryBranchesReq;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.QueryBranchesRepo;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.specification.QueryBranchesSpecs;
 
 /**
  * Service for Querying Branches.

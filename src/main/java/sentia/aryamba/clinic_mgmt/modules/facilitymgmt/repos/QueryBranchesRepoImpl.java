@@ -1,4 +1,4 @@
-package sentia.aryamba.clinic_mgmt.modules.facility_branch.repository;
+package sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -10,8 +10,8 @@ import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedDbRes;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.SortBuilder;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.SortCriteria;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.SortDirection;
-import sentia.aryamba.clinic_mgmt.modules.facility_branch.models.BranchListItem;
-import sentia.aryamba.clinic_mgmt.modules.facility_branch.specs.QueryBranchesSpecs;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.BranchListItem;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.specification.QueryBranchesSpecs;
 
 import java.util.HashMap;
 import java.util.List;

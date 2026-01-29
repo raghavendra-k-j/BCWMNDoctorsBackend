@@ -1,4 +1,4 @@
-package sentia.aryamba.clinic_mgmt.modules.facility_branch.entity;
+package sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity;
 
 import jakarta.persistence.AttributeConverter;
 import jakarta.persistence.Converter;

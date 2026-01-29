@@ -1,4 +1,4 @@
-package sentia.aryamba.clinic_mgmt.modules.facility_branch.models;
+package sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -6,8 +6,8 @@ import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.constants.EntityConst;
-import sentia.aryamba.clinic_mgmt.modules.facility_branch.constants.BranchConst;
-import sentia.aryamba.clinic_mgmt.modules.facility_branch.entity.BranchType;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.constants.BranchConst;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.BranchType;
 
 /**
  * Dto model for creating and updating a facility branch.
