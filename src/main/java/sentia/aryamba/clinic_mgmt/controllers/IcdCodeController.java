@@ -7,7 +7,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import sentia.aryamba.clinic_mgmt.modules.icdcodes.models.IcdCode;
-import sentia.aryamba.clinic_mgmt.modules.icdcodes.models.QueryIcdCodesReq;
 import sentia.aryamba.clinic_mgmt.modules.icdcodes.models.QueryIcdCodesRes;
 import sentia.aryamba.clinic_mgmt.modules.icdcodes.services.IcdCodeService;
 
@@ -24,26 +23,41 @@ public class IcdCodeController {
 
     private final IcdCodeService icdCodeService;
 
-    @PostMapping("/query")
-    @Operation(summary = "Search ICD codes")
-    public ResponseEntity<QueryIcdCodesRes> queryIcdCodes(@RequestBody QueryIcdCodesReq req) {
-        QueryIcdCodesRes result = icdCodeService.queryIcdCodes(req);
+    /**
+     * Code Review: COMPLETED
+     */
+    @GetMapping("/{icdCodeId}")
+    @Operation(summary = "Get ICD code by icdCodeId")
+    public ResponseEntity<IcdCode> getIcdCodeByIcdCodeId(@PathVariable Long icdCodeId) {
+        var result = icdCodeService.getIcdCodeByIcdCodeId(icdCodeId);
         return ResponseEntity.ok(result);
     }
 
-    @GetMapping("/{id}")
-    @Operation(summary = "Get ICD code by ID")
-    public ResponseEntity<IcdCode> getIcdCodeById(@PathVariable Long id) {
-        var result = icdCodeService.getIcdCodeById(id);
+    /**
+     * Code Review: COMPLETED
+     */
+    @GetMapping("/code/{icdCode}")
+    @Operation(summary = "Get ICD code by icdCode string and icdVersion")
+    public ResponseEntity<IcdCode> getIcdCodeByIcdCode(
+            @PathVariable String icdCode,
+            @RequestParam String icdVersion) {
+        var result = icdCodeService.getIcdCodeByIcdCodeAndVersion(icdCode, icdVersion);
         return ResponseEntity.ok(result);
     }
 
-    @GetMapping("/code/{code}")
-    @Operation(summary = "Get ICD code by code string")
-    public ResponseEntity<IcdCode> getIcdCodeByCode(
-            @PathVariable String code,
-            @RequestParam(required = false) String version) {
-        var result = icdCodeService.getIcdCodeByCode(code, version);
+    /**
+     * Code Review: COMPLETED
+     */
+    @GetMapping("/query")
+    @Operation(summary = "Search ICD codes with optional column filter and search mode")
+    public ResponseEntity<QueryIcdCodesRes> queryBySearchQueryAndIcdVersion(
+            @RequestParam(required = false) String searchQuery,
+            @RequestParam String icdVersion,
+            @RequestParam(required = false) String column,
+            @RequestParam(defaultValue = "simple") String mode,
+            @RequestParam(defaultValue = "0") int pageNumber,
+            @RequestParam(defaultValue = "100") int pageSize) {
+        QueryIcdCodesRes result = icdCodeService.queryBySearchQueryAndIcdVersion(searchQuery, icdVersion, column, mode, pageNumber, pageSize);
         return ResponseEntity.ok(result);
     }
 }

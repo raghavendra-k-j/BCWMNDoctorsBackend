@@ -1,19 +1,21 @@
 package sentia.aryamba.clinic_mgmt.modules.icdcodes.models;
 
-import lombok.*;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
 
 /**
  * Model representing an ICD code.
  * Code Review: COMPLETED
  */
 @Getter
-@Setter
-@NoArgsConstructor
 @AllArgsConstructor
-@Builder
 public class IcdCode {
-    private Long id;
-    private String code;
+
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long icdCodeId;
+    private String icdCode;
     private String title;
     private String icdVersion;
 }

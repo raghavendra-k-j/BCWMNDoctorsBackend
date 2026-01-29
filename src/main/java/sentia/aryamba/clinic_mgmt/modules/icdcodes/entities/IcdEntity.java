@@ -24,7 +24,7 @@ public class IcdEntity {
     private Long icdCodeId;
 
     @Column(name = IcdConst.COL_CODE, length = IcdConst.ICD_CODE_MAX_LENGTH, nullable = false)
-    private String code;
+    private String icdCode;
 
     @Column(name = IcdConst.COL_TITLE, length = IcdConst.ICD_TITLE_MAX_LENGTH, nullable = false)
     private String title;

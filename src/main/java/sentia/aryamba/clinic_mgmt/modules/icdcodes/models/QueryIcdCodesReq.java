@@ -1,5 +1,6 @@
 package sentia.aryamba.clinic_mgmt.modules.icdcodes.models;
 
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -16,5 +17,7 @@ import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedReq;
 @AllArgsConstructor
 public class QueryIcdCodesReq extends PagedReq {
     private String searchQuery;
+
+    @NotNull
     private String icdVersion;
 }
