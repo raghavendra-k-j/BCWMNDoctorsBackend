@@ -214,7 +214,7 @@ public class GynaecologyVisitUpsertService {
         if(invList != null)
         invList = investigationHistoryRepository.saveAll(invList);
 
-        if (ctx.isUpdate() && diagnosisFollowUpEntityList != null)
+        if (diagnosisFollowUpEntityList != null)
             diagnosisFollowUpReposistory.saveAll(diagnosisFollowUpEntityList);
 
 

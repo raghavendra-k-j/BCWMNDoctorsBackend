@@ -29,6 +29,9 @@ public class AuditHelperService {
         if (!CollectionUtils.isEmpty(changes)) {
             AuditReq auditReq = new AuditReq();
             auditReq.setUserType(actor.getType());
+            if(actor.getType().isPatient())
+                auditReq.setUserName(actor.getActorId());
+            else
             auditReq.setUserName(actor.getId().toString());
             auditReq.setAction(AuditActions.UPDATE);
             auditReq.setTableName(newEntity.getTableName());

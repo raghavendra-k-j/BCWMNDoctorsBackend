@@ -52,10 +52,10 @@ public class CompleteVisitDetailsDTO {
 
 
 
-    private VisitHistoryEntity visitHistoryEntity;
+    private VisitHistoryDTO visitHistoryEntity;
     // Prescription summary
-    private List<PrescriptionDetailsEntity> prescriptions;
+    private List<PrescriptionDetailsDTO> prescriptions;
 
     // Investigation summary
-    private List<InvestigationHistoryEntity> investigations;
+    private List<InvestigationHistoryDTO> investigations;
 }
