@@ -1,5 +1,6 @@
 package sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.services;
 
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
@@ -8,7 +9,11 @@ import sentia.aryamba.clinic_mgmt.i18n.MCurrentPregnancy;
 import sentia.aryamba.clinic_mgmt.i18n.MDoctorAvailability;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.models.DoctorAvailabilityDetails;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.service.DoctorAvailHelperService;
+import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.entity.MedicalHistoryData;
+import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.models.DrugAllergiesResponse;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.models.MedicalHistoryDataDetails;
+import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.repository.MedicalHistoryDataRepository;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.ObstetricSummaryResponse;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 
@@ -22,6 +27,7 @@ public class MedicalHistoryDataService {
     private final MedicalHistoryDataHelperService medicalHistoryDataHelperService;
     private  final  MedicalHistoryDataDetailService medicalHistoryDataDetailService;
     private final AppMessageSource ms;
+    private final MedicalHistoryDataRepository medicalHistoryDataRepository;
 
     public List<MedicalHistoryDataDetails> getMedicalHistoryDataByVisitId(CurrentStaff staff, String patientId, Integer visitId,String visitType) {
         staffAccessService.ensureAuthorized(staff);
@@ -42,5 +48,24 @@ public class MedicalHistoryDataService {
         }
 
         return doctorAvailabilityDetails;
+    }
+
+    @Transactional
+    public List<DrugAllergiesResponse> getDrugAllergiesByPatientId(String patientId) {
+
+        {
+
+            /*return medicalHistoryDataRepository.findByPatientIdAndCategory(patientId,"Drug Allergies"
+                    .map(entity -> new DrugAllergiesResponse(
+                            entity.getDru())).orElse(new DrugAllergiesResponse("")));*/
+
+            return medicalHistoryDataRepository
+                    .findByPatientIdAndCategory(patientId, "Drug Allergies")
+                    .stream()
+                    .map(MedicalHistoryData::getName)
+                    .distinct()
+                    .map(DrugAllergiesResponse::new)
+                    .toList();
+        }
     }
 }

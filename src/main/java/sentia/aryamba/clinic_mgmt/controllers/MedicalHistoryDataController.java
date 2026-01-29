@@ -6,10 +6,12 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.models.DrugAllergiesResponse;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.models.MedicalHistoryDataCreateReq;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.models.MedicalHistoryDataDetails;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.services.MedicalHistoryDataService;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.services.MedicalHistoryDataUpsertService;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.ObstetricSummaryResponse;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 
@@ -23,6 +25,7 @@ public class MedicalHistoryDataController {
     private final CurrentActorService currentActorService;
     private final MedicalHistoryDataUpsertService medicalHistoryDataUpsertService;
     private final MedicalHistoryDataService doctorAvailService;
+    private final MedicalHistoryDataService medicalHistoryDataService;
 
     @PostMapping
     @Operation(summary = "Create medical history data", description = "Create new medical history data")
@@ -55,5 +58,14 @@ public class MedicalHistoryDataController {
         return ResponseEntity.ok(res);
     }
 
+
+    @GetMapping("/{patientId}/drug-allergies")
+    public ResponseEntity<List<DrugAllergiesResponse>> getDrugAllergies(
+            @PathVariable String patientId) {
+
+        return ResponseEntity.ok(
+                medicalHistoryDataService.getDrugAllergiesByPatientId(patientId)
+        );
+    }
 
 }

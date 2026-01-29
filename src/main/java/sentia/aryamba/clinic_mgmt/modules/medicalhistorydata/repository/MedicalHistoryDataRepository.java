@@ -24,4 +24,6 @@ public interface MedicalHistoryDataRepository extends
 """)
     List<MedicalHistoryData> findByVisitId(String patientId, @Param("visitId") Integer visitId);
 
+    List<MedicalHistoryData> findByPatientIdAndCategory(String patientId, String category);
+
 }

@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.ObstetricSumaryReq;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.ObstetricSummaryDetails;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.ObstetricSummaryResponse;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.ObstetricSummaryService;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.ObstetricSummaryUpsertService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
@@ -45,6 +46,15 @@ public class PatientObsSummaryController {
         req.setPatientId(patientId);
         ObstetricSummaryDetails res = obstetricSummaryUpsertService.updateObstetricSummary(staff, req);
         return ResponseEntity.ok(res);
+    }
+
+    @GetMapping("/{patientId}/obstetric-summary")
+    public ResponseEntity<ObstetricSummaryResponse> getObstetricSummary(
+            @PathVariable String patientId) {
+
+        return ResponseEntity.ok(
+                obstetricSummaryService.getSummaryByPatientId(patientId)
+        );
     }
 
 }
