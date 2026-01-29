@@ -30,7 +30,6 @@ import java.util.List;
 @Tag(name = "Facility Branch Management", description = "Operations for managing facility Branch")
 public class FacilityBranch_Controller {
 
-
     private final BranchService branchService;
     private final FacilityBranchLogoService facilityLogoService;
     private final CurrentActorService currentActorService;

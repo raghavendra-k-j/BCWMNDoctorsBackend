@@ -1,9 +1,6 @@
 package sentia.aryamba.clinic_mgmt.modules.commons.models;
 
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
 import java.util.List;
 
@@ -11,6 +8,7 @@ import java.util.List;
 @NoArgsConstructor
 @Getter
 @Setter
+@Builder
 public class PagedRes<T> {
     private List<T> content;
     private Long totalElements;

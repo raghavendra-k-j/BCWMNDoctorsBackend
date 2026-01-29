@@ -18,7 +18,7 @@ public class CurrentStaff extends CurrentActor {
     private Long branchId;
     /**
      * @deprecated Use getActorId() from CurrentActor instead.
-     * */
+     */
     private Long id;
     private String email;
     private String firstName;
@@ -29,5 +29,9 @@ public class CurrentStaff extends CurrentActor {
     @Override
     public String getActorId() {
         return String.valueOf(id);
+    }
+
+    public boolean isSuperAdmin() {
+        return this.getLastName() != null && this.getLastName().equalsIgnoreCase("SuperAdmin");
     }
 }

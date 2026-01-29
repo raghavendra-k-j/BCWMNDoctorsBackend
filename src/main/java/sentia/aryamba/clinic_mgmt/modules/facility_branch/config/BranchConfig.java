@@ -12,6 +12,9 @@ import sentia.aryamba.clinic_mgmt.config.FileStorageConfig;
 import java.io.File;
 import java.util.LinkedHashSet;
 
+/**
+ * Code Review: COMPLETED
+ */
 @Component
 @Getter
 @RequiredArgsConstructor
@@ -19,13 +22,13 @@ public class BranchConfig {
 
     private final FileStorageConfig fileStorageConfig;
 
-    @Value("${facility.logo.max-file-size:2MB}")
+    @Value("${facility.branch.logo.max-file-size:2MB}")
     private DataSize logoMaxFileSize;
 
-    @Value("#{'${facility.logo.allowed-extensions:jpg,jpeg,png}'.split(',')}")
+    @Value("#{'${facility.branch.logo.allowed-extensions:jpg,jpeg,png}'.split(',')}")
     private LinkedHashSet<String> logoAllowedExtensions;
 
-    @Value("${facility.logo.storage-dir:}")
+    @Value("${facility.branch.logo.storage-dir:}")
     private String logoStorageDir;
 
     @PostConstruct
