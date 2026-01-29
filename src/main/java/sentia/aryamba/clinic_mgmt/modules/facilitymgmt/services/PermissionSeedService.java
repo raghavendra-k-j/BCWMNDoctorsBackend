@@ -25,13 +25,11 @@ import java.util.stream.Collectors;
 /**
  * Service to seed permissions from JSON configuration file.
  * <p>
- * Uses intelligent sync logic:
- * - Inserts new permissions/groups that don't exist
- * - Updates existing ones if they've changed
- * - Removes only orphaned data (no longer in JSON)
- * - Preserves all user-role-permission assignments
- * <p>
- * Team members can add new permissions by editing the seed/permissions-seed.json file.
+ * Logic Flow:
+ * 1. Upsert Groups (Ensure containers exist)
+ * 2. Sync Permissions (Insert new, Delete orphaned) -> Frees up old groups
+ * 3. Sync Role-Permissions (Update mappings)
+ * 4. Cleanup Groups (Delete empty/orphaned groups)
  */
 @Service
 @Slf4j
@@ -57,10 +55,20 @@ public class PermissionSeedService {
 
         validateSeedData(seedData);
 
-        // Sync data intelligently (upsert + orphan cleanup)
-        SyncStats groupStats = syncPermissionGroups(seedData.getPermissionGroups());
+        // Step 1: Upsert Groups (Create/Update only, do not delete yet)
+        SyncStats groupStats = upsertPermissionGroups(seedData.getPermissionGroups());
+
+        // Step 2: Sync Permissions (Insert/Update AND Delete orphaned permissions)
+        // This effectively removes the "relation" to the old groups.
         SyncStats permStats = syncPermissions(seedData.getPermissions());
+
+        // Step 3: Sync Role Mappings
         SyncStats rolePermStats = syncRoleTypePermissions(seedData.getRoleTypePermissions());
+
+        // Step 4: Cleanup Groups (Delete only orphaned groups)
+        // Now that permissions are gone, these groups will be empty and deletable.
+        int removedGroups = cleanupOrphanedGroups(seedData.getPermissionGroups());
+        groupStats.removed = removedGroups;
 
         log.info("Permission seeding completed successfully");
         log.info("Groups: {} inserted, {} updated, {} removed",
@@ -71,7 +79,7 @@ public class PermissionSeedService {
                 rolePermStats.inserted, rolePermStats.updated, rolePermStats.removed);
     }
 
-    // region Load and Validate
+    // region Load and Validate (Unchanged)
 
     private PermissionSeedData loadSeedData() {
         try {
@@ -80,11 +88,7 @@ public class PermissionSeedService {
                 log.error("Seed file not found at: {}", seedFile.getAbsolutePath());
                 return null;
             }
-            PermissionSeedData data = objectMapper.readValue(seedFile, PermissionSeedData.class);
-            log.info("Loaded seed data: {} groups, {} permissions",
-                    data.getPermissionGroups().size(),
-                    data.getPermissions().size());
-            return data;
+            return objectMapper.readValue(seedFile, PermissionSeedData.class);
         } catch (IOException e) {
             log.error("Failed to parse seed file: {}", e.getMessage(), e);
             return null;
@@ -102,14 +106,11 @@ public class PermissionSeedService {
 
         List<String> errors = new ArrayList<>();
 
-        // Validate permission group references
         for (PermissionSeed perm : data.getPermissions()) {
             if (!groupIds.contains(perm.getGroupId())) {
                 errors.add(String.format("Permission '%s' references unknown group '%s'",
                         perm.getId(), perm.getGroupId()));
             }
-
-            // Validate 'requires' references
             for (String requiredId : perm.getRequires()) {
                 if (!permissionIds.contains(requiredId)) {
                     errors.add(String.format("Permission '%s' requires unknown permission '%s'",
@@ -118,18 +119,15 @@ public class PermissionSeedService {
             }
         }
 
-        // Validate role type permissions
         if (data.getRoleTypePermissions() != null) {
             for (Map.Entry<String, Object> entry : data.getRoleTypePermissions().entrySet()) {
                 String roleTypeName = entry.getKey();
-
                 try {
                     RoleType.requireFromValue(roleTypeName);
                 } catch (IllegalArgumentException e) {
                     errors.add(String.format("Unknown role type: '%s'", roleTypeName));
                     continue;
                 }
-
                 Object value = entry.getValue();
                 if (value instanceof List) {
                     @SuppressWarnings("unchecked")
@@ -149,36 +147,28 @@ public class PermissionSeedService {
             errors.forEach(error -> log.error("  - {}", error));
             throw new IllegalStateException("Invalid seed data: " + errors.size() + " error(s) found");
         }
-
-        log.info("Seed data validation passed");
     }
 
     // endregion
 
     // region Sync Methods
 
-    private SyncStats syncPermissionGroups(List<PermissionGroupSeed> seedGroups) {
+    /**
+     * Step 1: Ensure all groups in JSON exist in DB.
+     */
+    private SyncStats upsertPermissionGroups(List<PermissionGroupSeed> seedGroups) {
         SyncStats stats = new SyncStats();
-
-        // Get existing groups as map
         Map<String, PermissionGroupEntity> existingGroups = permissionGroupRepo.findAll().stream()
                 .collect(Collectors.toMap(PermissionGroupEntity::getPermissionGroupId, Function.identity()));
 
-        Set<String> seedGroupIds = new HashSet<>();
-
         for (PermissionGroupSeed seed : seedGroups) {
-            seedGroupIds.add(seed.getId());
-
             PermissionGroupEntity existing = existingGroups.get(seed.getId());
             if (existing == null) {
-                // Insert new group
                 PermissionGroupEntity newGroup = new PermissionGroupEntity(
                         seed.getId(), seed.getName(), seed.getDisplayOrder());
                 permissionGroupRepo.save(newGroup);
                 stats.inserted++;
-                log.debug("Inserted permission group: {}", seed.getId());
             } else {
-                // Update if changed
                 boolean changed = false;
                 if (!Objects.equals(existing.getName(), seed.getName())) {
                     existing.setName(seed.getName());
@@ -191,34 +181,18 @@ public class PermissionSeedService {
                 if (changed) {
                     permissionGroupRepo.save(existing);
                     stats.updated++;
-                    log.debug("Updated permission group: {}", seed.getId());
                 }
             }
         }
-
-        // Remove orphaned groups (not in seed data)
-        for (String existingId : existingGroups.keySet()) {
-            if (!seedGroupIds.contains(existingId)) {
-                // Check if any permissions reference this group
-                long permCount = permissionRepo.countByPermissionGroupId(existingId);
-                if (permCount == 0) {
-                    permissionGroupRepo.deleteById(existingId);
-                    stats.removed++;
-                    log.debug("Removed orphaned permission group: {}", existingId);
-                } else {
-                    log.warn("Cannot remove group '{}': {} permissions still reference it",
-                            existingId, permCount);
-                }
-            }
-        }
-
         return stats;
     }
 
+    /**
+     * Step 2: Sync Permissions.
+     * Crucially, this deletes permissions NOT in the JSON.
+     */
     private SyncStats syncPermissions(List<PermissionSeed> seedPermissions) {
         SyncStats stats = new SyncStats();
-
-        // Get existing permissions as map
         Map<String, PermissionEntity> existingPerms = permissionRepo.findAll().stream()
                 .collect(Collectors.toMap(PermissionEntity::getPermissionId, Function.identity()));
 
@@ -226,60 +200,36 @@ public class PermissionSeedService {
 
         for (PermissionSeed seed : seedPermissions) {
             seedPermIds.add(seed.getId());
-
             PermissionEntity existing = existingPerms.get(seed.getId());
             LinkedHashSet<String> requires = new LinkedHashSet<>(seed.getRequires());
 
             if (existing == null) {
-                // Insert new permission
                 PermissionEntity newPerm = new PermissionEntity(
-                        seed.getId(),
-                        seed.getName(),
-                        seed.getDescription(),
-                        seed.getDisplayOrder(),
-                        seed.getGroupId(),
-                        requires
+                        seed.getId(), seed.getName(), seed.getDescription(),
+                        seed.getDisplayOrder(), seed.getGroupId(), requires
                 );
                 permissionRepo.save(newPerm);
                 stats.inserted++;
-                log.debug("Inserted permission: {}", seed.getId());
             } else {
-                // Update if changed
                 boolean changed = false;
-                if (!Objects.equals(existing.getName(), seed.getName())) {
-                    existing.setName(seed.getName());
-                    changed = true;
-                }
-                if (!Objects.equals(existing.getDescription(), seed.getDescription())) {
-                    existing.setDescription(seed.getDescription());
-                    changed = true;
-                }
-                if (!Objects.equals(existing.getDisplayOrder(), seed.getDisplayOrder())) {
-                    existing.setDisplayOrder(seed.getDisplayOrder());
-                    changed = true;
-                }
-                if (!Objects.equals(existing.getPermissionGroupId(), seed.getGroupId())) {
-                    existing.setPermissionGroupId(seed.getGroupId());
-                    changed = true;
-                }
-                if (!Objects.equals(existing.getImplicitIds(), requires)) {
-                    existing.setImplicitIds(requires);
-                    changed = true;
-                }
+                if (!Objects.equals(existing.getName(), seed.getName())) { existing.setName(seed.getName()); changed = true; }
+                if (!Objects.equals(existing.getDescription(), seed.getDescription())) { existing.setDescription(seed.getDescription()); changed = true; }
+                if (!Objects.equals(existing.getDisplayOrder(), seed.getDisplayOrder())) { existing.setDisplayOrder(seed.getDisplayOrder()); changed = true; }
+                if (!Objects.equals(existing.getPermissionGroupId(), seed.getGroupId())) { existing.setPermissionGroupId(seed.getGroupId()); changed = true; }
+                if (!Objects.equals(existing.getImplicitIds(), requires)) { existing.setImplicitIds(requires); changed = true; }
                 if (changed) {
                     permissionRepo.save(existing);
                     stats.updated++;
-                    log.debug("Updated permission: {}", seed.getId());
                 }
             }
         }
 
-        // Remove orphaned permissions (not in seed data)
+        // Cleanup: Remove permissions not in JSON
         for (String existingId : existingPerms.keySet()) {
             if (!seedPermIds.contains(existingId)) {
-                // First remove role-type-permission links
+                // 1. Remove references in mapping table first
                 roleTypePermissionRepo.deleteByPermissionId(existingId);
-                // Then remove the permission
+                // 2. Remove the actual permission
                 permissionRepo.deleteById(existingId);
                 stats.removed++;
                 log.debug("Removed orphaned permission: {}", existingId);
@@ -289,29 +239,28 @@ public class PermissionSeedService {
         return stats;
     }
 
+    /**
+     * Step 3: Sync Role Mappings.
+     * Code Review: FIXED (Key Mismatch Bug)
+     */
     private SyncStats syncRoleTypePermissions(Map<String, Object> roleTypePermissions) {
         SyncStats stats = new SyncStats();
+        if (roleTypePermissions == null || roleTypePermissions.isEmpty()) return stats;
 
-        if (roleTypePermissions == null || roleTypePermissions.isEmpty()) {
-            log.warn("No role type permissions defined in seed data");
-            return stats;
-        }
-
-        // Get all permission IDs
         Set<String> allPermIds = permissionRepo.findAll().stream()
                 .map(PermissionEntity::getPermissionId)
                 .collect(Collectors.toSet());
 
-        // Get existing role-type permissions
         List<RoleTypePermissionEntity> existingRolePerms = roleTypePermissionRepo.findAll();
         Map<String, Set<String>> existingByRole = new HashMap<>();
+
+        // 1. Map existing DB permissions by Role Value ("admin", "doctor")
         for (RoleTypePermissionEntity rtp : existingRolePerms) {
             existingByRole
                     .computeIfAbsent(rtp.getRoleType().getValue(), k -> new HashSet<>())
                     .add(rtp.getPermissionId());
         }
 
-        // Track what should exist after sync
         Map<String, Set<String>> expectedByRole = new HashMap<>();
 
         for (Map.Entry<String, Object> entry : roleTypePermissions.entrySet()) {
@@ -326,57 +275,83 @@ public class PermissionSeedService {
                 List<String> specificPerms = (List<String>) value;
                 expectedPermIds = new HashSet<>(specificPerms);
             } else {
-                log.warn("Invalid permission value for role '{}': {}", roleType, value);
                 continue;
             }
 
-            expectedByRole.put(roleType.getName(), expectedPermIds);
+            // FIX: Use getValue() here, NOT getName()
+            String roleKey = roleType.getValue();
+            expectedByRole.put(roleKey, expectedPermIds);
 
-            Set<String> currentPerms = existingByRole.getOrDefault(roleType.getName(), Collections.emptySet());
+            // FIX: Use getValue() here as well
+            Set<String> currentPerms = existingByRole.getOrDefault(roleKey, Collections.emptySet());
 
-            // Add missing permissions
+            // Insert missing
             for (String permId : expectedPermIds) {
                 if (!currentPerms.contains(permId)) {
                     RoleTypePermissionEntity newRtp = new RoleTypePermissionEntity(null, roleType, permId);
                     roleTypePermissionRepo.save(newRtp);
                     stats.inserted++;
                 } else {
-                    stats.updated++; // Count as unchanged
+                    stats.updated++;
                 }
             }
 
-            // Remove extra permissions for this role
+            // Remove extra
             for (String permId : currentPerms) {
                 if (!expectedPermIds.contains(permId)) {
                     roleTypePermissionRepo.deleteByRoleTypeAndPermissionId(roleType, permId);
                     stats.removed++;
-                    log.debug("Removed role-permission link: {} -> {}", roleType, permId);
                 }
             }
         }
 
-        // Remove permissions for roles not in seed data
-        for (String roleName : existingByRole.keySet()) {
-            if (!expectedByRole.containsKey(roleName)) {
-                RoleType roleType = RoleType.requireFromValue(roleName);
+        // Cleanup roles entirely missing from JSON
+        for (String roleValue : existingByRole.keySet()) {
+            if (!expectedByRole.containsKey(roleValue)) {
+                RoleType roleType = RoleType.requireFromValue(roleValue);
                 roleTypePermissionRepo.deleteByRoleType(roleType);
-                stats.removed += existingByRole.get(roleName).size();
-                log.debug("Removed all role-permission links for role: {}", roleName);
+                stats.removed += existingByRole.get(roleValue).size();
+                log.debug("Removed all role-permission links for role: {}", roleValue);
             }
         }
-
         return stats;
     }
 
-    // endregion
+    /**
+     * Step 4: Cleanup Groups.
+     * This runs LAST, after permissions have been deleted.
+     */
+    private int cleanupOrphanedGroups(List<PermissionGroupSeed> seedGroups) {
+        int removed = 0;
+        Set<String> seedGroupIds = seedGroups.stream()
+                .map(PermissionGroupSeed::getId)
+                .collect(Collectors.toSet());
 
-    // region Helper Classes
+        List<PermissionGroupEntity> allGroups = permissionGroupRepo.findAll();
+
+        for (PermissionGroupEntity existing : allGroups) {
+            if (!seedGroupIds.contains(existing.getPermissionGroupId())) {
+                // Double check safety
+                long permCount = permissionRepo.countByPermissionGroupId(existing.getPermissionGroupId());
+                if (permCount == 0) {
+                    permissionGroupRepo.deleteById(existing.getPermissionGroupId());
+                    removed++;
+                    log.debug("Removed orphaned permission group: {}", existing.getPermissionGroupId());
+                } else {
+                    // This warning should conceptually never happen now
+                    log.warn("Cannot remove group '{}': {} permissions still reference it",
+                            existing.getPermissionGroupId(), permCount);
+                }
+            }
+        }
+        return removed;
+    }
+
+    // endregion
 
     private static class SyncStats {
         int inserted = 0;
         int updated = 0;
         int removed = 0;
     }
-
-    // endregion
 }

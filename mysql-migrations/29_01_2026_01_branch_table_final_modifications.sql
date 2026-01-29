@@ -51,3 +51,11 @@ CHANGE COLUMN `updated_at` `updated_at` DATETIME NOT NULL ;
 
 ALTER TABLE `facility_branch`
 CHANGE COLUMN `inactivated_reason` `inactivated_reason` VARCHAR(150) NULL DEFAULT NULL ;
+
+
+-- Remove obsolete role_type_permission entries
+SET SQL_SAFE_UPDATES = 0;
+DELETE FROM role_type_permission WHERE srtp_role_type = 'super admin';
+DELETE FROM role_type_permission WHERE srtp_role_type = 'super_admin';
+DELETE FROM role_type_permission WHERE srtp_role_type IN ('front desk', 'front_desk');
+SET SQL_SAFE_UPDATES = 1;

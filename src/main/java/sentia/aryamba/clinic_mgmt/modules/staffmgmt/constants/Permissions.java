@@ -102,10 +102,9 @@ public final class Permissions {
     public static final String  MEDICAL_HISTORY_MASTER_DELETE = "medical_history_master_delete";
 
     // Branch
+    // Code Review: COMPLETED
     public static final String BRANCH_CREATE = "branch_create";
     public static final String BRANCH_EDIT = "branch_edit";
-    public static final String BRANCH_DELETE = "branch_delete";
-
-
+    public static final String BRANCH_DEACTIVATE = "branch_deactivate";
 
 }

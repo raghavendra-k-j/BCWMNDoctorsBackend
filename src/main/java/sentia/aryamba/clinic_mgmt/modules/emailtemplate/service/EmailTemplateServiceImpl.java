@@ -8,8 +8,6 @@ import sentia.aryamba.clinic_mgmt.modules.emailtemplate.entity.EmailTemplate;
 import sentia.aryamba.clinic_mgmt.modules.emailtemplate.repository.EmailTemplateRepository;
 import sentia.aryamba.clinic_mgmt.modules.emailtemplate.service.interfaces.EmailTemplateCURDService;
 import sentia.aryamba.clinic_mgmt.modules.emailtemplate.service.interfaces.EmailTemplateService;
-import sentia.aryamba.clinic_mgmt.modules.facility.exception.FacilityException;
-import sentia.aryamba.clinic_mgmt.modules.facility.exception.FacilityNotFoundException;
 
 @Service
 public class EmailTemplateServiceImpl implements EmailTemplateCURDService, EmailTemplateService {
@@ -26,7 +24,7 @@ public class EmailTemplateServiceImpl implements EmailTemplateCURDService, Email
     @Override
     public EmailTemplate updateEmailTemplate(Integer emailTempId, EmailTemplate emailTemplate) {
         EmailTemplate existing = emailTemplateRepository.findById(String.valueOf(emailTempId))
-                .orElseThrow(() -> new FacilityException(""+emailTempId));
+                .orElseThrow(() -> new RuntimeException(""+emailTempId));
 
         existing.setEmailTempBodyHtml(emailTemplate.getEmailTempBodyHtml());
         existing.setEmailTempSubject(emailTemplate.getEmailTempSubject());
@@ -38,7 +36,7 @@ public class EmailTemplateServiceImpl implements EmailTemplateCURDService, Email
     @Override
     public EmailTemplate getEmailTemplateById(Integer emailTempId) {
         return emailTemplateRepository.findById(String.valueOf(emailTempId))
-                .orElseThrow(() -> new FacilityNotFoundException(emailTempId));
+                .orElseThrow(() -> new RuntimeException(emailTempId.toString()));
     }
 
     @Override

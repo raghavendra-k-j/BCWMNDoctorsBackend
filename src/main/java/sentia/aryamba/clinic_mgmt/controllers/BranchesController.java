@@ -15,7 +15,6 @@ import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.BranchDetails;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.BranchListItem;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.BranchUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.QueryBranchesReq;
-import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.BranchDetailsService;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.BranchUpsertService;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.QueryBranchesService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
@@ -31,7 +30,6 @@ public class BranchesController {
     private final CurrentActorService currentActorService;
     private final BranchUpsertService branchUpsertService;
     private final QueryBranchesService queryBranchesService;
-    private final BranchDetailsService branchDetailsService;
 
     /**
      * Code Review: COMPLETED
@@ -89,25 +87,25 @@ public class BranchesController {
         return ResponseEntity.ok(result);
     }
 
-    @GetMapping("/{branchId}")
-    @Operation(summary = "Get branch details")
-    public ResponseEntity<BranchDetails> getBranchDetails(HttpServletRequest request,
-                                                          @PathVariable Long facilityId,
-                                                          @PathVariable Long branchId) {
+    @PostMapping("/{branchId}/logo")
+    @Operation(summary = "Upload branch logo")
+    public ResponseEntity<BranchDetails> uploadLogo(HttpServletRequest request,
+                                                    @PathVariable Long facilityId,
+                                                    @PathVariable Long branchId,
+                                                    @RequestParam("file") MultipartFile file) {
         CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
-        BranchDetails details = branchDetailsService.getBranchDetailsById(actor, facilityId, branchId);
+        BranchDetails details = branchUpsertService.uploadLogo(actor, facilityId, branchId, file);
         return ResponseEntity.ok(details);
     }
 
-    @PostMapping("/{branchId}/logo")
-    @Operation(summary = "Upload branch logo")
-    public ResponseEntity<String> uploadLogo(HttpServletRequest request,
-                                             @PathVariable Long facilityId,
-                                             @PathVariable Long branchId,
-                                             @RequestParam("file") MultipartFile file) {
+    @PostMapping("/{branchId}/logo/remove")
+    @Operation(summary = "Remove branch logo")
+    public ResponseEntity<BranchDetails> removeLogo(HttpServletRequest request,
+                                                    @PathVariable Long facilityId,
+                                                    @PathVariable Long branchId) {
         CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
-        String relativePath = branchUpsertService.uploadLogo(actor, facilityId, branchId, file);
-        return ResponseEntity.ok(relativePath);
+        BranchDetails details = branchUpsertService.removeLogo(actor, facilityId, branchId);
+        return ResponseEntity.ok(details);
     }
 
 }

@@ -2,7 +2,6 @@ package sentia.aryamba.clinic_mgmt.modules.emailtemplate.dto;
 
 import org.springframework.data.jpa.domain.Specification;
 import sentia.aryamba.clinic_mgmt.modules.emailtemplate.entity.EmailTemplate;
-import sentia.aryamba.clinic_mgmt.modules.facility.entity.Facility;
 
 public class EmailTemplateSpecification {
 

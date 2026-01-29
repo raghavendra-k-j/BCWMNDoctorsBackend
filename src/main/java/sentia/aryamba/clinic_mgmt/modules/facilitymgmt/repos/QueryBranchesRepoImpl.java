@@ -11,7 +11,7 @@ import sentia.aryamba.clinic_mgmt.modules.commons.models.SortBuilder;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.SortCriteria;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.SortDirection;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.BranchListItem;
-import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.specification.QueryBranchesSpecs;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.specs.QueryBranchesSpecs;
 
 import java.util.HashMap;
 import java.util.List;
@@ -29,7 +29,7 @@ public class QueryBranchesRepoImpl implements QueryBranchesRepo {
     private EntityManager em;
 
     private static final String DATA_QUERY_TEMPLATE = """
-            SELECT new sentia.aryamba.clinic_mgmt.modules.facility_branch.models.BranchListItem(
+            SELECT new sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.BranchListItem(
                 b.branchId, b.facilityId, b.type, b.name,
                 b.city, b.contactNumber, b.isActive,
                 b.createdAt

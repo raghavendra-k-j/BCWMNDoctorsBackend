@@ -123,14 +123,14 @@ public class CreateFacilityService {
 
         branch.setFacilityId(facility.getFacilityId());
         branch.setName("Main Branch");
-        branch.setType("Clinic");
+//        branch.setType("Clinic");
         branch.setAddressLine1("ADDRESS LINE 1");
         branch.setAddressLandmark("LANDMARK");
         branch.setCity("CITY NAME");
         branch.setState("STATE NAME");
         branch.setPincode("000000");
         branch.setCountry("COUNTRY NAME");
-        branch.setPhone("PHONE NUMBER");
+//        branch.setPhone("PHONE NUMBER");
         branch.setEmail("EMAIL ADDRESS");
         branch.setWebsite("WEBSITE URL");
         branch.setIsActive(true);

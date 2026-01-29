@@ -7,7 +7,6 @@ import org.springframework.data.domain.*;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import sentia.aryamba.clinic_mgmt.modules.facility.entity.Facility;
 import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.config.NotificationChannelSearchFields;
 import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.dto.NotificationChannelDTO;
 import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.dto.NotificationChannelResponseDto;

@@ -11,7 +11,7 @@ import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.BranchListItem;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.QueryBranchesReq;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.QueryBranchesRepo;
-import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.specification.QueryBranchesSpecs;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.specs.QueryBranchesSpecs;
 
 /**
  * Service for Querying Branches.

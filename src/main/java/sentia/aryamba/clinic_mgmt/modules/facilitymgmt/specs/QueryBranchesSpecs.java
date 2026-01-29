@@ -1,4 +1,4 @@
-package sentia.aryamba.clinic_mgmt.modules.facilitymgmt.specification;
+package sentia.aryamba.clinic_mgmt.modules.facilitymgmt.specs;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;

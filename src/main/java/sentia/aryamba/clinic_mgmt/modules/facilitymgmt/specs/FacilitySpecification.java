@@ -1,11 +1,9 @@
-package sentia.aryamba.clinic_mgmt.modules.facilitymgmt.specification;
+package sentia.aryamba.clinic_mgmt.modules.facilitymgmt.specs;
 
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.jpa.domain.Specification;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.FacilityEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.FacilitySearchRequest;
-import sentia.aryamba.clinic_mgmt.modules.patientreports.entity.PatientUploadedReport;
-import sentia.aryamba.clinic_mgmt.modules.patientreports.models.PatientUploadedReportSearchRequest;
 
 import java.util.ArrayList;
 import java.util.List;

@@ -21,7 +21,7 @@ import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.config.BranchConfig;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.BranchEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.BranchDetails;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.BranchUpsertReq;
-import sentia.aryamba.clinic_mgmt.modules.facility_branch.repository.BranchRepo;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.BranchRepo;
 import sentia.aryamba.clinic_mgmt.modules.filestorage.LocalFileStorageService;
 import sentia.aryamba.clinic_mgmt.modules.filestorage.SaveFileRes;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
@@ -201,7 +201,7 @@ public class BranchUpsertService {
      */
     @Transactional
     public BranchDetails deactivateBranch(@NotNull CurrentStaff actor, @NotNull Long facilityId, @NotNull Long branchId, @NotNull @Valid DeactivateEntityReq req) {
-        checkAccess(actor, Permissions.BRANCH_DELETE, null, branchId, this::failDeactivateBranch);
+        checkAccess(actor, Permissions.BRANCH_DEACTIVATE, null, branchId, this::failDeactivateBranch);
 
         // Fetch Branch
         BranchEntity branch = branchRepo.findById(branchId).orElse(null);
@@ -250,7 +250,7 @@ public class BranchUpsertService {
      * Code Review: COMPLETED
      */
     @Transactional
-    public String uploadLogo(@NotNull CurrentStaff actor, Long facilityId, @NotNull Long branchId, @NotNull MultipartFile file) {
+    public BranchDetails uploadLogo(@NotNull CurrentStaff actor, Long facilityId, @NotNull Long branchId, @NotNull MultipartFile file) {
         checkAccess(actor, Permissions.BRANCH_EDIT, null, branchId, this::failUploadLogo);
 
         // Fetch Branch
@@ -302,11 +302,51 @@ public class BranchUpsertService {
 
             auditHelperService.auditUpdates(branch, oldEntity, actor);
 
-            return saveFileRes.getRelativeURL();
+            return branchDtoMapper.mapToDetails(branch);
 
         } catch (Exception e) {
             throw failUploadLogo(HttpError.serverError(ms.get(MBranch.upload_branch_logo_unexpected_error_detail)));
         }
+    }
+
+    /**
+     * Handles the removal of a branch logo.
+     * Code Review: COMPLETED
+     */
+    @Transactional
+    public BranchDetails removeLogo(@NotNull CurrentStaff actor, Long facilityId, @NotNull Long branchId) {
+        checkAccess(actor, Permissions.BRANCH_EDIT, null, branchId, this::failRemoveLogo);
+
+        // Fetch Branch
+        BranchEntity branch = branchRepo.findById(branchId)
+                .orElseThrow(() -> failRemoveLogo(HttpError.notFound(ms.get(MBranch.common_branch_not_found_detail))));
+
+        // Make Sure Branch Belongs to Facility
+        if (!branch.getFacilityId().equals(facilityId)) {
+            throw failRemoveLogo(HttpError.forbidden(ms.get(MBranch.common_branch_facility_mismatch_detail)));
+        }
+
+        // Remove Logo if exists
+        if (branch.getLogo() != null) {
+            BranchEntity oldEntity = branch.clone();
+            try {
+                localFileStorageService.deleteFile(branch.getLogo());
+            } catch (Exception e) {
+                log.warn("Failed to delete old logo for branch {}: {}", branchId, e.getMessage());
+            }
+            branch.setLogo(null);
+            branch.setUpdatedBy(Long.valueOf(actor.getActorId()));
+            branch.setUpdatedAt(LocalDateTime.now());
+            branch = branchRepo.save(branch);
+
+            auditHelperService.auditUpdates(branch, oldEntity, actor);
+        }
+
+        return branchDtoMapper.mapToDetails(branch);
+    }
+    
+    private HttpException failRemoveLogo(HttpError error) {
+        return HttpException.fromError(ms.get(MBranch.update_branch_failed_title), error);
     }
 
     /**

@@ -222,7 +222,7 @@ public class ApptNotificationSender {
             branch != null ? branch.getBranchId() : null,
             branch != null ? branch.getName() : null,
             branchAddress,
-            branch != null ? branch.getPhone() : null,
+            branch != null ? branch.getContactNumber() : null,
             doctor.getStaffId(),
             doctor.getFirstName() + " " + doctor.getLastName(),
             doctor.getEmail(),
