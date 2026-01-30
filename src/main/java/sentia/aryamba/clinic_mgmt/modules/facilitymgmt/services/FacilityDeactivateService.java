@@ -34,7 +34,7 @@ public class FacilityDeactivateService {
     private final StaffAccessService staffAccessService;
     private final AuditHelperService auditHelperService;
     private final AppMessageSource ms;
-    private final FacilityDetailsHelper facilityDetailsHelper;
+    private final FacilityDtoMapper facilityDtoMapper;
 
     /**
      * Handles the deactivation of a facility with a specified reason.
@@ -69,7 +69,7 @@ public class FacilityDeactivateService {
         facility = facilityRepo.save(facility);
         auditHelperService.auditUpdates(facility, oldEntity, actor);
 
-        return facilityDetailsHelper.buildFacilityDetailsFromEntity(facility);
+        return facilityDtoMapper.mapToDetails(facility);
     }
 
     private HttpException failDeactivateFacility(HttpError error) {

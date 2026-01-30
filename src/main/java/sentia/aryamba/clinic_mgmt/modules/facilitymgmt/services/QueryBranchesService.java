@@ -1,10 +1,14 @@
 package sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services;
 
-import org.springframework.stereotype.Service;
-import org.springframework.validation.annotation.Validated;
-
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.SortCriteria;
@@ -16,13 +20,8 @@ import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.specs.BranchesSpecs;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.specs.QueryBranchesSpecs;
 
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
-
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
-import org.springframework.data.jpa.domain.Specification;
 
 /**
  * Service for Querying Branches.
@@ -77,17 +76,20 @@ public class QueryBranchesService {
     }
 
     private BranchListItem mapToListItem(BranchEntity entity) {
-        return new BranchListItem(
-                entity.getBranchId(),
-                entity.getFacilityId(),
-                entity.getType(),
-                entity.getName(),
-                entity.getCity(),
-                entity.getContactNumber(),
-                entity.getIsActive(),
-                entity.getCreatedAt()
-        );
+        return BranchListItem.builder()
+                .branchId(entity.getBranchId())
+                .facilityId(entity.getFacilityId())
+                .type(entity.getType())
+                .name(entity.getName())
+                .city(entity.getCity())
+                .contactNumber(entity.getContactNumber())
+                .isActive(entity.getIsActive())
+                .createdAt(entity.getCreatedAt())
+                .build();
     }
+
+    private static final Set<String> ALLOWED_SORT_FIELDS = Set.of(
+            "name", "city", "state", "type", "facilityId", "createdAt", "updatedAt", "isActive");
 
     private Sort buildSort(List<SortCriteria> sortCriteriaList) {
         if (sortCriteriaList == null || sortCriteriaList.isEmpty()) {
@@ -95,10 +97,15 @@ public class QueryBranchesService {
         }
 
         List<Sort.Order> orders = sortCriteriaList.stream()
-                .map(criteria -> new Sort.Order(
-                        Sort.Direction.valueOf(criteria.getDirection().name()),
-                        criteria.getField()
-                ))
+                .map(criteria -> {
+                    if (!ALLOWED_SORT_FIELDS.contains(criteria.getField())) {
+                        throw new IllegalArgumentException("Invalid sort field: " + criteria.getField());
+                    }
+                    return new Sort.Order(
+                            Sort.Direction.valueOf(criteria.getDirection().name()),
+                            criteria.getField()
+                    );
+                })
                 .collect(Collectors.toList());
 
         return Sort.by(orders);

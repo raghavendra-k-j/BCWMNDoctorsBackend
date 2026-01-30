@@ -290,7 +290,7 @@ public class BranchUpsertService {
                 try {
                     localFileStorageService.deleteFile(branch.getLogo());
                 } catch (Exception e) {
-                    log.warn("Failed to delete old logo for branch {}: {}", branchId, e.getMessage());
+                    log.warn("Failed to delete old logo for branch while uploading {}: {}", branchId, e.getMessage());
                 }
             }
 

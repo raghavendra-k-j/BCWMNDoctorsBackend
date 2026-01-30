@@ -20,6 +20,7 @@ import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.specs.FacilitySpecs;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.specs.QueryFacilitiesSpecs;
 
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -77,12 +78,17 @@ public class QueryFacilitiesService {
         return FacilityListItem.builder()
                 .facilityId(entity.getFacilityId())
                 .name(entity.getName())
+                .brandName(entity.getBrandName())
                 .type(entity.getType())
-                .phone(entity.getContactNumber())
                 .city(entity.getCity())
+                .contactNumber(entity.getContactNumber())
                 .isActive(entity.getIsActive())
+                .createdAt(entity.getCreatedAt())
                 .build();
     }
+
+    private static final Set<String> ALLOWED_SORT_FIELDS = Set.of(
+            "facilityId", "name", "brandName", "city", "state", "type", "createdAt", "updatedAt", "isActive");
 
     private Sort buildSort(List<SortCriteria> sortCriteriaList) {
         if (sortCriteriaList == null || sortCriteriaList.isEmpty()) {
@@ -90,10 +96,15 @@ public class QueryFacilitiesService {
         }
 
         List<Sort.Order> orders = sortCriteriaList.stream()
-                .map(criteria -> new Sort.Order(
-                        Sort.Direction.valueOf(criteria.getDirection().name()),
-                        criteria.getField()
-                ))
+                .map(criteria -> {
+                    if (!ALLOWED_SORT_FIELDS.contains(criteria.getField())) {
+                        throw new IllegalArgumentException("Invalid sort field: " + criteria.getField());
+                    }
+                    return new Sort.Order(
+                            Sort.Direction.valueOf(criteria.getDirection().name()),
+                            criteria.getField()
+                    );
+                })
                 .collect(Collectors.toList());
 
         return Sort.by(orders);

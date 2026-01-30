@@ -1,6 +1,5 @@
 package sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models;
 
-import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -17,7 +16,6 @@ import java.util.List;
 @Setter
 @NoArgsConstructor
 public class QueryBranchesReq extends SearchablePagedReq {
-    @NotNull
     private Long facilityId;
     private Boolean isActive;
     private List<SortCriteria> sort;

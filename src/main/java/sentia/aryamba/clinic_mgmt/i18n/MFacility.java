@@ -13,6 +13,11 @@ public enum MFacility implements Msg {
     common_facility_access_denied_detail("You do not have permission to update this facility."),
     //#endregion
 
+    //#region Update Facility
+    // Code Review: COMPLETED
+    update_facility_failed_title("Unable to Update Facility"),
+    //#endregion
+
     //#region Logo Upload
     // Code Review: COMPLETED
     upload_facility_logo_failed_title("Unable to Upload Logo"),

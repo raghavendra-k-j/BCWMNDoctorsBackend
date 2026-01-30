@@ -38,7 +38,8 @@ public class FacilityEntity implements AuditTrackable<FacilityEntity>, Cloneable
     private String brandName;
 
     @Column(name = FacilityConst.COL_TYPE)
-    private String type;
+    @Convert(converter = FacilityTypeConverter.class)
+    private FacilityType type;
 
     @Column(name = FacilityConst.COL_LOGO)
     private String logo;

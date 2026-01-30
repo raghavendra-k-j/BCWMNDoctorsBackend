@@ -63,3 +63,18 @@ CHANGE COLUMN `updated_at` `updated_at` DATETIME NOT NULL ;
 
 ALTER TABLE `facility`
 DROP COLUMN `fcty_code`;
+
+
+-- 1. Turn off safe update mode temporarily
+SET SQL_SAFE_UPDATES = 0;
+
+-- 2. Update the null values
+UPDATE `facility`
+SET `fcty_brand_name` = 'Brand Name'
+WHERE `fcty_brand_name` IS NULL;
+
+-- 3. Turn safe mode back on (optional, but good practice)
+SET SQL_SAFE_UPDATES = 1;
+
+ALTER TABLE `facility`
+CHANGE COLUMN `fcty_brand_name` `fcty_brand_name` VARCHAR(50) NOT NULL;

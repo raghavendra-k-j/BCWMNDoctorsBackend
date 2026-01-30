@@ -67,8 +67,7 @@ public class PermissionSeedService {
 
         // Step 4: Cleanup Groups (Delete only orphaned groups)
         // Now that permissions are gone, these groups will be empty and deletable.
-        int removedGroups = cleanupOrphanedGroups(seedData.getPermissionGroups());
-        groupStats.removed = removedGroups;
+        groupStats.removed = cleanupOrphanedGroups(seedData.getPermissionGroups());
 
         log.info("Permission seeding completed successfully");
         log.info("Groups: {} inserted, {} updated, {} removed",
