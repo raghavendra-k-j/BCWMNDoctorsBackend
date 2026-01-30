@@ -13,7 +13,6 @@ import org.springframework.web.multipart.MultipartFile;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.pagination.PageResponse;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
-import sentia.aryamba.clinic_mgmt.i18n.MFacilityMgmt;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.FacilityEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.*;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.FacilityDetailsService;
@@ -98,7 +97,7 @@ public class FacilityMgmtController {
 
     @Operation(summary = "Fetch facility with search & filters")
     @PostMapping("search")
-    public ResponseEntity<PageResponse<FacilityListDTO>>
+    public ResponseEntity<PageResponse<FacilityListItem>>
     getPatientUploadedReports(
             @RequestBody FacilitySearchRequest request
     ) {
@@ -106,11 +105,11 @@ public class FacilityMgmtController {
         Page<FacilityEntity> page =
                 facilityDetailsService.searchReports(request);
 
-        PageResponse<FacilityListDTO> response =
+        PageResponse<FacilityListItem> response =
                 new PageResponse<>(
                         page.getContent()
                                 .stream()
-                                .map(FacilityListDTO::toDTO)
+                                .map(FacilityListItem::toDTO)
                                 .toList(),
                         page.getNumber(),
                         page.getSize(),

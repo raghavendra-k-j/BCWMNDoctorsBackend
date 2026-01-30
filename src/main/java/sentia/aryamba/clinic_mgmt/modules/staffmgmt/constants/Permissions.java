@@ -94,7 +94,7 @@ public final class Permissions {
     // Facility
     public static final String FACILITY_CREATE = "facility_create";
     public static final String FACILITY_EDIT = "facility_edit";
-    public static final String FACILITY_DELETE = "facility_delete";
+    public static final String FACILITY_DEACTIVATE = "facility_deactivate";
 
     // Medical History Master
     public static final String MEDICAL_HISTORY_MASTER_CREATE = "medical_history_master_create";

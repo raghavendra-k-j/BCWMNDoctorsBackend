@@ -217,7 +217,7 @@ public class ApptNotificationSender {
             appt.getConsultationMode(),
             facility.getFacilityId(),
             facility.getName(),
-            facility.getPhone(),
+            facility.getContactNumber(),
             facility.getEmail(),
             branch != null ? branch.getBranchId() : null,
             branch != null ? branch.getName() : null,
