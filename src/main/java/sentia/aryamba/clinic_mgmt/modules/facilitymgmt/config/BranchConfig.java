@@ -31,7 +31,7 @@ public class BranchConfig {
     @Value("${facility.branch.logo.storage-dir:}")
     private String logoStorageDir;
 
-    @Value("${facility.branch.logo.aspect-ratio:1:1}")
+    @Value("${facility.branch.logo.aspect-ratio:2.8:1}")
     private String logoAspectRatio;
 
     @PostConstruct

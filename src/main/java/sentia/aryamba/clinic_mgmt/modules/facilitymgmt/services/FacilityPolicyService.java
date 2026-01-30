@@ -46,7 +46,7 @@ public class FacilityPolicyService {
      */
     private ImageUploadPolicy getFacilityLogoPolicy() {
         return ImageUploadPolicy.builder()
-                .maxFileSize(facilityConfig.getLogoMaxFileSize().toString())
+                .maxFileSize(facilityConfig.getLogoMaxFileSize().toBytes())
                 .supportedExtensions(facilityConfig.getLogoAllowedExtensions())
                 .aspectRatio(facilityConfig.getLogoAspectRatio())
                 .build();
@@ -57,7 +57,7 @@ public class FacilityPolicyService {
      */
     private ImageUploadPolicy getBranchLogoPolicy() {
         return ImageUploadPolicy.builder()
-                .maxFileSize(branchConfig.getLogoMaxFileSize().toString())
+                .maxFileSize(branchConfig.getLogoMaxFileSize().toBytes())
                 .supportedExtensions(branchConfig.getLogoAllowedExtensions())
                 .aspectRatio(branchConfig.getLogoAspectRatio())
                 .build();

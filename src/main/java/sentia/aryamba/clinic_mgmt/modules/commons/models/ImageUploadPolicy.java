@@ -1,10 +1,6 @@
 package sentia.aryamba.clinic_mgmt.modules.commons.models;
 
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
 import java.util.LinkedHashSet;
 
@@ -17,7 +13,7 @@ import java.util.LinkedHashSet;
 @NoArgsConstructor
 @Builder
 public class ImageUploadPolicy {
-    private String maxFileSize;
+    private Long maxFileSize;
     private LinkedHashSet<String> supportedExtensions;
     private String aspectRatio;
 }

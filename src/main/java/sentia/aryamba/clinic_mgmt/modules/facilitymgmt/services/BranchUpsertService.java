@@ -29,7 +29,6 @@ import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
 
 import java.time.LocalDateTime;
-import java.util.function.Function;
 
 /**
  * Branch Operations
@@ -61,7 +60,7 @@ public class BranchUpsertService {
      */
     @Transactional
     public BranchDetails createBranch(@NotNull CurrentStaff actor, @NotNull @Valid BranchUpsertReq req) {
-        checkAccess(actor, Permissions.BRANCH_CREATE, req.getFacilityId(), null, this::failCreateBranch);
+        checkAccess(actor, Permissions.BRANCH_CREATE);
 
         StringTrimmer.trimAllStringsToNull(req);
         facilityHelper.fetchAndAssertFacilityActive(req.getFacilityId(), ms.get(MBranch.create_branch_failed_title));
@@ -88,7 +87,7 @@ public class BranchUpsertService {
      */
     @Transactional
     public BranchDetails updateBranch(@NotNull CurrentStaff actor, @NotNull @Valid BranchUpsertReq req) {
-        checkAccess(actor, Permissions.BRANCH_EDIT, null, req.getBranchId(), this::failUpdateBranch);
+        checkAccess(actor, Permissions.BRANCH_EDIT);
 
         StringTrimmer.trimAllStringsToNull(req);
 
@@ -125,15 +124,9 @@ public class BranchUpsertService {
     /**
      * Checks permission and resource ownership.
      */
-    private void checkAccess(CurrentStaff actor, String permission, Long facilityId, Long branchId, Function<HttpError, HttpException> errorFn) {
+    private void checkAccess(CurrentStaff actor, String permission) {
         if (!actor.isSuperAdmin()) {
             staffAccessService.checkPermission(actor, permission);
-            if (facilityId != null && !facilityId.equals(actor.getFacilityId())) {
-                throw errorFn.apply(HttpError.forbidden(ms.get(MBranch.common_branch_update_access_denied_detail)));
-            }
-            if (branchId != null && !branchId.equals(actor.getBranchId())) {
-                throw errorFn.apply(HttpError.forbidden(ms.get(MBranch.common_branch_update_access_denied_detail)));
-            }
         }
     }
 
@@ -201,7 +194,7 @@ public class BranchUpsertService {
      */
     @Transactional
     public BranchDetails deactivateBranch(@NotNull CurrentStaff actor, @NotNull Long facilityId, @NotNull Long branchId, @NotNull @Valid DeactivateEntityReq req) {
-        checkAccess(actor, Permissions.BRANCH_DEACTIVATE, null, branchId, this::failDeactivateBranch);
+        checkAccess(actor, Permissions.BRANCH_DEACTIVATE);
 
         // Fetch Branch
         BranchEntity branch = branchRepo.findById(branchId).orElse(null);
@@ -251,7 +244,7 @@ public class BranchUpsertService {
      */
     @Transactional
     public BranchDetails uploadLogo(@NotNull CurrentStaff actor, Long facilityId, @NotNull Long branchId, @NotNull MultipartFile file) {
-        checkAccess(actor, Permissions.BRANCH_EDIT, null, branchId, this::failUploadLogo);
+        checkAccess(actor, Permissions.BRANCH_EDIT);
 
         // Fetch Branch
         BranchEntity branch = branchRepo.findById(branchId)
@@ -315,7 +308,7 @@ public class BranchUpsertService {
      */
     @Transactional
     public BranchDetails removeLogo(@NotNull CurrentStaff actor, Long facilityId, @NotNull Long branchId) {
-        checkAccess(actor, Permissions.BRANCH_EDIT, null, branchId, this::failRemoveLogo);
+        checkAccess(actor, Permissions.BRANCH_EDIT);
 
         // Fetch Branch
         BranchEntity branch = branchRepo.findById(branchId)
@@ -344,7 +337,7 @@ public class BranchUpsertService {
 
         return branchDtoMapper.mapToDetails(branch);
     }
-    
+
     private HttpException failRemoveLogo(HttpError error) {
         return HttpException.fromError(ms.get(MBranch.update_branch_failed_title), error);
     }
