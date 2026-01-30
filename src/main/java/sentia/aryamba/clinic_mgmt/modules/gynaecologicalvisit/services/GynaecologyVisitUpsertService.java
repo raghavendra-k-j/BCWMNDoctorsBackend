@@ -470,6 +470,7 @@ public class GynaecologyVisitUpsertService {
             entity.setFacilityId(actor.getFacilityId());
             entity.setCreatedBy(actor.getId());
             entity.setVisitId(req.getVisitId());
+            entity.setParentVisitId(req.getParentVisitId());
             entity.setAppointmentId(req.getAppointmentId());
             entity.setVisitDate(LocalDate.now());
             entity.setVisitTime(req.getVisitTime());

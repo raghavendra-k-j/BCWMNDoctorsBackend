@@ -39,7 +39,7 @@ public class DoctorNonWorkingDaysService {
 
         List<DoctorNonworkingDaysDetails> doctorNonworkingDaysDetailsList = docNonWorkingDaysDetailHelper.buildScopedNonWorkingDaysDetails(
 
-                 staff.getBranchId(),doctorId
+                 2000L,doctorId
         );
 
         if (doctorNonworkingDaysDetailsList == null) {
