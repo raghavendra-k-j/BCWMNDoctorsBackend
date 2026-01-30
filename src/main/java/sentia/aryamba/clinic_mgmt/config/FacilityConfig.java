@@ -27,6 +27,9 @@ public class FacilityConfig {
     @Value("${facility.logo.storage-dir:}")
     private String logoStorageDir;
 
+    @Value("${facility.logo.aspect-ratio:1:1}")
+    private String logoAspectRatio;
+
     @PostConstruct
     public void init() {
         logoStorageDir = StringUtils.trimToNull(logoStorageDir);

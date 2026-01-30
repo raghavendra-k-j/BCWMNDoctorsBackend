@@ -31,6 +31,9 @@ public class BranchConfig {
     @Value("${facility.branch.logo.storage-dir:}")
     private String logoStorageDir;
 
+    @Value("${facility.branch.logo.aspect-ratio:1:1}")
+    private String logoAspectRatio;
+
     @PostConstruct
     public void init() {
         logoStorageDir = StringUtils.trimToNull(logoStorageDir);

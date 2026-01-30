@@ -130,7 +130,7 @@ public class AccountSetupService {
         }
 
         // Fetch Patient Entity
-        var patientEither = patientHelperService.findActiveSelfEither(actor.getFacilityId(), actor.getId().toString());
+        var patientEither = patientHelperService.findActiveSelfEither(actor.getFacilityId(), actor.getActorId());
         if (patientEither.isError()) {
             throw failSkipEmailVerification(patientEither.getError());
         }

@@ -94,7 +94,7 @@ public class FacilityUpdateService {
         if (!actor.isSuperAdmin()) {
             staffAccessService.checkPermission(actor, permission);
             if (facilityId != null && !facilityId.equals(actor.getFacilityId())) {
-                throw errorFn.apply(HttpError.forbidden(ms.get(MFacility.common_facility_access_denied_detail)));
+                throw errorFn.apply(HttpError.forbidden(ms.get(MFacility.common_facility_update_access_denied_detail)));
             }
         }
     }

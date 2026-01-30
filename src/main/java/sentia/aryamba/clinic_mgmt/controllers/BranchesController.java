@@ -14,9 +14,11 @@ import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.BranchDetails;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.BranchListItem;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.BranchUpsertReq;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.BranchUpsertPolicy;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.QueryBranchesReq;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.BranchUpsertService;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.QueryBranchesService;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.FacilityPolicyService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 
@@ -30,6 +32,7 @@ public class BranchesController {
     private final CurrentActorService currentActorService;
     private final BranchUpsertService branchUpsertService;
     private final QueryBranchesService queryBranchesService;
+    private final FacilityPolicyService facilityPolicyService;
 
     /**
      * Code Review: COMPLETED
@@ -87,6 +90,19 @@ public class BranchesController {
         return ResponseEntity.ok(result);
     }
 
+    /**
+     * Code Review: COMPLETED
+     */
+    @GetMapping("/{branchId}")
+    @Operation(summary = "Get branch details")
+    public ResponseEntity<BranchDetails> getBranchDetails(HttpServletRequest request,
+                                                          @PathVariable Long facilityId,
+                                                          @PathVariable Long branchId) {
+        CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
+        BranchDetails details = queryBranchesService.getBranchDetails(actor, facilityId, branchId);
+        return ResponseEntity.ok(details);
+    }
+
     @PostMapping("/{branchId}/logo")
     @Operation(summary = "Upload branch logo")
     public ResponseEntity<BranchDetails> uploadLogo(HttpServletRequest request,
@@ -106,6 +122,13 @@ public class BranchesController {
         CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
         BranchDetails details = branchUpsertService.removeLogo(actor, facilityId, branchId);
         return ResponseEntity.ok(details);
+    }
+
+    @GetMapping("/upsert-policy")
+    @Operation(summary = "Get branch upsert policy")
+    public ResponseEntity<BranchUpsertPolicy> getUpsertPolicy(@PathVariable Long facilityId) {
+        BranchUpsertPolicy policy = facilityPolicyService.getBranchUpsertPolicy();
+        return ResponseEntity.ok(policy);
     }
 
 }

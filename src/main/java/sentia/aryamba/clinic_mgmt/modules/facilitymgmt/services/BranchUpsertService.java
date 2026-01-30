@@ -129,10 +129,10 @@ public class BranchUpsertService {
         if (!actor.isSuperAdmin()) {
             staffAccessService.checkPermission(actor, permission);
             if (facilityId != null && !facilityId.equals(actor.getFacilityId())) {
-                throw errorFn.apply(HttpError.forbidden(ms.get(MBranch.common_branch_access_denied_detail)));
+                throw errorFn.apply(HttpError.forbidden(ms.get(MBranch.common_branch_update_access_denied_detail)));
             }
             if (branchId != null && !branchId.equals(actor.getBranchId())) {
-                throw errorFn.apply(HttpError.forbidden(ms.get(MBranch.common_branch_access_denied_detail)));
+                throw errorFn.apply(HttpError.forbidden(ms.get(MBranch.common_branch_update_access_denied_detail)));
             }
         }
     }

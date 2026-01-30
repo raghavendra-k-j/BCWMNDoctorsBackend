@@ -15,9 +15,11 @@ import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.FacilityDetails;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.FacilityListItem;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.QueryFacilitiesReq;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.UpsertFacilityReq;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.FacilityUpsertPolicy;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.FacilityDeactivateService;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.FacilityUpdateService;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.QueryFacilitiesService;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.FacilityPolicyService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 
@@ -32,6 +34,7 @@ public class FacilitiesController {
     private final FacilityUpdateService facilityUpdateService;
     private final FacilityDeactivateService facilityDeactivateService;
     private final CurrentActorService currentActorService;
+    private final FacilityPolicyService facilityPolicyService;
 
     /**
      * Code Review: COMPLETED
@@ -42,6 +45,18 @@ public class FacilitiesController {
         if (req == null) req = new QueryFacilitiesReq();
         PagedRes<FacilityListItem> result = queryFacilitiesService.queryFacilities(req);
         return ResponseEntity.ok(result);
+    }
+
+    /**
+     * Code Review: COMPLETED
+     */
+    @GetMapping("/{facilityId}")
+    @Operation(summary = "Get facility details")
+    public ResponseEntity<FacilityDetails> getFacilityDetails(HttpServletRequest request,
+                                                              @PathVariable Long facilityId) {
+        CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
+        FacilityDetails details = queryFacilitiesService.getFacilityDetails(actor, facilityId);
+        return ResponseEntity.ok(details);
     }
 
     /**
@@ -94,5 +109,12 @@ public class FacilitiesController {
         CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
         FacilityDetails details = facilityDeactivateService.deactivateFacility(actor, facilityId, req);
         return ResponseEntity.ok(details);
+    }
+
+    @GetMapping("/upsert-policy")
+    @Operation(summary = "Get facility upsert policy")
+    public ResponseEntity<FacilityUpsertPolicy> getUpsertPolicy() {
+        FacilityUpsertPolicy policy = facilityPolicyService.getFacilityUpsertPolicy();
+        return ResponseEntity.ok(policy);
     }
 }

@@ -10,12 +10,14 @@ public enum MFacility implements Msg {
     //#region Common Facility Messages
     // Code Review: COMPLETED
     common_facility_not_found_detail("The facility you are looking for does not exist."),
-    common_facility_access_denied_detail("You do not have permission to update this facility."),
+    common_facility_update_access_denied_detail("You do not have permission to update this facility."),
+    common_facility_view_access_denied_detail("You do not have permission to view this facility."),
     //#endregion
 
-    //#region Update Facility
+    //#region Get, Update Facility
     // Code Review: COMPLETED
     update_facility_failed_title("Unable to Update Facility"),
+    get_facility_details_failed_title("Unable to Get Facility Details"),
     //#endregion
 
     //#region Logo Upload

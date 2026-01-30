@@ -1,6 +1,7 @@
 package sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -12,12 +13,20 @@ import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.SortCriteria;
+import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
+import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
+import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
+import sentia.aryamba.clinic_mgmt.i18n.MFacility;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.FacilityEntity;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.FacilityDetails;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.FacilityListItem;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.QueryFacilitiesReq;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.FacilityRepo;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.specs.FacilitySpecs;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.specs.QueryFacilitiesSpecs;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
+import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
 
 import java.util.List;
 import java.util.Set;
@@ -33,6 +42,9 @@ import java.util.stream.Collectors;
 public class QueryFacilitiesService {
 
     private final FacilityRepo facilityRepo;
+    private final FacilityDtoMapper facilityDtoMapper;
+    private final AppMessageSource ms;
+    private final StaffAccessService staffAccessService;
 
     /**
      * Query all the facilities based on the provided criteria with pagination.
@@ -72,6 +84,27 @@ public class QueryFacilitiesService {
                 .pageNumber(req.getPageNumber())
                 .pageSize(req.getPageSize())
                 .build();
+    }
+
+    /**
+     * Gets facility details by ID.
+     * Code Review: COMPLETED
+     */
+    public FacilityDetails getFacilityDetails(CurrentStaff actor, @NotNull Long facilityId) {
+        FacilityEntity facility = facilityRepo.findById(facilityId)
+        .orElseThrow(() -> failGetFacilityDetails(HttpError.notFound(ms.get(MFacility.common_facility_not_found_detail))));
+        if (!actor.isSuperAdmin()) {
+            staffAccessService.checkPermission(actor, Permissions.FACILITY_VIEW);
+        }
+        return facilityDtoMapper.mapToDetails(facility);
+    }
+
+    /**
+     * Wraps an HttpError for facility access failure.
+     * Code Review: COMPLETED
+     */
+    private HttpException failGetFacilityDetails(HttpError error) {
+        return HttpException.fromError(ms.get(MFacility.get_facility_details_failed_title), error);
     }
 
     private FacilityListItem mapToListItem(FacilityEntity entity) {

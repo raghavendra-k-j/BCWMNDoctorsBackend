@@ -13,12 +13,14 @@ public enum MBranch implements Msg {
     common_branch_not_found_detail("The branch you are looking for does not exist."),
     common_branch_inactive_detail("This branch is currently inactive and cannot be accessed."),
     common_branch_facility_mismatch_detail("This branch is not associated with the selected facility."),
-    common_branch_access_denied_detail("You do not have permission to access this branch."),
+    common_branch_update_access_denied_detail("You do not have permission to access this branch."),
+    common_branch_view_access_denied_detail("You do not have permission to view this branch."),
     //#endregion
 
     //#region Get Branch Details
     // Code Review: COMPLETED
     get_branch_failed_title("Unable to Load Branch Details"),
+    get_branch_details_failed_title("Unable to Get Branch Details"),
     get_branch_not_found_detail("We couldn't find the requested branch. Please check if it was deleted or if the ID is correct."),
     //#endregion
 

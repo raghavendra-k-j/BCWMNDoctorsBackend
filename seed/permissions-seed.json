@@ -22,7 +22,7 @@
     },
     {
       "id": "facility_settings",
-      "name": "Facility settings",
+      "name": "Facility management",
       "displayOrder": 500
     },
     {
@@ -235,6 +235,44 @@
       "displayOrder": 2,
       "requires": [
         "facility_settings_view"
+      ]
+    },
+    {
+      "id": "facility_view",
+      "name": "View facility",
+      "description": "View facility information.",
+      "groupId": "facility_settings",
+      "displayOrder": 1,
+      "requires": []
+    },
+    {
+      "id": "facility_create",
+      "name": "Create facility",
+      "description": "Create new facilities.",
+      "groupId": "facility_settings",
+      "displayOrder": 2,
+      "requires": [
+        "facility_view"
+      ]
+    },
+    {
+      "id": "facility_edit",
+      "name": "Edit facility",
+      "description": "Edit facility information.",
+      "groupId": "facility_settings",
+      "displayOrder": 3,
+      "requires": [
+        "facility_view"
+      ]
+    },
+    {
+      "id": "facility_deactivate",
+      "name": "Deactivate facility",
+      "description": "Deactivate facilities.",
+      "groupId": "facility_settings",
+      "displayOrder": 4,
+      "requires": [
+        "facility_view"
       ]
     },
     {

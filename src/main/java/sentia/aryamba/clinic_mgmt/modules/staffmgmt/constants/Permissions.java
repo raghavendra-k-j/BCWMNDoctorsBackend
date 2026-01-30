@@ -92,6 +92,7 @@ public final class Permissions {
     public static final String NOTIFICATION_CHANNEL_DEACTIVATE = "notification_channel_deactivate";
 
     // Facility
+    public static final String FACILITY_VIEW = "facility_view";
     public static final String FACILITY_CREATE = "facility_create";
     public static final String FACILITY_EDIT = "facility_edit";
     public static final String FACILITY_DEACTIVATE = "facility_deactivate";
@@ -103,6 +104,7 @@ public final class Permissions {
 
     // Branch
     // Code Review: COMPLETED
+    public static final String BRANCH_VIEW = "branch_view";
     public static final String BRANCH_CREATE = "branch_create";
     public static final String BRANCH_EDIT = "branch_edit";
     public static final String BRANCH_DEACTIVATE = "branch_deactivate";

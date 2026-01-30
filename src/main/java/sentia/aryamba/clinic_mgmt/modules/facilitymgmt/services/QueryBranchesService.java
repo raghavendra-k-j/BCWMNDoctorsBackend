@@ -1,6 +1,7 @@
 package sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -12,12 +13,20 @@ import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.SortCriteria;
+import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
+import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
+import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
+import sentia.aryamba.clinic_mgmt.i18n.MBranch;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.BranchEntity;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.BranchDetails;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.BranchListItem;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.QueryBranchesReq;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.BranchRepo;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.specs.BranchesSpecs;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.specs.QueryBranchesSpecs;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
+import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
 
 import java.util.List;
 import java.util.Set;
@@ -33,6 +42,9 @@ import java.util.stream.Collectors;
 public class QueryBranchesService {
 
     private final BranchRepo branchRepo;
+    private final BranchDtoMapper branchDtoMapper;
+    private final AppMessageSource ms;
+    private final StaffAccessService staffAccessService;
 
     /**
      * Query all the branches based on the provided criteria with pagination.
@@ -73,6 +85,30 @@ public class QueryBranchesService {
                 .pageNumber(req.getPageNumber())
                 .pageSize(req.getPageSize())
                 .build();
+    }
+
+    /**
+     * Gets branch details by ID.
+     * Code Review: COMPLETED
+     */
+    public BranchDetails getBranchDetails(CurrentStaff actor, @NotNull Long facilityId, @NotNull Long branchId) {
+        BranchEntity branch = branchRepo.findById(branchId)
+                .orElseThrow(() -> failGetBranchDetails(HttpError.notFound(ms.get(MBranch.common_branch_not_found_detail))));
+        if (!branch.getFacilityId().equals(facilityId)) {
+            throw failGetBranchDetails(HttpError.forbidden(ms.get(MBranch.common_branch_facility_mismatch_detail)));
+        }
+        if (!actor.isSuperAdmin()) {
+            staffAccessService.checkPermission(actor, Permissions.BRANCH_VIEW);
+        }
+        return branchDtoMapper.mapToDetails(branch);
+    }
+
+    /**
+     * Wraps an HttpError for branch access failure.
+     * Code Review: COMPLETED
+     */
+    private HttpException failGetBranchDetails(HttpError error) {
+        return HttpException.fromError(ms.get(MBranch.get_branch_details_failed_title), error);
     }
 
     private BranchListItem mapToListItem(BranchEntity entity) {
