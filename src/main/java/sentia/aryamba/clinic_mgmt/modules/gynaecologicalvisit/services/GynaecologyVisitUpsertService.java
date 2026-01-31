@@ -164,15 +164,15 @@ public class GynaecologyVisitUpsertService {
         ExaminationEntity oldExaminationEntity = null;
         GynaecologyEntity oldgynaecologyEntity = null;
         VisitHeaderEntity oldVisitEntity = ctx.isUpdate() ? ctx.getExistingVisitHeader().clone() : null;
-        if(ctx.getExaminationEntity() != null)
-         oldExaminationEntity = ctx.isUpdate() ? ctx.getExaminationEntity().clone() : null;
-        if(ctx.getGynaecologyEntity() != null)
+        if (ctx.getExaminationEntity() != null)
+            oldExaminationEntity = ctx.isUpdate() ? ctx.getExaminationEntity().clone() : null;
+        if (ctx.getGynaecologyEntity() != null)
             oldgynaecologyEntity = ctx.isUpdate() ? ctx.getGynaecologyEntity().clone() : null;
 
 
         // Build visit
-        if(req.getVisitHeaderReq() != null) {
-             visit = buildVisitHeaderEntity(req.getVisitHeaderReq(), ctx);
+        if (req.getVisitHeaderReq() != null) {
+            visit = buildVisitHeaderEntity(req.getVisitHeaderReq(), ctx);
             visit = visitHistoryRepo.save(visit);
         }
 
@@ -185,13 +185,13 @@ public class GynaecologyVisitUpsertService {
         if (ctx.isUpdate()) {
             diagnosisFollowUpEntityList = buildDiagnosisFollowUpEntities(req.getDiagnosisFollowUpReqList(), visit, ctx);
         }
-        if(req.getExaminationReq() != null) {
-             examination = buildExaminationEntity(req.getExaminationReq(), ctx, visit.getVisitType());
+        if (req.getExaminationReq() != null) {
+            examination = buildExaminationEntity(req.getExaminationReq(), ctx, visit.getVisitType());
             examination = examinationRepository.save(examination);
         }
 
-        if(req.getGynaecologyReq() != null) {
-             gynecology = buildGynaecologyEntity(req.getGynaecologyReq(), ctx);
+        if (req.getGynaecologyReq() != null) {
+            gynecology = buildGynaecologyEntity(req.getGynaecologyReq(), ctx);
             gynecology = gynaecologyRepository.save(gynecology);
         }
 
@@ -204,15 +204,15 @@ public class GynaecologyVisitUpsertService {
 
         /// After preparing the AuditTrail , Saving the data in DB.
         /// Because fetching the old record from the DB after saving to prepare AuditTrail will result the same data as new
-        if(medicalHistoryDataList != null)
-        medicalHistoryDataList = medicalHistoryDataRepository.saveAll(medicalHistoryDataList);
-        if(diagnosisEntityList != null)
+        if (medicalHistoryDataList != null)
+            medicalHistoryDataList = medicalHistoryDataRepository.saveAll(medicalHistoryDataList);
+        if (diagnosisEntityList != null)
             diagnosisEntityList = diagnosisRepository.saveAll(diagnosisEntityList);
-        if(presList != null)
-        presList = prescriptionDetailsRepository.saveAll(presList);
+        if (presList != null)
+            presList = prescriptionDetailsRepository.saveAll(presList);
 
-        if(invList != null)
-        invList = investigationHistoryRepository.saveAll(invList);
+        if (invList != null)
+            invList = investigationHistoryRepository.saveAll(invList);
 
         if (diagnosisFollowUpEntityList != null)
             diagnosisFollowUpReposistory.saveAll(diagnosisFollowUpEntityList);
@@ -220,14 +220,14 @@ public class GynaecologyVisitUpsertService {
 
         // Audit
         if (ctx.isUpdate()) {
-            if(visit != null && oldVisitEntity != null)
-            auditHelperService.auditUpdates(visit, oldVisitEntity, actor);
+            if (visit != null && oldVisitEntity != null)
+                auditHelperService.auditUpdates(visit, oldVisitEntity, actor);
 
-            if(oldgynaecologyEntity != null && gynecology != null)
-            auditHelperService.auditUpdates(gynecology, oldgynaecologyEntity, actor);
+            if (oldgynaecologyEntity != null && gynecology != null)
+                auditHelperService.auditUpdates(gynecology, oldgynaecologyEntity, actor);
 
-            if(oldExaminationEntity != null && examination != null)
-            auditHelperService.auditUpdates(examination, oldExaminationEntity, actor);
+            if (oldExaminationEntity != null && examination != null)
+                auditHelperService.auditUpdates(examination, oldExaminationEntity, actor);
 
 
             for (MedicalHistoryData medicalHistoryData : medicalHistoryDataList) {
@@ -353,10 +353,13 @@ public class GynaecologyVisitUpsertService {
                 diagnosisEntity.setDiagnosisTreatment(req.getDiagnosisTreatment());
                 diagnosisEntity.setNotes(req.getNotes());
             }
-            diagnosisEntity.setDiagnosisFinalVisitId(req.getDiagnosisFinalVisitId());
-            diagnosisEntity.setDiagnosisFinalStatus(req.getDiagnosisFinalStatus());
-            diagnosisEntity.setDiagnosisResolvedDate(req.getDiagnosisResolvedDate());
-            diagnosisEntity.setUpdatedBy(actor.getId());;
+            if (req.getDiagnosisFinalStatus().equalsIgnoreCase("Resolved") || req.getDiagnosisFinalStatus().equalsIgnoreCase("Ruled-Out")) {
+                diagnosisEntity.setDiagnosisFinalVisitId(req.getDiagnosisFinalVisitId());
+                diagnosisEntity.setDiagnosisFinalStatus(req.getDiagnosisFinalStatus());
+                diagnosisEntity.setDiagnosisResolvedDate(req.getDiagnosisResolvedDate());
+            }
+            diagnosisEntity.setUpdatedBy(actor.getId());
+
 
             return diagnosisEntity;
         }).toList();
@@ -408,7 +411,8 @@ public class GynaecologyVisitUpsertService {
             p.setMeddIsRisk(req.getMeddIsRisk());
             p.setMeddPlanOfManagement(req.getMeddPlanOfManagement());
             p.setMeddComments(req.getMeddComments());
-            p.setUpdatedBy(actor.getId());;
+            p.setUpdatedBy(actor.getId());
+            ;
 
             return p;
         }).toList();
@@ -451,7 +455,8 @@ public class GynaecologyVisitUpsertService {
             p.setMeddPlanOfManagement(req.getMeddPlanOfManagement());
             p.setMeddComments(req.getMeddComments());
 
-            p.setUpdatedBy(actor.getId());;
+            p.setUpdatedBy(actor.getId());
+            ;
             return p;
         }).toList();
     }
@@ -544,7 +549,7 @@ public class GynaecologyVisitUpsertService {
                 ? ctx.getExaminationEntity()
                 : new ExaminationEntity();
 
-        if(entity == null)
+        if (entity == null)
             entity = new ExaminationEntity();
 
         CurrentStaff actor = ctx.getActor();
@@ -583,7 +588,7 @@ public class GynaecologyVisitUpsertService {
                 ? ctx.getGynaecologyEntity()
                 : new GynaecologyEntity();
 
-        if(entity == null)
+        if (entity == null)
             entity = new GynaecologyEntity();
 
         CurrentStaff actor = ctx.getActor();
@@ -666,7 +671,8 @@ public class GynaecologyVisitUpsertService {
             diagnosisFollowupEntity.setDiagnosisStatus(req.getDiagnosisStatus());
             diagnosisFollowupEntity.setTreatment(req.getTreatment());
             diagnosisFollowupEntity.setNotes(req.getNotes());
-            diagnosisFollowupEntity.setUpdatedBy(actor.getId());;
+            diagnosisFollowupEntity.setUpdatedBy(actor.getId());
+            ;
 
             return diagnosisFollowupEntity;
         }).toList();
@@ -713,7 +719,8 @@ public class GynaecologyVisitUpsertService {
             p.setInstructions(req.getInstructions());
             p.setMeanTime(req.getMealTime());
             p.setUrl(req.getUrl());
-            p.setUpdatedBy(actor.getId());;
+            p.setUpdatedBy(actor.getId());
+            ;
             /// To update the Existing Records, I should be saved to the Entity from the Request.
             /// If ID is not found its considered as new Record
            /* if (req.getId()!=null) {
@@ -758,7 +765,8 @@ public class GynaecologyVisitUpsertService {
             inv.setScans(req.getScans());
             inv.setPrescribedAt(req.getPrescribedAt());
             inv.setDoctorPresUrl(req.getDoctorPresUrl());
-            inv.setUpdatedBy(actor.getId());;
+            inv.setUpdatedBy(actor.getId());
+            ;
             ///  To update the Existing Records, I should be saved to the Entity from the Request.
             /// If ID is not found its considered as new Record
             /*if (req.getId()!=null) {
