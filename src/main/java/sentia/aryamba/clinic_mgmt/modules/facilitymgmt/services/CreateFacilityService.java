@@ -12,17 +12,14 @@ import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.modules.commons.entities.Gender;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.BranchEntity;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.BranchType;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.FacilityEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.CreateFacilityReq;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.CreateFacilityRes;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.BranchRepo;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.FacilityRepo;
 import sentia.aryamba.clinic_mgmt.modules.security.services.PasswordService;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RoleEntity;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RolePermissionEntity;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RoleType;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RoleTypePermissionEntity;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.*;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.RolePermissionRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.RoleRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.RoleTypePermissionRepo;
@@ -134,6 +131,7 @@ public class CreateFacilityService {
 
         branch.setFacilityId(facility.getFacilityId());
         branch.setName("Main Branch");
+        branch.setType(BranchType.CLINIC);
 
         branch.setAddressLine1(facility.getAddressLine1());
         branch.setAddressLandmark(facility.getAddressLandmark());
@@ -176,6 +174,7 @@ public class CreateFacilityService {
         role.setType(type);
         role.setName(type.getName());
         role.setIsDefault(true);
+        role.setIsSuperAdmin(false);
         return role;
     }
 

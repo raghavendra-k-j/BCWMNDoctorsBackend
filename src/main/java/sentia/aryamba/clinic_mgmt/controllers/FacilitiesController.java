@@ -16,10 +16,13 @@ import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.FacilityListItem;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.QueryFacilitiesReq;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.UpsertFacilityReq;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.FacilityUpsertPolicy;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.CreateFacilityReq;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.CreateFacilityRes;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.FacilityDeactivateService;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.FacilityUpdateService;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.QueryFacilitiesService;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.FacilityPolicyService;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.CreateFacilityService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 
@@ -35,6 +38,7 @@ public class FacilitiesController {
     private final FacilityDeactivateService facilityDeactivateService;
     private final CurrentActorService currentActorService;
     private final FacilityPolicyService facilityPolicyService;
+    private final CreateFacilityService createFacilityService;
 
     /**
      * Code Review: COMPLETED
@@ -117,5 +121,15 @@ public class FacilitiesController {
     public ResponseEntity<FacilityUpsertPolicy> getUpsertPolicy() {
         FacilityUpsertPolicy policy = facilityPolicyService.getFacilityUpsertPolicy();
         return ResponseEntity.ok(policy);
+    }
+
+    /**
+     * Code Review: COMPLETED
+     */
+    @PostMapping("/create")
+    @Operation(summary = "Create a new facility")
+    public ResponseEntity<CreateFacilityRes> createFacility(@Valid @RequestBody CreateFacilityReq req) {
+        CreateFacilityRes result = createFacilityService.createFacility(req);
+        return ResponseEntity.ok(result);
     }
 }
