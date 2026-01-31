@@ -34,7 +34,7 @@ public class RoleEntity implements AuditTrackable<RoleEntity>, Cloneable {
     @Column(name = RoleConst.COL_BRANCH_ID)
     private Long branchId;
 
-    @Column(name = RoleConst.COL_TYPE, length = RoleConst.TYPE_MAX_LEN)
+    @Column(name = RoleConst.COL_TYPE)
     private RoleType type;
 
     @Column(name = RoleConst.COL_IS_DEFAULT)
@@ -43,11 +43,10 @@ public class RoleEntity implements AuditTrackable<RoleEntity>, Cloneable {
     @Column(name = RoleConst.COL_IS_SUPER_ADMIN)
     private Boolean isSuperAdmin;
 
-    @Column(name = RoleConst.COL_NAME, length = RoleConst.NAME_MAX_LEN)
+    @Column(name = RoleConst.COL_NAME)
     private String name;
 
-    @Lob
-    @Column(name = RoleConst.COL_DESCRIPTION, length = RoleConst.DESCRIPTION_MAX_LEN)
+    @Column(name = RoleConst.COL_DESCRIPTION)
     private String description;
 
     @Column(name = EntityConst.COL_IS_ACTIVE)
@@ -56,19 +55,19 @@ public class RoleEntity implements AuditTrackable<RoleEntity>, Cloneable {
     @Column(name = EntityConst.COL_INACTIVATED_AT)
     private LocalDateTime inactivatedAt;
 
-    @Column(name = EntityConst.COL_INACTIVATED_REASON, length = EntityConst.INACTIVE_REASON_MAX_LEN)
+    @Column(name = EntityConst.COL_INACTIVATED_REASON)
     private String inactivatedReason;
 
     @Column(name = EntityConst.COL_CREATED_BY)
     private Long createdBy;
 
-    @Column(name = EntityConst.COL_CREATED_AT, nullable = false, updatable = false)
+    @Column(name = EntityConst.COL_CREATED_AT)
     private LocalDateTime createdAt;
 
     @Column(name = EntityConst.COL_UPDATED_BY)
     private Long updatedBy;
 
-    @Column(name = EntityConst.COL_UPDATED_AT, nullable = false)
+    @Column(name = EntityConst.COL_UPDATED_AT)
     private LocalDateTime updatedAt;
 
 

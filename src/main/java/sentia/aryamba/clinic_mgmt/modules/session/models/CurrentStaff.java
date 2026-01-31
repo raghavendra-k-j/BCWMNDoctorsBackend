@@ -16,9 +16,6 @@ import lombok.Setter;
 public class CurrentStaff extends CurrentActor {
     private Long facilityId;
     private Long branchId;
-    /**
-     * @deprecated Use getActorId() from CurrentActor instead.
-     */
     private Long id;
     private String email;
     private String firstName;
