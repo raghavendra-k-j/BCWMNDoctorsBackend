@@ -49,6 +49,9 @@ public class VisitHeaderEntity extends AuditableEntity
     @Column(name = VisitHeaderConstants.COL_VISIT_ID)
     private Integer visitId;
 
+    @Column(name = VisitHeaderConstants.COL_VISIT_PARENT_VISIT_ID)
+    private Integer parentVisitId;
+
     @Column(name = VisitHeaderConstants.COL_APPOINTMENT_ID)
     private Long appointmentId;
 

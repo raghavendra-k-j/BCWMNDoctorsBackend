@@ -160,7 +160,7 @@ public class VisitHistoryUpsertService {
         CompleteVisitDetailsDTO completeVisitDetailsDTO = new CompleteVisitDetailsDTO();
         completeVisitDetailsDTO.setInvestigations(investigationsDetailsDTOS);
         completeVisitDetailsDTO.setPrescriptions(prescriptionDetailsDTOS);
-        completeVisitDetailsDTO.setVisitHistoryEntity(visitHistoryDTO);
+        completeVisitDetailsDTO.setVisitHistoryEntity(visitHistoryDTO.toDTO(visit));
 
         return ResEither.value(completeVisitDetailsDTO);
     }

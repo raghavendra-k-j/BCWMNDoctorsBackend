@@ -11,6 +11,8 @@ public class VisitHeaderConstants {
     public static final String COL_CONSULTATION_MODE = "vhea_consultation_mode";
     public static final String COL_SEEN_BY = "vhea_seen_by";
     public static final String COL_VISIT_ID = "vhea_visit_id";
+    public static final String COL_VISIT_PARENT_VISIT_ID = "visit_parent_visit_id";
+
     public static final String COL_VISIT_TYPE = "vhea_visit_type";
     public static final String COL_APPOINTMENT_ID = "appointment_id";
     public static final String COL_VISIT_CATEGORY = "vhea_visit_category";

@@ -112,7 +112,7 @@ public class DocNonWorkingDaysDetailHelper {
             return null;
         }
         List<DoctorNonWorkingDay> currentNonWorkingOpt =
-                doctorNonWorkingDayRepository.findByBranchIdAndDoctorIdAndIsActiveTrue(branchId,doctorId);
+                doctorNonWorkingDayRepository.findByBranchIdAndDoctorIdAndIsActiveTrue(2000L,doctorId);
 
         return mergeLeaveDays(currentNonWorkingOpt);
        /* return currentNonWorkingOpt.stream()
@@ -268,7 +268,7 @@ public class DocNonWorkingDaysDetailHelper {
             return null;
         }
         List<DoctorNonWorkingDay> currentNonWorkingOpt =
-                doctorNonWorkingDayRepository.findByBranchIdAndDoctorIdAndBatchIdAndIsActiveTrue(branchId,doctorId,batchId);
+                doctorNonWorkingDayRepository.findByBranchIdAndDoctorIdAndBatchIdAndIsActiveTrue(2000L,doctorId,batchId);
 
         return mergeLeaveDays(currentNonWorkingOpt);
        /* return currentNonWorkingOpt.stream()

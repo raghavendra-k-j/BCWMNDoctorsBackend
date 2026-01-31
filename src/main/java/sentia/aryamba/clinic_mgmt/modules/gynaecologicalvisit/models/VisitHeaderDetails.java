@@ -15,6 +15,7 @@ public class VisitHeaderDetails {
     private Long visitHeaderId;
     private String patientId;
     private Integer visitId;
+    private Integer parentVisitId;
     private String visitType;
     private String visitCategory;
     private LocalDate visitDate;

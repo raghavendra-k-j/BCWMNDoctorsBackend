@@ -20,6 +20,7 @@ public class VisitHeaderReq {
     private String consultationMode;
     private Long seenBy;
     private Integer visitId;
+    private Integer parentVisitId;
     private String visitType;
     private String visitCategory;
     private LocalDate visitDate;

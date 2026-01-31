@@ -1,5 +1,6 @@
 package sentia.aryamba.clinic_mgmt.modules.patientmgmt.services;
 
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.util.Assert;
@@ -11,6 +12,7 @@ import sentia.aryamba.clinic_mgmt.i18n.MObstetricSummary;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.ObsSummaryEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.ObstetricSumaryReq;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.ObstetricSummaryDetails;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.ObstetricSummaryResponse;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.ObstetricSummaryRepo;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
@@ -96,5 +98,19 @@ public class ObstetricSummaryService {
         }
 
         return obstetricSummaryDetails;
+    }
+
+
+    @Transactional
+    public ObstetricSummaryResponse getSummaryByPatientId(String patientId) {
+
+        return obstetricSummaryRepo.findByPatientId(patientId)
+                .map(entity -> new ObstetricSummaryResponse(
+                        entity.getGravida(),
+                        entity.getPara(),
+                        entity.getTotalAbortions(),
+                        entity.getTotalLivingChildren()
+                ))
+                .orElse(new ObstetricSummaryResponse(0, 0, 0, 0));
     }
 }
