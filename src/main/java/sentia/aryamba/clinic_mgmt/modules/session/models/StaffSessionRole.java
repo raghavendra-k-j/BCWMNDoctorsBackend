@@ -1,23 +1,20 @@
 package sentia.aryamba.clinic_mgmt.modules.session.models;
 
-/**
- * Represents the role and permissions associated with the current Staff session.
- * Encapsulates the Staff's role information and their specific list of permissions.
- */
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.RoleBase;
 
 import java.util.List;
 
+/**
+ * DTO model representing the role and permissions of a staff member in a session.
+ * Code Review: COMPLETED
+ */
 @AllArgsConstructor
-@NoArgsConstructor
 @Getter
-@Setter
 public class StaffSessionRole {
     private RoleBase role;
     private List<String> permissions;
+    private Boolean isSuperAdmin;
 }

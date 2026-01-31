@@ -17,7 +17,7 @@ public enum MFacility implements Msg {
     //#region Get, Update Facility
     // Code Review: COMPLETED
     update_facility_failed_title("Unable to Update Facility"),
-    get_facility_details_failed_title("Unable to Get Facility Details"),
+    get_facility_details_failed_title("Unable to Load Facility Details"),
     //#endregion
 
     //#region Logo Upload

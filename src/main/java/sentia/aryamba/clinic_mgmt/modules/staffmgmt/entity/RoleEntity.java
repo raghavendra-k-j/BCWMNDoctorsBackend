@@ -40,6 +40,9 @@ public class RoleEntity implements AuditTrackable<RoleEntity>, Cloneable {
     @Column(name = RoleConst.COL_IS_DEFAULT)
     private Boolean isDefault;
 
+    @Column(name = RoleConst.COL_IS_SUPER_ADMIN)
+    private Boolean isSuperAdmin;
+
     @Column(name = RoleConst.COL_NAME, length = RoleConst.NAME_MAX_LEN)
     private String name;
 

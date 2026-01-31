@@ -10,13 +10,14 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
-import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
-import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
-import sentia.aryamba.clinic_mgmt.modules.commons.models.SortCriteria;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
+import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
+import sentia.aryamba.clinic_mgmt.i18n.MError;
 import sentia.aryamba.clinic_mgmt.i18n.MFacility;
+import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
+import sentia.aryamba.clinic_mgmt.modules.commons.models.SortCriteria;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.FacilityEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.FacilityDetails;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.FacilityListItem;
@@ -25,8 +26,6 @@ import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.FacilityRepo;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.specs.FacilitySpecs;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.specs.QueryFacilitiesSpecs;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
-import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
 
 import java.util.List;
 import java.util.Set;
@@ -44,13 +43,15 @@ public class QueryFacilitiesService {
     private final FacilityRepo facilityRepo;
     private final FacilityDtoMapper facilityDtoMapper;
     private final AppMessageSource ms;
-    private final StaffAccessService staffAccessService;
+
+
+    //#region Query Facilities
 
     /**
      * Query all the facilities based on the provided criteria with pagination.
      * Code Review: COMPLETED
      */
-    public PagedRes<FacilityListItem> queryFacilities(@Valid QueryFacilitiesReq req) {
+    public PagedRes<FacilityListItem> queryFacilities(@NotNull CurrentStaff actor, @NotNull @Valid QueryFacilitiesReq req) {
         if (req == null) req = new QueryFacilitiesReq();
 
         StringTrimmer.trimAllStringsToNull(req);
@@ -74,9 +75,7 @@ public class QueryFacilitiesService {
         Page<FacilityEntity> pageResult = facilityRepo.findAll(spec, pageable);
 
         // Map Entity to DTO
-        List<FacilityListItem> content = pageResult.stream()
-                .map(this::mapToListItem)
-                .collect(Collectors.toList());
+        List<FacilityListItem> content = pageResult.stream().map(this::mapToListItem).collect(Collectors.toList());
 
         return PagedRes.<FacilityListItem>builder()
                 .content(content)
@@ -84,27 +83,6 @@ public class QueryFacilitiesService {
                 .pageNumber(req.getPageNumber())
                 .pageSize(req.getPageSize())
                 .build();
-    }
-
-    /**
-     * Gets facility details by ID.
-     * Code Review: COMPLETED
-     */
-    public FacilityDetails getFacilityDetails(CurrentStaff actor, @NotNull Long facilityId) {
-        FacilityEntity facility = facilityRepo.findById(facilityId)
-        .orElseThrow(() -> failGetFacilityDetails(HttpError.notFound(ms.get(MFacility.common_facility_not_found_detail))));
-        if (!actor.isSuperAdmin()) {
-            staffAccessService.checkPermission(actor, Permissions.FACILITY_VIEW);
-        }
-        return facilityDtoMapper.mapToDetails(facility);
-    }
-
-    /**
-     * Wraps an HttpError for facility access failure.
-     * Code Review: COMPLETED
-     */
-    private HttpException failGetFacilityDetails(HttpError error) {
-        return HttpException.fromError(ms.get(MFacility.get_facility_details_failed_title), error);
     }
 
     private FacilityListItem mapToListItem(FacilityEntity entity) {
@@ -128,18 +106,41 @@ public class QueryFacilitiesService {
             return Sort.by(Sort.Direction.DESC, "createdAt");
         }
 
-        List<Sort.Order> orders = sortCriteriaList.stream()
-                .map(criteria -> {
-                    if (!ALLOWED_SORT_FIELDS.contains(criteria.getField())) {
-                        throw new IllegalArgumentException("Invalid sort field: " + criteria.getField());
-                    }
-                    return new Sort.Order(
-                            Sort.Direction.valueOf(criteria.getDirection().name()),
-                            criteria.getField()
-                    );
-                })
-                .collect(Collectors.toList());
+        List<Sort.Order> orders = sortCriteriaList.stream().map(criteria -> {
+            if (!ALLOWED_SORT_FIELDS.contains(criteria.getField())) {
+                throw new IllegalArgumentException("Invalid sort field: " + criteria.getField());
+            }
+            return new Sort.Order(Sort.Direction.valueOf(criteria.getDirection().name()), criteria.getField());
+        }).collect(Collectors.toList());
 
         return Sort.by(orders);
     }
+    //#endregion
+
+
+    //#region Get Facility Details
+
+    /**
+     * Gets facility details by ID.
+     * Code Review: COMPLETED
+     */
+    public FacilityDetails getFacilityDetails(@NotNull CurrentStaff actor, @NotNull Long facilityId) {
+        if (!actor.isSuperAdmin() && !actor.getFacilityId().equals(facilityId)) {
+            String errorTitle = ms.get(MError.forbidden, "facility", "access denied");
+            throw failGetFacilityDetails(HttpError.forbidden(errorTitle));
+        }
+        FacilityEntity facility = facilityRepo.findById(facilityId).orElseThrow(() -> failGetFacilityDetails(HttpError.notFound(ms.get(MFacility.common_facility_not_found_detail))));
+        return facilityDtoMapper.mapToDetails(facility);
+    }
+
+    /**
+     * Wraps an HttpError for facility access failure.
+     * Code Review: COMPLETED
+     */
+    private HttpException failGetFacilityDetails(HttpError error) {
+        return HttpException.fromError(ms.get(MFacility.get_facility_details_failed_title), error);
+    }
+    //#endregion
+
+
 }

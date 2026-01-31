@@ -82,11 +82,12 @@ public class BranchesController {
      */
     @PostMapping("/query")
     @Operation(summary = "Query branches")
-    public ResponseEntity<PagedRes<BranchListItem>> queryBranches(@PathVariable Long facilityId,
+    public ResponseEntity<PagedRes<BranchListItem>> queryBranches(HttpServletRequest servletRequest, @PathVariable Long facilityId,
                                                                   @Valid @RequestBody(required = false) QueryBranchesReq req) {
+        CurrentStaff actor = currentActorService.requireStaffFromRequest(servletRequest);
         if (req == null) req = new QueryBranchesReq();
         req.setFacilityId(facilityId);
-        PagedRes<BranchListItem> result = queryBranchesService.queryBranches(req);
+        PagedRes<BranchListItem> result = queryBranchesService.queryBranches(actor, req);
         return ResponseEntity.ok(result);
     }
 

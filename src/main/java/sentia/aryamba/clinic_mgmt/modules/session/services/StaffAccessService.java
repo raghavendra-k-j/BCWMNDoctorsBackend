@@ -1,8 +1,11 @@
 package sentia.aryamba.clinic_mgmt.modules.session.services;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MIdentityAccess;
@@ -21,6 +24,7 @@ import java.util.stream.Collectors;
  */
 @Service
 @RequiredArgsConstructor
+@Validated
 public class StaffAccessService {
 
     private final RolePermissionRepo rolePermissionRepo;
@@ -60,6 +64,20 @@ public class StaffAccessService {
             throw HttpException.forbidden(ms.get(MIdentityAccess.forbidden_title), ms.get(MIdentityAccess.forbidden_detail));
         }
     }
+
+    /**
+     * Check if the staff member is a super admin or has a specific permission.
+     * Code Review: COMPLETED
+     */
+    public void checkSuperAdminOrPermission(@NotNull CurrentStaff actor, @NotBlank String permission) {
+        if (actor.isSuperAdmin()) {
+            return;
+        }
+        if (!staffHasPermission(actor, permission)) {
+            throw HttpException.forbidden(ms.get(MIdentityAccess.forbidden_title), ms.get(MIdentityAccess.forbidden_detail));
+        }
+    }
+
 
     /**
      * Checks if the staff member has at least one of the specified permissions.

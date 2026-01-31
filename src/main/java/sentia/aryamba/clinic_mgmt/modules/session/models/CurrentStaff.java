@@ -25,13 +25,10 @@ public class CurrentStaff extends CurrentActor {
     private String lastName;
     private String phone;
     private Long roleId;
+    private boolean isSuperAdmin;
 
     @Override
     public String getActorId() {
         return String.valueOf(id);
-    }
-
-    public boolean isSuperAdmin() {
-        return this.getLastName() != null && this.getLastName().equalsIgnoreCase("SuperAdmin");
     }
 }

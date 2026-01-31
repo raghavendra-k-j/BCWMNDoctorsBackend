@@ -17,17 +17,17 @@
     },
     {
       "id": "role_management",
-      "name": "Role management",
+      "name": "Role Management",
       "displayOrder": 400
     },
     {
-      "id": "facility_settings",
-      "name": "Facility management",
+      "id": "facility_management",
+      "name": "Facility Management",
       "displayOrder": 500
     },
     {
       "id": "branch_management",
-      "name": "Branch management",
+      "name": "Branch Management",
       "displayOrder": 600
     },
     {
@@ -220,73 +220,63 @@
       ]
     },
     {
-      "id": "facility_settings_view",
-      "name": "View facility details",
-      "description": "View facility profile and core details.",
-      "groupId": "facility_settings",
-      "displayOrder": 1,
-      "requires": []
-    },
-    {
       "id": "facility_settings_edit",
-      "name": "Edit facility settings",
-      "description": "Edit facility profile and settings.",
-      "groupId": "facility_settings",
-      "displayOrder": 2,
-      "requires": [
-        "facility_settings_view"
-      ]
-    },
-    {
-      "id": "facility_view",
-      "name": "View facility",
-      "description": "View facility information.",
-      "groupId": "facility_settings",
+      "name": "Edit Facility Details",
+      "description": "Edit facility details such as name, address, and contact information.",
+      "groupId": "facility_management",
       "displayOrder": 1,
       "requires": []
     },
     {
-      "id": "facility_create",
-      "name": "Create facility",
-      "description": "Create new facilities.",
-      "groupId": "facility_settings",
+      "id": "facility_holiday_view",
+      "name": "View Facility Holidays",
+      "description": "View list of facility holidays.",
+      "groupId": "facility_management",
       "displayOrder": 2,
-      "requires": [
-        "facility_view"
-      ]
+      "requires": []
     },
     {
-      "id": "facility_edit",
-      "name": "Edit facility",
-      "description": "Edit facility information.",
-      "groupId": "facility_settings",
+      "id": "facility_holiday_create",
+      "name": "Create Facility Holiday",
+      "description": "Create facility holidays.",
+      "groupId": "facility_management",
       "displayOrder": 3,
       "requires": [
-        "facility_view"
+        "facility_holiday_view"
       ]
     },
     {
-      "id": "facility_deactivate",
-      "name": "Deactivate facility",
-      "description": "Deactivate facilities.",
-      "groupId": "facility_settings",
+      "id": "facility_holiday_edit",
+      "name": "Edit Facility Holiday",
+      "description": "Edit facility holidays.",
+      "groupId": "facility_management",
       "displayOrder": 4,
       "requires": [
-        "facility_view"
+        "facility_holiday_view"
+      ]
+    },
+    {
+      "id": "facility_holiday_delete",
+      "name": "Delete Facility Holiday",
+      "description": "Delete facility holidays.",
+      "groupId": "facility_management",
+      "displayOrder": 5,
+      "requires": [
+        "facility_holiday_view"
       ]
     },
     {
       "id": "branch_view",
-      "name": "View branches",
-      "description": "View list of facility branches.",
+      "name": "View Branches",
+      "description": "Able to view the list of available branches.",
       "groupId": "branch_management",
       "displayOrder": 1,
       "requires": []
     },
     {
       "id": "branch_create",
-      "name": "Create branch",
-      "description": "Create new facility branches.",
+      "name": "Create Branch",
+      "description": "Able to create a new branch.",
       "groupId": "branch_management",
       "displayOrder": 2,
       "requires": [
@@ -295,8 +285,8 @@
     },
     {
       "id": "branch_edit",
-      "name": "Edit branch",
-      "description": "Edit existing branch details.",
+      "name": "Edit Branch Details",
+      "description": "Able to edit existing branch details.",
       "groupId": "branch_management",
       "displayOrder": 3,
       "requires": [
@@ -305,8 +295,8 @@
     },
     {
       "id": "branch_deactivate",
-      "name": "Deactivate branch",
-      "description": "Deactivate or activate facility branches.",
+      "name": "Deactivate Branch",
+      "description": "Able to deactivate an existing branch.",
       "groupId": "branch_management",
       "displayOrder": 4,
       "requires": [
@@ -339,36 +329,6 @@
       "displayOrder": 3,
       "requires": [
         "doctor_nonworking_days_create"
-      ]
-    },
-    {
-      "id": "facility_holiday_create",
-      "name": "Create facility holiday",
-      "description": "Create facility holidays.",
-      "groupId": "facility_settings",
-      "displayOrder": 3,
-      "requires": [
-        "facility_settings_view"
-      ]
-    },
-    {
-      "id": "facility_holiday_edit",
-      "name": "Edit facility holiday",
-      "description": "Edit facility holidays.",
-      "groupId": "facility_settings",
-      "displayOrder": 4,
-      "requires": [
-        "facility_holiday_create"
-      ]
-    },
-    {
-      "id": "facility_holiday_delete",
-      "name": "Delete facility holiday",
-      "description": "Delete facility holidays.",
-      "groupId": "facility_settings",
-      "displayOrder": 5,
-      "requires": [
-        "facility_holiday_create"
       ]
     },
     {

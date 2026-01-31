@@ -258,7 +258,7 @@ public class CurrentActorService {
             throw HttpException.unauthorized(ms.get(MIdentityAccess.access_denied_title), ms.get(MIdentityAccess.facility_mismatch_detail));
         }
 
-        return sessionUserService.buildCurrentStaff(staff);
+        return sessionUserService.buildCurrentStaff(staff, role);
     }
 
     private CurrentPatient buildCurrentPatient(AccessTokenDetails tokenDetails, LoginSessionEntity session) {
@@ -300,7 +300,7 @@ public class CurrentActorService {
             throw HttpException.unauthorized(ms.get(MIdentityAccess.access_denied_title), ms.get(MIdentityAccess.facility_mismatch_detail));
         }
 
-        return sessionUserService.buildCurrentStaff(staff);
+        return sessionUserService.buildCurrentStaff(staff, role);
     }
 
 }

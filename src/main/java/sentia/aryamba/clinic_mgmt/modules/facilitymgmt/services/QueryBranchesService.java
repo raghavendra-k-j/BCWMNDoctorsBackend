@@ -10,13 +10,14 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
-import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
-import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
-import sentia.aryamba.clinic_mgmt.modules.commons.models.SortCriteria;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
+import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MBranch;
+import sentia.aryamba.clinic_mgmt.i18n.MError;
+import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
+import sentia.aryamba.clinic_mgmt.modules.commons.models.SortCriteria;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.BranchEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.BranchDetails;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.BranchListItem;
@@ -46,12 +47,14 @@ public class QueryBranchesService {
     private final AppMessageSource ms;
     private final StaffAccessService staffAccessService;
 
+    //#region Query Branches
+
     /**
      * Query all the branches based on the provided criteria with pagination.
      * Code Review: COMPLETED
      */
-    public PagedRes<BranchListItem> queryBranches(@Valid QueryBranchesReq req) {
-        if (req == null) req = new QueryBranchesReq();
+    public PagedRes<BranchListItem> queryBranches(@NotNull CurrentStaff actor, @NotNull @Valid QueryBranchesReq req) {
+        checkBranchViewPermission(actor, req.getFacilityId(), ms.get(MBranch.query_branches_failed_title));
 
         StringTrimmer.trimAllStringsToNull(req);
         req.normalizePageParams();
@@ -85,30 +88,6 @@ public class QueryBranchesService {
                 .pageNumber(req.getPageNumber())
                 .pageSize(req.getPageSize())
                 .build();
-    }
-
-    /**
-     * Gets branch details by ID.
-     * Code Review: COMPLETED
-     */
-    public BranchDetails getBranchDetails(CurrentStaff actor, @NotNull Long facilityId, @NotNull Long branchId) {
-        BranchEntity branch = branchRepo.findById(branchId)
-                .orElseThrow(() -> failGetBranchDetails(HttpError.notFound(ms.get(MBranch.common_branch_not_found_detail))));
-        if (!branch.getFacilityId().equals(facilityId)) {
-            throw failGetBranchDetails(HttpError.forbidden(ms.get(MBranch.common_branch_facility_mismatch_detail)));
-        }
-        if (!actor.isSuperAdmin()) {
-            staffAccessService.checkPermission(actor, Permissions.BRANCH_VIEW);
-        }
-        return branchDtoMapper.mapToDetails(branch);
-    }
-
-    /**
-     * Wraps an HttpError for branch access failure.
-     * Code Review: COMPLETED
-     */
-    private HttpException failGetBranchDetails(HttpError error) {
-        return HttpException.fromError(ms.get(MBranch.get_branch_details_failed_title), error);
     }
 
     private BranchListItem mapToListItem(BranchEntity entity) {
@@ -146,4 +125,44 @@ public class QueryBranchesService {
 
         return Sort.by(orders);
     }
+    //#endregion
+
+    //#region Get Branch Details
+
+    /**
+     * Gets branch details by ID.
+     * Code Review: COMPLETED
+     */
+    public BranchDetails getBranchDetails(@NotNull CurrentStaff actor, @NotNull Long facilityId, @NotNull Long branchId) {
+        checkBranchViewPermission(actor, facilityId, ms.get(MBranch.get_branch_details_failed_title));
+        BranchEntity branch = branchRepo
+                .findByFacilityIdAndBranchId(facilityId, branchId)
+                .orElseThrow(() -> failGetBranchDetails(HttpError.notFound(ms.get(MBranch.common_branch_not_found_detail))));
+        return branchDtoMapper.mapToDetails(branch);
+    }
+
+    /**
+     * Wraps an HttpError for branch access failure.
+     * Code Review: COMPLETED
+     */
+    private HttpException failGetBranchDetails(HttpError error) {
+        return HttpException.fromError(ms.get(MBranch.get_branch_details_failed_title), error);
+    }
+    //#endregion
+
+
+    //#region Common Helpers
+
+    /**
+     * Check if the actor has permission to view branches in the specified facility.
+     * Code Review: COMPLETED
+     */
+    private void checkBranchViewPermission(@NotNull CurrentStaff actor, @NotNull Long facilityId, String errorTitle) {
+        staffAccessService.checkSuperAdminOrPermission(actor, Permissions.BRANCH_VIEW);
+        if (!actor.isSuperAdmin() && !actor.getFacilityId().equals(facilityId)) {
+            throw HttpException.forbidden(errorTitle, ms.get(MError.forbidden));
+        }
+    }
+    //#endregion
+
 }

@@ -1,5 +1,6 @@
 package sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -9,6 +10,7 @@ import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
+import sentia.aryamba.clinic_mgmt.i18n.MError;
 import sentia.aryamba.clinic_mgmt.i18n.MFacility;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.DeactivateEntityReq;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
@@ -17,7 +19,6 @@ import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.FacilityDetails;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.FacilityRepo;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
 
 import java.time.LocalDateTime;
 
@@ -41,10 +42,14 @@ public class FacilityDeactivateService {
      * Code Review: COMPLETED
      */
     @Transactional
-    public FacilityDetails deactivateFacility(@NotNull CurrentStaff actor, @NotNull Long facilityId, @NotNull @jakarta.validation.Valid DeactivateEntityReq req) {
+    public FacilityDetails deactivateFacility(
+            @NotNull CurrentStaff actor,
+            @NotNull Long facilityId,
+            @NotNull @Valid DeactivateEntityReq req
+    ) {
         // Permission Check
         if (!actor.isSuperAdmin()) {
-            staffAccessService.checkPermission(actor, Permissions.FACILITY_DEACTIVATE);
+            throw failDeactivateFacility(HttpError.forbidden(ms.get(MError.forbidden, "facility", "deactivate")));
         }
 
         // Fetch Facility

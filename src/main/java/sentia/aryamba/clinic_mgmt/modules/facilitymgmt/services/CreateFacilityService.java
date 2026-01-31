@@ -1,6 +1,7 @@
 package sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -65,7 +66,7 @@ public class CreateFacilityService {
      * Code Review: COMPLETED
      */
     @Transactional
-    public CreateFacilityRes createFacility(@Valid CreateFacilityReq req) {
+    public CreateFacilityRes createFacility(@NotNull @Valid CreateFacilityReq req) {
         StringTrimmer.trimAllStringsToNull(req);
         validateSuperAdminPassword(req.getSuperAdminPassword());
 

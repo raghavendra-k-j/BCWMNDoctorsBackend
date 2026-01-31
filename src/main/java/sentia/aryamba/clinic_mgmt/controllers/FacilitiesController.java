@@ -41,9 +41,10 @@ public class FacilitiesController {
      */
     @PostMapping("/query")
     @Operation(summary = "Query facilities")
-    public ResponseEntity<PagedRes<FacilityListItem>> queryFacilities(@Valid @RequestBody(required = false) QueryFacilitiesReq req) {
+    public ResponseEntity<PagedRes<FacilityListItem>> queryFacilities(HttpServletRequest servletRequest, @Valid @RequestBody(required = false) QueryFacilitiesReq req) {
         if (req == null) req = new QueryFacilitiesReq();
-        PagedRes<FacilityListItem> result = queryFacilitiesService.queryFacilities(req);
+        CurrentStaff actor = currentActorService.requireStaffFromRequest(servletRequest);
+        PagedRes<FacilityListItem> result = queryFacilitiesService.queryFacilities(actor, req);
         return ResponseEntity.ok(result);
     }
 
