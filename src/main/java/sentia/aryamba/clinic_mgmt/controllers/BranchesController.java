@@ -84,7 +84,7 @@ public class BranchesController {
     @Operation(summary = "Query branches")
     public ResponseEntity<PagedRes<BranchListItem>> queryBranches(HttpServletRequest servletRequest, @PathVariable Long facilityId,
                                                                   @Valid @RequestBody(required = false) QueryBranchesReq req) {
-        CurrentStaff actor = currentActorService.requireStaffFromRequest(servletRequest);
+        CurrentStaff actor = currentActorService.staffFromRequest(servletRequest);
         if (req == null) req = new QueryBranchesReq();
         req.setFacilityId(facilityId);
         PagedRes<BranchListItem> result = queryBranchesService.queryBranches(actor, req);

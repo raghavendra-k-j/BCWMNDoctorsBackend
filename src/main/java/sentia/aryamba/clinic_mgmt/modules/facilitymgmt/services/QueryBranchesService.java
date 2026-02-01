@@ -53,8 +53,11 @@ public class QueryBranchesService {
      * Query all the branches based on the provided criteria with pagination.
      * Code Review: COMPLETED
      */
-    public PagedRes<BranchListItem> queryBranches(@NotNull CurrentStaff actor, @NotNull @Valid QueryBranchesReq req) {
-        checkBranchViewPermission(actor, req.getFacilityId(), ms.get(MBranch.query_branches_failed_title));
+    public PagedRes<BranchListItem> queryBranches(CurrentStaff actor, @NotNull @Valid QueryBranchesReq req) {
+        if (actor != null) {
+            //TODO: Permission Check is ignored to use the same endpoint for branch lookup in other modules
+            checkBranchViewPermission(actor, req.getFacilityId(), ms.get(MBranch.query_branches_failed_title));
+        }
 
         StringTrimmer.trimAllStringsToNull(req);
         req.normalizePageParams();
