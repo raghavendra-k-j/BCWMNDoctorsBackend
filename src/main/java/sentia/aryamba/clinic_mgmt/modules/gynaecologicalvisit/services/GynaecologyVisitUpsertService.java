@@ -71,9 +71,9 @@ public class GynaecologyVisitUpsertService {
 
         // Permissions
         if (ctx.isUpdate()) {
-            staffAccessService.checkPermission(actor, Permissions.VISIT_EDIT);
+            staffAccessService.checkPermission(actor, Permissions.GYNAE_VISIT_EDIT);
         } else {
-            staffAccessService.checkPermission(actor, Permissions.VISIT_CREATE);
+            staffAccessService.checkPermission(actor, Permissions.GYNAE_VISIT_CREATE);
         }
 
         // If updating, fetch existing visit

@@ -47,14 +47,9 @@ public class NotificationChannelUpsertService {
         // Prepare Context
         NotificationChannelUpsertContext ctx = new NotificationChannelUpsertContext();
         ctx.setActor(actor);
-        ctx.setUpdate(req.getId() != null && (req.getId()!=null && req.getId() != 0));
+        ctx.setUpdate(req.getId() != null && (req.getId() != null && req.getId() != 0));
 
-        // Permission Check
-        if (ctx.isUpdate()) {
-            staffAccessService.checkPermission(actor, Permissions.NOTIFICATION_CHANNEL_EDIT);
-        } else {
-            staffAccessService.checkPermission(actor, Permissions.NOTIFICATION_CHANNEL_CREATE);//TODO
-        }
+        //TODO: Add Permission Check
 
         // Fetch Active Notification for Update
         if (ctx.isUpdate()) {
@@ -110,7 +105,8 @@ public class NotificationChannelUpsertService {
             entity.setCreatedBy(actor.getId());
             entity.setNotifCode(generateCode(req.getNotifName()));
         }
-        entity.setUpdatedBy(actor.getId());;
+        entity.setUpdatedBy(actor.getId());
+        ;
 
         // Basic Fields
         entity.setNotifName(req.getNotifName());
@@ -142,7 +138,7 @@ public class NotificationChannelUpsertService {
                     branchId,
                     req.getNotifCode()
             );
-        }else
+        } else
 
 
         /*else {
@@ -150,9 +146,9 @@ public class NotificationChannelUpsertService {
             existsByHospitalNo = patientRepo.existsByBranchIdAndNotifCode( branchId,
                     req.getNotifCode());
         }*/
-        if (existsByHospitalNo) {
-            return HttpError.conflict(ms.get(MNotificationChannel.upsert_NotificationChannel_hospital_no_conflict_details));
-        }
+            if (existsByHospitalNo) {
+                return HttpError.conflict(ms.get(MNotificationChannel.upsert_NotificationChannel_hospital_no_conflict_details));
+            }
 
         return null;
     }
@@ -187,7 +183,8 @@ public class NotificationChannelUpsertService {
         notificationChannelEntity.setIsActive(false);
         notificationChannelEntity.setInactivatedAt(now);
 //        notificationChannelEntity.setInActivatedReason(reason);
-        notificationChannelEntity.setUpdatedBy(actor.getId());;
+        notificationChannelEntity.setUpdatedBy(actor.getId());
+        ;
 
         // Persist notification channel
         notificationChannelEntity = notificationChannelRepository.save(notificationChannelEntity);
@@ -202,28 +199,28 @@ public class NotificationChannelUpsertService {
     }
 
 
-      String generateCode(String text) {
-            if (text == null || text.isBlank()) {
-                return "";
-            }
-
-            StringBuilder code = new StringBuilder();
-
-            // Split the sentence into words
-            String[] words = text.trim().split("\\s+");
-
-            for (int i = 0; i < words.length; i++) {
-                String w = words[i].toUpperCase();
-
-                // take first 3 characters or full word if shorter
-                String part = w.length() <= 3 ? w : w.substring(0, 3);
-
-                if (i > 0) code.append("_");
-                code.append(part);
-            }
-
-            return code.toString();
+    String generateCode(String text) {
+        if (text == null || text.isBlank()) {
+            return "";
         }
+
+        StringBuilder code = new StringBuilder();
+
+        // Split the sentence into words
+        String[] words = text.trim().split("\\s+");
+
+        for (int i = 0; i < words.length; i++) {
+            String w = words[i].toUpperCase();
+
+            // take first 3 characters or full word if shorter
+            String part = w.length() <= 3 ? w : w.substring(0, 3);
+
+            if (i > 0) code.append("_");
+            code.append(part);
+        }
+
+        return code.toString();
+    }
 
     private HttpError performValidationforDeactivation(String notifCode) {
 
@@ -232,7 +229,7 @@ public class NotificationChannelUpsertService {
             return HttpError.conflict(ms.get(MNotificationChannel.NotificationChannel_code_required));
         }
 
-        if(!notificationChannelRepository.existsByNotifCodeAndIsActiveTrue(notifCode))
+        if (!notificationChannelRepository.existsByNotifCodeAndIsActiveTrue(notifCode))
             return HttpError.conflict(ms.get(MNotificationChannel.deactivate_NotificationChannel_failed_details));
 
 
