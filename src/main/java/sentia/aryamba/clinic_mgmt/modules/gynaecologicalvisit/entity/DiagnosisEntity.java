@@ -40,6 +40,9 @@ public class DiagnosisEntity extends AuditableEntity
     @Column(name = DiagnosisConstants.VISIT_TYPE)
     private String visitType;
 
+    @Column(name = DiagnosisConstants.DIAG_ID)
+    private Integer diagId;
+
     @Column(name = DiagnosisConstants.DIAG_NAME)
     private String diagnosisName;
 

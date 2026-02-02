@@ -20,7 +20,11 @@ import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.InvestigationH
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.PrescriptionDetailsRepository;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -163,11 +167,13 @@ public class GynaeVisitHistoryService {
                     return DiagnosisDetails.builder()
                             .patientId(diagnosis.getPatientId())
                             .diagnosisName(diagnosis.getDiagnosisName())
+                            .diagId(diagnosis.getDiagId())
                             .icdCode(diagnosis.getIcdCode())
                             .visitType(diagnosis.getVisitType())
                             .visitId(diagnosis.getVisitId())
                             .notes(diagnosis.getNotes())
                             .visitDiagnosisId(diagnosis.getVisitDiagnosisId())
+                            .diagId(diagnosis.getDiagId())
                             .diagnosisName(diagnosis.getDiagnosisName())
                             .icdCode(diagnosis.getIcdCode())
                             .diagnosisInitialStatus(diagnosis.getDiagnosisInitialStatus())
@@ -182,4 +188,85 @@ public class GynaeVisitHistoryService {
                 .toList();
     }
 
+    public List<VisitSummaryResponse> getVisitSummary(
+            String patientId,
+            GynaeVisitSearchRequest req) {
+
+        List<Object[]> rows =
+                visitHeaderRepository.fetchVisitSummary(patientId, req.getFromDate(), req.getToDate(), req.getDoctorName());
+
+        Map<Integer, VisitSummaryResponse> map = new LinkedHashMap<>();
+
+        for (Object[] row : rows) {
+            VisitHeaderEntity vh = (VisitHeaderEntity) row[0];
+            InvestigationHistoryEntity ih = (InvestigationHistoryEntity) row[1];
+
+            VisitSummaryResponse response = map.computeIfAbsent(
+                    vh.getVisitId(),
+                    id -> VisitSummaryResponse.builder()
+                            .visitId(vh.getVisitId())
+                            .visitType(vh.getVisitType())
+                            .consultationMode(vh.getConsultationMode())
+                            .visitDate(vh.getVisitDate())
+                            .followUpDate(vh.getFollowUpDate())
+                            .labs(new ArrayList<>())
+                            .scans(new ArrayList<>())
+                            .build()
+            );
+
+            if (ih != null) {
+                if (ih.getTest() != null) {
+                    response.getLabs().add(ih.getTest());
+                }
+                if (ih.getScans() != null) {
+                    response.getScans().add(ih.getScans());
+                }
+            }
+        }
+
+        return new ArrayList<>(map.values());
+    }
+
+
+   /* public List<VisitSummaryResponse> getVisitSummary(
+            String patientId,
+            LocalDate fromDate,
+            LocalDate toDate,
+            String search
+    ) {
+
+        List<Object[]> rows =
+                visitHeaderRepository.fetchVisitSummary(patientId, fromDate, toDate, search);
+
+        Map<Integer, VisitSummaryResponse.VisitSummaryResponseBuilder> map =
+                new LinkedHashMap<>();
+
+        for (Object[] row : rows) {
+            VisitHeaderEntity vh = (VisitHeaderEntity) row[0];
+            InvestigationHistoryEntity ih = (InvestigationHistoryEntity) row[1];
+
+            map.computeIfAbsent(vh.getVisitId(), id ->
+                    VisitSummaryResponse.builder()
+                            .visitId(vh.getVisitId())
+                            .visitType(vh.getVisitType())
+                            .consultationMode(vh.getConsultationMode())
+                            .visitDate(vh.getVisitDate())
+                            .followUpDate(vh.getFollowUpDate())
+                            .labs(new ArrayList<>())
+                            .scans(new ArrayList<>())
+            );
+
+            if (ih != null) {
+                if (ih.getTest() != null)
+                    map.get(vh.getVisitId()).getLabs().add(ih.getTest());
+
+                if (ih.getScans() != null)
+                    map.get(vh.getVisitId()).getScans().add(ih.getScans());
+            }
+        }
+
+        return map.values().stream()
+                .map(VisitSummaryResponse.VisitSummaryResponseBuilder::build)
+                .toList();
+    }*/
 }

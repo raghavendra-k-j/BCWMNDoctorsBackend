@@ -346,6 +346,7 @@ public class GynaecologyVisitUpsertService {
                 diagnosisEntity.setVisitId(visit.getVisitId());
                 diagnosisEntity.setVisitType(visit.getVisitType());
                 diagnosisEntity.setPatientId(req.getPatientId());
+                diagnosisEntity.setDiagId(req.getDiagId());
                 diagnosisEntity.setDiagnosisName(req.getDiagnosisName());
                 diagnosisEntity.setIcdCode(req.getIcdCode());
                 diagnosisEntity.setDiagnosisInitialStatus(req.getDiagnosisInitialStatus());

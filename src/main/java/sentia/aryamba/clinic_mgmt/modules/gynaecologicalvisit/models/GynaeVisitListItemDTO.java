@@ -18,15 +18,18 @@ public class GynaeVisitListItemDTO {
     // Visit History
     private Integer visitId;
     private String consultationMode;
-    private String doctorName;
-    private String visitCategory;
+//    private String doctorName;
+//    private String visitCategory;
+    private String  visitType;
 
     private LocalDate followUpDate;
     private LocalDate visitDate;
-    private String presentCompliants;
-    private String doctorPrivateNotes;
-    private String followUpMode;
-    private String followUpInstructions;
+    private String labs;
+    private String scans;
+//    private String presentCompliants;
+//    private String doctorPrivateNotes;
+//    private String followUpMode;
+//    private String followUpInstructions;
 
     // Entity → DTO
     public static GynaeVisitListItemDTO toDTO(VisitHeaderEntity entity) {
@@ -37,12 +40,13 @@ public class GynaeVisitListItemDTO {
 
 //        dto.setDoctorName(entity.getDoctorName());
         dto.setVisitDate(entity.getVisitDate());
-        dto.setVisitCategory(entity.getVisitCategory());
+//        dto.setVisitCategory(entity.getVisitCategory());
         dto.setConsultationMode(entity.getConsultationMode());
         dto.setFollowUpDate(entity.getFollowUpDate());
-        dto.setDoctorPrivateNotes(entity.getDoctorPrivateNotes());
-        dto.setFollowUpMode(entity.getFollowUpMode());
-        dto.setFollowUpInstructions(entity.getFollowUpInstruction());
+//        dto.setLabs(entity.getClass);
+//        dto.setDoctorPrivateNotes(entity.getDoctorPrivateNotes());
+//        dto.setFollowUpMode(entity.getFollowUpMode());
+//        dto.setFollowUpInstructions(entity.getFollowUpInstruction());
 //        dto.setPresentCompliants(entity.p);
         return dto;
     }

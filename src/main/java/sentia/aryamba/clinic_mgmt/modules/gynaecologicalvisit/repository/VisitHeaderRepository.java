@@ -10,6 +10,8 @@ import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.entity.VisitHeader
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.InvestigationHistoryEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.VisitHistoryEntity;
 
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -29,4 +31,45 @@ public interface VisitHeaderRepository extends JpaRepository<VisitHeaderEntity, 
 """)
     VisitHeaderEntity findGynaeVisitDetails(String patientId, @Param("visitId") Integer visitId);
 
-}
+
+
+   /*     @Query("""
+    SELECT vh, ih
+    FROM VisitHeaderEntity vh
+    LEFT JOIN InvestigationHistoryEntity ih
+           ON vh.visitId = ih.visitId
+    WHERE vh.patientId = :patientId
+      AND (:fromDate IS NULL OR vh.visitDate >= :fromDate)
+      AND (:toDate IS NULL OR vh.visitDate <= :toDate)
+      AND (
+           :search IS NULL OR
+           LOWER(ih.test) LIKE LOWER(CONCAT('%', :search, '%')) OR
+           LOWER(ih.scans) LIKE LOWER(CONCAT('%', :search, '%'))
+      )
+    ORDER BY vh.visitDate DESC
+    """)*/
+   @Query("""
+SELECT vh, ih
+FROM VisitHeaderEntity vh
+LEFT JOIN InvestigationHistoryEntity ih
+       ON vh.visitId = ih.visitId
+WHERE vh.patientId = :patientId
+  AND (:fromDate IS NULL OR vh.visitDate >= :fromDate)
+  AND (:toDate IS NULL OR vh.visitDate <= :toDate)
+  AND (
+       :search IS NULL OR
+       ih.test LIKE CONCAT('%', :search, '%') OR
+       ih.scans LIKE CONCAT('%', :search, '%')
+  )
+ORDER BY vh.visitDate DESC
+""")
+   List<Object[]> fetchVisitSummary(
+           @Param("patientId") String patientId,
+           @Param("fromDate") LocalDate fromDate,
+           @Param("toDate") LocalDate toDate,
+           @Param("search") String search
+   );
+    }
+
+
+

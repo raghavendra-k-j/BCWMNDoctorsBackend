@@ -14,6 +14,7 @@ public class DiagnosisReq {
     private Long visitDiagnosisId;
     private String patientId;
     private Integer visitId;
+    private Integer diagId;
     private String diagnosisName;
     private String icdCode;
 
