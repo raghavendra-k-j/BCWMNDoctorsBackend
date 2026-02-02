@@ -20,7 +20,6 @@ public final class Permissions {
     public static final String PATIENT_PREGNANCY_CREATE = "patient_pregnancy_create";
     public static final String PATIENT_PREGNANCY_EDIT = "patient_pregnancy_edit";
 
-
     // Gynae Visit Management
     public static final String GYNAE_VISIT_VIEW = "gynae_visit_view";
     public static final String GYNAE_VISIT_CREATE = "gynae_visit_create";
@@ -46,58 +45,38 @@ public final class Permissions {
     public static final String ROLE_EDIT = "role_edit";
     public static final String ROLE_DEACTIVATE = "role_deactivate";
 
-    // Facility Settings
-
-
-    // Doctor non workingdays
-    public static final String DOCTOR_NONWORKING_DAYS_CREATE = "doctor_unavailability_create";
-    public static final String DOCTOR_NONWORKING_DAYS_EDIT = "doctor_unavailability_edit";
-    public static final String DOCTOR_NONWORKING_DAYS_DELETE = "doctor_nonworking_days_delete";
-
-
-    // Doctor Availability
+    // Doctor Availability Management
+    public static final String DOCTOR_AVAILABILITY_VIEW = "doctor_availability_view";
     public static final String DOCTOR_AVAILABILITY_CREATE = "doctor_availability_create";
-    public static final String DOCTOR_AVAILABILITY_EDIT = "doctor_availability_edit";
-    public static final String DOCTOR_AVAILABILITY_DELETE = "doctor_availability_delete";
 
-    // visit
-    public static final String VISIT_CREATE = "visit_create";
-    public static final String VISIT_EDIT = "visit_edit";
+    // Doctor Unavailability
+    public static final String DOCTOR_UNAVAILABILITY_VIEW = "doctor_unavailability_view";
+    public static final String DOCTOR_UNAVAILABILITY_CREATE = "doctor_unavailability_create";
+    public static final String DOCTOR_UNAVAILABILITY_EDIT = "doctor_unavailability_edit";
+    public static final String DOCTOR_UNAVAILABILITY_DELETE = "doctor_unavailability_delete";
 
+    // Patient Reports / Medical Records
+    public static final String PATIENT_MEDICAL_RECORD_VIEW = "patient_medical_record_view";
+    public static final String PATIENT_MEDICAL_RECORD_CREATE = "patient_medical_record_create";
+    public static final String PATIENT_MEDICAL_RECORD_EDIT = "patient_medical_record_edit";
+    public static final String PATIENT_MEDICAL_RECORD_DELETE = "patient_medical_record_delete";
 
-    // patient report upload
-    public static final String REPORT_CREATE = "report_create";
-    public static final String REPORT_EDIT = "report_edit";
-    public static final String REPORT_DEACTIVATE = "report_delete";
+    // Medical History Master Data
+    public static final String MASTER_DATA_MEDICAL_HISTORY_VIEW = "master_data_medical_history_view";
+    public static final String MASTER_DATA_MEDICAL_HISTORY_CREATE = "master_data_medical_history_create";
+    public static final String MASTER_DATA_MEDICAL_HISTORY_EDIT = "master_data_medical_history_edit";
+    public static final String MASTER_DATA_MEDICAL_HISTORY_DELETE = "master_data_medical_history_delete";
 
-    // Notification channel
-    public static final String NOTIFICATION_CHANNEL_CREATE = "notification_channel_create";
-    public static final String NOTIFICATION_CHANNEL_EDIT = "notification_channel_edit";
-    public static final String NOTIFICATION_CHANNEL_DEACTIVATE = "notification_channel_deactivate";
-
-    // Facility
-
-    // Medical History Master
-    public static final String MEDICAL_HISTORY_MASTER_CREATE = "master_data_medical_history_create";
-    public static final String MEDICAL_HISTORY_MASTER_EDIT = "master_data_medical_history_edit";
-    public static final String MEDICAL_HISTORY_MASTER_DELETE = "master_data_medical_history_delete";
-
-    //#region Facility Management
-    //Code Review: COMPLETED
+    // Facility Management
     public static final String FACILITY_SETTINGS_EDIT = "facility_settings_edit";
     public static final String FACILITY_HOLIDAY_VIEW = "facility_holiday_view";
     public static final String FACILITY_HOLIDAY_CREATE = "facility_holiday_create";
     public static final String FACILITY_HOLIDAY_EDIT = "facility_holiday_edit";
     public static final String FACILITY_HOLIDAY_DELETE = "facility_holiday_delete";
-    //#endregion
 
-
-    //#region Branch Management
-    //Code Review: COMPLETED
+    // Branch Management
     public static final String BRANCH_VIEW = "branch_view";
     public static final String BRANCH_CREATE = "branch_create";
     public static final String BRANCH_EDIT = "branch_edit";
     public static final String BRANCH_DEACTIVATE = "branch_deactivate";
-    //#endregion
-
 }

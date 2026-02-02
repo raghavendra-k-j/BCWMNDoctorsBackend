@@ -47,7 +47,8 @@ public class DoctorAvailabilityUpsertService {
 
         // Permission Check
         if (ctx.isUpdate()) {
-            staffAccessService.checkPermission(actor, Permissions.DOCTOR_AVAILABILITY_EDIT);
+//            staffAccessService.checkPermission(actor, Permissions.DOCTOR_AVAILABILITY_EDIT);
+            //TODO: Removed this permission. Since editing availability functionality is not there in UI.
         } else {
             staffAccessService.checkPermission(actor, Permissions.DOCTOR_AVAILABILITY_CREATE);
         }

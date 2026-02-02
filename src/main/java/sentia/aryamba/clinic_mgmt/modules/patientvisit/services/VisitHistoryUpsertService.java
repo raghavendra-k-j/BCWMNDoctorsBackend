@@ -58,11 +58,12 @@ public class VisitHistoryUpsertService {
         ctx.setUpdate(req.getVisitHistoryId() != null && req.getVisitHistoryId() != 0);//TODO - what else can be used
 
         // Permissions
-        if (ctx.isUpdate()) {
-            staffAccessService.checkPermission(actor, Permissions.VISIT_EDIT);
-        } else {
-            staffAccessService.checkPermission(actor, Permissions.VISIT_CREATE);
-        }
+        // TODO: Permissions will be enabled after decision on visit type based permissions
+//        if (ctx.isUpdate()) {
+//            staffAccessService.checkPermission(actor, Permissions.VISIT_EDIT);
+//        } else {
+//            staffAccessService.checkPermission(actor, Permissions.VISIT_CREATE);
+//        }
 
         // If updating, fetch existing visit
         if (ctx.isUpdate()) {
