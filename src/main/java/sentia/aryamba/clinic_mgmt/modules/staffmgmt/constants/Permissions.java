@@ -26,6 +26,28 @@ public final class Permissions {
     public static final String GYNAE_VISIT_EDIT = "gynae_visit_edit";
     public static final String GYNAE_VISIT_PRINT = "gynae_visit_print";
 
+    // ANC PNC Management
+    public static final String MATERNAL_CARE_VIEW = "maternal_care_view";
+    public static final String ANCPNC_VISIT_VIEW = "ancpnc_visit_view";
+    public static final String ANCPNC_VISIT_CREATE = "ancpnc_visit_create";
+    public static final String ANCPNC_VISIT_EDIT = "ancpnc_visit_edit";
+    public static final String ANCPNC_VISIT_PRINT = "ancpnc_visit_print";
+
+    // Obstetric Summary
+    public static final String OBSTETRIC_SUMMARY_VIEW = "obstetric_summary_view";
+    public static final String OBSTETRIC_SUMMARY_CREATE = "obstetric_summary_create";
+    public static final String OBSTETRIC_SUMMARY_EDIT = "obstetric_summary_edit";
+
+    // Obstetric History
+    public static final String OBSTETRIC_HISTORY_VIEW = "obstetric_history_view";
+    public static final String OBSTETRIC_HISTORY_CREATE = "obstetric_history_create";
+    public static final String OBSTETRIC_HISTORY_EDIT = "obstetric_history_edit";
+
+    // ANC PNC Medical History
+    public static final String ANCPNC_MEDICAL_HISTORY_VIEW = "ancpnc_medical_history_view";
+    public static final String ANCPNC_MEDICAL_HISTORY_CREATE = "ancpnc_medical_history_create";
+    public static final String ANCPNC_MEDICAL_HISTORY_EDIT = "ancpnc_medical_history_edit";
+
     // Online Appointments
     public static final String ONLINE_APPOINTMENTS_VIEW = "online_appointments_view";
     public static final String ONLINE_APPOINTMENTS_CREATE = "online_appointments_create";

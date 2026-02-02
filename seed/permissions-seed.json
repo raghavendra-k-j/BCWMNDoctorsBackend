@@ -21,6 +21,11 @@
       "displayOrder": 400
     },
     {
+      "id": "ancpnc_management",
+      "name": "ANC PNC Management",
+      "displayOrder": 450
+    },
+    {
       "id": "online_appointments",
       "name": "Online Appointments",
       "displayOrder": 500
@@ -201,6 +206,144 @@
       "displayOrder": 4,
       "requires": [
         "gynae_visit_view"
+      ]
+    },
+    {
+      "id": "maternal_care_view",
+      "name": "Access Maternal Care Module",
+      "description": "Able to access the maternal care domain (ANC/PNC workflows).",
+      "groupId": "ancpnc_management",
+      "displayOrder": 0,
+      "requires": []
+    },
+    {
+      "id": "ancpnc_visit_view",
+      "name": "View ANC PNC Visits",
+      "description": "Able to view the list of ANC/PNC visits.",
+      "groupId": "ancpnc_management",
+      "displayOrder": 1,
+      "requires": [
+        "maternal_care_view"
+      ]
+    },
+    {
+      "id": "ancpnc_visit_create",
+      "name": "Create ANC PNC Visit",
+      "description": "Able to create a new ANC/PNC visit.",
+      "groupId": "ancpnc_management",
+      "displayOrder": 2,
+      "requires": [
+        "ancpnc_visit_view"
+      ]
+    },
+    {
+      "id": "ancpnc_visit_edit",
+      "name": "Edit ANC PNC Visit",
+      "description": "Able to edit an existing ANC/PNC visit.",
+      "groupId": "ancpnc_management",
+      "displayOrder": 3,
+      "requires": [
+        "ancpnc_visit_view"
+      ]
+    },
+    {
+      "id": "ancpnc_visit_print",
+      "name": "Print ANC PNC Visit",
+      "description": "Able to print ANC/PNC visits.",
+      "groupId": "ancpnc_management",
+      "displayOrder": 4,
+      "requires": [
+        "ancpnc_visit_view"
+      ]
+    },
+    {
+      "id": "obstetric_summary_view",
+      "name": "View Obstetric Summary",
+      "description": "Able to view obstetric summary.",
+      "groupId": "ancpnc_management",
+      "displayOrder": 5,
+      "requires": [
+        "maternal_care_view"
+      ]
+    },
+    {
+      "id": "obstetric_summary_create",
+      "name": "Create Obstetric Summary",
+      "description": "Able to create obstetric summary.",
+      "groupId": "ancpnc_management",
+      "displayOrder": 6,
+      "requires": [
+        "obstetric_summary_view"
+      ]
+    },
+    {
+      "id": "obstetric_summary_edit",
+      "name": "Edit Obstetric Summary",
+      "description": "Able to edit obstetric summary.",
+      "groupId": "ancpnc_management",
+      "displayOrder": 7,
+      "requires": [
+        "obstetric_summary_view"
+      ]
+    },
+    {
+      "id": "obstetric_history_view",
+      "name": "View Obstetric History",
+      "description": "Ability to view history of previous pregnancies.",
+      "groupId": "ancpnc_management",
+      "displayOrder": 8,
+      "requires": [
+        "maternal_care_view"
+      ]
+    },
+    {
+      "id": "obstetric_history_create",
+      "name": "Create Obstetric History",
+      "description": "Ability to log data for past pregnancies.",
+      "groupId": "ancpnc_management",
+      "displayOrder": 9,
+      "requires": [
+        "obstetric_history_view"
+      ]
+    },
+    {
+      "id": "obstetric_history_edit",
+      "name": "Edit Obstetric History",
+      "description": "Ability to update past pregnancy records.",
+      "groupId": "ancpnc_management",
+      "displayOrder": 10,
+      "requires": [
+        "obstetric_history_view"
+      ]
+    },
+    {
+      "id": "ancpnc_medical_history_view",
+      "name": "View ANC PNC Medical History",
+      "description": "Ability to view the patient's medical history section.",
+      "groupId": "ancpnc_management",
+      "displayOrder": 11,
+      "requires": [
+        "maternal_care_view"
+      ]
+    },
+    {
+      "id": "ancpnc_medical_history_create",
+      "name": "Create ANC PNC Medical History",
+      "description": "Ability to add new medical history records.",
+      "groupId": "ancpnc_management",
+      "displayOrder": 12,
+      "requires": [
+        "ancpnc_medical_history_view"
+      ]
+    },
+    {
+      "id": "ancpnc_medical_history_edit",
+      "name": "Edit ANC PNC Medical History",
+      "description": "Ability to edit existing medical history records.",
+      "groupId": "ancpnc_management",
+      "displayOrder": 13,
+      "requires": [
+        "ancpnc_medical_history_view"
       ]
     },
     {
