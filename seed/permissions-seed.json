@@ -2,17 +2,22 @@
   "permissionGroups": [
     {
       "id": "patient_management",
-      "name": "Patient management",
+      "name": "Patient Management",
       "displayOrder": 100
     },
     {
+      "id": "pregnancy_management",
+      "name": "Pregnancy Management",
+      "displayOrder": 105
+    },
+    {
       "id": "online_appointments",
-      "name": "Online appointments",
+      "name": "Online Appointments",
       "displayOrder": 200
     },
     {
       "id": "staff_management",
-      "name": "Staff management",
+      "name": "Staff Management",
       "displayOrder": 300
     },
     {
@@ -31,256 +36,252 @@
       "displayOrder": 600
     },
     {
-      "id": "doctor_management",
-      "name": "Doctor management",
+      "id": "doctor_availability_management",
+      "name": "Doctor Availability Management",
       "displayOrder": 700
     },
     {
       "id": "visit_management",
-      "name": "Visit management",
+      "name": "Visit Management",
       "displayOrder": 800
     },
     {
       "id": "report_management",
-      "name": "Report management",
+      "name": "Report Management",
       "displayOrder": 900
     },
     {
-      "id": "doctor_availability_management",
-      "name": "Doctor Availability Management",
+      "id": "master_data_medical_history",
+      "name": "Medical History Master Data",
       "displayOrder": 1000
     },
     {
-      "id": "doctor_unavailability_management",
-      "name": "Doctor Unavailability Management",
+      "id": "gynae_visit_management",
+      "name": "Gynae Visit Management",
       "displayOrder": 1100
     }
   ],
   "permissions": [
     {
       "id": "patient_view",
-      "name": "View patients",
-      "description": "View patient profiles and details.",
+      "name": "View All Patients",
+      "description": "Able to view the list of registered patients and their profiles.",
       "groupId": "patient_management",
+      "displayOrder": 1,
+      "requires": []
+    },
+    {
+      "id": "online_appointments_view",
+      "name": "View All Online Appointments",
+      "description": "Able to view all online appointments and details.",
+      "groupId": "online_appointments",
+      "displayOrder": 1,
+      "requires": []
+    },
+    {
+      "id": "staff_view",
+      "name": "View All Staff",
+      "description": "Able to view the list of all staff members and their profiles.",
+      "groupId": "staff_management",
+      "displayOrder": 1,
+      "requires": []
+    },
+    {
+      "id": "role_view",
+      "name": "View All Roles",
+      "description": "Able to view all roles and their permissions.",
+      "groupId": "role_management",
+      "displayOrder": 1,
+      "requires": []
+    },
+    {
+      "id": "facility_settings_edit",
+      "name": "Edit Facility Details",
+      "description": "Able to edit core facility details.",
+      "groupId": "facility_management",
+      "displayOrder": 1,
+      "requires": []
+    },
+    {
+      "id": "branch_view",
+      "name": "View All Branches",
+      "description": "Able to view the list of all available branches.",
+      "groupId": "branch_management",
+      "displayOrder": 1,
+      "requires": []
+    },
+    {
+      "id": "doctor_availability_view",
+      "name": "View Doctor Availability",
+      "description": "Able to view doctor availability records",
+      "groupId": "doctor_availability_management",
+      "displayOrder": 1,
+      "requires": []
+    },
+    {
+      "id": "visit_create",
+      "name": "Create New Visit",
+      "description": "Able to create a new patient visit.",
+      "groupId": "visit_management",
+      "displayOrder": 1,
+      "requires": [
+        "patient_view"
+      ]
+    },
+    {
+      "id": "patient_medical_record_view",
+      "name": "View Reports",
+      "description": "Able to view patient reports/medical records.",
+      "groupId": "report_management",
+      "displayOrder": 1,
+      "requires": [
+        "patient_view"
+      ]
+    },
+    {
+      "id": "master_data_medical_history_view",
+      "name": "View Medical History Master Data",
+      "description": "Able to view medical history master data.",
+      "groupId": "master_data_medical_history",
       "displayOrder": 1,
       "requires": []
     },
     {
       "id": "patient_create",
-      "name": "Create patients",
-      "description": "Register new patients.",
+      "name": "Create New Patient",
+      "description": "Able to register a new patient.",
       "groupId": "patient_management",
       "displayOrder": 2,
       "requires": [
         "patient_view"
       ]
-    },
-    {
-      "id": "patient_edit",
-      "name": "Edit patients",
-      "description": "Edit patient information.",
-      "groupId": "patient_management",
-      "displayOrder": 3,
-      "requires": [
-        "patient_view"
-      ]
-    },
-    {
-      "id": "patient_deactivate",
-      "name": "Deactivate patients",
-      "description": "Deactivate patient records when required.",
-      "groupId": "patient_management",
-      "displayOrder": 4,
-      "requires": [
-        "patient_view"
-      ]
-    },
-    {
-      "id": "online_appointments_view",
-      "name": "View appointments",
-      "description": "View online appointments.",
-      "groupId": "online_appointments",
-      "displayOrder": 1,
-      "requires": []
     },
     {
       "id": "online_appointments_create",
-      "name": "Create appointments",
-      "description": "Create online appointments.",
+      "name": "Create Online Appointment",
+      "description": "Able to create a new online appointment.",
       "groupId": "online_appointments",
       "displayOrder": 2,
       "requires": [
         "online_appointments_view"
       ]
-    },
-    {
-      "id": "online_appointments_edit",
-      "name": "Edit appointments",
-      "description": "Edit online appointments.",
-      "groupId": "online_appointments",
-      "displayOrder": 3,
-      "requires": [
-        "online_appointments_view"
-      ]
-    },
-    {
-      "id": "online_appointments_reschedule",
-      "name": "Reschedule appointments",
-      "description": "Reschedule online appointments.",
-      "groupId": "online_appointments",
-      "displayOrder": 4,
-      "requires": [
-        "online_appointments_view"
-      ]
-    },
-    {
-      "id": "online_appointments_cancel",
-      "name": "Cancel appointments",
-      "description": "Cancel online appointments.",
-      "groupId": "online_appointments",
-      "displayOrder": 5,
-      "requires": [
-        "online_appointments_view"
-      ]
-    },
-    {
-      "id": "staff_view",
-      "name": "View staff",
-      "description": "View staff profiles.",
-      "groupId": "staff_management",
-      "displayOrder": 1,
-      "requires": []
     },
     {
       "id": "staff_create",
-      "name": "Create staff",
-      "description": "Create staff profiles.",
+      "name": "Create New Staff",
+      "description": "Able to create a new staff member.",
       "groupId": "staff_management",
       "displayOrder": 2,
       "requires": [
         "staff_view"
       ]
-    },
-    {
-      "id": "staff_edit",
-      "name": "Edit staff",
-      "description": "Edit staff profiles.",
-      "groupId": "staff_management",
-      "displayOrder": 3,
-      "requires": [
-        "staff_view"
-      ]
-    },
-    {
-      "id": "staff_deactivate",
-      "name": "Deactivate staff",
-      "description": "Deactivate staff profiles.",
-      "groupId": "staff_management",
-      "displayOrder": 4,
-      "requires": [
-        "staff_view"
-      ]
-    },
-    {
-      "id": "role_view",
-      "name": "View roles",
-      "description": "View roles and their permissions.",
-      "groupId": "role_management",
-      "displayOrder": 1,
-      "requires": []
     },
     {
       "id": "role_create",
-      "name": "Create roles",
-      "description": "Create roles.",
+      "name": "Create Role",
+      "description": "Able to create a new role.",
       "groupId": "role_management",
       "displayOrder": 2,
       "requires": [
         "role_view"
       ]
-    },
-    {
-      "id": "role_edit",
-      "name": "Edit roles",
-      "description": "Edit existing roles.",
-      "groupId": "role_management",
-      "displayOrder": 3,
-      "requires": [
-        "role_view"
-      ]
-    },
-    {
-      "id": "role_deactivate",
-      "name": "Deactivate roles",
-      "description": "Deactivate roles.",
-      "groupId": "role_management",
-      "displayOrder": 4,
-      "requires": [
-        "role_view"
-      ]
-    },
-    {
-      "id": "facility_settings_edit",
-      "name": "Edit Facility Details",
-      "description": "Edit facility details such as name, address, and contact information.",
-      "groupId": "facility_management",
-      "displayOrder": 1,
-      "requires": []
     },
     {
       "id": "facility_holiday_view",
-      "name": "View Facility Holidays",
-      "description": "View list of facility holidays.",
+      "name": "View All Facility Holidays",
+      "description": "Able to view the list of facility holidays.",
       "groupId": "facility_management",
       "displayOrder": 2,
-      "requires": []
-    },
-    {
-      "id": "facility_holiday_create",
-      "name": "Create Facility Holiday",
-      "description": "Create facility holidays.",
-      "groupId": "facility_management",
-      "displayOrder": 3,
-      "requires": [
-        "facility_holiday_view"
-      ]
-    },
-    {
-      "id": "facility_holiday_edit",
-      "name": "Edit Facility Holiday",
-      "description": "Edit facility holidays.",
-      "groupId": "facility_management",
-      "displayOrder": 4,
-      "requires": [
-        "facility_holiday_view"
-      ]
-    },
-    {
-      "id": "facility_holiday_delete",
-      "name": "Delete Facility Holiday",
-      "description": "Delete facility holidays.",
-      "groupId": "facility_management",
-      "displayOrder": 5,
-      "requires": [
-        "facility_holiday_view"
-      ]
-    },
-    {
-      "id": "branch_view",
-      "name": "View Branches",
-      "description": "Able to view the list of available branches.",
-      "groupId": "branch_management",
-      "displayOrder": 1,
       "requires": []
     },
     {
       "id": "branch_create",
-      "name": "Create Branch",
+      "name": "Create New Branch",
       "description": "Able to create a new branch.",
       "groupId": "branch_management",
       "displayOrder": 2,
       "requires": [
         "branch_view"
+      ]
+    },
+    {
+      "id": "doctor_availability_create",
+      "name": "Create Doctor Availability",
+      "description": "Able to create new doctor availability.",
+      "groupId": "doctor_availability_management",
+      "displayOrder": 2,
+      "requires": [
+        "doctor_availability_view"
+      ]
+    },
+    {
+      "id": "visit_edit",
+      "name": "Edit Visit",
+      "description": "Able to edit an existing patient visit.",
+      "groupId": "visit_management",
+      "displayOrder": 2,
+      "requires": [
+        "visit_create"
+      ]
+    },
+    {
+      "id": "patient_medical_record_create",
+      "name": "Create Reports",
+      "description": "Able to create or upload a new patient medical record.",
+      "groupId": "report_management",
+      "displayOrder": 2,
+      "requires": [
+        "patient_medical_record_view"
+      ]
+    },
+    {
+      "id": "master_data_medical_history_create",
+      "name": "Create Medical History Master Data",
+      "description": "Able to create new medical history master data.",
+      "groupId": "master_data_medical_history",
+      "displayOrder": 2,
+      "requires": [
+        "master_data_medical_history_view"
+      ]
+    },
+    {
+      "id": "patient_edit",
+      "name": "Edit Patient Profile",
+      "description": "Able to edit existing patient profile information.",
+      "groupId": "patient_management",
+      "displayOrder": 3,
+      "requires": [
+        "patient_view"
+      ]
+    },
+    {
+      "id": "staff_edit",
+      "name": "Edit Staff",
+      "description": "Able to edit existing staff profile.",
+      "groupId": "staff_management",
+      "displayOrder": 3,
+      "requires": [
+        "staff_view"
+      ]
+    },
+    {
+      "id": "role_edit",
+      "name": "Edit Role",
+      "description": "Able to edit existing roles and permissions.",
+      "groupId": "role_management",
+      "displayOrder": 3,
+      "requires": [
+        "role_view"
+      ]
+    },
+    {
+      "id": "facility_holiday_create",
+      "name": "Create New Facility Holiday",
+      "description": "Able to add a new facility holiday.",
+      "groupId": "facility_management",
+      "displayOrder": 3,
+      "requires": [
+        "facility_holiday_view"
       ]
     },
     {
@@ -294,9 +295,87 @@
       ]
     },
     {
+      "id": "doctor_unavailability_view",
+      "name": "View Doctor Unavailability",
+      "description": "Able to view doctor unavailability records.",
+      "groupId": "doctor_availability_management",
+      "displayOrder": 3,
+      "requires": []
+    },
+    {
+      "id": "patient_medical_record_edit",
+      "name": "Edit Reports",
+      "description": "Able to edit an existing patient medical record.",
+      "groupId": "report_management",
+      "displayOrder": 3,
+      "requires": [
+        "patient_medical_record_view"
+      ]
+    },
+    {
+      "id": "master_data_medical_history_edit",
+      "name": "Edit Medical History Master Data",
+      "description": "Able to edit existing medical history master data.",
+      "groupId": "master_data_medical_history",
+      "displayOrder": 3,
+      "requires": [
+        "master_data_medical_history_view"
+      ]
+    },
+    {
+      "id": "patient_deactivate",
+      "name": "Deactivate Patient",
+      "description": "Able to deactivate a patient account.",
+      "groupId": "patient_management",
+      "displayOrder": 4,
+      "requires": [
+        "patient_view"
+      ]
+    },
+    {
+      "id": "online_appointments_reschedule",
+      "name": "Reschedule Online Appointment",
+      "description": "Able to reschedule an existing online appointment.",
+      "groupId": "online_appointments",
+      "displayOrder": 4,
+      "requires": [
+        "online_appointments_view"
+      ]
+    },
+    {
+      "id": "staff_deactivate",
+      "name": "Deactivate Staff",
+      "description": "Able to deactivate a staff member's account.",
+      "groupId": "staff_management",
+      "displayOrder": 4,
+      "requires": [
+        "staff_view"
+      ]
+    },
+    {
+      "id": "role_deactivate",
+      "name": "Deactivate Role",
+      "description": "Able to deactivate a user role.",
+      "groupId": "role_management",
+      "displayOrder": 4,
+      "requires": [
+        "role_view"
+      ]
+    },
+    {
+      "id": "facility_holiday_edit",
+      "name": "Edit Facility Holiday",
+      "description": "Able to edit an existing facility holiday.",
+      "groupId": "facility_management",
+      "displayOrder": 4,
+      "requires": [
+        "facility_holiday_view"
+      ]
+    },
+    {
       "id": "branch_deactivate",
       "name": "Deactivate Branch",
-      "description": "Able to deactivate an existing branch.",
+      "description": "Able to deactivate a branch.",
       "groupId": "branch_management",
       "displayOrder": 4,
       "requires": [
@@ -304,127 +383,141 @@
       ]
     },
     {
-      "id": "doctor_nonworking_days_create",
-      "name": "Create doctor non-working days",
-      "description": "Create non-working days for doctors.",
-      "groupId": "doctor_management",
-      "displayOrder": 1,
-      "requires": []
-    },
-    {
-      "id": "doctor_nonworking_days_edit",
-      "name": "Edit doctor non-working days",
-      "description": "Edit non-working days for doctors.",
-      "groupId": "doctor_management",
-      "displayOrder": 2,
-      "requires": [
-        "doctor_nonworking_days_create"
-      ]
-    },
-    {
-      "id": "doctor_nonworking_days_delete",
-      "name": "Delete doctor non-working days",
-      "description": "Delete non-working days for doctors.",
-      "groupId": "doctor_management",
-      "displayOrder": 3,
-      "requires": [
-        "doctor_nonworking_days_create"
-      ]
-    },
-    {
-      "id": "doctor_availability_create",
-      "name": "Create doctor availability",
-      "description": "Create availability slots for doctors.",
-      "groupId": "doctor_availability_management",
-      "displayOrder": 1,
-      "requires": []
-    },
-    {
-      "id": "doctor_availability_edit",
-      "name": "Edit doctor availability",
-      "description": "Edit availability slots for doctors.",
-      "groupId": "doctor_availability_management",
-      "displayOrder": 2,
-      "requires": [
-        "doctor_availability_create"
-      ]
-    },
-    {
-      "id": "doctor_availability_delete",
-      "name": "Delete doctor availability",
-      "description": "Delete availability slots for doctors.",
-      "groupId": "doctor_availability_management",
-      "displayOrder": 3,
-      "requires": [
-        "doctor_availability_create"
-      ]
-    },
-    {
       "id": "doctor_unavailability_create",
-      "name": "Doctor Unavailability Create",
-      "description": "Doctor Unavailability Create",
-      "groupId": "doctor_unavailability_management",
-      "displayOrder": 1,
-      "requires": []
+      "name": "Create Doctor Unavailability",
+      "description": "Able to create new doctor unavailability records.",
+      "groupId": "doctor_availability_management",
+      "displayOrder": 4,
+      "requires": [
+        "doctor_unavailability_view"
+      ]
+    },
+    {
+      "id": "master_data_medical_history_delete",
+      "name": "Delete Medical History Master Data",
+      "description": "Able to delete medical history master data.",
+      "groupId": "master_data_medical_history",
+      "displayOrder": 4,
+      "requires": [
+        "master_data_medical_history_view"
+      ]
+    },
+    {
+      "id": "online_appointments_cancel",
+      "name": "Cancel Online Appointment",
+      "description": "Able to cancel an existing online appointment.",
+      "groupId": "online_appointments",
+      "displayOrder": 5,
+      "requires": [
+        "online_appointments_view"
+      ]
+    },
+    {
+      "id": "facility_holiday_delete",
+      "name": "Delete Facility Holiday",
+      "description": "Able to delete a facility holiday.",
+      "groupId": "facility_management",
+      "displayOrder": 5,
+      "requires": [
+        "facility_holiday_view"
+      ]
     },
     {
       "id": "doctor_unavailability_edit",
-      "name": "Doctor unavailability Edit",
-      "description": "Doctor Unavailability Edit",
-      "groupId": "doctor_unavailability_management",
-      "displayOrder": 2,
+      "name": "Edit Doctor Unavailability",
+      "description": "Able to edit existing doctor unavailability records.",
+      "groupId": "doctor_availability_management",
+      "displayOrder": 5,
       "requires": [
-        "doctor_unavailability_create"
+        "doctor_unavailability_view"
       ]
     },
     {
-      "id": "visit_create",
-      "name": "Create visit",
-      "description": "Create patient visits.",
-      "groupId": "visit_management",
+      "id": "online_appointments_complete",
+      "name": "Complete Online Appointment",
+      "description": "Able to mark an online appointment as completed.",
+      "groupId": "online_appointments",
+      "displayOrder": 6,
+      "requires": [
+        "online_appointments_view"
+      ]
+    },
+    {
+      "id": "doctor_unavailability_delete",
+      "name": "Delete Doctor Unavailability",
+      "description": "Able to delete doctor unavailability records.",
+      "groupId": "doctor_availability_management",
+      "displayOrder": 6,
+      "requires": [
+        "doctor_unavailability_view"
+      ]
+    },
+    {
+      "id": "patient_pregnancy_view",
+      "name": "View Pregnancy",
+      "description": "Able to view pregnancy records.",
+      "groupId": "pregnancy_management",
       "displayOrder": 1,
       "requires": [
         "patient_view"
       ]
     },
     {
-      "id": "visit_edit",
-      "name": "Edit visit",
-      "description": "Edit patient visits.",
-      "groupId": "visit_management",
+      "id": "patient_pregnancy_create",
+      "name": "Add Pregnancy",
+      "description": "Able to add a new pregnancy record for a patient.",
+      "groupId": "pregnancy_management",
       "displayOrder": 2,
       "requires": [
-        "visit_create"
+        "patient_pregnancy_view"
       ]
     },
     {
-      "id": "report_create",
-      "name": "Create report",
-      "description": "Upload patient reports.",
-      "groupId": "report_management",
-      "displayOrder": 1,
-      "requires": [
-        "patient_view"
-      ]
-    },
-    {
-      "id": "report_edit",
-      "name": "Edit report",
-      "description": "Edit patient reports.",
-      "groupId": "report_management",
-      "displayOrder": 2,
-      "requires": [
-        "report_create"
-      ]
-    },
-    {
-      "id": "report_deactivate",
-      "name": "Deactivate report",
-      "description": "Deactivate patient reports.",
-      "groupId": "report_management",
+      "id": "patient_pregnancy_edit",
+      "name": "Edit Pregnancy",
+      "description": "Able to edit an existing pregnancy record.",
+      "groupId": "pregnancy_management",
       "displayOrder": 3,
       "requires": [
-        "report_create"
+        "patient_pregnancy_view"
+      ]
+    },
+    {
+      "id": "gynae_visit_view",
+      "name": "View All Gynae Visits",
+      "description": "Able to view the list of gynaecology visits.",
+      "groupId": "gynae_visit_management",
+      "displayOrder": 1,
+      "requires": []
+    },
+    {
+      "id": "gynae_visit_create",
+      "name": "Create Gynae Visit",
+      "description": "Able to create a new gynaecology visit.",
+      "groupId": "gynae_visit_management",
+      "displayOrder": 2,
+      "requires": [
+        "gynae_visit_view"
+      ]
+    },
+    {
+      "id": "gynae_visit_edit",
+      "name": "Edit Gynae Visit",
+      "description": "Able to edit an existing gynaecology visit.",
+      "groupId": "gynae_visit_management",
+      "displayOrder": 3,
+      "requires": [
+        "gynae_visit_view"
+      ]
+    },
+    {
+      "id": "gynae_visit_print",
+      "name": "Print Gynae Visits",
+      "description": "Able to print gynaecology visits.",
+      "groupId": "gynae_visit_management",
+      "displayOrder": 4,
+      "requires": [
+        "gynae_visit_view"
       ]
     }
   ],
@@ -436,18 +529,20 @@
       "patient_edit",
       "patient_deactivate",
       "online_appointments_view",
-      "online_appointments_create",
-      "online_appointments_edit",
       "online_appointments_reschedule",
       "online_appointments_cancel",
       "visit_create",
       "visit_edit",
-      "report_create",
-      "report_edit",
+      "patient_medical_record_view",
+      "patient_medical_record_create",
+      "patient_medical_record_edit",
+      "doctor_availability_view",
       "doctor_availability_create",
-      "doctor_availability_edit",
+      "doctor_unavailability_view",
       "doctor_unavailability_create",
-      "doctor_unavailability_edit"
+      "doctor_unavailability_edit",
+      "doctor_unavailability_delete",
+      "online_appointments_complete"
     ]
   }
 }

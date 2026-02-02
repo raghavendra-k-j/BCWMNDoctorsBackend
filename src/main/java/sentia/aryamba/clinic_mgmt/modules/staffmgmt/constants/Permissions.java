@@ -15,10 +15,21 @@ public final class Permissions {
     public static final String PATIENT_EDIT = "patient_edit";
     public static final String PATIENT_DEACTIVATE = "patient_deactivate";
 
+    // Pregnancy Management
+    public static final String PATIENT_PREGNANCY_VIEW = "patient_pregnancy_view";
+    public static final String PATIENT_PREGNANCY_CREATE = "patient_pregnancy_create";
+    public static final String PATIENT_PREGNANCY_EDIT = "patient_pregnancy_edit";
+
+
+    // Gynae Visit Management
+    public static final String GYNAE_VISIT_VIEW = "gynae_visit_view";
+    public static final String GYNAE_VISIT_CREATE = "gynae_visit_create";
+    public static final String GYNAE_VISIT_EDIT = "gynae_visit_edit";
+    public static final String GYNAE_VISIT_PRINT = "gynae_visit_print";
+
     // Online Appointments
     public static final String ONLINE_APPOINTMENTS_VIEW = "online_appointments_view";
     public static final String ONLINE_APPOINTMENTS_CREATE = "online_appointments_create";
-    public static final String ONLINE_APPOINTMENTS_EDIT = "online_appointments_edit";
     public static final String ONLINE_APPOINTMENTS_RESCHEDULE = "online_appointments_reschedule";
     public static final String ONLINE_APPOINTMENTS_CANCEL = "online_appointments_cancel";
     public static final String ONLINE_APPOINTMENTS_COMPLETE = "online_appointments_complete";
@@ -67,9 +78,9 @@ public final class Permissions {
     // Facility
 
     // Medical History Master
-    public static final String MEDICAL_HISTORY_MASTER_CREATE = "medical_history_master_create";
-    public static final String MEDICAL_HISTORY_MASTER_EDIT = "medical_history_master_edit";
-    public static final String MEDICAL_HISTORY_MASTER_DELETE = "medical_history_master_delete";
+    public static final String MEDICAL_HISTORY_MASTER_CREATE = "master_data_medical_history_create";
+    public static final String MEDICAL_HISTORY_MASTER_EDIT = "master_data_medical_history_edit";
+    public static final String MEDICAL_HISTORY_MASTER_DELETE = "master_data_medical_history_delete";
 
     //#region Facility Management
     //Code Review: COMPLETED
@@ -88,4 +99,5 @@ public final class Permissions {
     public static final String BRANCH_EDIT = "branch_edit";
     public static final String BRANCH_DEACTIVATE = "branch_deactivate";
     //#endregion
+
 }
