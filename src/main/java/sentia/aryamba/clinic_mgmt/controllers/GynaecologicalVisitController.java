@@ -159,7 +159,7 @@ public class GynaecologicalVisitController {
 
     @PostMapping("/visithistory/{patientId}")
     public List<VisitSummaryResponse> getVisitSummary(
-            @RequestParam String patientId, @RequestBody GynaeVisitSearchRequest request) {
+            @PathVariable  String patientId, @RequestBody GynaeVisitSearchRequest request) {
         return gynaeVisitHistoryService.getVisitSummary(patientId, request);
     }
 

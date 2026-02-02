@@ -52,7 +52,7 @@ public class DoctorTimeslotController {
     public void generateSlotsForNextQuarter() {
         LocalDate start = LocalDate.now();
         LocalDate end = start.plusMonths(3);
-//        timeSlotGenerationService.generateDoctorTimeslotsAsync(savedEntity,actor);
+//       timeSlotGenerationService.generateDoctorTimeslotsAsync(savedEntity,actor);
 
     }
 }
