@@ -31,8 +31,4 @@ public final class StaffConst {
     public static final String COL_PHONE_VERIFIED = "fstf_is_mobile_verified";
     public static final String COL_PHONE_VERIFIED_AT = "fstf_mobile_verified_at";
     public static final String COL_PHONE_VERIFICATION_SKIPPED_AT = "fstf_mobile_verification_skipped_at";
-
-
-    // Length Constants (only those not already in EntityConst)
-    public static final int STAFF_CODE_MAX_LEN = 32;
 }
