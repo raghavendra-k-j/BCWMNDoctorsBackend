@@ -1,6 +1,7 @@
 package sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -10,19 +11,19 @@ import sentia.aryamba.clinic_mgmt.config.AppConfig;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.modules.commons.entities.Gender;
-import sentia.aryamba.clinic_mgmt.modules.security.services.PasswordService;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.BranchEntity;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.BranchType;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.FacilityEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.CreateFacilityReq;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.CreateFacilityRes;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.BranchRepo;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.FacilityRepo;
+import sentia.aryamba.clinic_mgmt.modules.security.services.PasswordService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.*;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.RolePermissionRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.RoleRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.RoleTypePermissionRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffCodeService;
 import sentia.aryamba.clinic_mgmt.modules.webpage.WebPageEntity;
 import sentia.aryamba.clinic_mgmt.modules.webpage.WebPageRepo;
 
@@ -31,10 +32,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-
 /**
- * Code responsible for creating a new Facility
- * This is only for the internal purposes of setting up new facilities
+ * Service for creating a new Facility with all initial setup.
+ * Creates:
+ * Facility
+ * Main Branch
+ * Default Roles with Permissions
+ * Admin Staff
+ * Default Webpages
+ * Code Review: COMPLETED
  */
 @Service
 @Slf4j
@@ -49,151 +55,161 @@ public class CreateFacilityService {
     private final StaffRepo staffRepo;
     private final RoleTypePermissionRepo roleTypePermissionRepo;
     private final PasswordService passwordService;
-    private final FacilityCodeService facilityCodeService;
-    private final StaffCodeService staffCodeService;
     private final WebPageRepo webPageRepo;
     private final AppConfig appConfig;
 
+    /**
+     * Creates a new facility with complete initial setup.
+     * Code Review: COMPLETED
+     */
     @Transactional
-    public CreateFacilityRes createFacility(@Valid CreateFacilityReq req) {
-        // Trim all string fields
+    public CreateFacilityRes createFacility(@NotNull @Valid CreateFacilityReq req) {
         StringTrimmer.trimAllStringsToNull(req);
-
-        // Check superadmin password
-        if (!appConfig.getSuperAdminPassword().equals(req.getSuperAdminPassword())) {
-            throw HttpException.unauthorized("Invalid super admin password");
-        }
+        validateSuperAdminPassword(req.getSuperAdminPassword());
 
         LocalDateTime now = LocalDateTime.now();
 
-        // Create Facility
         FacilityEntity facility = createFacilityEntity(req, now);
-
-        // Create Main Branch
         BranchEntity branch = createMainBranch(facility, now);
-
-        // Create Default Roles
-        List<RoleEntity> roles = createDefaultRolesAndAssignPermissions(facility, branch, now);
-
-        // Find the First Admin Role
-        RoleEntity adminRole = roles.stream().filter(r -> r.getType() != null && r.getType().isAdmin()).findFirst().orElseThrow(() -> HttpException.serverError("Failed to create admin role"));
-
-        // Create Admin Staff
-        createAdminStaff(req, facility, branch, adminRole, now);
-
+        List<RoleEntity> roles = createDefaultRoles(facility, branch);
+        assignPermissionsToRoles(roles);
+        RoleEntity adminRole = findAdminRole(roles);
+        createAdminStaff(req, facility, branch, adminRole);
         createDefaultWebpages(facility.getFacilityId());
+
+        log.info("Created facility {} with branch {}", facility.getFacilityId(), branch.getBranchId());
 
         CreateFacilityRes res = new CreateFacilityRes();
         res.setId(facility.getFacilityId());
         return res;
     }
 
+    private void validateSuperAdminPassword(String password) {
+        if (!appConfig.getSuperAdminPassword().equals(password)) {
+            throw HttpException.unauthorized("Invalid super admin password");
+        }
+    }
+
+    //#region Facility Entity
+
     private FacilityEntity createFacilityEntity(CreateFacilityReq req, LocalDateTime now) {
         FacilityEntity facility = new FacilityEntity();
 
-        facility.setName(req.getFacilityName());
+        facility.setName(req.getName());
+        facility.setBrandName(req.getBrandName());
+        facility.setType(req.getType());
 
-        facility.setType("Hospital");
-        facility.setAddressLine1("ADDRESS LINE 1");
-        facility.setAddressLandmark("LANDMARK");
-        facility.setCity("CITY NAME");
-        facility.setState("STATE NAME");
-        facility.setPincode("000000");
-        facility.setCountry("COUNTRY NAME");
-        facility.setPhone("PHONE NUMBER");
-        facility.setEmail("EMAIL ADDRESS");
-        facility.setWebsite("WEBSITE URL");
-        facility.setTeleconsultationPhone("PHONE NUMBER");
+        facility.setAddressLine1(req.getAddressLine1());
+        facility.setAddressLandmark(req.getAddressLandmark());
+        facility.setCity(req.getCity());
+        facility.setState(req.getState());
+        facility.setPincode(req.getPincode());
+        facility.setCountry(req.getCountry());
+
+        facility.setContactNumber(req.getContactNumber());
+        facility.setEmail(req.getEmail());
+        facility.setWebsite(req.getWebsite());
+        facility.setTeleconsultationPhone(req.getTeleconsultationPhone());
+
+        facility.setAbbrevation(req.getAbbrevation());
+        facility.setPrintableName(req.getPrintableName());
+
         facility.setIsActive(true);
         facility.setActivatedAt(now);
         facility.setCreatedAt(now);
         facility.setUpdatedAt(now);
 
-        facility = facilityRepo.saveAndFlush(facility);
-        facility.setFacilityCode(facilityCodeService.generateFacilityCode(facility.getFacilityId()));
-        facility = facilityRepo.save(facility);
-
-        log.info("Created facility entity: {} / {}", facility.getFacilityId(), facility.getFacilityCode());
-
-        return facility;
+        return facilityRepo.saveAndFlush(facility);
     }
+
+    //#endregion
+
+    //#region Branch Entity
 
     private BranchEntity createMainBranch(FacilityEntity facility, LocalDateTime now) {
         BranchEntity branch = new BranchEntity();
 
         branch.setFacilityId(facility.getFacilityId());
         branch.setName("Main Branch");
-        branch.setType("Clinic");
-        branch.setAddressLine1("ADDRESS LINE 1");
-        branch.setAddressLandmark("LANDMARK");
-        branch.setCity("CITY NAME");
-        branch.setState("STATE NAME");
-        branch.setPincode("000000");
-        branch.setCountry("COUNTRY NAME");
-        branch.setPhone("PHONE NUMBER");
-        branch.setEmail("EMAIL ADDRESS");
-        branch.setWebsite("WEBSITE URL");
+        branch.setType(BranchType.CLINIC);
+
+        branch.setAddressLine1(facility.getAddressLine1());
+        branch.setAddressLandmark(facility.getAddressLandmark());
+        branch.setCity(facility.getCity());
+        branch.setState(facility.getState());
+        branch.setPincode(facility.getPincode());
+        branch.setCountry(facility.getCountry());
+
+        branch.setContactNumber(facility.getContactNumber());
+        branch.setEmail(facility.getEmail());
+        branch.setWebsite(facility.getWebsite());
+
         branch.setIsActive(true);
         branch.setActivatedAt(now);
         branch.setCreatedAt(now);
         branch.setUpdatedAt(now);
 
-        branch = branchRepo.save(branch);
-
-        log.info("Created branch entity: {}", branch.getBranchId());
-
-        return branch;
+        return branchRepo.save(branch);
     }
 
-    private List<RoleEntity> createDefaultRolesAndAssignPermissions(FacilityEntity facility, BranchEntity branch, LocalDateTime now) {
-        List<RoleEntity> roles = new ArrayList<>();
+    //#endregion
 
-        // Create Admin Role
-        RoleEntity adminRoleEntity = buildRole(facility, branch, RoleType.ADMIN);
-        roles.add(adminRoleEntity);
+    //#region Roles and Permissions
 
-        // Create Doctor Role
-        RoleEntity doctorRoleEntity = buildRole(facility, branch, RoleType.DOCTOR);
-        roles.add(doctorRoleEntity);
+    private List<RoleEntity> createDefaultRoles(FacilityEntity facility, BranchEntity branch) {
+        List<RoleEntity> roles = List.of(
+                buildRole(facility.getFacilityId(), branch.getBranchId(), RoleType.ADMIN),
+                buildRole(facility.getFacilityId(), branch.getBranchId(), RoleType.DOCTOR)
+        );
 
-        // Save Roles
-        var createdRoles = roleRepo.saveAllAndFlush(roles);
-        log.info("Created default roles for facility {}: {}", facility.getFacilityId(), createdRoles.stream().map(RoleEntity::getType).toList());
-
-        // Assign Permissions to Roles
-        List<RolePermissionEntity> toSave = new ArrayList<>();
-        for (RoleEntity role : roles) {
-            // Find permissions for role type
-            List<RoleTypePermissionEntity> permissionsByRoleType = roleTypePermissionRepo.findAllByRoleType(role.getType());
-
-            // Create RolePermissionEntity for each permission
-            for (RoleTypePermissionEntity rtp : permissionsByRoleType) {
-                RolePermissionEntity rp = new RolePermissionEntity();
-                rp.setRoleId(role.getRoleId());
-                rp.setPermissionId(rtp.getPermissionId());
-                toSave.add(rp);
-            }
-        }
-
-        // Save Role Permissions
-        rolePermissionRepo.saveAllAndFlush(toSave);
-
-        return createdRoles;
+        List<RoleEntity> savedRoles = roleRepo.saveAllAndFlush(roles);
+        log.info("Created default roles: {}", savedRoles.stream().map(RoleEntity::getType).toList());
+        return savedRoles;
     }
 
-
-    private RoleEntity buildRole(FacilityEntity facility, BranchEntity branch, RoleType type) {
+    private RoleEntity buildRole(Long facilityId, Long branchId, RoleType type) {
         RoleEntity role = new RoleEntity();
-        role.setFacilityId(facility.getFacilityId());
-        role.setBranchId(branch.getBranchId());
+        role.setFacilityId(facilityId);
+        role.setBranchId(branchId);
         role.setType(type);
         role.setName(type.getName());
         role.setIsDefault(true);
+        role.setIsSuperAdmin(false);
         return role;
     }
 
-    private void createAdminStaff(CreateFacilityReq req, FacilityEntity facility, BranchEntity branch, RoleEntity adminRole, LocalDateTime now) {
+    private void assignPermissionsToRoles(List<RoleEntity> roles) {
+        List<RolePermissionEntity> permissions = new ArrayList<>();
+
+        for (RoleEntity role : roles) {
+            List<RoleTypePermissionEntity> typePermissions = roleTypePermissionRepo.findAllByRoleType(role.getType());
+
+            for (RoleTypePermissionEntity rtp : typePermissions) {
+                RolePermissionEntity rp = new RolePermissionEntity();
+                rp.setRoleId(role.getRoleId());
+                rp.setPermissionId(rtp.getPermissionId());
+                permissions.add(rp);
+            }
+        }
+
+        rolePermissionRepo.saveAllAndFlush(permissions);
+        log.info("Assigned {} permissions to roles", permissions.size());
+    }
+
+    private RoleEntity findAdminRole(List<RoleEntity> roles) {
+        return roles.stream()
+                .filter(r -> r.getType() != null && r.getType().isAdmin())
+                .findFirst()
+                .orElseThrow(() -> HttpException.serverError("Failed to find admin role"));
+    }
+
+    //#endregion
+
+    //#region Staff Entity
+
+    private void createAdminStaff(CreateFacilityReq req, FacilityEntity facility, BranchEntity branch, RoleEntity adminRole) {
         StaffEntity admin = new StaffEntity();
+
         admin.setFacilityId(facility.getFacilityId());
         admin.setBranchId(branch.getBranchId());
         admin.setRoleId(adminRole.getRoleId());
@@ -201,14 +217,18 @@ public class CreateFacilityService {
         admin.setFirstName("System");
         admin.setLastName("Administrator");
         admin.setEmail(req.getAdminEmail());
-        admin.setPhone("PHONE NUMBER");
+        admin.setPhone(req.getAdminPhone());
         admin.setGender(Gender.MALE);
         admin.setPasswordHash(passwordService.encode(req.getAdminPassword()));
         admin.setShowProfilePicture(false);
 
-        admin = staffRepo.save(admin);
         staffRepo.save(admin);
+        log.info("Created admin staff for facility {}", facility.getFacilityId());
     }
+
+    //#endregion
+
+    //#region Default Webpages
 
     private void createDefaultWebpages(Long facilityId) {
         Map<String, String> defaultPages = Map.of(
@@ -218,18 +238,21 @@ public class CreateFacilityService {
                 "refund-policy", "Refund Policy",
                 "contact-us", "Contact Us"
         );
+
         List<WebPageEntity> webpages = new ArrayList<>();
-        for (String slug : defaultPages.keySet()) {
+        for (Map.Entry<String, String> entry : defaultPages.entrySet()) {
             WebPageEntity page = new WebPageEntity();
             page.setFacilityId(facilityId);
-            page.setWebpageSlug(slug);
-            page.setTitle(defaultPages.get(slug));
+            page.setWebpageSlug(entry.getKey());
+            page.setTitle(entry.getValue());
             page.setSubtitle(null);
             page.setContent("");
             webpages.add(page);
         }
+
         webPageRepo.saveAllAndFlush(webpages);
-        log.info("Created default webpages for facility {}: {}", facilityId, defaultPages.keySet());
+        log.info("Created {} default webpages for facility {}", webpages.size(), facilityId);
     }
 
+    //#endregion
 }

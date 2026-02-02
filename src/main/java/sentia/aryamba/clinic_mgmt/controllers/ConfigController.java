@@ -6,7 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.FacilityConfig;
-import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.FacilityBranchService;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.FacilityEnvService;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.PgUiData;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.PgConfigHelper;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
@@ -17,7 +17,7 @@ import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 @RequiredArgsConstructor
 public class ConfigController {
 
-    private final FacilityBranchService facilityBranchService;
+    private final FacilityEnvService facilityEnvService;
     private final CurrentActorService currentActorService;
     private final PgConfigHelper pgConfigHelper;
 
@@ -30,7 +30,7 @@ public class ConfigController {
      */
     @GetMapping("/facility-config")
     public ResponseEntity<FacilityConfig> getFacilityConfig(@RequestParam("facilityId") Long facilityId) {
-        FacilityConfig env = facilityBranchService.getFacilityEnv(facilityId);
+        FacilityConfig env = facilityEnvService.getFacilityEnv(facilityId);
         return ResponseEntity.ok(env);
     }
 

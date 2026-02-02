@@ -7,25 +7,28 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.constants.EntityConst;
-import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.constants.FacilityConst;
 
+/**
+ * DTO model for creating a new facility.
+ * Code Review: COMPLETED
+ */
 @Getter
 @Setter
 @AllArgsConstructor
 @NoArgsConstructor
-public class CreateFacilityReq {
+public class CreateFacilityReq extends UpsertFacilityReq {
 
     @NotBlank
     @Size(min = EntityConst.PASSWORD_MIN_LEN, max = EntityConst.PASSWORD_MAX_LEN)
     private String superAdminPassword;
 
     @NotBlank
-    @Size(max = FacilityConst.NAME_MAX_LEN)
-    private String facilityName;
-
-    @NotBlank
     @Size(min = EntityConst.EMAIL_MIN_LEN, max = EntityConst.EMAIL_MAX_LEN)
     private String adminEmail;
+
+    @NotBlank
+    @Size(max = EntityConst.PHONE_MAX_LEN)
+    private String adminPhone;
 
     @NotBlank
     @Size(min = EntityConst.PASSWORD_MIN_LEN, max = EntityConst.PASSWORD_MAX_LEN)

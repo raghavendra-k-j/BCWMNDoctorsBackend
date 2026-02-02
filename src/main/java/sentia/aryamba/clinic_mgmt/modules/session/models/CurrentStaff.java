@@ -16,15 +16,13 @@ import lombok.Setter;
 public class CurrentStaff extends CurrentActor {
     private Long facilityId;
     private Long branchId;
-    /**
-     * @deprecated Use getActorId() from CurrentActor instead.
-     * */
     private Long id;
     private String email;
     private String firstName;
     private String lastName;
     private String phone;
     private Long roleId;
+    private boolean isSuperAdmin;
 
     @Override
     public String getActorId() {

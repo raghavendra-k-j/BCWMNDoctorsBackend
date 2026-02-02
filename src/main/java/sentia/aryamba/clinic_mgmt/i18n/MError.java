@@ -32,6 +32,10 @@ public enum MError implements Msg {
 
     //#region Common Invalid Request Errors
     invalid_request_reasoned_detail("Invalid request. Reason: {0}."),
+
+    //#region Common Forbidden Errors
+    forbidden("You do not have permission to perform this action."),
+    //#endregion
     ;
 
     public static final String PREFIX = "error.";

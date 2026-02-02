@@ -9,6 +9,12 @@ public enum MIdentityAccess implements Msg {
     //#endregion
 
 
+    //#region Forbidden
+    //Code Review: COMPLETED
+    forbidden_title("Permission Denied"),
+    forbidden_detail("You are not authorized to perform this operation."),
+    //#endregion
+
     //#region Auth & Session
     // Titles
     login_failed_title("Unable to Log In"),
@@ -16,8 +22,9 @@ public enum MIdentityAccess implements Msg {
     session_expired_title("Please Log In Again"),
     session_invalid_title("Please Log In Again"),
     resource_not_found_title("Page Not Found"),
-    forbidden_title("Insufficient Permissions"),
-    forbidden_detail("Your account lacks the required permissions for this operation"),
+
+
+
 
     // Details - Credentials & User Status
     invalid_credentials_detail("The {0} or password you entered is incorrect. Please check your information and try again."),

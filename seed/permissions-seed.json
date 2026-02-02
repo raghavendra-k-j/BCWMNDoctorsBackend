@@ -3,72 +3,57 @@
     {
       "id": "patient_management",
       "name": "Patient management",
-      "displayOrder": 10
+      "displayOrder": 100
     },
     {
       "id": "online_appointments",
       "name": "Online appointments",
-      "displayOrder": 20
+      "displayOrder": 200
     },
     {
       "id": "staff_management",
       "name": "Staff management",
-      "displayOrder": 30
+      "displayOrder": 300
     },
     {
       "id": "role_management",
-      "name": "Role management",
-      "displayOrder": 40
+      "name": "Role Management",
+      "displayOrder": 400
     },
     {
-      "id": "facility_settings",
-      "name": "Facility settings",
-      "displayOrder": 50
+      "id": "facility_management",
+      "name": "Facility Management",
+      "displayOrder": 500
     },
     {
-      "id": "email_settings",
-      "name": "Email settings & templates",
-      "displayOrder": 60
-    },
-    {
-      "id": "sms_settings",
-      "name": "SMS settings & templates",
-      "displayOrder": 70
-    },
-    {
-      "id": "whatsapp_settings",
-      "name": "WhatsApp settings & templates",
-      "displayOrder": 80
+      "id": "branch_management",
+      "name": "Branch Management",
+      "displayOrder": 600
     },
     {
       "id": "doctor_management",
       "name": "Doctor management",
-      "displayOrder": 90
+      "displayOrder": 700
     },
     {
       "id": "visit_management",
       "name": "Visit management",
-      "displayOrder": 100
+      "displayOrder": 800
     },
     {
       "id": "report_management",
       "name": "Report management",
-      "displayOrder": 110
-    },
-    {
-      "id": "notification_management",
-      "name": "Notification management",
-      "displayOrder": 120
+      "displayOrder": 900
     },
     {
       "id": "doctor_availability_management",
       "name": "Doctor Availability Management",
-      "displayOrder": 130
+      "displayOrder": 1000
     },
     {
       "id": "doctor_unavailability_management",
       "name": "Doctor Unavailability Management",
-      "displayOrder": 140
+      "displayOrder": 1100
     }
   ],
   "permissions": [
@@ -86,7 +71,9 @@
       "description": "Register new patients.",
       "groupId": "patient_management",
       "displayOrder": 2,
-      "requires": ["patient_view"]
+      "requires": [
+        "patient_view"
+      ]
     },
     {
       "id": "patient_edit",
@@ -94,7 +81,9 @@
       "description": "Edit patient information.",
       "groupId": "patient_management",
       "displayOrder": 3,
-      "requires": ["patient_view"]
+      "requires": [
+        "patient_view"
+      ]
     },
     {
       "id": "patient_deactivate",
@@ -102,7 +91,9 @@
       "description": "Deactivate patient records when required.",
       "groupId": "patient_management",
       "displayOrder": 4,
-      "requires": ["patient_view"]
+      "requires": [
+        "patient_view"
+      ]
     },
     {
       "id": "online_appointments_view",
@@ -118,7 +109,9 @@
       "description": "Create online appointments.",
       "groupId": "online_appointments",
       "displayOrder": 2,
-      "requires": ["online_appointments_view"]
+      "requires": [
+        "online_appointments_view"
+      ]
     },
     {
       "id": "online_appointments_edit",
@@ -126,7 +119,9 @@
       "description": "Edit online appointments.",
       "groupId": "online_appointments",
       "displayOrder": 3,
-      "requires": ["online_appointments_view"]
+      "requires": [
+        "online_appointments_view"
+      ]
     },
     {
       "id": "online_appointments_reschedule",
@@ -134,7 +129,9 @@
       "description": "Reschedule online appointments.",
       "groupId": "online_appointments",
       "displayOrder": 4,
-      "requires": ["online_appointments_view"]
+      "requires": [
+        "online_appointments_view"
+      ]
     },
     {
       "id": "online_appointments_cancel",
@@ -142,7 +139,9 @@
       "description": "Cancel online appointments.",
       "groupId": "online_appointments",
       "displayOrder": 5,
-      "requires": ["online_appointments_view"]
+      "requires": [
+        "online_appointments_view"
+      ]
     },
     {
       "id": "staff_view",
@@ -158,7 +157,9 @@
       "description": "Create staff profiles.",
       "groupId": "staff_management",
       "displayOrder": 2,
-      "requires": ["staff_view"]
+      "requires": [
+        "staff_view"
+      ]
     },
     {
       "id": "staff_edit",
@@ -166,7 +167,9 @@
       "description": "Edit staff profiles.",
       "groupId": "staff_management",
       "displayOrder": 3,
-      "requires": ["staff_view"]
+      "requires": [
+        "staff_view"
+      ]
     },
     {
       "id": "staff_deactivate",
@@ -174,7 +177,9 @@
       "description": "Deactivate staff profiles.",
       "groupId": "staff_management",
       "displayOrder": 4,
-      "requires": ["staff_view"]
+      "requires": [
+        "staff_view"
+      ]
     },
     {
       "id": "role_view",
@@ -190,7 +195,9 @@
       "description": "Create roles.",
       "groupId": "role_management",
       "displayOrder": 2,
-      "requires": ["role_view"]
+      "requires": [
+        "role_view"
+      ]
     },
     {
       "id": "role_edit",
@@ -198,7 +205,9 @@
       "description": "Edit existing roles.",
       "groupId": "role_management",
       "displayOrder": 3,
-      "requires": ["role_view"]
+      "requires": [
+        "role_view"
+      ]
     },
     {
       "id": "role_deactivate",
@@ -206,143 +215,93 @@
       "description": "Deactivate roles.",
       "groupId": "role_management",
       "displayOrder": 4,
-      "requires": ["role_view"]
-    },
-    {
-      "id": "facility_settings_view",
-      "name": "View facility details",
-      "description": "View facility profile and core details.",
-      "groupId": "facility_settings",
-      "displayOrder": 1,
-      "requires": []
+      "requires": [
+        "role_view"
+      ]
     },
     {
       "id": "facility_settings_edit",
-      "name": "Edit facility settings",
-      "description": "Edit facility profile and settings.",
-      "groupId": "facility_settings",
-      "displayOrder": 2,
-      "requires": ["facility_settings_view"]
-    },
-    {
-      "id": "email_config_view",
-      "name": "View email configuration",
-      "description": "View email configuration settings.",
-      "groupId": "email_settings",
+      "name": "Edit Facility Details",
+      "description": "Edit facility details such as name, address, and contact information.",
+      "groupId": "facility_management",
       "displayOrder": 1,
       "requires": []
     },
     {
-      "id": "email_config_edit",
-      "name": "Edit email configuration",
-      "description": "Edit email configuration settings.",
-      "groupId": "email_settings",
+      "id": "facility_holiday_view",
+      "name": "View Facility Holidays",
+      "description": "View list of facility holidays.",
+      "groupId": "facility_management",
       "displayOrder": 2,
-      "requires": ["email_config_view"]
-    },
-    {
-      "id": "email_template_view",
-      "name": "View email templates",
-      "description": "View email templates.",
-      "groupId": "email_settings",
-      "displayOrder": 3,
       "requires": []
     },
     {
-      "id": "email_template_create",
-      "name": "Create email templates",
-      "description": "Create new email templates.",
-      "groupId": "email_settings",
+      "id": "facility_holiday_create",
+      "name": "Create Facility Holiday",
+      "description": "Create facility holidays.",
+      "groupId": "facility_management",
+      "displayOrder": 3,
+      "requires": [
+        "facility_holiday_view"
+      ]
+    },
+    {
+      "id": "facility_holiday_edit",
+      "name": "Edit Facility Holiday",
+      "description": "Edit facility holidays.",
+      "groupId": "facility_management",
       "displayOrder": 4,
-      "requires": ["email_template_view"]
+      "requires": [
+        "facility_holiday_view"
+      ]
     },
     {
-      "id": "email_template_edit",
-      "name": "Edit email templates",
-      "description": "Edit existing email templates.",
-      "groupId": "email_settings",
+      "id": "facility_holiday_delete",
+      "name": "Delete Facility Holiday",
+      "description": "Delete facility holidays.",
+      "groupId": "facility_management",
       "displayOrder": 5,
-      "requires": ["email_template_view"]
+      "requires": [
+        "facility_holiday_view"
+      ]
     },
     {
-      "id": "sms_config_view",
-      "name": "View SMS configuration",
-      "description": "View SMS configuration settings.",
-      "groupId": "sms_settings",
+      "id": "branch_view",
+      "name": "View Branches",
+      "description": "Able to view the list of available branches.",
+      "groupId": "branch_management",
       "displayOrder": 1,
       "requires": []
     },
     {
-      "id": "sms_config_edit",
-      "name": "Edit SMS configuration",
-      "description": "Edit SMS configuration settings.",
-      "groupId": "sms_settings",
+      "id": "branch_create",
+      "name": "Create Branch",
+      "description": "Able to create a new branch.",
+      "groupId": "branch_management",
       "displayOrder": 2,
-      "requires": ["sms_config_view"]
+      "requires": [
+        "branch_view"
+      ]
     },
     {
-      "id": "sms_template_view",
-      "name": "View SMS templates",
-      "description": "View SMS templates.",
-      "groupId": "sms_settings",
+      "id": "branch_edit",
+      "name": "Edit Branch Details",
+      "description": "Able to edit existing branch details.",
+      "groupId": "branch_management",
       "displayOrder": 3,
-      "requires": []
+      "requires": [
+        "branch_view"
+      ]
     },
     {
-      "id": "sms_template_create",
-      "name": "Create SMS templates",
-      "description": "Create new SMS templates.",
-      "groupId": "sms_settings",
+      "id": "branch_deactivate",
+      "name": "Deactivate Branch",
+      "description": "Able to deactivate an existing branch.",
+      "groupId": "branch_management",
       "displayOrder": 4,
-      "requires": ["sms_template_view"]
-    },
-    {
-      "id": "sms_template_edit",
-      "name": "Edit SMS templates",
-      "description": "Edit existing SMS templates.",
-      "groupId": "sms_settings",
-      "displayOrder": 5,
-      "requires": ["sms_template_view"]
-    },
-    {
-      "id": "whatsapp_config_view",
-      "name": "View WhatsApp configuration",
-      "description": "View WhatsApp configuration settings.",
-      "groupId": "whatsapp_settings",
-      "displayOrder": 1,
-      "requires": []
-    },
-    {
-      "id": "whatsapp_config_edit",
-      "name": "Edit WhatsApp configuration",
-      "description": "Edit WhatsApp configuration settings.",
-      "groupId": "whatsapp_settings",
-      "displayOrder": 2,
-      "requires": ["whatsapp_config_view"]
-    },
-    {
-      "id": "whatsapp_template_view",
-      "name": "View WhatsApp templates",
-      "description": "View WhatsApp templates.",
-      "groupId": "whatsapp_settings",
-      "displayOrder": 3,
-      "requires": []
-    },
-    {
-      "id": "whatsapp_template_create",
-      "name": "Create WhatsApp templates",
-      "description": "Create new WhatsApp templates.",
-      "groupId": "whatsapp_settings",
-      "displayOrder": 4,
-      "requires": ["whatsapp_template_view"]
-    },
-    {
-      "id": "whatsapp_template_edit",
-      "name": "Edit WhatsApp templates",
-      "description": "Edit existing WhatsApp templates.",
-      "groupId": "whatsapp_settings",
-      "displayOrder": 5,
-      "requires": ["whatsapp_template_view"]
+      "requires": [
+        "branch_view"
+      ]
     },
     {
       "id": "doctor_nonworking_days_create",
@@ -358,7 +317,9 @@
       "description": "Edit non-working days for doctors.",
       "groupId": "doctor_management",
       "displayOrder": 2,
-      "requires": ["doctor_nonworking_days_create"]
+      "requires": [
+        "doctor_nonworking_days_create"
+      ]
     },
     {
       "id": "doctor_nonworking_days_delete",
@@ -366,31 +327,9 @@
       "description": "Delete non-working days for doctors.",
       "groupId": "doctor_management",
       "displayOrder": 3,
-      "requires": ["doctor_nonworking_days_create"]
-    },
-    {
-      "id": "facility_holiday_create",
-      "name": "Create facility holiday",
-      "description": "Create facility holidays.",
-      "groupId": "facility_settings",
-      "displayOrder": 3,
-      "requires": ["facility_settings_view"]
-    },
-    {
-      "id": "facility_holiday_edit",
-      "name": "Edit facility holiday",
-      "description": "Edit facility holidays.",
-      "groupId": "facility_settings",
-      "displayOrder": 4,
-      "requires": ["facility_holiday_create"]
-    },
-    {
-      "id": "facility_holiday_delete",
-      "name": "Delete facility holiday",
-      "description": "Delete facility holidays.",
-      "groupId": "facility_settings",
-      "displayOrder": 5,
-      "requires": ["facility_holiday_create"]
+      "requires": [
+        "doctor_nonworking_days_create"
+      ]
     },
     {
       "id": "doctor_availability_create",
@@ -406,7 +345,9 @@
       "description": "Edit availability slots for doctors.",
       "groupId": "doctor_availability_management",
       "displayOrder": 2,
-      "requires": ["doctor_availability_create"]
+      "requires": [
+        "doctor_availability_create"
+      ]
     },
     {
       "id": "doctor_availability_delete",
@@ -414,7 +355,9 @@
       "description": "Delete availability slots for doctors.",
       "groupId": "doctor_availability_management",
       "displayOrder": 3,
-      "requires": ["doctor_availability_create"]
+      "requires": [
+        "doctor_availability_create"
+      ]
     },
     {
       "id": "doctor_unavailability_create",
@@ -430,7 +373,9 @@
       "description": "Doctor Unavailability Edit",
       "groupId": "doctor_unavailability_management",
       "displayOrder": 2,
-      "requires": ["doctor_unavailability_create"]
+      "requires": [
+        "doctor_unavailability_create"
+      ]
     },
     {
       "id": "visit_create",
@@ -438,7 +383,9 @@
       "description": "Create patient visits.",
       "groupId": "visit_management",
       "displayOrder": 1,
-      "requires": ["patient_view"]
+      "requires": [
+        "patient_view"
+      ]
     },
     {
       "id": "visit_edit",
@@ -446,7 +393,9 @@
       "description": "Edit patient visits.",
       "groupId": "visit_management",
       "displayOrder": 2,
-      "requires": ["visit_create"]
+      "requires": [
+        "visit_create"
+      ]
     },
     {
       "id": "report_create",
@@ -454,7 +403,9 @@
       "description": "Upload patient reports.",
       "groupId": "report_management",
       "displayOrder": 1,
-      "requires": ["patient_view"]
+      "requires": [
+        "patient_view"
+      ]
     },
     {
       "id": "report_edit",
@@ -462,7 +413,9 @@
       "description": "Edit patient reports.",
       "groupId": "report_management",
       "displayOrder": 2,
-      "requires": ["report_create"]
+      "requires": [
+        "report_create"
+      ]
     },
     {
       "id": "report_deactivate",
@@ -470,36 +423,13 @@
       "description": "Deactivate patient reports.",
       "groupId": "report_management",
       "displayOrder": 3,
-      "requires": ["report_create"]
-    },
-    {
-      "id": "notification_channel_create",
-      "name": "Create notification channel",
-      "description": "Create notification channels.",
-      "groupId": "notification_management",
-      "displayOrder": 1,
-      "requires": []
-    },
-    {
-      "id": "notification_channel_edit",
-      "name": "Edit notification channel",
-      "description": "Edit notification channels.",
-      "groupId": "notification_management",
-      "displayOrder": 2,
-      "requires": ["notification_channel_create"]
-    },
-    {
-      "id": "notification_channel_deactivate",
-      "name": "Deactivate notification channel",
-      "description": "Deactivate notification channels.",
-      "groupId": "notification_management",
-      "displayOrder": 3,
-      "requires": ["notification_channel_create"]
+      "requires": [
+        "report_create"
+      ]
     }
   ],
   "roleTypePermissions": {
     "admin": "all",
-    "front_desk": "all",
     "doctor": [
       "patient_view",
       "patient_create",
