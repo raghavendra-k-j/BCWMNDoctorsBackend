@@ -508,25 +508,6 @@
   ],
   "roleTypePermissions": {
     "admin": "all",
-    "doctor": [
-      "patient_view",
-      "patient_create",
-      "patient_edit",
-      "patient_deactivate",
-      "online_appointments_view",
-      "online_appointments_reschedule",
-      "online_appointments_cancel",
-      "patient_medical_record_view",
-      "patient_medical_record_create",
-      "patient_medical_record_edit",
-      "patient_medical_record_delete",
-      "doctor_availability_view",
-      "doctor_availability_create",
-      "doctor_unavailability_view",
-      "doctor_unavailability_create",
-      "doctor_unavailability_edit",
-      "doctor_unavailability_delete",
-      "online_appointments_complete"
-    ]
+    "doctor": "all"
   }
 }

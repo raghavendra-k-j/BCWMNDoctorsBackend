@@ -139,7 +139,7 @@ public class RescheduleApptService {
                 : null;
 
         // Fetch meeting context if present
-        RescheduleMeetingContext meetingContext = fetchMeetingContextIfPresent(apptEntity.getApptId(), apptEntity.getConsultationMode());
+        RescheduleMeetingContext meetingContext = fetchMeetingContextIfPresent(apptEntity.getApptId(), apptEntity.getStatus(), apptEntity.getConsultationMode());
 
         // Save reschedule history before updating
         saveApptRescheduleHistory(apptEntity,
@@ -149,7 +149,25 @@ public class RescheduleApptService {
 
         // Release old slot and book new slot
         appSlotBookingHelper.releaseSlot(rescheduleContext.oldSlot(), apptId, now, actor.getType(), actor.getActorId());
-        appSlotBookingHelper.bookSlot(rescheduleContext.newSlot(), apptEntity.getApptId(), now, actor.getType(), actor.getActorId());
+        ApptStatus apptStatus = apptEntity.getStatus();
+        if (ApptStatus.TENTATIVE.equals(apptStatus)) {
+            appSlotBookingHelper.holdSlot(
+                    rescheduleContext.newSlot(),
+                    apptEntity.getHoldExpiresAt(),
+                    apptId,
+                    now,
+                    actor.getType(),
+                    actor.getActorId()
+            );
+        } else if (ApptStatus.CONFIRMED.equals(apptStatus)) {
+            appSlotBookingHelper.bookSlot(
+                    rescheduleContext.newSlot(),
+                    apptId,
+                    now,
+                    actor.getType(),
+                    actor.getActorId()
+            );
+        }
 
         // Update appointment with new slot details and audit
         ApptEntity oldApptEntity = apptEntity.clone();
@@ -273,8 +291,13 @@ public class RescheduleApptService {
      * Fetches meeting and participants if the appointment has an associated meeting.
      * Code Review: COMPLETED
      */
-    private RescheduleMeetingContext fetchMeetingContextIfPresent(Long apptId, ConsultationMode consultationMode) {
+    private RescheduleMeetingContext fetchMeetingContextIfPresent(Long apptId, ApptStatus apptStatus, ConsultationMode consultationMode) {
         if (ConsultationMode.OFFLINE.equals(consultationMode)) {
+            // No Meeting for Offline Consultation
+            return null;
+        }
+        if (apptStatus != ApptStatus.CONFIRMED) {
+            // If not confirmed, then no meeting has been created
             return null;
         }
         ApptMeetingEntity meeting = apptMeetingRepo.findByApptId(apptId).orElse(null);

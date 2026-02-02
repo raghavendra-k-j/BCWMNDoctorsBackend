@@ -277,7 +277,7 @@ public class ApptDtoBuilder {
         paymentInfo.setHumanReviewReason(apptPayment.getHumanReviewReason());
 
         // Populate refund info if exists
-        if (cancellation != null) {
+        if (cancellation != null && apptPayment.getStatus().equals(ApptPaymentStatus.SUCCESS)) {
             ApptRefundInfo refundInfo = buildRefundInfo(cancellation);
             paymentInfo.setRefundInfo(refundInfo);
         }
