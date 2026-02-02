@@ -69,8 +69,8 @@ public class DoctorAvailabilityUpsertService {
 
         // Build and Return patient Detail
         DoctorAvailability savedEntity = upsertEither.getValue();
-        if(!ctx.isUpdate())
-            timeSlotGenerationService.generateDoctorTimeslotsAsync(savedEntity,actor);
+//        if(!ctx.isUpdate())
+//            timeSlotGenerationService.generateDoctorTimeslotsAsync(savedEntity,actor);
         return patientDetailHelper.buildPatientDetailsFromEntity(savedEntity);
     }
 

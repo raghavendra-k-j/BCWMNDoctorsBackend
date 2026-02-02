@@ -10,6 +10,7 @@ public class DiagnosisMapper {
                 .patientId(entity.getPatientId())
                 .visitId(entity.getVisitId())
                 .visitType(entity.getVisitType())
+                .diagId(entity.getDiagId())
                 .diagnosisName(entity.getDiagnosisName())
                 .icdCode(entity.getIcdCode())
                 .diagnosisInitialStatus(entity.getDiagnosisInitialStatus())

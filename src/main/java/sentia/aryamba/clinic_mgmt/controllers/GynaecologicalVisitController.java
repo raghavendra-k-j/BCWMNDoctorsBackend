@@ -5,6 +5,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import sentia.aryamba.clinic_mgmt.core.pagination.PageResponse;
@@ -21,6 +22,7 @@ import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -74,7 +76,7 @@ public class GynaecologicalVisitController {
     }
 
 
-    @Operation(summary = "get Visit history by patientId and search & filters")
+    /*@Operation(summary = "get Visit history by patientId and search & filters")
     @PostMapping("/visithistory/{patientId}")
     public ResponseEntity<PageResponse<GynaeVisitListItemDTO>>
     getVisitHistoryId(
@@ -102,7 +104,7 @@ public class GynaecologicalVisitController {
                 );
 
         return ResponseEntity.ok(response);
-    }
+    }*/
 
 
     @Operation(summary = "get visit details by patientId and visit id")
@@ -141,6 +143,24 @@ public class GynaecologicalVisitController {
         return ResponseEntity.ok(
                 gynaeVisitHistoryService.getDiagnosisFlow(patientId, visitId)
         );
+    }
+
+   /* @GetMapping("/summary")
+    public List<VisitSummaryResponse> getVisitSummary(
+            @RequestParam String patientId,
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+            @RequestParam(required = false) String search
+    ) {
+        return gynaeVisitHistoryService.getVisitSummary(patientId, fromDate, toDate, search);
+    }*/
+
+    @PostMapping("/visithistory/{patientId}")
+    public List<VisitSummaryResponse> getVisitSummary(
+            @RequestParam String patientId, @RequestBody GynaeVisitSearchRequest request) {
+        return gynaeVisitHistoryService.getVisitSummary(patientId, request);
     }
 
 }

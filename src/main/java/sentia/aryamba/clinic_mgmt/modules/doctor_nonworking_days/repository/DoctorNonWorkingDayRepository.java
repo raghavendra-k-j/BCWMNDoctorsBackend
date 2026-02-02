@@ -69,4 +69,15 @@ public interface DoctorNonWorkingDayRepository extends JpaRepository<DoctorNonWo
 
 
     boolean existsByDoctorIdAndLeaveDateAndIsActiveTrue(Long doctorId, LocalDate date);
+
+    @Query("""
+SELECT COUNT(dn) > 0
+FROM DoctorNonWorkingDay dn
+WHERE dn.doctorId = :doctorId
+  AND dn.leaveDate = :date
+  AND dn.fromDateTime IS NULL
+  AND dn.toDateTime IS NULL
+  AND dn.isActive = true
+""")
+    boolean existsFullDayLeave(Long doctorId, LocalDate date);
 }
