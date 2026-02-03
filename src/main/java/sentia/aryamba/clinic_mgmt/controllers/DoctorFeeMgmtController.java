@@ -45,7 +45,7 @@ public class DoctorFeeMgmtController {
     @Operation(summary = "Get Fallback Consultation Fee")
     public ResponseEntity<ConsultationFeeInfo> getFallbackFee(HttpServletRequest servletRequest) {
         CurrentActor currentActor = currentActorService.requireActorFromRequest(servletRequest);
-        var feeInfo = queryDoctorConsultationFeeService.getFallbackConsulationFee(currentActor.getFacilityId());
+        var feeInfo = queryDoctorConsultationFeeService.getFallbackConsultationFee(currentActor.getFacilityId());
         return ResponseEntity.ok(feeInfo);
     }
 

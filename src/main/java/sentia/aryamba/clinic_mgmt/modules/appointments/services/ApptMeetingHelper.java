@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -29,6 +30,7 @@ import java.time.LocalDateTime;
  * Code Review: COMPLETED
  */
 @Service
+@Slf4j
 @Validated
 @RequiredArgsConstructor
 public class ApptMeetingHelper {
@@ -141,7 +143,12 @@ public class ApptMeetingHelper {
             String actorId,
             boolean markMeetingAsEnded
     ) {
-        ApptMeetingEntity apptMeetingEntity = getApptMeetingByApptIdOrThrowDataIntegrityException(apptId);
+        ApptMeetingEntity apptMeetingEntity = apptMeetingRepo.findByApptId(apptId).orElse(null);
+
+        if (apptMeetingEntity == null) {
+            log.warn("Attempted to close meeting for apptId: {} but no meeting found. Skipping.", apptId);
+            return;
+        }
 
         // Update meeting entity end time if not already set and requested
         if (markMeetingAsEnded && apptMeetingEntity.getEndedAt() == null) {
