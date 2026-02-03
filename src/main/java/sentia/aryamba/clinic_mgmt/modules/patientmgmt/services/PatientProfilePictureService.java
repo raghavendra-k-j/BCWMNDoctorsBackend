@@ -57,6 +57,7 @@ public class PatientProfilePictureService {
 
         // Update and save
         patient.setProfilePictureUrl(newProfilePictureUrl);
+        if(actor != null)
         patient.setUpdatedBy(actor.getId());;
         patient = patientRepo.saveAndFlush(patient);
 

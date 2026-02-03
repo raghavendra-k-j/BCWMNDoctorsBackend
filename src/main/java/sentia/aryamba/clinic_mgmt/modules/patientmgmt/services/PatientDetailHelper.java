@@ -6,6 +6,7 @@ import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.BranchRepo;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientDetails;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.RoleRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffActorService;
 
@@ -26,6 +27,7 @@ public class PatientDetailHelper {
     private final StaffActorService staffActorService;
     private final StaffRepo staffRepo;
     private final BranchRepo branchRepo;
+    private final RoleRepo roleRepo;
 
     public PatientDetails buildPatientDetailsFromId(String patientId) {
         if (patientId == null) {
@@ -108,7 +110,8 @@ public class PatientDetailHelper {
         else {
             Long createdBy = Long.parseLong(entity.getCreatedBy());
             var staffEntity = staffRepo.findById(createdBy);
-            details.setAccountCreatedBy(staffEntity.get().getFullName());
+            var roleEntity = roleRepo.findById(staffEntity.get().getRoleId());
+            details.setAccountCreatedBy(staffEntity.get().getFullName() +" - "+roleEntity.get().getName());
         }
         details.setSalutation(entity.getSalutation());
         details.setMaritalStatus(entity.getMarriageStatus());

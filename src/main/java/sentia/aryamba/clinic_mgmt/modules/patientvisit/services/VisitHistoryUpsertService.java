@@ -123,6 +123,7 @@ public class VisitHistoryUpsertService {
             for(PrescriptionDetailsEntity prescriptionDetailsEntity : presList) {
                 PrescriptionDetailsEntity oldPrescriptionDetailsEntity = presRepo.findByPresscriptionId(prescriptionDetailsEntity.getPresscriptionId());
 //                PrescriptionDetailsEntity oldPrescriptionDetailsEntity = ctx.isUpdate() ? ctx.getPrescriptionDetailsEntity().clone() : null;
+                if(oldPrescriptionDetailsEntity != null)
                 auditHelperService.auditUpdates(prescriptionDetailsEntity, oldPrescriptionDetailsEntity, actor);
             }
 
@@ -130,6 +131,7 @@ public class VisitHistoryUpsertService {
                 for (InvestigationHistoryEntity investigationDetailsEntity : invList) {
                     InvestigationHistoryEntity oldPrescriptionDetailsEntity = invRepo.findByInvestigationId(investigationDetailsEntity.getInvestigationId());
 //                InvestigationHistoryEntity oldPrescriptionDetailsEntity = ctx.isUpdate() ? ctx.getInvestigationHistoryEntity().clone() : null;
+                    if(oldPrescriptionDetailsEntity != null)
                     auditHelperService.auditUpdates(investigationDetailsEntity, oldPrescriptionDetailsEntity, actor);
                 }
             }else {
