@@ -234,6 +234,7 @@ public class GynaecologyVisitUpsertService {
                 MedicalHistoryData old = ctx.getExistingMedicalHistoryMap().get(medicalHistoryData.getMedicalHistoryDataId());
 
 //                MedicalHistoryData oldMedicalHistoryDataEntity = medicalHistoryDataRepository.findByMedicalHistoryDataId(medicalHistoryData.getMedicalHistoryDataId());
+                if(old != null)
                 auditHelperService.auditUpdates(medicalHistoryData, old, actor);
             }
 
@@ -242,7 +243,7 @@ public class GynaecologyVisitUpsertService {
 //                DiagnosisFollowupEntity oldDiagnosisFollowUpEntity = diagnosisFollowUpReposistory.findByDiagnosisFollowupId(diagnosisFollowupEntity.getDiagnosisFollowupId());
                 if (ctx.getExistingDiagmosisFollwoUpList() != null) {
                     DiagnosisFollowupEntity old = ctx.getExistingDiagmosisFollwoUpList().get(diagnosisFollowupEntity.getDiagnosisFollowupId());
-
+                    if(old != null)
                     auditHelperService.auditUpdates(diagnosisFollowupEntity, old, actor);
                 }
             }
@@ -252,6 +253,7 @@ public class GynaecologyVisitUpsertService {
                 for (DiagnosisEntity diagnosisEntity : diagnosisEntityList) {
                     DiagnosisEntity old = ctx.getExistingDiagnosisMap().get(diagnosisEntity.getVisitDiagnosisId());
 //                    DiagnosisEntity oldDiagnosisDetailsEntity = diagnosisRepository.findByVisitDiagnosisId(diagnosisEntity.getVisitDiagnosisId());
+                    if(old != null)
                     auditHelperService.auditUpdates(diagnosisEntity, old, actor);
                 }
             } /*else {
@@ -269,6 +271,7 @@ public class GynaecologyVisitUpsertService {
                 PrescriptionDetailsEntity old = ctx.getExistingPrescriptionList().get(prescriptionDetailsEntity.getPresscriptionId());
 
                 //                PrescriptionDetailsEntity oldPrescriptionDetailsEntity = ctx.isUpdate() ? ctx.getPrescriptionDetailsEntity().clone() : null;
+                if(old != null)
                 auditHelperService.auditUpdates(prescriptionDetailsEntity, old, actor);
             }
 
@@ -277,7 +280,7 @@ public class GynaecologyVisitUpsertService {
 //                    InvestigationHistoryEntity oldPrescriptionDetailsEntity = investigationHistoryRepository.findByInvestigationId(investigationDetailsEntity.getInvestigationId());
 //                InvestigationHistoryEntity oldPrescriptionDetailsEntity = ctx.isUpdate() ? ctx.getInvestigationHistoryEntity().clone() : null;
                     InvestigationHistoryEntity old = ctx.getExistingInvestigationList().get(investigationDetailsEntity.getInvestigationId());
-
+                    if(old != null)
                     auditHelperService.auditUpdates(investigationDetailsEntity, old, actor);
                 }
             } else {
@@ -555,7 +558,7 @@ public class GynaecologyVisitUpsertService {
 
         CurrentStaff actor = ctx.getActor();
 
-        if (!ctx.isUpdate()) {
+        if (ctx.getExaminationEntity() == null) {
             entity.setCreatedBy(actor.getId());
             entity.setVisitId(req.getVisitId());
             entity.setPatientId(req.getPatientId());
@@ -594,7 +597,7 @@ public class GynaecologyVisitUpsertService {
 
         CurrentStaff actor = ctx.getActor();
 
-        if (!ctx.isUpdate()) {
+        if (ctx.getGynaecologyEntity() == null) {
             entity.setCreatedBy(actor.getId());
             entity.setVisitId(req.getVisitId());
             entity.setPatientId(req.getPatientId());

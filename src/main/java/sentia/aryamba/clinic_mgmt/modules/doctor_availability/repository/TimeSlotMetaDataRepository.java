@@ -5,6 +5,8 @@ import org.springframework.data.jpa.repository.Query;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.DoctorTimeslot;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.TimeslotsMetadataEntity;
 
+import java.util.Optional;
+
 public interface TimeSlotMetaDataRepository  extends JpaRepository<TimeslotsMetadataEntity, Long> {
 
     @Query("""
@@ -12,4 +14,6 @@ public interface TimeSlotMetaDataRepository  extends JpaRepository<TimeslotsMeta
         FROM TimeslotsMetadataEntity t
     """)
     Long findMaxLastGeneratedAvailabilityId();
+
+     TimeslotsMetadataEntity findByDoctorId(Long doctorId);
 }

@@ -21,7 +21,6 @@ import sentia.aryamba.clinic_mgmt.modules.facility_holiday.repository.FacilityHo
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 
-import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -41,40 +40,63 @@ public class TimeSlotGenerationService {
     private final AppMessageSource ms;
     private final DoctorAvailabilityRepository doctorAvailabilityRepository;
     private final TimeSlotMetaDataRepository timeSlotMetaDataRepository;
+    private static final int GENERATION_MONTHS = 3;
 
 
     @Async("asyncExecutor")
-    public void generateDoctorTimeslotsAsync(CurrentStaff actor, LocalDate startDate,LocalDate endDate) {
+    public void generateDoctorTimeslotsAsync(CurrentStaff actor) {
         try {
             log.info("Generating slots for doctor");
             final Long[] availabilityId = new Long[1];
 
             Long maxAvailabilityId = timeSlotMetaDataRepository.findMaxLastGeneratedAvailabilityId();
 
-
-
+            LocalDate generationStart;
 
             List<Long> doctorIds = doctorAvailabilityRepository.findDistinctActiveDoctors();
 
 
-
             for (Long doctorId : doctorIds) {
 
-               /* TimeslotsMetadataEntity meta =
-                        timeSlotMetaDataRepository.findByDoctorId(doctorId)
-                                .orElseGet(() -> metaRepo.save(
+
+                TimeslotsMetadataEntity meta = timeSlotMetaDataRepository.findByDoctorId(doctorId);
+                               /* .orElseGet(() -> timeSlotMetaDataRepository.save(
                                         TimeslotsMetadataEntity.builder()
                                                 .doctorId(doctorId)
                                                 .lastGeneratedDate(LocalDate.now())
-                                                .build()
-                                ));*/
+                                                .build()));*/
+
+                if(meta == null)
+                {
+                    generationStart = LocalDate.now();
+                }else
+                 generationStart =
+                        meta.getEndDate().plusDays(1);
+
+                LocalDate generationEnd =
+                        LocalDate.now().plusMonths(GENERATION_MONTHS);
+
 
                 List<DoctorAvailability> availabilityList =
                         doctorAvailabilityRepository.findByDoctorIdAndIsActiveTrue(doctorId);
 
-                if (availabilityList.isEmpty()) continue;
+                if (availabilityList.isEmpty())
+                    continue;
 
-                for (LocalDate date = startDate;
+                for (DoctorAvailability availability : availabilityList) {
+
+                    generateSlotsForDate(
+                            availability, actor.getId(),generationStart, generationEnd);
+                }
+
+                TimeslotsMetadataEntity newMeta = new TimeslotsMetadataEntity();
+                newMeta.setLastGeneratedDate(LocalDate.now());
+                newMeta.setDoctorId(doctorId);
+                newMeta.setStartDate(generationStart);
+                newMeta.setEndDate(generationEnd);
+                timeSlotMetaDataRepository.save(newMeta);
+
+               /* for (LocalDate date = startDate;
                      !date.isAfter(endDate);
                      date = date.plusDays(1)) {
 
@@ -91,13 +113,13 @@ public class TimeSlotGenerationService {
                             });
 
 
-                }
+                }*/
             }
 
-            timeSlotMetaDataRepository.save(
+           /* timeSlotMetaDataRepository.save(
                     TimeslotsMetadataEntity.builder()
                             .lastGeneratedAvailabilityId(availabilityId[0])
-                            .build());
+                            .build());*/
 
             log.info("✔ Slots generated ");
 
@@ -106,11 +128,11 @@ public class TimeSlotGenerationService {
         }
     }
 
-    void generateSlotsForDate(DoctorAvailability availability, Long staffId)
+    void generateSlotsForDate(DoctorAvailability availability, Long staffId, LocalDate startDate, LocalDate endDate)
     {
-        LocalDate startDate = availability.getEffectiveFrom();
-        LocalDate endDate = Optional.ofNullable(availability.getEffectiveTo())
-                .orElse(startDate.plusMonths(3)); // default 3 months
+//        LocalDate startDate = availability.getEffectiveFrom();
+//        LocalDate endDate = Optional.ofNullable(availability.getEffectiveTo())
+//                .orElse(startDate.plusMonths(3)); // default 3 months
 
         // Fetch Holidays
         List<LocalDate> holidays = holidayRepo
@@ -516,6 +538,56 @@ public class TimeSlotGenerationService {
         else
             return false;
     }
+
+/*
+    private void generateSlotsForAvailability(DoctorAvailability availability, LocalDate startDate, LocalDate endDate) {
+
+        for (LocalDate date = startDate;
+             !date.isAfter(endDate);
+             date = date.plusDays(1)) {
+
+            if (date.getDayOfWeek() != availability.getDayOfWeek().) {
+                continue;
+            }
+
+            LocalTime slotStart = availability.getStartTime();
+
+            while (slotStart.plusMinutes(
+                    availability.getSlotDurationMinutes()
+            ).isBefore(availability.getEndTime())
+                    || slotStart.plusMinutes(
+                    availability.getSlotDurationMinutes()
+            ).equals(availability.getEndTime())) {
+
+                boolean exists =
+                        slotRepo.existsByDoctorIdAndAvailabilityIdAndSlotDateAndStartTime(
+                                availability.getDoctorId(),
+                                availability.getAvailabilityId(),
+                                date,
+                                slotStart
+                        );
+
+                if (!exists) {
+                    DoctorSlot slot = DoctorSlot.builder()
+                            .doctorId(availability.getDoctorId())
+                            .availabilityId(availability.getAvailabilityId())
+                            .slotDate(date)
+                            .startTime(slotStart)
+                            .endTime(slotStart.plusMinutes(
+                                    availability.getSlotDurationMinutes()))
+                            .status(SlotStatus.AVAILABLE)
+                            .build();
+
+                    slotRepo.save(slot);
+                }
+
+                slotStart = slotStart.plusMinutes(
+                        availability.getSlotDurationMinutes());
+            }
+        }
+    }
+*/
+
 
 
     /*@Async("asyncExecutor")

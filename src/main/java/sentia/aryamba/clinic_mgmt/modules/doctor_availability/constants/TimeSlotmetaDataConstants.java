@@ -7,7 +7,7 @@ public class TimeSlotmetaDataConstants {
     }
 
     /* -------------------- Table Name -------------------- */
-    public static final String TABLE_NAME = "conditions";
+    public static final String TABLE_NAME = "timeslots_metadata";
 
     /* -------------------- Column Names -------------------- */
     public static final String COL_TIMESLOTS_METADATA_ID = "timeslots_metadata_id";
@@ -15,6 +15,8 @@ public class TimeSlotmetaDataConstants {
     public static final String COL_START_DATE = "start_date";
     public static final String COL_END_DATE = "end_date";
     public static final String COL_DOCTOR_ID = "doctor_id";
+    public static final String COL_LASTGENERATED_DATE = "lastgenerated_date";
+
 
     public static final String COL_CREATED_BY = "created_by";
     public static final String COL_CREATED_AT = "created_at";

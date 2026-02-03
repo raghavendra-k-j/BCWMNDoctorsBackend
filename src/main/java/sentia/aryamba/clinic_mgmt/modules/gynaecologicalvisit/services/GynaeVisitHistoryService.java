@@ -8,6 +8,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.BranchRepo;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.entity.*;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models.*;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.repository.*;
@@ -18,6 +19,7 @@ import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.InvestigationHisto
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.PrescriptionDetailsEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.InvestigationHistoryRepository;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.PrescriptionDetailsRepository;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.DoctorRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 
 import java.time.LocalDate;
@@ -40,6 +42,8 @@ public class GynaeVisitHistoryService {
     private final PrescriptionDetailsRepository prescriptionDetailsRepository;
     private final GynaecologyRepository gynaecologyRepository;
     private final GynaeVisitHistoryDetailHelper gynaeVisitHistoryDetailHelper;
+    private final BranchRepo branchRepo;
+    private final DoctorRepo doctorRepo;
 
 
     public Page<VisitHeaderEntity> searchReports(
@@ -73,11 +77,24 @@ public class GynaeVisitHistoryService {
             throw new RuntimeException("Visit not found");
 
         if(visit.getSeenBy() !=null ) {
-            var doctorEntity = staffRepo.findById(visit.getSeenBy());
-            if (doctorEntity.isEmpty()) {
-                throw new DataIntegrityException("Doctor not found for id: " + visit.getSeenBy() + " in visit id: " + visit.getVisitId());
+            var staffEntity = staffRepo.findById(visit.getSeenBy());
+            if (staffEntity != null && !staffEntity.isEmpty()) {
+                visit.setDoctorName(staffEntity.get().getFullName());
+
+//                throw new DataIntegrityException("Doctor not found for id: " + visit.getSeenBy() + " in visit id: " + visit.getVisitId());
             }
-            visit.setDoctorName(doctorEntity.get().getFullName());
+            var docEntity = doctorRepo.findById(visit.getSeenBy());
+            if (docEntity != null && !docEntity.isEmpty())
+            visit.setDoctorSignature(docEntity.get().getDigitalSignatureUrl());
+        }
+
+        if(visit.getBranchId() !=null ) {
+            var branchEntity = branchRepo.findById(visit.getBranchId());
+            if (branchEntity != null && !branchEntity.isEmpty()) {
+                visit.setBranchName(branchEntity.get().getName());
+
+//                throw new DataIntegrityException("Branch not found");
+            }
         }
 
 

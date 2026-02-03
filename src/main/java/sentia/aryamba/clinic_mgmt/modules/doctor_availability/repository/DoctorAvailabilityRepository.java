@@ -34,7 +34,7 @@ public interface DoctorAvailabilityRepository extends
     );
 
     @Query("""
-    SELECT doctorId
+    SELECT distinct doctorId
     FROM DoctorAvailability a Where a.isActive = true
      """)
     List<Long> findDistinctActiveDoctors();

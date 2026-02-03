@@ -190,7 +190,7 @@ public class PatientUpsertService {
             facilityId = req.getFacilityId();
             existsByHospitalNo = patientRepo.existsByFacilityIdAndHospitalNo(facilityId, req.getHospitalNo());
         }
-        if (existsByHospitalNo) {
+        if (existsByHospitalNo && req.getHospitalNo() != null && !req.getHospitalNo().trim().isEmpty()) {
             return HttpError.conflict(ms.get(MPatientMgmt.upsert_patient_hospital_no_conflict_details));
         }
 

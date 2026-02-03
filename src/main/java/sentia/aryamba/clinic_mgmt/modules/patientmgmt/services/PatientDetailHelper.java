@@ -2,9 +2,11 @@ package sentia.aryamba.clinic_mgmt.modules.patientmgmt.services;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.BranchRepo;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientDetails;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffActorService;
 
 import java.util.HashSet;
@@ -22,6 +24,8 @@ public class PatientDetailHelper {
 
     private final PatientRepo patientRepo;
     private final StaffActorService staffActorService;
+    private final StaffRepo staffRepo;
+    private final BranchRepo branchRepo;
 
     public PatientDetails buildPatientDetailsFromId(String patientId) {
         if (patientId == null) {
@@ -41,6 +45,13 @@ public class PatientDetailHelper {
         details.setPatientId(entity.getPatientId());
         details.setFacilityId(entity.getFacilityId());
         details.setBranchId(entity.getBranchId());
+
+        if(entity.getBranchId() !=null ) {
+            var branchEntity = branchRepo.findById(entity.getBranchId());
+            if (branchEntity != null && !branchEntity.isEmpty()) {
+                details.setBranchName(branchEntity.get().getName());
+            }
+        }
         details.setRegMode(entity.getRegMode());
 
         // Basic Info
@@ -92,7 +103,13 @@ public class PatientDetailHelper {
         details.setInactivatedAt(entity.getInactivatedAt());
         details.setInactivatedReason(entity.getInactivatedReason());
 
+        if(entity.getAccountCreatedBy() !=null && entity.getAccountCreatedBy().trim().length() >0)
         details.setAccountCreatedBy(entity.getAccountCreatedBy());
+        else {
+            Long createdBy = Long.parseLong(entity.getCreatedBy());
+            var staffEntity = staffRepo.findById(createdBy);
+            details.setAccountCreatedBy(staffEntity.get().getFullName());
+        }
         details.setSalutation(entity.getSalutation());
         details.setMaritalStatus(entity.getMarriageStatus());
         details.setAgree(entity.getAgree());

@@ -8,7 +8,7 @@ import java.time.LocalDate;
 
 @Entity
 @Table(
-        name = "doctor_slot_generation_meta")
+        name = TimeSlotmetaDataConstants.TABLE_NAME)
 @Getter
 @Setter
 @NoArgsConstructor
@@ -33,4 +33,7 @@ public class TimeslotsMetadataEntity {
 
     @Column(name = TimeSlotmetaDataConstants.COL_END_DATE, nullable = false)
     private LocalDate endDate;
+
+    @Column(name = TimeSlotmetaDataConstants.COL_LASTGENERATED_DATE, nullable = false)
+    private LocalDate lastGeneratedDate;
 }

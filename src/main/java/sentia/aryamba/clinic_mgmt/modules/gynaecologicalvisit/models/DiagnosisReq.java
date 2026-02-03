@@ -18,6 +18,7 @@ public class DiagnosisReq {
     private String diagnosisName;
     private String icdCode;
 
+
     /**
      * Example: CLINICAL / CONFIRMED
      */
