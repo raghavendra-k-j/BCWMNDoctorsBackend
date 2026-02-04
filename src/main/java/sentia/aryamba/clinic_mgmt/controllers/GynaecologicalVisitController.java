@@ -157,10 +157,26 @@ public class GynaecologicalVisitController {
         return gynaeVisitHistoryService.getVisitSummary(patientId, fromDate, toDate, search);
     }*/
 
-    @PostMapping("/visithistory/{patientId}")
+   /* @PostMapping("/visithistory/{patientId}")
     public List<VisitSummaryResponse> getVisitSummary(
             @PathVariable  String patientId, @RequestBody GynaeVisitSearchRequest request) {
         return gynaeVisitHistoryService.getVisitSummary(patientId, request);
-    }
+    }*/
 
+   /* @PostMapping("/visithistory/{patientId}")
+    public Page<VisitSummaryResponse> getVisitSummary(
+            @PathVariable String patientId,
+            @RequestBody GynaeVisitSearchRequest request) {
+
+        return gynaeVisitHistoryService.getVisitSummary(patientId, request);
+    }*/
+
+
+    @PostMapping("/history/{patientId}")
+    public Page<VisitSummaryResponse> getVisitHistory(
+            @PathVariable String patientId,
+            @RequestBody GynaeVisitSearchRequest request) {
+
+        return gynaeVisitHistoryService.getVisitHistory(patientId, request);
+    }
 }

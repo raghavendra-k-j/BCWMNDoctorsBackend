@@ -793,27 +793,45 @@ public class GynaecologyVisitUpsertService {
 
         if (followUps == null || followUps.isEmpty()) return null;
 
-        Set<Long> visitDiagnosisIds = followUps.stream()
+        /*Set<Long> visitDiagnosisIds = followUps.stream()
                 .filter(f -> "Resolved".equalsIgnoreCase(f.getDiagnosisStatus())  || "Ruled-Out".equalsIgnoreCase(f.getDiagnosisStatus()))
                 .map(DiagnosisFollowupEntity::getVisitDiagnosisId)
                 .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toSet());*/
 
-        if (visitDiagnosisIds.isEmpty()) return null;
+        Map<Long, String> finalStatusByDiagnosisId =
+                followUps.stream()
+                        .filter(f ->
+                                "Resolved".equalsIgnoreCase(f.getDiagnosisStatus()) ||
+                                        "Ruled-Out".equalsIgnoreCase(f.getDiagnosisStatus())
+                        )
+                        .filter(f -> f.getVisitDiagnosisId() != null)
+                        .collect(Collectors.toMap(
+                                DiagnosisFollowupEntity::getVisitDiagnosisId,
+                                DiagnosisFollowupEntity::getDiagnosisStatus,
+                                (existing, replacement) -> existing // handle duplicates
+                        ));
+
+        if (finalStatusByDiagnosisId.isEmpty()) return null;
 
         List<DiagnosisEntity> diagnoses =
-                diagnosisRepository.testFind(visit.getPatientId(),visitDiagnosisIds);
+                diagnosisRepository.findByPatientIdAndVisitDiagnosisIdIn(visit.getPatientId(),finalStatusByDiagnosisId.keySet());
 
         if (diagnoses.isEmpty()) return null;
 
         for (DiagnosisEntity diagnosis : diagnoses) {
 
             // Prevent accidental revert
-            if ("Resolved".equalsIgnoreCase(diagnosis.getDiagnosisFinalStatus()) || "Ruled-Out".equalsIgnoreCase(diagnosis.getDiagnosisFinalStatus()) {
+            if ("Resolved".equalsIgnoreCase(diagnosis.getDiagnosisFinalStatus()) || "Ruled-Out".equalsIgnoreCase(diagnosis.getDiagnosisFinalStatus())){
                 continue;
             }
 
-            diagnosis.setDiagnosisFinalStatus(diagnosis.getDiagnosisFinalStatus());
+            String finalStatus =
+                    finalStatusByDiagnosisId.get(diagnosis.getVisitDiagnosisId());
+
+            if (finalStatus == null) continue;
+
+            diagnosis.setDiagnosisFinalStatus(finalStatus);
             diagnosis.setDiagnosisResolvedDate(LocalDate.now());
             diagnosis.setDiagnosisFinalVisitId(visit.getVisitId());
             diagnosis.setUpdatedBy(actor.getId());

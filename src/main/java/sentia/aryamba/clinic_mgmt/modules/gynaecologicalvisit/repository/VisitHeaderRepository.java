@@ -1,6 +1,8 @@
 package sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.repository;
 
 import jakarta.validation.constraints.NotNull;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
@@ -48,7 +50,7 @@ public interface VisitHeaderRepository extends JpaRepository<VisitHeaderEntity, 
       )
     ORDER BY vh.visitDate DESC
     """)*/
-   @Query("""
+   /*@Query("""
 SELECT vh, ih
 FROM VisitHeaderEntity vh
 LEFT JOIN InvestigationHistoryEntity ih
@@ -57,19 +59,92 @@ WHERE vh.patientId = :patientId
   AND (:fromDate IS NULL OR vh.visitDate >= :fromDate)
   AND (:toDate IS NULL OR vh.visitDate <= :toDate)
   AND (
-       :search IS NULL OR
-       ih.test LIKE CONCAT('%', :search, '%') OR
-       ih.scans LIKE CONCAT('%', :search, '%')
+       :scan IS NULL OR 
+       :test IS NULL OR
+       ih.test LIKE CONCAT('%', :scan, '%') OR
+       ih.scans LIKE CONCAT('%', :test, '%')
   )
 ORDER BY vh.visitDate DESC
 """)
-   List<Object[]> fetchVisitSummary(
+   Page<Object[]> fetchVisitSummary(
            @Param("patientId") String patientId,
            @Param("fromDate") LocalDate fromDate,
            @Param("toDate") LocalDate toDate,
-           @Param("search") String search
-   );
+           @Param("scan") String scan,
+           @Param("test") String test,
+           Pageable pageable
+   );*/
+
+
+    @Query(
+            value = """
+SELECT vh, ih
+FROM VisitHeaderEntity vh
+LEFT JOIN InvestigationHistoryEntity ih
+       ON vh.visitId = ih.visitId
+       OR (
+            (:scan IS NULL OR ih.scans LIKE CONCAT('%', :scan, '%'))
+        OR (:test IS NULL OR ih.test LIKE CONCAT('%', :test, '%'))
+       )
+WHERE vh.patientId = :patientId
+  AND (:fromDate IS NULL OR vh.visitDate >= :fromDate)
+  AND (:toDate IS NULL OR vh.visitDate <= :toDate)
+ORDER BY vh.visitDate DESC
+""",
+            countQuery = """
+SELECT COUNT(DISTINCT vh.visitId)
+FROM VisitHeaderEntity vh
+LEFT JOIN InvestigationHistoryEntity ih
+       ON vh.visitId = ih.visitId
+       OR (
+            (:scan IS NULL OR ih.scans LIKE CONCAT('%', :scan, '%'))
+        OR (:test IS NULL OR ih.test LIKE CONCAT('%', :test, '%'))
+       )
+WHERE vh.patientId = :patientId
+  AND (:fromDate IS NULL OR vh.visitDate >= :fromDate)
+  AND (:toDate IS NULL OR vh.visitDate <= :toDate)
+"""
+    )
+    Page<Object[]> fetchVisitSummary(
+            @Param("patientId") String patientId,
+            @Param("fromDate") LocalDate fromDate,
+            @Param("toDate") LocalDate toDate,
+            @Param("scan") String scan,
+            @Param("test") String test,
+            Pageable pageable
+    );
+
+
+        @Query(
+                value = """
+        SELECT vh
+        FROM VisitHeaderEntity vh
+        WHERE vh.patientId = :patientId
+          AND (:fromDate IS NULL OR vh.visitDate >= :fromDate)
+          AND (:toDate IS NULL OR vh.visitDate <= :toDate)
+          AND (:consultationMode IS NULL OR vh.consultationMode = :consultationMode)
+        """,
+                countQuery = """
+        SELECT COUNT(vh)
+        FROM VisitHeaderEntity vh
+        WHERE vh.patientId = :patientId
+          AND (:fromDate IS NULL OR vh.visitDate >= :fromDate)
+          AND (:toDate IS NULL OR vh.visitDate <= :toDate)
+          AND (:consultationMode IS NULL OR vh.consultationMode = :consultationMode)
+        """
+        )
+        Page<VisitHeaderEntity> findVisits(
+                @Param("patientId") String patientId,
+                @Param("fromDate") LocalDate fromDate,
+                @Param("toDate") LocalDate toDate,
+                @Param("consultationMode") String consultationMode,
+                Pageable pageable
+        );
     }
+
+
+
+
 
 
 

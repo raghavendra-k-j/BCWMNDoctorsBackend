@@ -8,6 +8,7 @@ import org.springframework.stereotype.Repository;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.InvestigationHistoryEntity;
 
 import java.util.List;
+import java.util.Set;
 
 @Repository
 public interface InvestigationHistoryRepository    extends JpaRepository<InvestigationHistoryEntity, Integer> {
@@ -40,5 +41,22 @@ public interface InvestigationHistoryRepository    extends JpaRepository<Investi
 
 
     List<InvestigationHistoryEntity> findByPatientIdAndVisitIdAndVisitType(String patientId, Integer visitId, String visitType);
+
+
+    @Query("""
+        SELECT ih
+        FROM InvestigationHistoryEntity ih
+        WHERE ih.visitId IN :visitIds
+          AND (
+               :search IS NULL OR
+               ih.test LIKE CONCAT('%', :search, '%') OR
+               ih.scans LIKE CONCAT('%', :search, '%')
+          )
+    """)
+    List<InvestigationHistoryEntity> findByVisitIds(
+            @Param("visitIds") Set<Integer> visitIds,
+            @Param("search") String search
+    );
+
 }
 

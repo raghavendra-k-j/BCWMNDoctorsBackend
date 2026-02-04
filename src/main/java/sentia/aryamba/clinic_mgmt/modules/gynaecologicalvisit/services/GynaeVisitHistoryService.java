@@ -1,10 +1,7 @@
 package sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.services;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.*;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
@@ -23,10 +20,8 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.DoctorRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -205,7 +200,65 @@ public class GynaeVisitHistoryService {
                 .toList();
     }
 
-    public List<VisitSummaryResponse> getVisitSummary(
+
+   /* public Page<VisitSummaryResponse> getVisitSummary(String patientId,
+            GynaeVisitSearchRequest req) {
+
+        Sort sort = Sort.by(
+                Sort.Direction.fromString(req.getSortDirection()),
+                req.getSortBy());
+
+        Pageable pageable = PageRequest.of(req.getPage(), req.getSize(), sort);
+
+        Page<Object[]> page =
+                visitHeaderRepository.fetchVisitSummary(
+                        patientId,
+                        req.getFromDate(),
+                        req.getToDate(),
+                        req.getScan(),
+                        req.getTest(),
+                        pageable
+                );
+
+        Map<Integer, VisitSummaryResponse> map = new LinkedHashMap<>();
+
+        for (Object[] row : page.getContent()) {
+            VisitHeaderEntity vh = (VisitHeaderEntity) row[0];
+            InvestigationHistoryEntity ih = (InvestigationHistoryEntity) row[1];
+
+            VisitSummaryResponse response = map.computeIfAbsent(
+                    vh.getVisitId(),
+                    id -> VisitSummaryResponse.builder()
+                            .visitId(vh.getVisitId())
+                            .visitType(vh.getVisitType())
+                            .visitCategory(vh.getVisitCategory())
+                            .consultationMode(vh.getConsultationMode())
+                            .visitDate(vh.getVisitDate())
+                            .followUpDate(vh.getFollowUpDate())
+                            .labs(new ArrayList<>())
+                            .scans(new ArrayList<>())
+                            .build()
+            );
+
+            if (ih != null) {
+                if (ih.getTest() != null) {
+                    response.getLabs().add(ih.getTest());
+                }
+                if (ih.getScans() != null) {
+                    response.getScans().add(ih.getScans());
+                }
+            }
+        }
+
+        return new PageImpl<>(
+                new ArrayList<>(map.values()),
+                pageable,
+                page.getTotalElements()
+        );
+    }*/
+
+
+   /* public List<VisitSummaryResponse> getVisitSummary(
             String patientId,
             GynaeVisitSearchRequest req) {
 
@@ -243,7 +296,7 @@ public class GynaeVisitHistoryService {
         }
 
         return new ArrayList<>(map.values());
-    }
+    }*/
 
 
    /* public List<VisitSummaryResponse> getVisitSummary(
@@ -287,4 +340,81 @@ public class GynaeVisitHistoryService {
                 .map(VisitSummaryResponse.VisitSummaryResponseBuilder::build)
                 .toList();
     }*/
+
+
+
+    public Page<VisitSummaryResponse> getVisitHistory(
+            String patientId,
+            GynaeVisitSearchRequest req) {
+
+        Pageable pageable = PageRequest.of(
+                req.getPage(),
+                req.getSize(),
+                Sort.by(
+                        Sort.Direction.fromString(req.getSortDirection()),
+                        req.getSortBy()
+                )
+        );
+
+        // STEP 1: Paginate visits
+        Page<VisitHeaderEntity> visitPage =
+                visitHeaderRepository.findVisits(
+                        patientId,
+                        req.getFromDate(),
+                        req.getToDate(),
+                        req.getConsultationMode(),
+                        pageable
+                );
+
+        if (visitPage.isEmpty()) {
+            return Page.empty(pageable);
+        }
+
+        // STEP 2: Collect visitIds
+        Set<Integer> visitIds = visitPage.getContent()
+                .stream()
+                .map(VisitHeaderEntity::getVisitId)
+                .collect(Collectors.toSet());
+
+        // STEP 3: Fetch investigations
+        List<InvestigationHistoryEntity> investigations =
+                investigationHistoryRepository.findByVisitIds(
+                        visitIds,
+                        req.getSearch()
+                );
+
+        // STEP 4: Prepare response map
+        Map<Integer, VisitSummaryResponse> responseMap = new LinkedHashMap<>();
+
+        for (VisitHeaderEntity vh : visitPage.getContent()) {
+            responseMap.put(
+                    vh.getVisitId(),
+                    VisitSummaryResponse.builder()
+                            .visitId(vh.getVisitId())
+                            .visitType(vh.getVisitType())
+                            .visitCategory(vh.getVisitCategory())
+                            .consultationMode(vh.getConsultationMode())
+                            .visitDate(vh.getVisitDate())
+                            .followUpDate(vh.getFollowUpDate())
+                            .labs(new ArrayList<>())
+                            .scans(new ArrayList<>())
+                            .build()
+            );
+        }
+
+        // STEP 5: Attach labs & scans
+        for (InvestigationHistoryEntity ih : investigations) {
+            VisitSummaryResponse res = responseMap.get(ih.getVisitId());
+            if (res == null) continue;
+
+            if (ih.getTest() != null) res.getLabs().add(ih.getTest());
+            if (ih.getScans() != null) res.getScans().add(ih.getScans());
+        }
+
+        return new PageImpl<>(
+                new ArrayList<>(responseMap.values()),
+                pageable,
+                visitPage.getTotalElements()
+        );
+    }
 }
