@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.models.CompleteMedicalHistoryDataDetails;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.models.DrugAllergiesResponse;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.models.MedicalHistoryDataCreateReq;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.models.MedicalHistoryDataDetails;
@@ -29,9 +30,9 @@ public class MedicalHistoryDataController {
 
     @PostMapping
     @Operation(summary = "Create medical history data", description = "Create new medical history data")
-    public ResponseEntity<List<MedicalHistoryDataDetails>> createMedicalHistoryData(HttpServletRequest request, @Valid @RequestBody List<MedicalHistoryDataCreateReq> req) {
+    public ResponseEntity <CompleteMedicalHistoryDataDetails> createMedicalHistoryData(HttpServletRequest request, @Valid @RequestBody List<MedicalHistoryDataCreateReq> req) {
         CurrentStaff actor = currentActorService.requireFromRequest(request);
-        List<MedicalHistoryDataDetails> medicalHistoryDataDetails = medicalHistoryDataUpsertService.upsertMedicalHistoryData(actor, req);
+        CompleteMedicalHistoryDataDetails medicalHistoryDataDetails = medicalHistoryDataUpsertService.upsertMedicalHistoryData(actor, req);
         return ResponseEntity.ok(medicalHistoryDataDetails);
     }
 
@@ -45,7 +46,7 @@ public class MedicalHistoryDataController {
 
     // Update an existing medical history data
     @PostMapping("/{patientId}/{visitId}/{visitType}")
-    public ResponseEntity<List<MedicalHistoryDataDetails>> update(HttpServletRequest request, @PathVariable("patientId") String patientId, @PathVariable("visitId") Integer visitId,@PathVariable("visitType") String visitType, @RequestBody List<MedicalHistoryDataCreateReq> req) {
+    public ResponseEntity<CompleteMedicalHistoryDataDetails> update(HttpServletRequest request, @PathVariable("patientId") String patientId, @PathVariable("visitId") Integer visitId,@PathVariable("visitType") String visitType, @RequestBody List<MedicalHistoryDataCreateReq> req) {
         CurrentStaff staff = currentActorService.requireStaffFromRequest(request);
 
         // set values into each request item
@@ -54,7 +55,7 @@ public class MedicalHistoryDataController {
             r.setVisitId(visitId);
             r.setVisitType(visitType);
         });
-        List<MedicalHistoryDataDetails> res = medicalHistoryDataUpsertService.upsertMedicalHistoryData(staff, req);
+        CompleteMedicalHistoryDataDetails res = medicalHistoryDataUpsertService.upsertMedicalHistoryData(staff, req);
         return ResponseEntity.ok(res);
     }
 

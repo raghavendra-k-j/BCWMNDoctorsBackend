@@ -310,7 +310,7 @@ public class GynaecologyVisitUpsertService {
         completeVisitDetailsDTO.setExaminationEntity(examination);
         completeVisitDetailsDTO.setDiagnosisEntityList(diagnosisEntityList);
 
-        if (ctx.isUpdate())
+       // if (ctx.isUpdate())
             completeVisitDetailsDTO.setDiagnosisFollowupEntityList(diagnosisFollowUpEntityList);
 
         completeVisitDetailsDTO.setInvestigationHistoryEntity(invList);
