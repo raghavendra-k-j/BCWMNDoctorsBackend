@@ -182,9 +182,9 @@ public class GynaecologyVisitUpsertService {
         // Save investigations
         List<DiagnosisEntity> diagnosisEntityList = buildDiagnosisEntities(req.getDiagnosisReqList(), visit, ctx);
 
-        if (ctx.isUpdate()) {
+//        if (ctx.isUpdate()) {
             diagnosisFollowUpEntityList = buildDiagnosisFollowUpEntities(req.getDiagnosisFollowUpReqList(), visit, ctx);
-        }
+//        }
         if (req.getExaminationReq() != null) {
             examination = buildExaminationEntity(req.getExaminationReq(), ctx, visit.getVisitType());
             examination = examinationRepository.save(examination);
