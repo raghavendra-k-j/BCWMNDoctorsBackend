@@ -223,6 +223,7 @@ public class GynaeVisitHistoryService {
                     id -> VisitSummaryResponse.builder()
                             .visitId(vh.getVisitId())
                             .visitType(vh.getVisitType())
+                            .visitCategory(vh.getVisitCategory())
                             .consultationMode(vh.getConsultationMode())
                             .visitDate(vh.getVisitDate())
                             .followUpDate(vh.getFollowUpDate())

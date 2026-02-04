@@ -13,6 +13,7 @@ public class VisitSummaryResponse {
 
     private Integer visitId;
     private String visitType;
+    private String visitCategory;
     private String consultationMode;
     private LocalDate visitDate;
     private LocalDate followUpDate;
