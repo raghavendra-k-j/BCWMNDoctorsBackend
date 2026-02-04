@@ -29,7 +29,7 @@ public class GynaecologyVisitUpsertContext {
     private PrescriptionDetailsEntity prescriptionDetailsEntity;
 
     private Map<Integer, MedicalHistoryData> existingMedicalHistoryMap;
-    private Map<Integer, DiagnosisEntity> existingDiagnosisMap;
+    private Map<Long, DiagnosisEntity> existingDiagnosisMap;
     private Map<Integer, PrescriptionDetailsEntity> existingPrescriptionList;
     private Map<Integer, InvestigationHistoryEntity> existingInvestigationList;
     private Map<Integer,DiagnosisFollowupEntity> existingDiagmosisFollwoUpList;

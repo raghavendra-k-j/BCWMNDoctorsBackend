@@ -32,9 +32,7 @@ import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -93,7 +91,7 @@ public class GynaecologyVisitUpsertService {
 
             List<DiagnosisEntity> existingDiagnosisList =
                     diagnosisRepository.findByPatientIdAndVisitIdAndVisitType(req.getVisitHeaderReq().getPatientId(), req.getVisitHeaderReq().getVisitId(), req.getVisitHeaderReq().getVisitType());
-            Map<Integer, DiagnosisEntity> existingDiagnosisMap = existingDiagnosisList.stream()
+            Map<Long, DiagnosisEntity> existingDiagnosisMap = existingDiagnosisList.stream()
                     .collect(Collectors.toMap(
                             DiagnosisEntity::getVisitDiagnosisId,
                             Function.identity()));
@@ -182,9 +180,8 @@ public class GynaecologyVisitUpsertService {
         // Save investigations
         List<DiagnosisEntity> diagnosisEntityList = buildDiagnosisEntities(req.getDiagnosisReqList(), visit, ctx);
 
-//        if (ctx.isUpdate()) {
-            diagnosisFollowUpEntityList = buildDiagnosisFollowUpEntities(req.getDiagnosisFollowUpReqList(), visit, ctx);
-//        }
+        diagnosisFollowUpEntityList = buildDiagnosisFollowUpEntities(req.getDiagnosisFollowUpReqList(), visit, ctx);
+
         if (req.getExaminationReq() != null) {
             examination = buildExaminationEntity(req.getExaminationReq(), ctx, visit.getVisitType());
             examination = examinationRepository.save(examination);
@@ -214,8 +211,17 @@ public class GynaecologyVisitUpsertService {
         if (invList != null)
             invList = investigationHistoryRepository.saveAll(invList);
 
-        if (diagnosisFollowUpEntityList != null)
+        if (diagnosisFollowUpEntityList != null) {
             diagnosisFollowUpReposistory.saveAll(diagnosisFollowUpEntityList);
+
+         List<DiagnosisEntity>  updatedDiagnosisEntityList = applyDiagnosisFinalStatusFromFollowUps (
+                    diagnosisFollowUpEntityList,
+                    visit,
+                    actor);
+
+         if(updatedDiagnosisEntityList !=null && updatedDiagnosisEntityList.size() >0)
+            diagnosisRepository.saveAll(updatedDiagnosisEntityList);
+        }
 
 
         // Audit
@@ -326,7 +332,7 @@ public class GynaecologyVisitUpsertService {
         if (list == null) return List.of();
 
         CurrentStaff actor = ctx.getActor();
-        Map<Integer, DiagnosisEntity> existingMap =
+        Map<Long, DiagnosisEntity> existingMap =
                 ctx.getExistingDiagnosisMap();
 
         return list.stream().map(req -> {
@@ -357,11 +363,11 @@ public class GynaecologyVisitUpsertService {
                 diagnosisEntity.setDiagnosisTreatment(req.getDiagnosisTreatment());
                 diagnosisEntity.setNotes(req.getNotes());
             }
-            if (req.getDiagnosisFinalStatus().equalsIgnoreCase("Resolved") || req.getDiagnosisFinalStatus().equalsIgnoreCase("Ruled-Out")) {
+            /*if (req.getDiagnosisFinalStatus().equalsIgnoreCase("Resolved") || req.getDiagnosisFinalStatus().equalsIgnoreCase("Ruled-Out")) {
                 diagnosisEntity.setDiagnosisFinalVisitId(req.getDiagnosisFinalVisitId());
                 diagnosisEntity.setDiagnosisFinalStatus(req.getDiagnosisFinalStatus());
                 diagnosisEntity.setDiagnosisResolvedDate(req.getDiagnosisResolvedDate());
-            }
+            }*/
             diagnosisEntity.setUpdatedBy(actor.getId());
 
 
@@ -779,5 +785,62 @@ public class GynaecologyVisitUpsertService {
             return inv;
         }).toList();
     }
+
+
+    private List<DiagnosisEntity> applyDiagnosisFinalStatusFromFollowUps(
+            List<DiagnosisFollowupEntity> followUps,
+            VisitHeaderEntity visit, CurrentActor actor) {
+
+        if (followUps == null || followUps.isEmpty()) return null;
+
+        Set<Long> visitDiagnosisIds = followUps.stream()
+                .filter(f -> "Resolved".equalsIgnoreCase(f.getDiagnosisStatus()))
+                .map(DiagnosisFollowupEntity::getVisitDiagnosisId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        if (visitDiagnosisIds.isEmpty()) return null;
+
+        List<DiagnosisEntity> diagnoses =
+                diagnosisRepository.testFind(visit.getPatientId(),visitDiagnosisIds);
+
+        if (diagnoses.isEmpty()) return null;
+
+        for (DiagnosisEntity diagnosis : diagnoses) {
+
+            // Prevent accidental revert
+            if ("Resolved".equalsIgnoreCase(diagnosis.getDiagnosisFinalStatus())) {
+                continue;
+            }
+
+            diagnosis.setDiagnosisFinalStatus("Resolved");
+            diagnosis.setDiagnosisResolvedDate(LocalDate.now());
+            diagnosis.setDiagnosisFinalVisitId(visit.getVisitId());
+            diagnosis.setUpdatedBy(actor.getId());
+        }
+
+//        Map<Integer, DiagnosisEntity> diagnosisMap = req.getDiagnosisReqList();
+//        if (diagnosisMap == null || diagnosisMap.isEmpty()) return;
+
+       /* for (DiagnosisFollowupEntity followUp : followUps) {
+
+            if (!"Resolved".equalsIgnoreCase(followUp.getDiagnosisStatus())) {
+                continue;
+            }
+
+            DiagnosisEntity diagnosis =
+                    diagnosisMap.get(followUp.getVisitDiagnosisId());
+
+            if (diagnosis == null) continue;
+
+            // 🔥 Backend-controlled final status update
+            diagnosis.setDiagnosisFinalStatus("Resolved");
+            diagnosis.setDiagnosisResolvedDate(LocalDate.now());
+            diagnosis.setDiagnosisFinalVisitId(visit.getVisitId());
+            diagnosis.setUpdatedBy(ctx.getActor().getId());
+        }*/
+        return diagnoses;
+    }
+
 
 }

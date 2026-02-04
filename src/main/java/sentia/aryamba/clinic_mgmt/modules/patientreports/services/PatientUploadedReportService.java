@@ -60,6 +60,7 @@ public class PatientUploadedReportService {
             PatientUploadedReportDTO dto = new PatientUploadedReportDTO();
 
             dto.setId(r.getPatientUploadedReportId());
+
             dto.setFileName(r.getReportName());
 //            dto.setFileType(r.getFileType());
             dto.setUploadDate(r.getReportDoneAt());
@@ -70,6 +71,8 @@ public class PatientUploadedReportService {
             dto.setDescription(r.getDescription());
             dto.setReportOriginalName(r.getReportOriginalName());
             dto.setReportType(r.getReportType());
+            dto.setReportDoneLocation(r.getReportDoneLocation());
+            dto.setFacilityName(r.getReportDoneFacilityName());
             dto.setCreatedDate(r.getCreatedAt());
             dto.setUpdatedDate(r.getUpdatedAt());
             return dto;

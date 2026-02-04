@@ -11,6 +11,12 @@ import java.time.LocalDateTime;
 public class PatientUploadedReportDTO {
 
     private Long id;
+   /* private Long facilitId;
+    private Long branchId;
+    private Long patientId;
+    private Integer visitId;
+    private Long doctorId;*/
+
     private String fileName;
     private String fileType;
     private LocalDateTime uploadDate;

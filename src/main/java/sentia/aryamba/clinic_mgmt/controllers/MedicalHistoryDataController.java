@@ -38,9 +38,9 @@ public class MedicalHistoryDataController {
 
     @Operation(summary = "get medical history data by patient id , visit id and visit type")
     @GetMapping("/{patientId}/{visitId}/{visitType}")
-    public ResponseEntity<List<MedicalHistoryDataDetails>> getMedicalHistoryData(HttpServletRequest request, @PathVariable String patientId,@PathVariable Integer visitId,@PathVariable String  visitType) {
+    public ResponseEntity<CompleteMedicalHistoryDataDetails> getMedicalHistoryData(HttpServletRequest request, @PathVariable String patientId,@PathVariable Integer visitId,@PathVariable String  visitType) {
         CurrentStaff actor = currentActorService.requireFromRequest(request);
-        List<MedicalHistoryDataDetails> pregnancyDetails = doctorAvailService.getMedicalHistoryDataByVisitId(actor, patientId, visitId,visitType);
+        CompleteMedicalHistoryDataDetails pregnancyDetails = doctorAvailService.getMedicalHistoryDataByVisitId(actor, patientId, visitId,visitType);
         return ResponseEntity.ok(pregnancyDetails);
     }
 

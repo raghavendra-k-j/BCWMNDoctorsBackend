@@ -8,6 +8,7 @@ import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.entity.DiagnosisEn
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.entity.MedicalHistoryData;
 
 import java.util.List;
+import java.util.Set;
 
 public interface DiagnosisRepository  extends
         JpaRepository<DiagnosisEntity, Long>,
@@ -56,4 +57,17 @@ public interface DiagnosisRepository  extends
     );
 
 
+    List<DiagnosisEntity> findByPatientIdAndVisitDiagnosisIdIn(String  patientId, Set<Long> visitDiagnosisIds);
+
+
+    @Query("""
+SELECT d
+FROM DiagnosisEntity d
+WHERE d.patientId = :patientId
+  AND d.visitDiagnosisId IN :ids
+""")
+    List<DiagnosisEntity> testFind(
+            @Param("patientId") String patientId,
+            @Param("ids") Set<Long> ids
+    );
 }

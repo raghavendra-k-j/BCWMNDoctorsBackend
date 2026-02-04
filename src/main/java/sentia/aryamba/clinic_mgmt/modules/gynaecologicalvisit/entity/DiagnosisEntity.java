@@ -29,7 +29,7 @@ public class DiagnosisEntity extends AuditableEntity
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = DiagnosisConstants.ID)
-    private Integer visitDiagnosisId;
+    private Long visitDiagnosisId;
 
     @Column(name = DiagnosisConstants.PATIENT_ID)
     private String patientId;
