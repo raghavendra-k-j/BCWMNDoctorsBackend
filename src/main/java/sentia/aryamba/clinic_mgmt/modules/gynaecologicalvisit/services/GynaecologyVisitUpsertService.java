@@ -794,7 +794,7 @@ public class GynaecologyVisitUpsertService {
         if (followUps == null || followUps.isEmpty()) return null;
 
         Set<Long> visitDiagnosisIds = followUps.stream()
-                .filter(f -> "Resolved".equalsIgnoreCase(f.getDiagnosisStatus()))
+                .filter(f -> "Resolved".equalsIgnoreCase(f.getDiagnosisStatus())  || "Ruled-Out".equalsIgnoreCase(f.getDiagnosisStatus()))
                 .map(DiagnosisFollowupEntity::getVisitDiagnosisId)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
@@ -809,11 +809,11 @@ public class GynaecologyVisitUpsertService {
         for (DiagnosisEntity diagnosis : diagnoses) {
 
             // Prevent accidental revert
-            if ("Resolved".equalsIgnoreCase(diagnosis.getDiagnosisFinalStatus())) {
+            if ("Resolved".equalsIgnoreCase(diagnosis.getDiagnosisFinalStatus()) || "Ruled-Out".equalsIgnoreCase(diagnosis.getDiagnosisFinalStatus()) {
                 continue;
             }
 
-            diagnosis.setDiagnosisFinalStatus("Resolved");
+            diagnosis.setDiagnosisFinalStatus(diagnosis.getDiagnosisFinalStatus());
             diagnosis.setDiagnosisResolvedDate(LocalDate.now());
             diagnosis.setDiagnosisFinalVisitId(visit.getVisitId());
             diagnosis.setUpdatedBy(actor.getId());

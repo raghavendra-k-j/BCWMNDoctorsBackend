@@ -241,7 +241,7 @@ public class PatientUpsertService {
             entity.setPatientId(req.getPatientId());
             entity.setFacilityId(req.getFacilityId());
             // TODO: Branch Id logic is not clear, so not setting it now
-            entity.setBranchId(branchId); // TODO: Remove it once branch logic is clear
+
             if(actor !=null )
             entity.setCreatedBy(actor.getId().toString());
             else
@@ -251,6 +251,7 @@ public class PatientUpsertService {
         entity.setUpdatedBy(actor.getId());;
 
         // Basic Fields
+        entity.setBranchId(branchId); // TODO: Remove it once branch logic is clear
         entity.setHospitalNo(req.getHospitalNo());
         entity.setRegMode(req.getRegMode());
         entity.setName(req.getName());
