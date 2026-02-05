@@ -56,7 +56,7 @@ public class CreateApptReq {
     private String symptoms;
 
 
-    private Boolean hasRecordsToUpload;
+    private Boolean hasMedicalRecordsToUpload;
 
     /**
      * Amount Edited by the Staff (if any)

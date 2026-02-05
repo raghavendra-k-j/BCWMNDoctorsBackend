@@ -9,6 +9,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
+ * DTO for representing pagination request parameters
  * Code Review: COMPLETED
  */
 @AllArgsConstructor
@@ -20,11 +21,9 @@ public class PagedReq {
     public static final int DEFAULT_PAGE_NUMBER = 0;
     public static final int DEFAULT_PAGE_SIZE = 10;
 
-    @Schema(description = "Page number (0-indexed)", example = "0", defaultValue = "0")
     @JsonSetter(nulls = Nulls.SKIP)
     private Integer pageNumber = DEFAULT_PAGE_NUMBER;
 
-    @Schema(description = "Number of items per page", example = "10", defaultValue = "10")
     @JsonSetter(nulls = Nulls.SKIP)
     private Integer pageSize = DEFAULT_PAGE_SIZE;
 

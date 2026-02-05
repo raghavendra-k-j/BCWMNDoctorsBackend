@@ -1,21 +1,22 @@
 package sentia.aryamba.clinic_mgmt.modules.appointments.repos;
 
-import jakarta.persistence.LockModeType;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Lock;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Repository;
-import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
-import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.AppointmentDetailsForVisit;
-
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import jakarta.persistence.LockModeType;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.AppointmentDetailsForVisit;
+
 @Repository
-public interface ApptRepo extends JpaRepository<ApptEntity, Long>, QueryApptsRepo {
+public interface ApptRepo extends JpaRepository<ApptEntity, Long> {
 
     /**
      * Fetches an appointment by facility ID and appointment ID.

@@ -50,7 +50,6 @@ public class AppointmentsController {
     private final ApptCancellationPreviewService apptCancellationPreviewService;
     private final RescheduleApptService rescheduleApptService;
     private final ApptRescheduleHistoryService apptRescheduleHistoryService;
-    private final QueryApptService queryApptService;
     private final ApptDetailsService apptDetailsService;
     private final ApptCompleteService apptCompleteService;
     private final ApptMeetingService apptMeetingService;
@@ -59,6 +58,7 @@ public class AppointmentsController {
     private final AcceptPaymentFromClientService acceptPaymentFromClientService;
     private final AcceptPaymentFromWebhookService acceptPaymentFromWebhookService;
     private final RazorpayWebhookDTOMapper razorpayWebhookDTOMapper;
+    private final QueryApptListService queryApptListService;
 
 
     //#region Scheduling Policy
@@ -133,9 +133,9 @@ public class AppointmentsController {
 
     @PostMapping("/query")
     @Operation(summary = "Search existing appointments")
-    public ResponseEntity<PagedRes<ApptListItem>> queryAppts(HttpServletRequest request, @RequestBody QueryApptsReq req) {
+    public ResponseEntity<QueryApptListRes> queryAppts(HttpServletRequest request, @RequestBody QueryApptListReq req) {
         CurrentActor actor = currentActorService.requireActorFromRequest(request);
-        PagedRes<ApptListItem> result = queryApptService.queryAppts(actor, req);
+        QueryApptListRes result = queryApptListService.queryApptList(actor, req);
         return ResponseEntity.ok(result);
     }
 

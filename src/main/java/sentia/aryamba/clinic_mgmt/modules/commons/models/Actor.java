@@ -6,6 +6,11 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 
+/**
+ * Simple DTO for representing an actor (user)
+ * Code Review: COMPLETED
+ * Used in representing createdBy and updatedBy fields in other DTOs
+ */
 @Getter
 @Setter
 @AllArgsConstructor

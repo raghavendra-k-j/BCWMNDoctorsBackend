@@ -43,7 +43,8 @@ public class ApptConst {
     public static final String COL_NOTES = "apts_notes";
 
     // Records Upload Flag
-    public static final String COL_HAS_RECORDS_TO_UPLOAD = "apts_has_records_to_upload";
+    public static final String COL_HAS_MEDICAL_RECORDS_TO_UPLOAD = "apts_has_medical_records_to_upload";
+    public static final String COL_IS_MEDICAL_RECORDS_UPLOADED = "apts_is_medical_records_uploaded";
 
     // Hold Expiry Tracking
     public static final String COL_HOLD_EXPIRES_AT = "apts_hold_expires_at";

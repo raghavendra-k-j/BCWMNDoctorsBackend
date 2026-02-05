@@ -38,6 +38,7 @@ public class ApptDtoBuilder {
     private final ApptRescheduleHistoryService rescheduleHistoryService;
     private final ApptRepo apptRepo;
     private final ApptRefundRepo apptRefundRepo;
+    private final ApptStatusResolver apptStatusResolver;
 
 
     /**
@@ -59,9 +60,30 @@ public class ApptDtoBuilder {
      */
     public ApptDetails buildApptDetails(@NotNull ApptEntity appt) {
         ApptDetails apptDetails = new ApptDetails();
+        LocalDateTime now = LocalDateTime.now();
 
         apptDetails.setApptId(appt.getApptId());
         apptDetails.setStatus(appt.getStatus());
+
+        // Fetch payment entity for derived status computation
+        ApptPaymentEntity apptPayment = null;
+        if (!Boolean.TRUE.equals(appt.getIsFreeAppointment()) && appt.getApptPaymentId() != null) {
+            apptPayment = apptPaymentRepo.findById(appt.getApptPaymentId()).orElse(null);
+        }
+
+        // Compute Derived Statuses
+        apptDetails.setDerivedStatus(apptStatusResolver.resolveApptStatus(
+                appt.getStatus(),
+                appt.getHoldExpiresAt(),
+                now
+        ));
+        apptDetails.setDerivedPaymentStatus(apptStatusResolver.resolveApptPaymentStatus(
+                appt.getHoldExpiresAt(),
+                now,
+                Boolean.TRUE.equals(appt.getIsFreeAppointment()),
+                apptPayment != null ? apptPayment.getStatus() : null,
+                apptPayment != null ? apptPayment.getRefundedAmount() : null
+        ));
 
         apptDetails.setPatientInfo(apptPersonInfoBuilder.buildAndAssertPatientInfo(appt.getPatientId()));
         apptDetails.setDoctorInfo(apptPersonInfoBuilder.buildApptDoctorInfo(appt.getDoctorId()));
@@ -216,7 +238,7 @@ public class ApptDtoBuilder {
         }
 
         if (cancellation.getRefundedAt() != null) {
-            info.setRefundedAt(cancellation.getRefundedAt().toString());
+            info.setRefundedAt(cancellation.getRefundedAt());
         }
         return info;
     }

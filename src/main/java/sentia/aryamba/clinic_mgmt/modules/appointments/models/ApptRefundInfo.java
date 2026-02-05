@@ -10,6 +10,7 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.entities.RefundMode;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.RefundTier;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 /**
  * Code Review: COMPLETED
@@ -27,5 +28,5 @@ public class ApptRefundInfo {
     private RefundIneligibleReason ineligibleReason;
     private RefundMode refundMode;
     private String pgRefundId;
-    private String refundedAt;
+    private LocalDateTime refundedAt;
 }

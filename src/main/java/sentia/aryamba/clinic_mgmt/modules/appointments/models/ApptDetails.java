@@ -15,6 +15,8 @@ public class ApptDetails {
 
     private Long apptId;
     private ApptStatus status;
+    private ApptDerivedStatus derivedStatus;
+    private ApptDerivedPaymentStatus derivedPaymentStatus;
 
     private ApptPatientInfo patientInfo;
     private ApptDoctorInfo doctorInfo;
