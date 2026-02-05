@@ -7,18 +7,15 @@ import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MCurrentPregnancy;
 import sentia.aryamba.clinic_mgmt.i18n.MDoctorAvailability;
-import sentia.aryamba.clinic_mgmt.modules.doctor_availability.models.DoctorAvailabilityDetails;
-import sentia.aryamba.clinic_mgmt.modules.doctor_availability.service.DoctorAvailHelperService;
+import sentia.aryamba.clinic_mgmt.i18n.MMedicalHistory;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.entity.MedicalHistoryData;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.models.CompleteMedicalHistoryDataDetails;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.models.DrugAllergiesResponse;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.models.MedicalHistoryDataDetails;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.repository.MedicalHistoryDataRepository;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.ObstetricSummaryResponse;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.PrescriptionDetailsEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.PrescriptionDetailsDTO;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.PrescriptionDetailsRepository;
-import sentia.aryamba.clinic_mgmt.modules.patientvisit.services.VisitHistoryDetailHelper;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 
@@ -30,23 +27,39 @@ import java.util.stream.Collectors;
 public class MedicalHistoryDataService {
 
     private final StaffAccessService staffAccessService;
-    private final MedicalHistoryDataHelperService medicalHistoryDataHelperService;
     private  final  MedicalHistoryDataDetailService medicalHistoryDataDetailService;
     private final AppMessageSource ms;
     private final MedicalHistoryDataRepository medicalHistoryDataRepository;
     private final PrescriptionDetailsRepository prescriptionDetailsRepository;
 
-    public CompleteMedicalHistoryDataDetails getMedicalHistoryDataByVisitId(CurrentStaff staff, String patientId, Integer visitId, String visitType) {
-        CompleteMedicalHistoryDataDetails completeMedicalHistoryDataDetails = new CompleteMedicalHistoryDataDetails();
+    public List<MedicalHistoryDataDetails> getMedicalHistoryDataByVisitId(CurrentStaff staff, String patientId, Integer visitId, String visitType, String category) {
         staffAccessService.ensureAuthorized(staff);
         if (patientId == null) {
             throw HttpException.badRequest(ms.get(MCurrentPregnancy.patientpregnancy_id_required));
         }
 
-        List<MedicalHistoryDataDetails> doctorAvailabilityDetails = medicalHistoryDataDetailService.buildScopedDoctorAvailabilityDetails(
+        List<MedicalHistoryDataDetails> MedicalHistoryDetails = medicalHistoryDataDetailService.buildScopedMedicalHistoryDetails(
 
-                patientId,visitId,visitType
+                patientId,visitId,visitType,category
         );
+
+
+        if (MedicalHistoryDetails == null) {
+            throw HttpException.notFound(
+                    ms.get(MMedicalHistory.get_patientmedicalhistory_details_failed_title),
+                    ms.get(MMedicalHistory.get_patientmedicalhistory_details_failed_details)
+            );
+        }
+
+
+        return MedicalHistoryDetails;
+    }
+
+    public List<PrescriptionDetailsDTO> getCurrentMedications(CurrentStaff staff, String patientId, Integer visitId, String visitType) {
+        staffAccessService.ensureAuthorized(staff);
+        if (patientId == null) {
+            throw HttpException.badRequest(ms.get(MCurrentPregnancy.patientpregnancy_id_required));
+        }
 
        List<PrescriptionDetailsEntity> prescriptionDetailsEntityList =  prescriptionDetailsRepository.findByPatientIdAndVisitIdAndVisitTypeAndIsCurrentMedicationTrue(patientId,visitId,visitType);
 
@@ -58,18 +71,16 @@ public class MedicalHistoryDataService {
 
 
 
-        if (doctorAvailabilityDetails == null) {
+        if (prescriptionDetailsEntityList == null) {
             throw HttpException.notFound(
-                    ms.get(MDoctorAvailability.get_doctor_availability_failed_title),
-                    ms.get(MDoctorAvailability.get_doctor_availability_failed_details)
+                    ms.get(MMedicalHistory.get_patientcurrentmedication_details_failed_title),
+                    ms.get(MMedicalHistory.get_patientcurrentmedication_details_failed_details)
             );
         }
 
-        completeMedicalHistoryDataDetails.setMedicalHistoryDataDetailsList(doctorAvailabilityDetails);
-        completeMedicalHistoryDataDetails.setPrescriptionDetailsDTOList(prescriptionDetailsDTOList);
 
 
-        return completeMedicalHistoryDataDetails;
+        return prescriptionDetailsDTOList;
     }
 
     @Transactional
@@ -90,4 +101,7 @@ public class MedicalHistoryDataService {
                     .toList();
         }
     }
+
+
+
 }

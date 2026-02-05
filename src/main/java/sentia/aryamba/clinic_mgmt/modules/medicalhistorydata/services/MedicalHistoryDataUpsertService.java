@@ -10,21 +10,15 @@ import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
-import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.BranchEntity;
-import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.BranchRepo;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.context.MedicalHistoryDataUpsertContext;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.entity.MedicalHistoryData;
-import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.models.CompleteMedicalHistoryDataDetails;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.models.MedicalHistoryDataCreateReq;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.models.MedicalHistoryDataDetails;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.repository.MedicalHistoryDataRepository;
-import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.PrescriptionDetailsEntity;
-import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.VisitHistoryEntity;
-import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.*;
-import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.PrescriptionDetailsRepository;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -35,15 +29,13 @@ import java.util.stream.Collectors;
 public class MedicalHistoryDataUpsertService {
 
     private final StaffAccessService staffAccessService;
-    private final MedicalHistoryDataHelperService patientUploadedReportHelperService;
-    private final MedicalHistoryDataDetailService patientUploadedReportDetailService;
-    private final BranchRepo branchRepo;
+    private final MedicalHistoryDataHelperService medicalHistoryDataHelperService;
+    private final MedicalHistoryDataDetailService medicalHistoryDataDetailService;
     private final AuditHelperService auditHelperService;
-    private final MedicalHistoryDataRepository patientUploadedReportRepository;
-    private final PrescriptionDetailsRepository prescriptionDetailsRepository;
+    private final MedicalHistoryDataRepository medicalHistoryDataRepository;
 
 
-    public CompleteMedicalHistoryDataDetails upsertMedicalHistoryData(
+    public List<MedicalHistoryDataDetails> upsertMedicalHistoryData(
             CurrentStaff actor,
             @Valid List<MedicalHistoryDataCreateReq> reqList) {
 
@@ -59,17 +51,17 @@ public class MedicalHistoryDataUpsertService {
 
         // Permission Check
         //TODO: Add access control
-//        staffAccessService.checkPermission(
-//                actor,
-//                isUpdate ? Permissions.REPORT_EDIT : Permissions.REPORT_CREATE
-//        );
+        staffAccessService.checkPermission(
+                actor,
+                isUpdate ? Permissions.ANCPNC_MEDICAL_HISTORY_EDIT : Permissions.ANCPNC_MEDICAL_HISTORY_CREATE
+        );
 
         // Fetch old records if updating
-        Map<Long, MedicalHistoryData> oldEntities = new HashMap<>();
+        Map<Integer, MedicalHistoryData> oldEntities = new HashMap<>();
         if (isUpdate) {
             for (MedicalHistoryDataCreateReq req : reqList) {
                 if (req.getMedicalHistoryDataId() != null) {
-                    MedicalHistoryData old = patientUploadedReportHelperService
+                    MedicalHistoryData old = medicalHistoryDataHelperService
                             .findActiveByIdInScopeOrThrow(actor,req.getMedicalHistoryDataId());
                     oldEntities.put(req.getMedicalHistoryDataId(), old);
                 }
@@ -78,43 +70,46 @@ public class MedicalHistoryDataUpsertService {
         }
 
         // Upsert
-        ResEither<HttpError, CompleteMedicalHistoryDataDetails> result =
-                doUpdatePatientUploadedReports(actor, reqList, ctx);
+        ResEither<HttpError, List<MedicalHistoryData>> result =
+                doUpdate(actor, reqList, ctx);
 
         if (result.isError()) {
-            throw HttpException.fromError("Failed to save reports", result.getError());
+            throw HttpException.fromError("Failed to save medical history", result.getError());
         }
 
-        CompleteMedicalHistoryDataDetails saved = result.getValue();
+
+        List<MedicalHistoryData> saved = result.getValue();
 
         // Build response list
-        return saved;
+        return saved.stream()
+                .map(medicalHistoryDataDetailService::buildMedicalHistoryData)
+                .toList();
+
     }
 
 
 
     @Transactional
-    private ResEither<HttpError, CompleteMedicalHistoryDataDetails> doUpdatePatientUploadedReports(
+    private ResEither<HttpError, List<MedicalHistoryData>> doUpdate(
             CurrentStaff actor,
             List<MedicalHistoryDataCreateReq> reqList,
             MedicalHistoryDataUpsertContext ctx) {
 
-        List<PrescriptionDetailsDTO> prescriptionDetailsDTOS = new ArrayList<>();
-        List<MedicalHistoryDataDetails> medicalHistoryDataDetails = new ArrayList<>();
-
-        // Snapshot old entities for audit
-        Map<Long, MedicalHistoryData> oldEntities = ctx.isUpdate()
-                ? ctx.getExistingMedicalHistoryDataList()
+        Map<Integer, MedicalHistoryData> oldEntities = ctx.isUpdate()
+                ? ctx.getExistingMedicalHistoryDataList().entrySet().stream()
+                .collect(Collectors.toMap(
+                        Map.Entry::getKey,
+                        e -> e.getValue().clone()   // 🔥 CLONE HERE
+                ))
                 : Collections.emptyMap();
 
         // Build new entities
-        List<MedicalHistoryData> newEntities = buildPatientUploadedReports(reqList, ctx);
+        List<MedicalHistoryData> newEntities = buildMedicalHistoryData(reqList, ctx);
 
-        // Persist all
-        List<MedicalHistoryData> savedEntities = patientUploadedReportRepository.saveAll(newEntities);
+         // Persist all
+        List<MedicalHistoryData> savedEntities = medicalHistoryDataRepository.saveAll(newEntities);
 
 
-        List<PrescriptionDetailsEntity> presList = buildPrescriptionEntities(reqList,actor);
 
 
         // Audit each updated record
@@ -126,41 +121,17 @@ public class MedicalHistoryDataUpsertService {
                 }
             }
 
-            for(PrescriptionDetailsEntity prescriptionDetailsEntity : presList) {
-                PrescriptionDetailsEntity oldPrescriptionDetailsEntity = prescriptionDetailsRepository.findByPresscriptionId(prescriptionDetailsEntity.getPresscriptionId());
-//                PrescriptionDetailsEntity oldPrescriptionDetailsEntity = ctx.isUpdate() ? ctx.getPrescriptionDetailsEntity().clone() : null;
-                if(oldPrescriptionDetailsEntity != null)
-                    auditHelperService.auditUpdates(prescriptionDetailsEntity, oldPrescriptionDetailsEntity, actor);
-            }
         }
 
-        prescriptionDetailsRepository.saveAll(presList);
-
-        prescriptionDetailsDTOS =
-                presList.stream()
-                        .map(PrescriptionDetailsDTO::toDTO)
-                        .collect(Collectors.toList());
-
-        medicalHistoryDataDetails = savedEntities.stream().map(MedicalHistoryDataDetails :: toDTO).collect(Collectors.toList());
-
-        CompleteMedicalHistoryDataDetails completeVisitDetailsDTO = new CompleteMedicalHistoryDataDetails();
-        completeVisitDetailsDTO.setPrescriptionDetailsDTOList(prescriptionDetailsDTOS);
-        completeVisitDetailsDTO.setMedicalHistoryDataDetailsList(medicalHistoryDataDetails);
-
-        return ResEither.value(completeVisitDetailsDTO);
+        return ResEither.value(savedEntities);
     }
 
 
-    private List<MedicalHistoryData> buildPatientUploadedReports(
+    private List<MedicalHistoryData> buildMedicalHistoryData(
             List<MedicalHistoryDataCreateReq> reqList,
             MedicalHistoryDataUpsertContext ctx) {
 
         CurrentActor actor = ctx.getActor();
-
-        //TODO: Use proper branch fetching logic
-//        MedicalHistoryData branchEntity = medicalhistoryDataRepository.findFirstByFacilityId(reqList.);
-
-        BranchEntity branchEntity = branchRepo.findFirstByFacilityId(actor.getFacilityId());
 
 
         List<MedicalHistoryData> entities = new ArrayList<>();
@@ -174,8 +145,7 @@ public class MedicalHistoryDataUpsertService {
                 entity = ctx.getExistingMedicalHistoryDataList().get(req.getMedicalHistoryDataId());
             } else {
                 entity = new MedicalHistoryData();
-                //TODO: Branch Id logic is not clear, so not setting it now
-//                if(branchEntity != null)
+
                 entity.setBranchId(req.getBranchId());
                 entity.setCreatedBy(actor.getId());
                 entity.setPatientId(req.getPatientId());
@@ -202,51 +172,4 @@ public class MedicalHistoryDataUpsertService {
 
         return entities;
     }
-
-
-    private List<PrescriptionDetailsEntity> buildPrescriptionEntities(
-            List<MedicalHistoryDataCreateReq> list, CurrentActor actor) {
-        if (list == null) return List.of();
-
-//        return list.stream().map(req -> {
-
-        /*return list.stream()
-                .filter(req -> req.getPrescriptionReqList() != null)
-                .flatMap(req ->
-                        req.getPrescriptionReqList().stream()
-                                .map(presReq -> {*/
-        return list.stream()
-                .filter(req -> req.getPrescriptionReqList() != null)
-                .flatMap(req ->
-                        req.getPrescriptionReqList().stream()
-                                .map(presReq -> {
-            PrescriptionDetailsEntity p = new PrescriptionDetailsEntity();
-            p.setVisitId(0);
-            p.setPatientId(presReq.getPatientId());
-            p.setDoctorId(presReq.getDoctorId());
-            p.setBranchId(presReq.getBranchId());
-
-            p.setMedName(presReq.getMedName());
-            p.setIsCurrentMedication(presReq.getIsCurrentMedication());
-            p.setDose(presReq.getDose());
-            p.setFrequency(presReq.getFrequency());
-            p.setDuration(presReq.getDuration());
-            p.setInstructions(presReq.getInstructions());
-            p.setMeanTime(presReq.getMealTime());
-            p.setUrl(presReq.getUrl());
-
-            p.setCreatedBy(actor.getId());
-            p.setUpdatedBy(actor.getId());
-            /// To update the Existing Records, I should be saved to the Entity from the Request.
-            /// If ID is not found its considered as new Record
-           /* if (req.getId()!=null) {
-                p.setPresscriptionId(req.getId());
-            }*/
-            return p;
-                                })
-                )
-                .collect(Collectors.toList());
-//        }).toList();
-    }
-
 }

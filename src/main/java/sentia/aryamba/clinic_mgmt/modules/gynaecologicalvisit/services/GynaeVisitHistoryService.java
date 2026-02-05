@@ -36,34 +36,9 @@ public class GynaeVisitHistoryService {
     private final InvestigationHistoryRepository investigationHistoryRepository;
     private final PrescriptionDetailsRepository prescriptionDetailsRepository;
     private final GynaecologyRepository gynaecologyRepository;
-    private final GynaeVisitHistoryDetailHelper gynaeVisitHistoryDetailHelper;
     private final BranchRepo branchRepo;
     private final DoctorRepo doctorRepo;
 
-
-    public Page<VisitHeaderEntity> searchReports(
-            String patientId,
-            GynaeVisitSearchRequest request
-    ) {
-
-        Sort sort = Sort.by(
-                request.getSortDirection().equalsIgnoreCase("ASC")
-                        ? Sort.Direction.ASC
-                        : Sort.Direction.DESC,
-                request.getSortBy()
-        );
-
-        Pageable pageable = PageRequest.of(
-                request.getPage(),
-                request.getSize(),
-                sort
-        );
-
-        Specification<VisitHeaderEntity> spec =
-                GynaeVisitsSpecification.build(patientId, request);
-
-        return visitHeaderRepository.findAll(spec, pageable);
-    }
 
     public CompleteGynaecologyVisitDetails getCompleteVisit(String patientId, Integer visitId) {
 
@@ -76,7 +51,6 @@ public class GynaeVisitHistoryService {
             if (staffEntity != null && !staffEntity.isEmpty()) {
                 visit.setDoctorName(staffEntity.get().getFullName());
 
-//                throw new DataIntegrityException("Doctor not found for id: " + visit.getSeenBy() + " in visit id: " + visit.getVisitId());
             }
             var docEntity = doctorRepo.findById(visit.getSeenBy());
             if (docEntity != null && !docEntity.isEmpty())
@@ -88,7 +62,6 @@ public class GynaeVisitHistoryService {
             if (branchEntity != null && !branchEntity.isEmpty()) {
                 visit.setBranchName(branchEntity.get().getName());
 
-//                throw new DataIntegrityException("Branch not found");
             }
         }
 
@@ -199,148 +172,6 @@ public class GynaeVisitHistoryService {
                 })
                 .toList();
     }
-
-
-   /* public Page<VisitSummaryResponse> getVisitSummary(String patientId,
-            GynaeVisitSearchRequest req) {
-
-        Sort sort = Sort.by(
-                Sort.Direction.fromString(req.getSortDirection()),
-                req.getSortBy());
-
-        Pageable pageable = PageRequest.of(req.getPage(), req.getSize(), sort);
-
-        Page<Object[]> page =
-                visitHeaderRepository.fetchVisitSummary(
-                        patientId,
-                        req.getFromDate(),
-                        req.getToDate(),
-                        req.getScan(),
-                        req.getTest(),
-                        pageable
-                );
-
-        Map<Integer, VisitSummaryResponse> map = new LinkedHashMap<>();
-
-        for (Object[] row : page.getContent()) {
-            VisitHeaderEntity vh = (VisitHeaderEntity) row[0];
-            InvestigationHistoryEntity ih = (InvestigationHistoryEntity) row[1];
-
-            VisitSummaryResponse response = map.computeIfAbsent(
-                    vh.getVisitId(),
-                    id -> VisitSummaryResponse.builder()
-                            .visitId(vh.getVisitId())
-                            .visitType(vh.getVisitType())
-                            .visitCategory(vh.getVisitCategory())
-                            .consultationMode(vh.getConsultationMode())
-                            .visitDate(vh.getVisitDate())
-                            .followUpDate(vh.getFollowUpDate())
-                            .labs(new ArrayList<>())
-                            .scans(new ArrayList<>())
-                            .build()
-            );
-
-            if (ih != null) {
-                if (ih.getTest() != null) {
-                    response.getLabs().add(ih.getTest());
-                }
-                if (ih.getScans() != null) {
-                    response.getScans().add(ih.getScans());
-                }
-            }
-        }
-
-        return new PageImpl<>(
-                new ArrayList<>(map.values()),
-                pageable,
-                page.getTotalElements()
-        );
-    }*/
-
-
-   /* public List<VisitSummaryResponse> getVisitSummary(
-            String patientId,
-            GynaeVisitSearchRequest req) {
-
-        List<Object[]> rows =
-                visitHeaderRepository.fetchVisitSummary(patientId, req.getFromDate(), req.getToDate(), req.getDoctorName());
-
-        Map<Integer, VisitSummaryResponse> map = new LinkedHashMap<>();
-
-        for (Object[] row : rows) {
-            VisitHeaderEntity vh = (VisitHeaderEntity) row[0];
-            InvestigationHistoryEntity ih = (InvestigationHistoryEntity) row[1];
-
-            VisitSummaryResponse response = map.computeIfAbsent(
-                    vh.getVisitId(),
-                    id -> VisitSummaryResponse.builder()
-                            .visitId(vh.getVisitId())
-                            .visitType(vh.getVisitType())
-                            .visitCategory(vh.getVisitCategory())
-                            .consultationMode(vh.getConsultationMode())
-                            .visitDate(vh.getVisitDate())
-                            .followUpDate(vh.getFollowUpDate())
-                            .labs(new ArrayList<>())
-                            .scans(new ArrayList<>())
-                            .build()
-            );
-
-            if (ih != null) {
-                if (ih.getTest() != null) {
-                    response.getLabs().add(ih.getTest());
-                }
-                if (ih.getScans() != null) {
-                    response.getScans().add(ih.getScans());
-                }
-            }
-        }
-
-        return new ArrayList<>(map.values());
-    }*/
-
-
-   /* public List<VisitSummaryResponse> getVisitSummary(
-            String patientId,
-            LocalDate fromDate,
-            LocalDate toDate,
-            String search
-    ) {
-
-        List<Object[]> rows =
-                visitHeaderRepository.fetchVisitSummary(patientId, fromDate, toDate, search);
-
-        Map<Integer, VisitSummaryResponse.VisitSummaryResponseBuilder> map =
-                new LinkedHashMap<>();
-
-        for (Object[] row : rows) {
-            VisitHeaderEntity vh = (VisitHeaderEntity) row[0];
-            InvestigationHistoryEntity ih = (InvestigationHistoryEntity) row[1];
-
-            map.computeIfAbsent(vh.getVisitId(), id ->
-                    VisitSummaryResponse.builder()
-                            .visitId(vh.getVisitId())
-                            .visitType(vh.getVisitType())
-                            .consultationMode(vh.getConsultationMode())
-                            .visitDate(vh.getVisitDate())
-                            .followUpDate(vh.getFollowUpDate())
-                            .labs(new ArrayList<>())
-                            .scans(new ArrayList<>())
-            );
-
-            if (ih != null) {
-                if (ih.getTest() != null)
-                    map.get(vh.getVisitId()).getLabs().add(ih.getTest());
-
-                if (ih.getScans() != null)
-                    map.get(vh.getVisitId()).getScans().add(ih.getScans());
-            }
-        }
-
-        return map.values().stream()
-                .map(VisitSummaryResponse.VisitSummaryResponseBuilder::build)
-                .toList();
-    }*/
-
 
 
     public Page<VisitSummaryResponse> getVisitHistory(

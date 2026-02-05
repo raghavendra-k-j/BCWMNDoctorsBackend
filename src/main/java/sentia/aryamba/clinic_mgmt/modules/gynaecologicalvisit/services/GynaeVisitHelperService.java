@@ -5,11 +5,9 @@ import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
-import sentia.aryamba.clinic_mgmt.i18n.MPatientMgmt;
+import sentia.aryamba.clinic_mgmt.i18n.MVisitHistory;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.entity.VisitHeaderEntity;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.repository.VisitHeaderRepository;
-import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.VisitHistoryEntity;
-import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.VisitHistoryRepository;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 
 
@@ -33,7 +31,7 @@ import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
         public VisitHeaderEntity findByIdInScopeOrThrow(CurrentStaff currentStaff, Integer Id) {
             var entity = findByIdInScope(currentStaff, Id);
             if (entity == null) {
-                HttpError error = HttpError.notFound(ms.get(MPatientMgmt.patient_not_found_title, ms.get(MPatientMgmt.patient_not_found_details)));
+                HttpError error = HttpError.notFound(ms.get(MVisitHistory.patient_visit_not_found_title, ms.get(MVisitHistory.patient_visit_not_found_details)));
                 throw HttpException.fromError(error);
             }
             return entity;

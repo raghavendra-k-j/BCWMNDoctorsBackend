@@ -12,9 +12,6 @@ public class GynaeVisitSearchRequest {
     private int page = 0;
     private int size = 10;
 
-    // search (LIKE)
-//    private String scan;
-//    private String test;
 
     private String search;
 

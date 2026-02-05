@@ -19,19 +19,12 @@ public class DiagnosisReq {
     private String icdCode;
 
 
-    /**
-     * Example: CLINICAL / CONFIRMED
-     */
+
     private String diagnosisInitialStatus;
 
-    /**
-     * Example: MEDICATION / SURGERY / OBSERVATION
-     */
+
     private String diagnosisTreatment;
 
-    /**
-     * Optional – set when diagnosis is closed
-     */
     private String diagnosisFinalStatus;
 
     private Integer diagnosisFinalVisitId;
