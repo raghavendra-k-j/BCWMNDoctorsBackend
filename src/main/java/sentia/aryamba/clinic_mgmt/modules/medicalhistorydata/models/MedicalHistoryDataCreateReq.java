@@ -14,7 +14,7 @@ import java.util.List;
 @Setter
 public class MedicalHistoryDataCreateReq {
 
-    private Long medicalHistoryDataId;
+    private Integer medicalHistoryDataId;
     private Long facilityId;
     private Long branchId;
     private String patientId;
@@ -31,5 +31,5 @@ public class MedicalHistoryDataCreateReq {
     private String meddPlanOfManagement;
     private String meddComments;
 
-    List<PrescriptionReq> prescriptionReqList;
+//    List<PrescriptionReq> prescriptionReqList;
 }

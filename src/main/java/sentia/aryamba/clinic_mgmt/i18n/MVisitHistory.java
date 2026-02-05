@@ -11,8 +11,8 @@ public enum MVisitHistory implements Msg {
     create_patient_failed_title("Create Patient visit history Failed"),
     update_patient_failed_title("Update Patient visit history Failed"),
 
-    patient_not_found_title("Patient visit history Not Found"),
-    patient_not_found_details("The requested patient visit history could not be found."),
+    patient_visit_not_found_title("Patient visit history Not Found"),
+    patient_visit_not_found_details("The requested patient visit history could not be found."),
     upsert_visitid_conflict_details("The visit Id provided is already exists for this patient"),;
 
     public static final String PREFIX = "visit_history";

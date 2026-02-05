@@ -17,7 +17,7 @@ import java.util.List;
 
 
 @Entity
-@Table(name = "visit_diagnosis")
+@Table(name = DiagnosisConstants.TABLE)
 @Getter
 @Setter
 @NoArgsConstructor
