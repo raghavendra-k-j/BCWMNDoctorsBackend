@@ -175,6 +175,12 @@ public class CancelApptApi {
             entity.setRefundPercentage(refundCalc.getRefundPercentage());
             entity.setCalculatedRefundAmount(refundCalc.getCalculatedRefundAmount());
             entity.setRefundAmount(refundCalc.getRefundAmount());
+
+            // Update refundedAmount on ApptPaymentEntity for quick list queries
+            apptPayment.setRefundedAmount(refundCalc.getRefundAmount());
+            apptPayment.setUpdatedAt(now);
+            apptPaymentRepo.save(apptPayment);
+
             if (refundCalc.getIsBelowMinRefundThreshold()) {
                 entity.setRefundStatus(CancellationRefundStatus.INELIGIBLE);
                 entity.setIneligibleReason(RefundIneligibleReason.BELOW_MIN_AMOUNT);

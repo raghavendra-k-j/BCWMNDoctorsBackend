@@ -98,8 +98,11 @@ public class ApptEntity implements AuditTrackable<ApptEntity>, Cloneable {
     @Column(name = ApptConst.COL_NOTES)
     private String notes;
 
-    @Column(name = ApptConst.COL_HAS_RECORDS_TO_UPLOAD)
-    private Boolean hasRecordsToUpload;
+    @Column(name = ApptConst.COL_HAS_MEDICAL_RECORDS_TO_UPLOAD)
+    private Boolean hasMedicalRecordsToUpload;
+
+    @Column(name = ApptConst.COL_IS_MEDICAL_RECORDS_UPLOADED)
+    private Boolean isMedicalRecordsUploaded;
 
     @Column(name = ApptConst.COL_HOLD_EXPIRES_AT)
     private LocalDateTime holdExpiresAt;

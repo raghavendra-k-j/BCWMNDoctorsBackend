@@ -59,7 +59,7 @@ public class FileStreamController {
 
         // 3. Stream the file directly
         try {
-            Path path = Paths.get(storageLocation).resolve(filename);
+            Path path = Paths.get(storageLocation).resolveApptStatus(filename);
             Resource resource = new UrlResource(path.toUri());
 
             String contentType = "application/JPEG"; // Or dynamically via Files.probeContentType(path)

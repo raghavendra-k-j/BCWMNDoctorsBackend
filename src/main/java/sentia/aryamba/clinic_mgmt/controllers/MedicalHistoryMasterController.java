@@ -29,7 +29,7 @@ public class MedicalHistoryMasterController {
     @Operation(summary = "get medical history master data")
     @GetMapping("/{category}")
     public ResponseEntity<List<MedicalHistoryMasterDetails>> getMedicalHistoryMasterData(HttpServletRequest request, @PathVariable String category) {
-        CurrentStaff actor = currentActorService.requireFromRequest(request);
+        CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
         List<MedicalHistoryMasterDetails> doctorNonWorkingDaysDetails = doctorNonWorkingDaysService.getNonWorkingDaysById(actor, category);
         return ResponseEntity.ok(doctorNonWorkingDaysDetails);
     }
@@ -37,7 +37,7 @@ public class MedicalHistoryMasterController {
     @PostMapping
     @Operation(summary = "Create Medical history master", description = "Create a new medical history master")
     public ResponseEntity<MedicalHistoryMasterDetails> createMedicalHistoryMaster(HttpServletRequest request, @Valid @RequestBody MedicalHistoryMasterUpsertRequest req) {
-        CurrentStaff actor = currentActorService.requireFromRequest(request);
+        CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
         MedicalHistoryMasterDetails medicaHistoryMasterDetails = medicalHistoryMasterUpsertService.upsertMedicalHistoryMaster(actor, req);
         return ResponseEntity.ok(medicaHistoryMasterDetails);
     }

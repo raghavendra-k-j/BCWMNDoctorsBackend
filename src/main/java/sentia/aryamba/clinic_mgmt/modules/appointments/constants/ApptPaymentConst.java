@@ -17,6 +17,8 @@ public class ApptPaymentConst {
     public static final String COL_TOTAL_AMOUNT = "appy_total_amount";
     public static final String COL_PG_FEE = "appy_pg_fee";
     public static final String COL_NET_AMOUNT = "appy_net_amount";
+    public static final String COL_REFUNDED_AMOUNT = "appy_refunded_amount";
+
 
     public static final String COL_ACCEPT_STATUS = "appy_accept_status";
 
