@@ -9,7 +9,7 @@ import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.entity.MedicalHisto
 import java.util.List;
 
 public interface MedicalHistoryDataRepository extends
-        JpaRepository<MedicalHistoryData, Long>,
+        JpaRepository<MedicalHistoryData, Integer>,
         JpaSpecificationExecutor<MedicalHistoryData> {
     List<MedicalHistoryData> findByPatientIdAndVisitIdAndVisitType(String patientId, Integer visitId, String visitType);
 
@@ -23,4 +23,14 @@ public interface MedicalHistoryDataRepository extends
     List<MedicalHistoryData> findByPatientIdAndCategory(String patientId, String category);
 
     List<MedicalHistoryData> findByPatientIdAndVisitIdAndVisitTypeAndCategory(String patientId, Integer visitId, String visitType, String category);
+
+    @Query("""
+SELECT m
+FROM MedicalHistoryData m
+WHERE m.patientId = :patientId
+  AND m.meddSelectedOption = 'YES'
+""")
+    List<MedicalHistoryData> findSelectedHistoryByPatient(
+            @Param("patientId") String patientId
+    );
 }

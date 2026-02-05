@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.*;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.models.DrugAllergiesResponse;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.models.MedicalHistoryDataCreateReq;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.models.MedicalHistoryDataDetails;
+import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.models.MedicalHistoryOverviewResponse;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.services.CurrentMedicationUpsertService;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.services.MedicalHistoryDataService;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.services.MedicalHistoryDataUpsertService;
@@ -102,5 +103,14 @@ public class MedicalHistoryDataController {
         });
         List<PrescriptionDetailsDTO> res = currentMedicationUpsertService.upsertCurrentMedication(staff, req);
         return ResponseEntity.ok(res);
+    }
+
+    @GetMapping("overview/{patientId}")
+    public ResponseEntity<MedicalHistoryOverviewResponse> getMedicalHistoryOverView(HttpServletRequest request, @PathVariable("patientId") String patientId)
+    {
+        CurrentStaff actor = currentActorService.requireFromRequest(request);
+
+        MedicalHistoryOverviewResponse medicalHistoryOverviewResponse = medicalHistoryDataService.getOverview(actor,patientId);
+        return ResponseEntity.ok(medicalHistoryOverviewResponse);
     }
 }

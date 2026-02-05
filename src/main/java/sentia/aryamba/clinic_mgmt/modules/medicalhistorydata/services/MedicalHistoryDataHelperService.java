@@ -25,7 +25,7 @@ public class MedicalHistoryDataHelperService {
      */
     public MedicalHistoryData findByIdInScope(CurrentActor CurrentPatient, Integer Id) {
         // TODO: validate currentStaff scope when branch logic is confirmed
-        var entity = medicalHistoryDataRepository.findById(Long.valueOf(Id));
+        var entity = medicalHistoryDataRepository.findById(Id);
         return entity.orElse(null);
     }
 
@@ -48,7 +48,7 @@ public class MedicalHistoryDataHelperService {
     }
 
 
-    public MedicalHistoryData findActiveByIdInScopeOrThrow(Long Id) {
+    public MedicalHistoryData findActiveByIdInScopeOrThrow(Integer Id) {
         var entity = medicalHistoryDataRepository.findById(Id);
         return entity.orElse(null);
     }
