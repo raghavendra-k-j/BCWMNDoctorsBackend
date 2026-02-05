@@ -51,6 +51,7 @@ public class PatientUploadedReportDetailService {
         details.setInactivatedAt(entity.getInactivatedAt());
         details.setInactivatedReason(entity.getInactivatedReason());
         details.setReportOriginalName(entity.getReportOriginalName());
+        details.setReportDoneLocation(entity.getReportDoneLocation());
 
         details.setCreatedAt(entity.getCreatedAt());
         details.setUpdatedAt(entity.getUpdatedAt());

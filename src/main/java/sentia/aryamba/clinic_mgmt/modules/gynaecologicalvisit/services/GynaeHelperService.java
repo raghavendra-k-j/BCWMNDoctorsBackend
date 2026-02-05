@@ -43,14 +43,14 @@ public class GynaeHelperService {
             entity.setAppointmentId(req.getAppointmentId());
             entity.setVisitDate(LocalDate.now());
             entity.setVisitTime(req.getVisitTime());
-            entity.setConsultationMode(req.getConsultationMode());
             entity.setPatientId(req.getPatientId());
-            entity.setVisitCategory(req.getVisitCategory());
-            entity.setVisitType(req.getVisitType());
 
             entity.setSeenBy(req.getSeenBy());
         }
 
+        entity.setConsultationMode(req.getConsultationMode());
+        entity.setVisitCategory(req.getVisitCategory());
+        entity.setVisitType(req.getVisitType());
 
         entity.setFollowUpDate(req.getFollowUpDate());
         entity.setDoctorPrivateNotes(req.getDoctorPrivateNotes());
