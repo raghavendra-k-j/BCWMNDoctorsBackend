@@ -809,7 +809,7 @@ public class GynaecologyVisitUpsertService {
         for (DiagnosisEntity diagnosis : diagnoses) {
 
             // Prevent accidental revert
-            if ("Resolved".equalsIgnoreCase(diagnosis.getDiagnosisFinalStatus()) || "Ruled-Out".equalsIgnoreCase(diagnosis.getDiagnosisFinalStatus()) {
+            if ("Resolved".equalsIgnoreCase(diagnosis.getDiagnosisFinalStatus()) || "Ruled-Out".equalsIgnoreCase(diagnosis.getDiagnosisFinalStatus())) {
                 continue;
             }
 
