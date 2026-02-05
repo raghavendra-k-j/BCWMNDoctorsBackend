@@ -9,16 +9,16 @@ import sentia.aryamba.clinic_mgmt.i18n.MCurrentPregnancy;
 import sentia.aryamba.clinic_mgmt.i18n.MDoctorAvailability;
 import sentia.aryamba.clinic_mgmt.i18n.MMedicalHistory;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.entity.MedicalHistoryData;
-import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.models.CompleteMedicalHistoryDataDetails;
-import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.models.DrugAllergiesResponse;
-import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.models.MedicalHistoryDataDetails;
+import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.models.*;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.repository.MedicalHistoryDataRepository;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.PrescriptionDetailsEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.PrescriptionDetailsDTO;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.PrescriptionDetailsRepository;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -103,5 +103,62 @@ public class MedicalHistoryDataService {
     }
 
 
+    public MedicalHistoryOverviewResponse getOverview(CurrentStaff actor , String patientId) {
+
+        staffAccessService.ensureAuthorized(actor);
+
+        List<MedicalHistoryData> history =
+                medicalHistoryDataRepository.findSelectedHistoryByPatient(patientId);
+
+        List<PrescriptionDetailsEntity> meds =
+                prescriptionDetailsRepository.findCurrentMedications(patientId);
+
+        return MedicalHistoryOverviewResponse.builder()
+                .pastHistory(build(history, "Past History"))
+                .surgicalHistory(build(history, "Surgical History"))
+                .familyHistory(build(history, "Family History"))
+                .personalHistory(build(history, "Personal History"))
+                .drugAllergies(build(history, "Drug Allergies"))
+                .currentMedications(buildMedications(meds))
+                .build();
+    }
+
+
+    private CategorySummary build(List<MedicalHistoryData> list, String category) {
+
+        List<MedicalHistoryData> filtered =
+                list.stream()
+                        .filter(m -> category.equals(m.getCategory()))
+                        .toList();
+
+        return CategorySummary.builder()
+                .count(filtered.size())
+                .isRisk(filtered.stream().anyMatch(MedicalHistoryData::getMeddIsRisk))
+                .lastUpdated(
+                        filtered.stream()
+                                .map(MedicalHistoryData::getUpdatedAt)
+                                .max(LocalDateTime::compareTo)
+                                .orElse(null)
+                )
+                .items(
+                        filtered.stream()
+                                .map(MedicalHistoryData::getName)
+                                .toList()
+                )
+                .build();
+    }
+
+
+    private CategorySummary buildMedications(List<PrescriptionDetailsEntity> meds) {
+
+        return CategorySummary.builder()
+                .count(meds.size())
+                .items(
+                        meds.stream()
+                                .map(PrescriptionDetailsEntity::getMedName)
+                                .toList()
+                )
+                .build();
+    }
 
 }

@@ -103,8 +103,42 @@ public class MedicalHistoryDataUpsertService {
                 ))
                 : Collections.emptyMap();
 
+
+        // 2️⃣ Split requests
+        List<MedicalHistoryDataCreateReq> deleteReqs = new ArrayList<>();
+        List<MedicalHistoryDataCreateReq> upsertReqs = new ArrayList<>();
+
+        for (MedicalHistoryDataCreateReq req : reqList) {
+            if (req.getMeddSelectedOption() !=null && !req.getMeddSelectedOption().isEmpty() && req.getMeddSelectedOption().equalsIgnoreCase("No")
+                    && req.getMedicalHistoryDataId() != null) {
+                deleteReqs.add(req);
+            } else {
+                upsertReqs.add(req);
+            }
+        }
+
+        // 3️⃣ Handle DELETE + AUDIT
+        if (!deleteReqs.isEmpty()) {
+            List<Integer> deleteIds = deleteReqs.stream()
+                    .map(MedicalHistoryDataCreateReq::getMedicalHistoryDataId)
+                    .toList();
+
+            List<MedicalHistoryData> toDelete =
+                    medicalHistoryDataRepository.findAllById(deleteIds);
+
+            for (MedicalHistoryData entity : toDelete) {
+                MedicalHistoryData old = oldEntities.get(entity.getMedicalHistoryDataId());
+                if (old != null) {
+                    auditHelperService.auditDelete(old, actor); // 🔥 delete audit
+                }
+            }
+
+            medicalHistoryDataRepository.deleteAll(toDelete);
+        }
+
+
         // Build new entities
-        List<MedicalHistoryData> newEntities = buildMedicalHistoryData(reqList, ctx);
+        List<MedicalHistoryData> newEntities = buildMedicalHistoryData(upsertReqs, ctx);
 
          // Persist all
         List<MedicalHistoryData> savedEntities = medicalHistoryDataRepository.saveAll(newEntities);
