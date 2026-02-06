@@ -4,6 +4,8 @@ import lombok.Getter;
 
 public enum MApptMgmt implements Msg {
 
+
+
     //#region Common Appt Errors
     // Code Review: COMPLETED
     common_appt_not_found_title("Appointment Not Found"),
@@ -54,9 +56,8 @@ public enum MApptMgmt implements Msg {
     complete_appt_failed_title("Unable to mark appointment as completed"),
     complete_appt_status_already_completed_detail("This appointment has already been marked as completed."),
     complete_appt_status_not_confirmed_detail("Only confirmed appointments can be marked as completed."),
+    complete_appt_meeting_not_started_detail("This online appointment cannot be completed because the meeting was never started. Please start the meeting first or use force complete."),
     //#endregion
-
-
 
 
     //#region Cancel Appointment Errors
@@ -99,7 +100,6 @@ public enum MApptMgmt implements Msg {
     appt_cancel_preview_not_found_detail("We couldn't find this appointment. It may have been deleted or the appointment ID is incorrect."),
     appt_cancel_common_not_in_cancellable_status_detail("This appointment cannot be cancelled at this time."),
     //#endregion
-
 
 
     //#region Refund Validation Errors
@@ -155,7 +155,56 @@ public enum MApptMgmt implements Msg {
     accept_payment_free_appt_no_payment_detail("Cannot accept payment for a free appointment with no payment required."),
     common_appt_payment_record_not_found_detail("We are unable to find any payment records associated with this appointment."),
     //#endregion
+
+
+    //#region Join Meeting
+    join_meeting_failed_title("Unable to Join"),
+    join_meeting_not_found_detail("We couldn't find this meeting. Please check your meeting link."),
+    join_meeting_not_started_detail("The meeting hasn't started yet. Please wait for the host to join."),
+    join_meeting_ended_by_host_detail("The meeting has been ended by the host."),
+    join_meeting_appt_not_active_detail("This appointment has been completed or cancelled. The meeting cannot be reopened."),
+    //#endregion
+
+    //#region Meeting Update Last Active
+    meeting_update_last_active_failed_title("Session Disconnected"),
+    meeting_update_last_active_session_not_found_detail("Your session is no longer active. The meeting may have ended, or you joined from another device."),
+    //#endregion
+
+    //#region Get Meeting Details Errors
+    get_meeting_not_found_title("Meeting Not Found"),
+    get_meeting_details_not_found_detail("This meeting link appears to be invalid or expired. Please recheck the link."),
+    //#endregion
+    
+    //#region Guest Participant Operations
+    add_guest_participant_failed_title("Add Guest Failed"),
+    add_guest_participant_doctor_only_detail("Only the doctor assigned to this appointment can add guests."),
+    add_guest_participant_meeting_not_found_detail("The meeting details could not be verified."),
+    add_guest_participant_limit_reached_detail("The maximum number of guest participants ({0}) has been reached."),
+
+
+    remove_guest_participant_failed_title("Remove Guest Failed"),
+    remove_guest_participant_doctor_only_detail("Only the doctor assigned to this appointment can remove guests."),
+    remove_guest_participant_not_found_detail("The guest participant could not be found."),
+
+    get_participants_failed_title("Get Participants Failed"),
+    get_participants_doctor_only_detail("Only the doctor assigned to this appointment can view the participant list."),
+    //#endregion
+
+    //#region Meeting Status
+    get_meeting_status_failed_title("Meeting Status Unavailable"),
+    get_meeting_status_not_found_detail("This meeting link appears to be invalid or expired. Please recheck the link."),
+    //#endregion
     ;
+
+
+
+
+    public static final String MEETING_UPDATE_LAST_ACTIVE_SESSION_NOT_FOUND = "MEETING_UPDATE_LAST_ACTIVE_SESSION_NOT_FOUND";
+
+
+
+
+
 
     public static final String PREFIX = "appt-mgmt.";
 

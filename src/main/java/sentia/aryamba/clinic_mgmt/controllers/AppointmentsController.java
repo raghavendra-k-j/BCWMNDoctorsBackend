@@ -1,5 +1,19 @@
 package sentia.aryamba.clinic_mgmt.controllers;
 
+import java.util.List;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -7,22 +21,40 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
-import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.ApptCancellationPreview;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.ApptCompleteReq;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.CancelApptReq;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.services.ApptCancellationPreviewService;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.services.ApptCompleteService;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.services.CancelApptService;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.*;
+import sentia.aryamba.clinic_mgmt.modules.appointments.meeting.ApptMeetingService;
+import sentia.aryamba.clinic_mgmt.modules.appointments.meeting.MeetingParticipantsService;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.ActiveMeetingInfo;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.AddMeetingParticipantReq;
+
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDetails;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptSchedulingPolicy;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.CreateApptReq;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.HeartbeatReq;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.MeetingDetails;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.MeetingParticipantInfo;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.MeetingStatusRes;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.MeetingToken;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.QueryApptListReq;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.QueryApptListRes;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.RescheduleApptReq;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.RescheduleHistoryItem;
 import sentia.aryamba.clinic_mgmt.modules.appointments.paymentaccept.AcceptPaymentFromClientService;
 import sentia.aryamba.clinic_mgmt.modules.appointments.paymentaccept.AcceptPaymentFromWebhookService;
 import sentia.aryamba.clinic_mgmt.modules.appointments.paymentaccept.AcceptPaymentReconcileService;
 import sentia.aryamba.clinic_mgmt.modules.appointments.paymentaccept.models.AcceptPaymentFromClientReq;
 import sentia.aryamba.clinic_mgmt.modules.appointments.paymentaccept.models.AcceptPaymentReconcileReq;
-import sentia.aryamba.clinic_mgmt.modules.appointments.services.*;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptDetailsService;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptHelper;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptRescheduleHistoryService;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.CreateApptService;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.QueryApptListService;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.RescheduleApptService;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.PgWebhookEvent;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.razorpay.RazorpayWebhookDTOMapper;
@@ -33,8 +65,6 @@ import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.models.DoctorSlotListItem;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.models.QueryDoctorSlotsReq;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.services.QueryDoctorSlotsService;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/appointments")
@@ -59,6 +89,7 @@ public class AppointmentsController {
     private final AcceptPaymentFromWebhookService acceptPaymentFromWebhookService;
     private final RazorpayWebhookDTOMapper razorpayWebhookDTOMapper;
     private final QueryApptListService queryApptListService;
+    private final MeetingParticipantsService meetingParticipantsService;
 
 
     //#region Scheduling Policy
@@ -126,6 +157,14 @@ public class AppointmentsController {
         ApptDetails apptDetails = rescheduleApptService.rescheduleAppt(actor, apptId, req);
         return ResponseEntity.ok(apptDetails);
     }
+    
+    @GetMapping("/{apptId}/reschedule-history")
+    @Operation(summary = "Get reschedule history for an appointment")
+    public ResponseEntity<List<RescheduleHistoryItem>> getRescheduleHistory(HttpServletRequest request, @Parameter(description = "ID of the appointment") @PathVariable Long apptId) {
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
+        var history = apptRescheduleHistoryService.getRescheduleHistory(actor, apptId);
+        return ResponseEntity.ok(history);
+    }
     //#endregion
 
 
@@ -147,26 +186,11 @@ public class AppointmentsController {
         return ResponseEntity.ok(details);
     }
 
-    @GetMapping("/{apptId}/reschedule-history")
-    @Operation(summary = "Get reschedule history for an appointment")
-    public ResponseEntity<List<RescheduleHistoryItem>> getRescheduleHistory(HttpServletRequest request, @Parameter(description = "ID of the appointment") @PathVariable Long apptId) {
-        CurrentActor actor = currentActorService.requireActorFromRequest(request);
-        var history = apptRescheduleHistoryService.getRescheduleHistory(actor, apptId);
-        return ResponseEntity.ok(history);
-    }
+
     //#endregion
 
 
-    //#region Payment Operations
 
-    @GetMapping("/{apptId}/payment-info")
-    @Operation(summary = "Get payment information")
-    public ResponseEntity<?> getPaymentInfo(HttpServletRequest request, @PathVariable Long apptId) {
-        CurrentActor actor = currentActorService.requireActorFromRequest(request);
-        var paymentInfo = apptDetailsService.getApptPaymentInfo(actor, apptId);
-        return ResponseEntity.ok(paymentInfo);
-    }
-    //#endregion
 
 
     //#region Appointment Completion
@@ -184,98 +208,86 @@ public class AppointmentsController {
 
     //#region Meeting Operations
 
-    @GetMapping("/meeting/{meetingUid}/details")
-    @Operation(summary = "Get video meeting details by meeting UID, participant ID, and password")
-    public ResponseEntity<?> getMeetingDetails(@PathVariable String meetingUid, @RequestParam Long participantId, @RequestParam String password) {
-        MeetingDetails meetingDetails = apptMeetingService.getMeetingDetailsByUid(meetingUid, participantId, password);
-        return ResponseEntity.ok(meetingDetails);
-    }
-
-    @PostMapping("/meeting/{meetingUid}/token")
-    @Operation(summary = "Generate meeting token using meeting UID, participant ID, and password")
-    public ResponseEntity<?> getMeetingToken(@PathVariable String meetingUid, @RequestParam Long participantId, @RequestParam String password) {
-        MeetingToken meetingToken = apptMeetingService.generateMeetingTokenByCredentials(meetingUid, participantId, password);
-        return ResponseEntity.ok(meetingToken);
-    }
-
-    @PostMapping("/meeting/join")
-    @Operation(summary = "Join meeting - generates Zoom token and new session token (deprecated: use /meeting/{meetingUid}/token instead)")
-    public ResponseEntity<?> joinMeeting(@Parameter(description = "Session token") @RequestParam String token) {
-        MeetingToken meetingToken = apptMeetingService.generateMeetingToken(token);
-        return ResponseEntity.ok(meetingToken);
-    }
-
-    @PostMapping("/meeting/validate")
-    @Operation(summary = "Validate session token - for client polling")
-    public ResponseEntity<?> validateSession(@Parameter(description = "Session token") @RequestParam String token) {
-        var result = apptMeetingService.validateSession(token);
-        return ResponseEntity.ok(result);
+    @GetMapping("/meeting/active")
+    @Operation(summary = "Checks if the staff member is already in a live meeting elsewhere")
+    public ResponseEntity<ActiveMeetingInfo> getActiveMeetingForStaff(HttpServletRequest request) {
+        CurrentStaff staff = currentActorService.requireStaffFromRequest(request);
+        ActiveMeetingInfo info = apptMeetingService.getActiveMeetingForStaff(staff);
+        if (info == null) {
+            return ResponseEntity.noContent().build();
+        }
+        return ResponseEntity.ok(info);
     }
 
     @PostMapping("/meeting/leave")
-    @Operation(summary = "Leave meeting - marks session as ended")
-    public ResponseEntity<?> leaveMeeting(@Parameter(description = "Session token") @RequestParam String token) {
-        apptMeetingService.leaveSession(token);
+    @Operation(summary = "Marks the participant as left")
+    public ResponseEntity<Void> leaveMeeting(@RequestParam String sessionToken) {
+        apptMeetingService.leaveMeeting(sessionToken);
         return ResponseEntity.ok().build();
     }
 
-    @PostMapping("/meeting/{meetingId}/participants")
-    @Operation(summary = "Add participant to meeting")
-    public ResponseEntity<?> addParticipant(HttpServletRequest request, @PathVariable String meetingId, @RequestParam(required = false) Long staffId, @RequestParam(required = false) String patientId) {
-        var participant = apptMeetingService.addParticipant(meetingId, staffId, patientId);
-        return ResponseEntity.ok(participant);
+    @GetMapping("/meeting/{meetingId}")
+    @Operation(summary = "Fetches details (Doctor, Patient, Start Time) for the lobby/screen")
+    public ResponseEntity<MeetingDetails> getMeetingDetails(
+            @PathVariable String meetingId,
+            @RequestParam Long participantId,
+            @RequestParam String password) {
+        MeetingDetails details = apptMeetingService.getMeetingDetails(meetingId, participantId, password);
+        return ResponseEntity.ok(details);
+    }
+
+    @PostMapping("/meeting/{meetingId}/heartbeat")
+    @Operation(summary = "Unified heartbeat endpoint: updates participant's presence location and returns meeting status with all participants' presence.")
+    public ResponseEntity<MeetingStatusRes> heartbeat(
+            @PathVariable String meetingId,
+            @Valid @RequestBody HeartbeatReq req) {
+        MeetingStatusRes status = apptMeetingService.heartbeat(meetingId, req);
+        return ResponseEntity.ok(status);
+    }
+
+    @PostMapping("/meeting/{meetingId}/join")
+    @Operation(summary = "Authenticates and joins a session")
+    public ResponseEntity<MeetingToken> joinMeeting(
+            @PathVariable String meetingId,
+            @RequestParam Long meetingParticipantId,
+            @RequestParam String password) {
+        MeetingToken token = apptMeetingService.joinMeeting(meetingId, meetingParticipantId, password);
+        return ResponseEntity.ok(token);
+    }
+
+    @PostMapping("/meeting/{meetingId}/guest-participants")
+    @Operation(summary = "Add a guest participant to the meeting")
+    public ResponseEntity<MeetingParticipantInfo> addGuestParticipant(
+            HttpServletRequest request,
+            @PathVariable String meetingId,
+            @Valid @RequestBody AddMeetingParticipantReq req) {
+        CurrentStaff staff = currentActorService.requireStaffFromRequest(request);
+        MeetingParticipantInfo response = meetingParticipantsService.addGuestParticipant(staff, meetingId, req);
+        return ResponseEntity.ok(response);
+    }
+    
+    @DeleteMapping("/meeting/{meetingId}/guest-participants/{participantId}")
+    @Operation(summary = "Remove guest participant from the meeting")
+    public ResponseEntity<Void> removeGuestParticipant(
+            HttpServletRequest request,
+            @PathVariable String meetingId,
+            @PathVariable Long participantId) {
+        CurrentStaff staff = currentActorService.requireStaffFromRequest(request);
+        meetingParticipantsService.removeGuestParticipant(staff, meetingId, participantId);
+        return ResponseEntity.ok().build();
     }
     //#endregion
 
 
-    //#region Active Meeting Management
+    //#region Payment Operations
 
-    @GetMapping("/meeting/active")
-    @Operation(summary = "Get the currently active meeting for the authenticated user")
-    public ResponseEntity<?> getActiveMeeting(HttpServletRequest request) {
+    @GetMapping("/{apptId}/payment-info")
+    @Operation(summary = "Get payment information")
+    public ResponseEntity<?> getPaymentInfo(HttpServletRequest request, @PathVariable Long apptId) {
         CurrentActor actor = currentActorService.requireActorFromRequest(request);
-
-        Long staffId = null;
-        String patientId = null;
-
-        if (actor.getType().isStaff()) {
-            staffId = actor.getId();
-        } else if (actor.getType().isPatient()) {
-            patientId = actor.getId().toString();
-        }
-
-        var activeMeeting = apptMeetingService.getActiveMeeting(staffId, patientId);
-        if (activeMeeting == null) {
-            return ResponseEntity.noContent().build();
-        }
-        return ResponseEntity.ok(activeMeeting);
+        var paymentInfo = apptDetailsService.getApptPaymentInfo(actor, apptId);
+        return ResponseEntity.ok(paymentInfo);
     }
-
-    @PostMapping("/meeting/force-end")
-    @Operation(summary = "Force end the current active meeting session for the authenticated user")
-    public ResponseEntity<?> forceEndMeeting(HttpServletRequest request) {
-        CurrentActor actor = currentActorService.requireActorFromRequest(request);
-
-        Long staffId = null;
-        String patientId = null;
-
-        if (actor.getType().isStaff()) {
-            staffId = actor.getId();
-        } else if (actor.getType().isPatient()) {
-            patientId = actor.getId().toString();
-        }
-
-        boolean ended = apptMeetingService.forceEndMeeting(staffId, patientId);
-        if (ended) {
-            return ResponseEntity.ok().build();
-        }
-        return ResponseEntity.noContent().build();
-    }
-    //#endregion
-
-
-    //#region Payment Sync
-
 
     @PostMapping("/{apptId}/payment/reconcile")
     @Operation(summary = "Reconcile appointment payment status with PG")
@@ -284,10 +296,7 @@ public class AppointmentsController {
         ApptDetails result = acceptPaymentReconcileService.acceptReconcile(req);
         return ResponseEntity.ok(result);
     }
-    //#endregion
 
-
-    //#region Capture Payments from Client
     @PostMapping("/{apptId}/capture-payment")
     @Operation(summary = "Capture payment success response from the client")
     public ResponseEntity<?> capturePayment(@PathVariable Long apptId, @Valid @RequestBody AcceptPaymentFromClientReq req) {
@@ -295,10 +304,7 @@ public class AppointmentsController {
         ApptDetails apptDetails = acceptPaymentFromClientService.acceptFromClient(req);
         return ResponseEntity.ok(apptDetails);
     }
-    //#endregion
 
-
-    //#region Payment Gateway Webhooks
     @PostMapping("/webhooks/razorpay/payments")
     @Operation(summary = "Handle Razorpay Payment Webhook")
     public ResponseEntity<?> handleAuthorizedWebhook(@RequestBody String jsonPayload, @NotBlank @RequestHeader("X-Razorpay-Signature") String signature) {

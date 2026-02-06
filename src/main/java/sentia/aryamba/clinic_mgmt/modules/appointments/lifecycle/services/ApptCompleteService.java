@@ -10,14 +10,15 @@ import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MApptMgmt;
-import sentia.aryamba.clinic_mgmt.modules.appointments.entities.*;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ConsultationMode;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.ApptCompleteReq;
+import sentia.aryamba.clinic_mgmt.modules.appointments.meeting.ApptMeetingHelper;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDetails;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
-
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptDetailsService;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptHelper;
-import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptMeetingHelper;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
@@ -94,13 +95,25 @@ public class ApptCompleteService {
         auditHelperService.auditUpdates(apptEntity, oldApptEntity, actor.getType(), actor.getActorId());
 
         // If online consultation, handle meeting completion
-        if (ConsultationMode.ONLINE.equals(apptEntity.getConsultationMode())) {
-            apptMeetingHelper.closeMeeting(apptId, now, actor.getType(), actor.getActorId(), true);
+        if (ConsultationMode.ONLINE.equals(apptEntity.getConsultationMode()) && apptEntity.getMeetingId() != null) {
+            boolean meetingStarted = apptMeetingHelper.isMeetingStarted(apptEntity.getMeetingId());
+            
+            // If meeting was never started and forceEnd is not set, throw user-friendly error
+            if (!meetingStarted && !req.isForceEnd()) {
+                throw failComplete(HttpError.badRequest(ms.get(MApptMgmt.complete_appt_meeting_not_started_detail)));
+            }
+            
+            // Always clear participant sessions
+            apptMeetingHelper.clearAllParticipantSessions(apptEntity.getMeetingId(), now, actor.getType(), actor.getActorId());
+            
+            // Only set meeting ended if it was actually started
+            if (meetingStarted) {
+                apptMeetingHelper.setMeetingEnded(apptEntity.getMeetingId(), now, actor.getType(), actor.getActorId());
+            }
         }
 
         return apptDetailsService.getApptDetailsById(actor, apptId);
     }
-
 
 
     /**

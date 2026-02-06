@@ -143,7 +143,7 @@ public class CreateApptService {
         });
 
         // Return details
-        return apptDtoBuilder.buildApptDetails(apptEntity);
+        return apptDtoBuilder.buildApptDetails(apptEntity, actor);
     }
 
 

@@ -7,11 +7,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.time.LocalDateTime;
-
 /**
- * Response DTO for active meeting information.
- * Used when querying for the currently active meeting of a user.
+ * DTO representing active meeting for an appointment.
  */
 @AllArgsConstructor
 @NoArgsConstructor
@@ -20,8 +17,5 @@ import java.time.LocalDateTime;
 public class ActiveMeetingInfo {
     @JsonSerialize(using = ToStringSerializer.class)
     private Long apptId;
-    
-    private String meetingId;
-    
-    private LocalDateTime lastActiveAt;
+    private String apptMeetingId;
 }

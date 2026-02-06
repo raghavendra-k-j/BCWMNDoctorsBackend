@@ -1,24 +1,54 @@
 package sentia.aryamba.clinic_mgmt.modules.appointments.services;
 
-import jakarta.validation.constraints.NotNull;
-import lombok.RequiredArgsConstructor;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
-import sentia.aryamba.clinic_mgmt.modules.appointments.entities.*;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.*;
-import sentia.aryamba.clinic_mgmt.modules.appointments.repos.*;
+
+import jakarta.validation.constraints.NotNull;
+import lombok.RequiredArgsConstructor;
+import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptCancellationEntity;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptMeetingEntity;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptPaymentEntity;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptPaymentStatus;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ClinicalCategoryEntity;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.MeetingParticipantEntity;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptBranchInfo;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptCancellationInfo;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDetails;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDoctorInfo;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptMeetingDetails;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptPatientInfo;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptPaymentInfo;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptRefundInfo;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptSlotInfo;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptType;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.ClinicalCategory;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.LastRescheduleInfo;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.MeetingParticipantInfo;
+import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptCancellationRepo;
+import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptMeetingRepo;
+import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
+import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRefundRepo;
+import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
+import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptTypeRepo;
+import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ClinicalCategoryRepo;
+import sentia.aryamba.clinic_mgmt.modules.appointments.repos.MeetingParticipantRepo;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.Actor;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.ActorService;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.BranchEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.BranchRepo;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.AppointmentTypeMasterEntity;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.entity.DoctorSlotEntity;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.repos.DoctorSlotRepo;
-
-import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 
 @Service
 @Validated
@@ -45,12 +75,12 @@ public class ApptDtoBuilder {
      * Builds appointment details DTO from appointment entity.
      * Code Review: COMPLETED
      */
-    public ApptDetails buildApptDetails(@NotNull Long apptId) {
+    public ApptDetails buildApptDetails(@NotNull Long apptId, CurrentActor actor) {
         ApptEntity appt = apptRepo.findById(apptId).orElse(null);
         if (appt == null) {
             throw new IllegalStateException("Appointment not found for ID: " + apptId);
         }
-        return buildApptDetails(appt);
+        return buildApptDetails(appt, actor);
     }
 
 
@@ -58,7 +88,7 @@ public class ApptDtoBuilder {
      * Get appointment details from appointment entity.
      * Code Review: COMPLETED
      */
-    public ApptDetails buildApptDetails(@NotNull ApptEntity appt) {
+    public ApptDetails buildApptDetails(@NotNull ApptEntity appt, CurrentActor actor) {
         ApptDetails apptDetails = new ApptDetails();
         LocalDateTime now = LocalDateTime.now();
 
@@ -98,7 +128,8 @@ public class ApptDtoBuilder {
         if (appt.getBranchId() != null) {
             apptDetails.setBranchInfo(buildApptBranchInfo(appt.getBranchId()));
         }
-        apptDetails.setMeetingDetails(buildMeetingDetails(appt.getApptId()));
+        apptDetails.setMeetingDetails(buildMeetingDetails(appt.getApptId(), actor));
+
         apptDetails.setLastRescheduleInfo(buildLastRescheduleInfo(appt.getApptId()));
         if (ApptStatus.CANCELLED.equals(appt.getStatus())) {
             apptDetails.setCancellationInfo(buildCancellationInfo(appt.getApptId()));
@@ -309,25 +340,68 @@ public class ApptDtoBuilder {
 
 
     /**
-     * Builds appointment meeting details DTO.
+     * Builds appointment meeting details DTO with password visibility based on actor role.
      * Code Review: COMPLETED
      */
-    public ApptMeetingDetails buildMeetingDetails(@NotNull Long apptId) {
+    public ApptMeetingDetails buildMeetingDetails(@NotNull Long apptId, CurrentActor actor) {
         ApptMeetingEntity apptMeetingEntity = apptMeetingRepo.findByApptId(apptId).orElse(null);
         if (apptMeetingEntity == null) return null;
+
+        // Fetch Appointment context for ownership checks
+        ApptEntity appt = apptRepo.findById(apptId).orElse(null);
+        if (appt == null) {
+            String error = String.format("Appointment with id %d not found while building meeting details for appt meeting id %d", apptId, apptMeetingEntity.getApptMeetingId());
+            throw new DataIntegrityException(error);
+        }
 
         ApptMeetingDetails meetingDetails = new ApptMeetingDetails();
         meetingDetails.setApptMeetingId(apptMeetingEntity.getApptMeetingId());
         meetingDetails.setApptId(apptMeetingEntity.getApptId());
-        // Fetch participants for this meeting
+        
+        // Fetch all participants
         var participants = meetingParticipantRepo.findAllByApptMeetingId(apptMeetingEntity.getApptMeetingId());
         List<MeetingParticipantInfo> participantInfoList = new ArrayList<>();
-        for (MeetingParticipantEntity participantEntity : participants) {
-            MeetingParticipantInfo participantInfo = new MeetingParticipantInfo();
-            participantInfo.setMeetingParticipantId(participantEntity.getMeetingParticipantId());
-            participantInfo.setPassword(participantEntity.getPassword());
-            participantInfo.setUserType(participantEntity.getUserType());
-            participantInfoList.add(participantInfo);
+
+        boolean isDoctorOwner = actor != null && UserType.STAFF.equals(actor.getType()) && actor.getActorId().equals(appt.getDoctorId().toString());
+        boolean isPatientOwner = actor != null && UserType.PATIENT.equals(actor.getType()) && actor.getActorId().equals(appt.getPatientId());
+
+        for (MeetingParticipantEntity p : participants) {
+            MeetingParticipantInfo info = new MeetingParticipantInfo();
+            info.setMeetingParticipantId(p.getMeetingParticipantId());
+            if (p.getUserType() == null) {
+                info.setName(p.getGuestName());
+            } else if (UserType.STAFF.equals(p.getUserType())) {
+                ApptDoctorInfo doctorInfo = apptPersonInfoBuilder.buildApptDoctorInfo(Long.valueOf(p.getUserId()));
+                if (doctorInfo != null) {
+                    String name = String.format("%s %s %s",
+                            doctorInfo.getSalutation() != null ? doctorInfo.getSalutation() : "",
+                            doctorInfo.getFirstName() != null ? doctorInfo.getFirstName() : "",
+                            doctorInfo.getLastName() != null ? doctorInfo.getLastName() : "").trim().replaceAll("\\s+", " ");
+                    info.setName(name);
+                }
+            } else if (UserType.PATIENT.equals(p.getUserType())) {
+                ApptPatientInfo patientInfo = apptPersonInfoBuilder.buildApptPatientInfo(p.getUserId());
+                info.setName(patientInfo.getName());
+            }
+            info.setUserType(p.getUserType());
+
+            // Password Visibility Logic
+            if (isDoctorOwner) {
+                // Doctor sees EVERYONE'S password
+                info.setPassword(p.getPassword());
+            } else if (isPatientOwner) {
+                // Patient sees ONLY their own password
+                if (UserType.PATIENT.equals(p.getUserType()) && p.getUserId().equals(actor.getActorId())) {
+                     info.setPassword(p.getPassword());
+                } else {
+                    info.setPassword(null);
+                }
+            } else {
+                // Anyone else (e.g. admin viewing details, or unauthenticated context) sees NO passwords
+                info.setPassword(null);
+            }
+
+            participantInfoList.add(info);
         }
         meetingDetails.setParticipants(participantInfoList);
         return meetingDetails;
