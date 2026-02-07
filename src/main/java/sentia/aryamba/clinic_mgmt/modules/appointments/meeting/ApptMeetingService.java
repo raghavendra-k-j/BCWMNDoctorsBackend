@@ -84,6 +84,7 @@ public class ApptMeetingService {
      * Join the meeting using meeting ID, participant ID, and password.
      * Code Review: COMPLETED
      */
+    @Transactional
     public MeetingToken joinMeeting(@NotBlank String meetingId, @NotNull Long meetingParticipantId, @NotBlank String password) {
         // Fetch participant and meeting, validating credentials and existence
         var participant = participantRepo.findByApptMeetingIdAndMeetingParticipantIdAndPassword(meetingId, meetingParticipantId, password).orElseThrow(() -> failJoinMeeting(HttpError.notFound(ms.get(MApptMgmt.join_meeting_not_found_detail))));
@@ -239,37 +240,34 @@ public class ApptMeetingService {
         meetingDetails.setSessionId(appt.getMeetingId());
         meetingDetails.setMeetingParticipantId(participant.getMeetingParticipantId());
 
+        var allParticipants = participantRepo.findAllByApptMeetingId(meetingId);
+
+        allParticipants.stream()
+                .filter(p -> p.getUserType() != null && p.getUserType().isStaff())
+                .findFirst()
+                .ifPresent(p -> meetingDetails.setDoctorParticipantId(p.getMeetingParticipantId()));
+
+        allParticipants.stream()
+                .filter(p -> p.getUserType() != null && p.getUserType().isPatient())
+                .findFirst()
+                .ifPresent(p -> meetingDetails.setPatientParticipantId(p.getMeetingParticipantId()));
+
         meetingDetails.setDoctorInfo(personInfoBuilder.buildApptDoctorInfo(appt.getDoctorId()));
         meetingDetails.setPatientInfo(personInfoBuilder.buildApptPatientInfo(appt.getPatientId()));
 
         meetingDetails.setStartsAt(appt.getStartsAt());
         meetingDetails.setEndsAt(appt.getEndsAt());
         meetingDetails.setDurationInMinutes(appt.getDurationInMinutes());
-        meetingDetails.setIsStarted(meeting.getStartedAt() != null);
-        
-        if (AttendeeRole.DOCTOR.equals(meetingDetails.getAttendeeRole())) {
-            // Doctor sees everyone's passwords including all guests
-             var allGuests = participantRepo.findAllByApptMeetingId(meetingId).stream()
-                .filter(MeetingParticipantEntity::isGuest)
-                .map(p -> new MeetingParticipantInfo(p.getMeetingParticipantId(), p.getGuestName(), p.getPassword(), p.getUserType()))
-                .toList();
-             meetingDetails.setGuests(allGuests);
+        meetingDetails.setStartedAt(meeting.getStartedAt());
+        meetingDetails.setEndedAt(meeting.getEndedAt());
 
-        } else if (AttendeeRole.PATIENT.equals(meetingDetails.getAttendeeRole())) {
-            // Patient sees guest info but no passwords
-             var allGuests = participantRepo.findAllByApptMeetingId(meetingId).stream()
+        boolean includePassword = AttendeeRole.DOCTOR.equals(meetingDetails.getAttendeeRole());
+
+        var allGuests = allParticipants.stream()
                 .filter(MeetingParticipantEntity::isGuest)
-                .map(p -> new MeetingParticipantInfo(p.getMeetingParticipantId(), p.getGuestName(), null, p.getUserType()))
+                .map(p -> new MeetingParticipantInfo(p.getMeetingParticipantId(), p.getGuestName(), includePassword ? p.getPassword() : null, p.getUserType()))
                 .toList();
-             meetingDetails.setGuests(allGuests);
-        } else {
-             // Guests see guest info but no passwords
-             var allGuests = participantRepo.findAllByApptMeetingId(meetingId).stream()
-                .filter(MeetingParticipantEntity::isGuest)
-                .map(p -> new MeetingParticipantInfo(p.getMeetingParticipantId(), p.getGuestName(), null, p.getUserType()))
-                .toList();
-             meetingDetails.setGuests(allGuests);
-        }
+        meetingDetails.setGuests(allGuests);
 
         return meetingDetails;
     }
@@ -359,6 +357,12 @@ public class ApptMeetingService {
                 .toList();
 
         response.setParticipants(participantStatuses);
+
+        // Compute isLiveNow: true if doctor is currently IN_CALL (active within threshold)
+        boolean isLiveNow = participantStatuses.stream()
+                .anyMatch(p -> AttendeeRole.DOCTOR.equals(p.getRole()) 
+                        && PresenceLocation.IN_CALL.equals(p.getPresenceLocation()));
+        response.setIsLiveNow(isLiveNow);
 
         return response;
     }

@@ -32,4 +32,9 @@ public class MeetingStatusRes {
      * List of participants with their live status.
      */
     private List<ParticipantStatusInfo> participants;
+
+    /**
+     * Whether the doctor/host is currently in the call room (IN_CALL presence location).
+     */
+    private Boolean isLiveNow;
 }

@@ -105,13 +105,24 @@ public class PatientDetailHelper {
         details.setInactivatedAt(entity.getInactivatedAt());
         details.setInactivatedReason(entity.getInactivatedReason());
 
-        if(entity.getAccountCreatedBy() !=null && entity.getAccountCreatedBy().trim().length() >0)
-        details.setAccountCreatedBy(entity.getAccountCreatedBy());
-        else {
-            Long createdBy = Long.parseLong(entity.getCreatedBy());
-            var staffEntity = staffRepo.findById(createdBy);
-            var roleEntity = roleRepo.findById(staffEntity.get().getRoleId());
-            details.setAccountCreatedBy(staffEntity.get().getFullName() +" - "+roleEntity.get().getName());
+        if (entity.getAccountCreatedBy() != null && entity.getAccountCreatedBy().trim().length() > 0) {
+            details.setAccountCreatedBy(entity.getAccountCreatedBy());
+        } else if (entity.getCreatedBy() != null) {
+            try {
+                Long createdBy = Long.parseLong(entity.getCreatedBy());
+                var staffEntityOpt = staffRepo.findById(createdBy);
+                if (staffEntityOpt.isPresent()) {
+                    var staff = staffEntityOpt.get();
+                    var roleEntityOpt = roleRepo.findById(staff.getRoleId());
+                    String roleName = roleEntityOpt.map(role -> " - " + role.getName()).orElse("");
+                    details.setAccountCreatedBy(staff.getFullName() + roleName);
+                } else {
+                    details.setAccountCreatedBy(entity.getCreatedBy());
+                }
+            } catch (NumberFormatException e) {
+                // createdBy is not a number (e.g. self-registered patient ID), use as is
+                details.setAccountCreatedBy(entity.getCreatedBy());
+            }
         }
         details.setSalutation(entity.getSalutation());
         details.setMaritalStatus(entity.getMarriageStatus());

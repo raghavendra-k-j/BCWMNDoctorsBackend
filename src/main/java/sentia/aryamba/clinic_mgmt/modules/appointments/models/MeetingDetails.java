@@ -28,13 +28,22 @@ public class MeetingDetails {
     private Long meetingParticipantId;
 
     private ApptDoctorInfo doctorInfo;
+
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long doctorParticipantId;
+
     private ApptPatientInfo patientInfo;
+
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long patientParticipantId;
+    
     private List<MeetingParticipantInfo> guests;
 
 
     private LocalDateTime startsAt;
     private LocalDateTime endsAt;
     private Integer durationInMinutes;
-    private Boolean isStarted;
+    private LocalDateTime startedAt;
+    private LocalDateTime endedAt;
 }
 
