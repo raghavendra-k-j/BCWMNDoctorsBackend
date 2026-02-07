@@ -73,6 +73,13 @@ public class ApptMeetingService {
         var info = new ActiveMeetingInfo();
         info.setApptId(activeMeeting.getApptId());
         info.setApptMeetingId(activeMeeting.getApptMeetingId());
+
+        // Fetch appointment to get patient ID
+        var appt = apptRepo.findById(activeMeeting.getApptId()).orElse(null);
+        if (appt != null) {
+            info.setPatientId(appt.getPatientId());
+        }
+
         return info;
     }
     //#endregion

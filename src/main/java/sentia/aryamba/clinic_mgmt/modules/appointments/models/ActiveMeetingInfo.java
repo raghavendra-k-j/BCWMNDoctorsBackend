@@ -18,4 +18,5 @@ public class ActiveMeetingInfo {
     @JsonSerialize(using = ToStringSerializer.class)
     private Long apptId;
     private String apptMeetingId;
+    private String patientId;
 }

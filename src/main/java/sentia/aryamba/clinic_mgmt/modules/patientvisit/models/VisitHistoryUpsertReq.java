@@ -9,9 +9,9 @@ import java.util.List;
 @Data
 public class VisitHistoryUpsertReq {
 
+    private Long apptId;
     private Integer visitHistoryId;
     private Integer visitId;
-    private Integer appointmentId;
 //    private String consultationMode;
 
 
