@@ -27,10 +27,9 @@ public interface MedicalHistoryDataRepository extends
     @Query("""
 SELECT m
 FROM MedicalHistoryData m
-WHERE m.patientId = :patientId
-  AND m.meddSelectedOption = 'YES'
+WHERE m.patientId = :patientId 
+AND m.visitType != 'Gynae'
 """)
     List<MedicalHistoryData> findSelectedHistoryByPatient(
-            @Param("patientId") String patientId
-    );
+            @Param("patientId") String patientId);
 }
