@@ -5,6 +5,8 @@ import lombok.Getter;
 public enum MPatientUploadedReport implements Msg {
 
     patient_uploaded_report_id_required("patient uploaded report ID is required."),
+    patient_id_required("patient ID is required."),
+
     get_patient_uploaded_report_details_failed_title("patient uploaded report Not Found"),
     get_patient_uploaded_report_details_failed_details("The patient uploaded report details you are looking for could not be found."),
 

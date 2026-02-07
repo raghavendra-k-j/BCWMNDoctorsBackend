@@ -4,6 +4,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -20,9 +21,11 @@ import java.time.LocalDateTime;
 public class PatientUploadedReportDetails {
 
 
+    @NotNull
     private Long patientUploadedReportId;
     private Long appointmentId;
     private Long branchId;
+    @NotNull
     private String patientId;
     private Long visitId;
     private Long doctorId;

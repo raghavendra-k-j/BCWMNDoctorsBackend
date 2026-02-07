@@ -7,9 +7,6 @@ import sentia.aryamba.clinic_mgmt.modules.patientreports.models.PatientUploadedR
 import sentia.aryamba.clinic_mgmt.modules.patientreports.repository.PatientUploadedReportRepository;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffActorService;
 
-import java.util.HashSet;
-import java.util.Set;
-
 @Service
 @RequiredArgsConstructor
 public class PatientUploadedReportDetailService {
@@ -68,5 +65,16 @@ public class PatientUploadedReportDetailService {
         details.setUpdater(updatedById != null ? actors.get(updatedById) : null);*/
 
         return details;
+    }
+
+
+    public PatientUploadedReportDetails buildScopedPatientUploadedDetailsById(String patientId, Integer patientUploadedReportId) {
+        if (  patientId == null) {
+            return null;
+        }
+        PatientUploadedReport patientIdAndPatientUploadedReportId =
+                patientUploadedReportRepository.findByPatientIdAndPatientUploadedReportId(patientId,patientUploadedReportId);
+        return buildPatientUploadedReport(patientIdAndPatientUploadedReportId);
+
     }
 }
