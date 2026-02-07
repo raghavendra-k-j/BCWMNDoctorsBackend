@@ -35,7 +35,7 @@ public class ReportMapper {
 
         String updatedBy = entity.getUpdatedBy();
         if (entity.getPatientId().equalsIgnoreCase(entity.getUpdatedBy())) {
-            dto.setUpdatedBy("Self");
+            dto.setUpdatedBy("Patient");
         } else {
             staffRepo.findById(Long.parseLong(updatedBy)).ifPresent(staff -> {
                 roleRepo.findById(staff.getRoleId()).ifPresent(role -> {
