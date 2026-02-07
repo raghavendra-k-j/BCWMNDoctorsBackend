@@ -35,6 +35,7 @@ public interface VisitHeaderRepository extends JpaRepository<VisitHeaderEntity, 
                 value = """
         SELECT vh
         FROM VisitHeaderEntity vh
+         JOIN StaffEntity s ON s.staffId = vh.seenBy
         WHERE vh.patientId = :patientId
           AND (:fromDate IS NULL OR vh.visitDate >= :fromDate)
           AND (:toDate IS NULL OR vh.visitDate <= :toDate)
@@ -43,6 +44,7 @@ public interface VisitHeaderRepository extends JpaRepository<VisitHeaderEntity, 
                 countQuery = """
         SELECT COUNT(vh)
         FROM VisitHeaderEntity vh
+         JOIN StaffEntity s ON s.staffId = vh.seenBy
         WHERE vh.patientId = :patientId
           AND (:fromDate IS NULL OR vh.visitDate >= :fromDate)
           AND (:toDate IS NULL OR vh.visitDate <= :toDate)

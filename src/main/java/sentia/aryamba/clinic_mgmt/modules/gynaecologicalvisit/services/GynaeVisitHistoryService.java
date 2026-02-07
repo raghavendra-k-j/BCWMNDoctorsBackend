@@ -16,6 +16,7 @@ import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.InvestigationHisto
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.PrescriptionDetailsEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.InvestigationHistoryRepository;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.PrescriptionDetailsRepository;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.DoctorRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 
@@ -218,6 +219,7 @@ public class GynaeVisitHistoryService {
         Map<Integer, VisitSummaryResponse> responseMap = new LinkedHashMap<>();
 
         for (VisitHeaderEntity vh : visitPage.getContent()) {
+           Optional<StaffEntity> staffEntity =  staffRepo.findById(vh.getSeenBy());
             responseMap.put(
                     vh.getVisitId(),
                     VisitSummaryResponse.builder()
@@ -227,6 +229,7 @@ public class GynaeVisitHistoryService {
                             .consultationMode(vh.getConsultationMode())
                             .visitDate(vh.getVisitDate())
                             .followUpDate(vh.getFollowUpDate())
+                            .seenBy(staffEntity.get().getFullName())
                             .labs(new ArrayList<>())
                             .scans(new ArrayList<>())
                             .build()

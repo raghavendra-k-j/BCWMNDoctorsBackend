@@ -17,6 +17,7 @@ public class VisitSummaryResponse {
     private String consultationMode;
     private LocalDate visitDate;
     private LocalDate followUpDate;
+    private String seenBy;
 
     private List<String> labs;
     private List<String> scans;

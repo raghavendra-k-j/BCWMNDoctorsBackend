@@ -25,6 +25,7 @@ import sentia.aryamba.clinic_mgmt.modules.patientreports.models.PatientUploadedR
 import sentia.aryamba.clinic_mgmt.modules.patientreports.models.PatientUploadedReportSearchRequest;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.repository.PatientUploadedReportRepository;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.specification.PatientUploadedReportSpecification;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.utils.PredicateBuilder;
@@ -240,8 +241,8 @@ public class PatientUploadedReportService {
     }
 
 
-    public PatientUploadedReportDetails getPatientUplodedReportId(CurrentStaff staff, String  patientId, Integer patientUploadedReportId) {
-        staffAccessService.ensureAuthorized(staff);
+    public PatientUploadedReportDetails getPatientUplodedReportId(CurrentActor staff, String  patientId, Integer patientUploadedReportId) {
+//        staffAccessService.ensureAuthorized(staff);
         if (patientId == null) {
             throw HttpException.badRequest(ms.get(MPatientUploadedReport.patient_id_required));
         }
