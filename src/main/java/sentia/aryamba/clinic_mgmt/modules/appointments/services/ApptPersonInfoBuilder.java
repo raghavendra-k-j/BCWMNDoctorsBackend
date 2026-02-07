@@ -36,6 +36,7 @@ public class ApptPersonInfoBuilder {
         ApptDoctorInfo doctorInfo = new ApptDoctorInfo();
         if (doctorEntity != null) doctorInfo.setDoctorId(doctorEntity.getStaffId());
         if (staffEntity != null) {
+            doctorInfo.setSalutation(staffEntity.getSalutation());
             doctorInfo.setFirstName(staffEntity.getFirstName());
             doctorInfo.setLastName(staffEntity.getLastName());
             doctorInfo.setProfilePictureUrl(staffEntity.getProfilePictureUrl());
@@ -76,12 +77,23 @@ public class ApptPersonInfoBuilder {
         ApptPatientInfo patientInfo = new ApptPatientInfo();
         patientInfo.setPatientId(patient.getPatientId());
         patientInfo.setHospitalNo(patient.getHospitalNo());
+        patientInfo.setSalutation(patient.getSalutation());
         patientInfo.setName(patient.getName());
         patientInfo.setProfilePictureUrl(patient.getProfilePictureUrl());
         patientInfo.setPhone(patient.getPhone());
         patientInfo.setEmail(patient.getEmail());
         return patientInfo;
     }
+
+    /**
+     * Builds appointment patient info DTO from patient ID, throwing if not found.
+     */
+    public ApptPatientInfo buildApptPatientInfo(@NotNull String patientId) {
+        PatientEntity patient = patientRepo.findById(patientId)
+                .orElseThrow(() -> new IllegalStateException("Patient not found with ID: " + patientId));
+        return buildApptPatientInfo(patient);
+    }
+
 
     /**
      * Builds appointment doctor info DTO from doctor ID.

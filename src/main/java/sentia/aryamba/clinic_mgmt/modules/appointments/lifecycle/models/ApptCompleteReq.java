@@ -16,4 +16,6 @@ public class ApptCompleteReq {
     private Long apptId;
 
     private Long visitId;
+
+    private boolean forceEnd = false;
 }

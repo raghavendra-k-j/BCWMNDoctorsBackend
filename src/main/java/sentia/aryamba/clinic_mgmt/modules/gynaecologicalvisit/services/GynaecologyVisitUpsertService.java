@@ -10,6 +10,8 @@ import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MVisitHistory;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptVisitEntity;
+import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptVisitRepo;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.context.GynaecologyVisitUpsertContext;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.entity.*;
@@ -27,6 +29,7 @@ import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
+import sentia.aryamba.clinic_mgmt.modules.visitmgmt.models.VisitInternalCategory;
 
 import java.time.LocalDate;
 import java.util.*;
@@ -45,6 +48,7 @@ public class GynaecologyVisitUpsertService {
 
 
     private final VisitHeaderRepository visitHeaderRepository;
+    private final ApptVisitRepo apptVisitRepo;
     private final ExaminationRepository examinationRepository;
     private final DiagnosisRepository diagnosisRepository;
     private final DiagnosisFollowUpReposistory diagnosisFollowUpReposistory;
@@ -168,6 +172,15 @@ public class GynaecologyVisitUpsertService {
         if (req.getVisitHeaderReq() != null) {
             visit = gynaeHelperService.buildVisitHeaderEntity(req.getVisitHeaderReq(), ctx);
             visit = visitHeaderRepository.save(visit);
+        }
+
+        // Create ApptVisitEntity if apptId is provided
+        if (req.getApptId() != null && visit != null) {
+            ApptVisitEntity apptVisit = new ApptVisitEntity();
+            apptVisit.setApptId(req.getApptId());
+            apptVisit.setVisitInternalCategory(VisitInternalCategory.GYNAE);
+            apptVisit.setVisitId(visit.getVisitId());
+            apptVisitRepo.save(apptVisit);
         }
 
         // Save prescriptions

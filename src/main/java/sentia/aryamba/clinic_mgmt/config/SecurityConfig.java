@@ -32,7 +32,8 @@ public class SecurityConfig {
                 "/swagger-ui.html",
                 apiPrefix + "/v3/api-docs/**",
                 "/swagger-resources/**",
-                "/webjars/**"
+                "/webjars/**",
+                "/ws/**"
         };
     }
 

@@ -1,4 +1,4 @@
-package sentia.aryamba.clinic_mgmt.modules.meeting.models;
+package sentia.aryamba.clinic_mgmt.modules.appointments.meeting;
 
 import lombok.Getter;
 

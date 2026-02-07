@@ -15,6 +15,7 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserTypeConverter;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -185,4 +186,12 @@ public class ApptEntity implements AuditTrackable<ApptEntity>, Cloneable {
             throw new AssertionError("Clone not supported", e);
         }
     }
+
+    public Integer getDurationInMinutes() {
+        if (startsAt != null && endsAt != null) {
+            return (int) Duration.between(startsAt, endsAt).toMinutes();
+        }
+        return null;
+    }
+
 }

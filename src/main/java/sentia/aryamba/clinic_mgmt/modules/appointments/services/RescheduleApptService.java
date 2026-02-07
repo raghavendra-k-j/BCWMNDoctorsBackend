@@ -201,7 +201,7 @@ public class RescheduleApptService {
             }
         });
 
-        return apptDtoBuilder.buildApptDetails(apptEntity);
+        return apptDtoBuilder.buildApptDetails(apptEntity, actor);
     }
 
 

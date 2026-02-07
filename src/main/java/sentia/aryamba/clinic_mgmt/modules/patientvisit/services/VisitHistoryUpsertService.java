@@ -24,6 +24,9 @@ import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptVisitEntity;
+import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptVisitRepo;
+import sentia.aryamba.clinic_mgmt.modules.visitmgmt.models.VisitInternalCategory;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -39,6 +42,7 @@ public class VisitHistoryUpsertService {
     private final VisitHistoryHelperService visitHistoryHelperService;
 
     private final VisitHistoryRepository visitHistoryRepo;
+    private final ApptVisitRepo apptVisitRepo;
     private final PrescriptionDetailsRepository presRepo;
     private final InvestigationHistoryRepository invRepo;
 
@@ -109,6 +113,15 @@ public class VisitHistoryUpsertService {
         // Build visit
         VisitHistoryEntity visit = buildVisitEntity(req, ctx);
         visit = visitHistoryRepo.save(visit);
+
+        // Create ApptVisitEntity if apptId is provided
+        if (req.getApptId() != null) {
+            ApptVisitEntity apptVisit = new ApptVisitEntity();
+            apptVisit.setApptId(req.getApptId());
+            apptVisit.setVisitInternalCategory(VisitInternalCategory.OTHER_VISIT);
+            apptVisit.setVisitId(visit.getVisitId());
+            apptVisitRepo.save(apptVisit);
+        }
 
         // Save prescriptions
         List<PrescriptionDetailsEntity> presList = buildPrescriptionEntities(req.getPrescriptions(), visit);
@@ -245,7 +258,7 @@ public class VisitHistoryUpsertService {
             entity.setCreatedBy(actor.getId());
             entity.setVisitId(req.getVisitId());
             entity.setVisitDate(LocalDate.now());
-            entity.setAppointmentId(req.getAppointmentId());
+//            entity.setAppointmentId(req.getApptId().intValue()); //TODO: Convert to Long and Fix it
             entity.setConsultationMode("Online");
             entity.setPatientId(req.getPatientId());
             entity.setDoctorId(actor.getId());
