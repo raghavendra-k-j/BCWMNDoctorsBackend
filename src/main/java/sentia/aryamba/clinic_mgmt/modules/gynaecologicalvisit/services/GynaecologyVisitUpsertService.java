@@ -3,6 +3,7 @@ package sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.services;
 import jakarta.transaction.Transactional;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
@@ -162,6 +163,12 @@ public class GynaecologyVisitUpsertService {
             return ResEither.error(apptVisitValidationError);
         }
 
+        // Perform Update Appointment Linkage Validation
+        var updateApptLinkageError = performUpdateAppointmentLinkageValidation(req, ctx);
+        if (updateApptLinkageError != null) {
+            return ResEither.error(updateApptLinkageError);
+        }
+
 
         // Clone old
         ExaminationEntity oldExaminationEntity = null;
@@ -180,8 +187,13 @@ public class GynaecologyVisitUpsertService {
         }
 
         // Create ApptVisitEntity if apptId is provided (ONLY for CREATE operations)
-        if (!ctx.isUpdate() && req.getApptId() != null && visit != null) {
-            apptVisitPersistenceHelper.createVisitLink(req.getApptId(), visit.getVisitId(), VisitInternalCategory.GYNAE, actor.getId());
+        if (!ctx.isUpdate() && req.getVisitHeaderReq().getApptId() != null && visit != null) {
+            apptVisitPersistenceHelper.createVisitLink(req.getVisitHeaderReq().getApptId(), visit.getVisitId(), VisitInternalCategory.GYNAE, actor.getId());
+        }
+
+        // Handle appointment linkage for updates
+        if (ctx.isUpdate()) {
+            handleAppointmentLinkageForUpdate(req, visit, actor);
         }
 
         // Save prescriptions
@@ -343,14 +355,54 @@ public class GynaecologyVisitUpsertService {
 
     private HttpError performApptVisitValidation(GynaecologyVisitUpsertReq req, GynaecologyVisitUpsertContext ctx) {
         // Only check for CREATE operations
-        if (!ctx.isUpdate() && req.getApptId() != null) {
+        if (!ctx.isUpdate() && req.getVisitHeaderReq().getApptId() != null) {
             // Check if visit already exists for this appointment
-            boolean apptVisitExists = apptVisitPersistenceHelper.existsByApptId(req.getApptId());
+            boolean apptVisitExists = apptVisitPersistenceHelper.existsByApptId(req.getVisitHeaderReq().getApptId());
             if (apptVisitExists) {
                 return HttpError.conflict(ms.get(MVisitHistory.visit_upsert_common_appt_already_exists));
             }
         }
         return null;
+    }
+
+    private HttpError performUpdateAppointmentLinkageValidation(GynaecologyVisitUpsertReq req, GynaecologyVisitUpsertContext ctx) {
+        // Only check for UPDATE operations
+        if (ctx.isUpdate() && ctx.getExistingVisitHeader() != null) {
+            Long existingApptId = ctx.getExistingVisitHeader().getAppointmentId();
+            Long requestApptId = req.getVisitHeaderReq().getApptId();
+
+            // If existing visit already has an appointmentId
+            if (existingApptId != null) {
+                // Only prevent if request tries to change to a different apptId
+                if (requestApptId != null && !existingApptId.equals(requestApptId)) {
+                    return HttpError.conflict("Cannot change appointment linkage for existing visit");
+                }
+            }
+        }
+        return null;
+    }
+
+    private void handleAppointmentLinkageForUpdate(GynaecologyVisitUpsertReq req, VisitHeaderEntity visit, CurrentStaff actor) {
+        // Only for UPDATE operations
+        if (visit != null && visit.getAppointmentId() == null) {
+            // If visit has no existing appointmentId and request provides one
+            if (req.getVisitHeaderReq().getApptId() != null) {
+                // Check if appointment is already linked to another visit
+                boolean apptVisitExists = apptVisitPersistenceHelper.existsByApptId(req.getVisitHeaderReq().getApptId());
+                if (apptVisitExists) {
+                    throw new HttpException(HttpStatus.CONFLICT, "Visit already exists for this appointment");
+                }
+                // Create the appointment-visit link
+                apptVisitPersistenceHelper.createVisitLink(
+                    req.getVisitHeaderReq().getApptId(),
+                    visit.getVisitId(),
+                    VisitInternalCategory.GYNAE,
+                    actor.getId()
+                );
+                // Update the visit's appointmentId
+                visit.setAppointmentId(req.getVisitHeaderReq().getApptId());
+            }
+        }
     }
 
 

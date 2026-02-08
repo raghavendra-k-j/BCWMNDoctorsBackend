@@ -40,7 +40,7 @@ public class GynaeHelperService {
             entity.setCreatedBy(actor.getId());
             entity.setVisitId(req.getVisitId());
             entity.setParentVisitId(req.getParentVisitId());
-            entity.setAppointmentId(req.getAppointmentId());
+            entity.setAppointmentId(req.getApptId());
             entity.setVisitDate(LocalDate.now());
             entity.setVisitTime(req.getVisitTime());
             entity.setPatientId(req.getPatientId());
