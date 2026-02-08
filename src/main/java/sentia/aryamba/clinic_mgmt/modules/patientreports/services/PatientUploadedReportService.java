@@ -26,7 +26,6 @@ import sentia.aryamba.clinic_mgmt.modules.patientreports.models.PatientUploadedR
 import sentia.aryamba.clinic_mgmt.modules.patientreports.repository.PatientUploadedReportRepository;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.specification.PatientUploadedReportSpecification;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
-import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.utils.PredicateBuilder;
 
@@ -63,7 +62,7 @@ public class PatientUploadedReportService {
 
 //        return patientUploadedReport.findByAppointmentId(appointmentId);
 
-        List<PatientUploadedReport> reports = patientUploadedReport.findByAppointmentIdAndIsActiveTrueOrderByAppointmentIdAsc(appointmentId);
+        List<PatientUploadedReport> reports = patientUploadedReport.findByAppointmentIdAndIsActiveTrueOrderByCreatedAtAsc(appointmentId);
 
         return reports.stream().map(r -> {
             PatientUploadedReportDTO dto = new PatientUploadedReportDTO();
