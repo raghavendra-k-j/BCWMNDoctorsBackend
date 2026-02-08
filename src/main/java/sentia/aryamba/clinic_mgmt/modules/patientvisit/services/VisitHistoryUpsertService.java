@@ -23,9 +23,7 @@ import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.VisitHistoryRe
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
-import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptVisitEntity;
-import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptVisitRepo;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptVisitPersistenceHelper;
 import sentia.aryamba.clinic_mgmt.modules.visitmgmt.models.VisitInternalCategory;
 
 import java.time.LocalDate;
@@ -42,7 +40,7 @@ public class VisitHistoryUpsertService {
     private final VisitHistoryHelperService visitHistoryHelperService;
 
     private final VisitHistoryRepository visitHistoryRepo;
-    private final ApptVisitRepo apptVisitRepo;
+    private final ApptVisitPersistenceHelper apptVisitPersistenceHelper;
     private final PrescriptionDetailsRepository presRepo;
     private final InvestigationHistoryRepository invRepo;
 
@@ -106,6 +104,12 @@ public class VisitHistoryUpsertService {
             return ResEither.error(validationError);
         }
 
+        // Perform Appointment Visit Validation
+        var apptVisitValidationError = performApptVisitValidation(req, ctx);
+        if (apptVisitValidationError != null) {
+            return ResEither.error(apptVisitValidationError);
+        }
+
 
         // Clone old
         VisitHistoryEntity oldVisitEntity = ctx.isUpdate() ? ctx.getExistingVisitHistory().clone() : null;
@@ -114,13 +118,9 @@ public class VisitHistoryUpsertService {
         VisitHistoryEntity visit = buildVisitEntity(req, ctx);
         visit = visitHistoryRepo.save(visit);
 
-        // Create ApptVisitEntity if apptId is provided
-        if (req.getApptId() != null) {
-            ApptVisitEntity apptVisit = new ApptVisitEntity();
-            apptVisit.setApptId(req.getApptId());
-            apptVisit.setVisitInternalCategory(VisitInternalCategory.OTHER_VISIT);
-            apptVisit.setVisitId(visit.getVisitId());
-            apptVisitRepo.save(apptVisit);
+        // Create ApptVisitEntity if apptId is provided (ONLY for CREATE operations)
+        if (!ctx.isUpdate() && req.getApptId() != null) {
+            apptVisitPersistenceHelper.createVisitLink(req.getApptId(), visit.getVisitId(), VisitInternalCategory.ANC_PNC, actor.getId());
         }
 
         // Save prescriptions
@@ -326,6 +326,18 @@ public class VisitHistoryUpsertService {
             return HttpError.conflict(ms.get(MVisitHistory.upsert_visitid_conflict_details));
         }
 
+        return null;
+    }
+
+    private HttpError performApptVisitValidation(VisitHistoryUpsertReq req, VisitUpsertContext ctx) {
+        // Only check for CREATE operations
+        if (!ctx.isUpdate() && req.getApptId() != null) {
+            // Check if visit already exists for this appointment
+            boolean apptVisitExists = apptVisitPersistenceHelper.existsByApptId(req.getApptId());
+            if (apptVisitExists) {
+                return HttpError.conflict(ms.get(MVisitHistory.visit_upsert_common_appt_already_exists));
+            }
+        }
         return null;
     }
 

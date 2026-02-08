@@ -41,10 +41,13 @@ public class ApptVisitEntity implements AuditTrackable<ApptVisitEntity>, Cloneab
     private VisitInternalCategory visitInternalCategory;
 
     @Column(name = ApptVisitConst.COL_VISIT_ID)
-    private Integer visitId;
+    private Long visitId;
 
     @Column(name = EntityConst.COL_CREATED_AT)
     private LocalDateTime createdAt;
+
+    @Column(name = EntityConst.COL_CREATED_BY)
+    private Long createdBy;
 
     @PrePersist
     protected void onCreate() {
@@ -66,7 +69,7 @@ public class ApptVisitEntity implements AuditTrackable<ApptVisitEntity>, Cloneab
     @Override
     @JsonIgnore
     public String getAuditRecordId() {
-        return apptVisitId != null ? apptVisitId.toString() : null;
+        return apptVisitId.toString();
     }
 
     @Override

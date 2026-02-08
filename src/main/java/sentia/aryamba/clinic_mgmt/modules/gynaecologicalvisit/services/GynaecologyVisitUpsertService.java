@@ -10,8 +10,7 @@ import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MVisitHistory;
-import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptVisitEntity;
-import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptVisitRepo;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptVisitPersistenceHelper;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.context.GynaecologyVisitUpsertContext;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.entity.*;
@@ -48,7 +47,7 @@ public class GynaecologyVisitUpsertService {
 
 
     private final VisitHeaderRepository visitHeaderRepository;
-    private final ApptVisitRepo apptVisitRepo;
+    private final ApptVisitPersistenceHelper apptVisitPersistenceHelper;
     private final ExaminationRepository examinationRepository;
     private final DiagnosisRepository diagnosisRepository;
     private final DiagnosisFollowUpReposistory diagnosisFollowUpReposistory;
@@ -157,6 +156,12 @@ public class GynaecologyVisitUpsertService {
             }
         }
 
+        // Perform Appointment Visit Validation
+        var apptVisitValidationError = performApptVisitValidation(req, ctx);
+        if (apptVisitValidationError != null) {
+            return ResEither.error(apptVisitValidationError);
+        }
+
 
         // Clone old
         ExaminationEntity oldExaminationEntity = null;
@@ -174,13 +179,9 @@ public class GynaecologyVisitUpsertService {
             visit = visitHeaderRepository.save(visit);
         }
 
-        // Create ApptVisitEntity if apptId is provided
-        if (req.getApptId() != null && visit != null) {
-            ApptVisitEntity apptVisit = new ApptVisitEntity();
-            apptVisit.setApptId(req.getApptId());
-            apptVisit.setVisitInternalCategory(VisitInternalCategory.GYNAE);
-            apptVisit.setVisitId(visit.getVisitId());
-            apptVisitRepo.save(apptVisit);
+        // Create ApptVisitEntity if apptId is provided (ONLY for CREATE operations)
+        if (!ctx.isUpdate() && req.getApptId() != null && visit != null) {
+            apptVisitPersistenceHelper.createVisitLink(req.getApptId(), visit.getVisitId(), VisitInternalCategory.GYNAE, actor.getId());
         }
 
         // Save prescriptions
@@ -337,6 +338,18 @@ public class GynaecologyVisitUpsertService {
                 return HttpError.conflict(ms.get(MVisitHistory.upsert_visitid_conflict_details));
         }
 
+        return null;
+    }
+
+    private HttpError performApptVisitValidation(GynaecologyVisitUpsertReq req, GynaecologyVisitUpsertContext ctx) {
+        // Only check for CREATE operations
+        if (!ctx.isUpdate() && req.getApptId() != null) {
+            // Check if visit already exists for this appointment
+            boolean apptVisitExists = apptVisitPersistenceHelper.existsByApptId(req.getApptId());
+            if (apptVisitExists) {
+                return HttpError.conflict(ms.get(MVisitHistory.visit_upsert_common_appt_already_exists));
+            }
+        }
         return null;
     }
 
