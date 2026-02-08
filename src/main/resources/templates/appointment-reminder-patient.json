@@ -1,0 +1,80 @@
+{
+  "templateCode": "APPT_REMINDER_PATIENT",
+  "templateName": "AppointmentReminderPatient",
+  "notificationMode": {
+    "whatsapp": [
+      {
+        "varId": 1,
+        "varDesc": "Doctor name",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "doctorName"
+      },
+      {
+        "varId": 2,
+        "varDesc": "Appointment date",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "appointmentDate"
+      },
+      {
+        "varId": 3,
+        "varDesc": "Appointment time",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "appointmentTime"
+      },
+      {
+        "varId": 4,
+        "varDesc": "Online meeting link",
+        "varType": "URL",
+        "varRef": "STATIC_URL",
+        "varValue": "meetingLink"
+      },
+      {
+        "varId": 5,
+        "varDesc": "Hospital contact number",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "supportNumber"
+      }
+    ],
+    "sms": [
+      {
+        "varId": 1,
+        "varDesc": "Doctor name",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "doctorName"
+      },
+      {
+        "varId": 2,
+        "varDesc": "Appointment date",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "appointmentDate"
+      },
+      {
+        "varId": 3,
+        "varDesc": "Appointment time",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "appointmentTime"
+      },
+      {
+        "varId": 4,
+        "varDesc": "Online meeting link",
+        "varType": "URL",
+        "varRef": "STATIC_URL",
+        "varValue": "meetingLink"
+      },
+      {
+        "varId": 5,
+        "varDesc": "Hospital contact number",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "supportNumber"
+      }
+    ]
+  }
+}

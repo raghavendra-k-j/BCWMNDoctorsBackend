@@ -1,0 +1,46 @@
+{
+  "templateCode": "REPORT_AVAILABLE",
+  "templateName": "LabScanReportAvailability",
+  "notificationMode": {
+    "whatsapp": [
+      {
+        "variable": 1,
+        "description": "Patient full name",
+        "type": "ENTITY_COLUMN_NAME",
+        "value": "patientName"
+      },
+      {
+        "variable": 2,
+        "description": "Type of report such as lab or scan",
+        "type": "ENTITY_COLUMN_NAME",
+        "value": "reportType"
+      },
+      {
+        "variable": 3,
+        "description": "URL to download or view the report",
+        "type": "STATIC_URL",
+        "value": "reportUrl"
+      }
+    ],
+    "sms": [
+      {
+        "variable": 1,
+        "description": "Patient full name",
+        "type": "ENTITY_COLUMN_NAME",
+        "value": "patientName"
+      },
+      {
+        "variable": 2,
+        "description": "Type of report such as lab or scan",
+        "type": "ENTITY_COLUMN_NAME",
+        "value": "reportType"
+      },
+      {
+        "variable": 3,
+        "description": "URL to download or view the report",
+        "type": "STATIC_URL",
+        "value": "reportUrl"
+      }
+    ]
+  }
+}

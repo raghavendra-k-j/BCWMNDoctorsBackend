@@ -1,0 +1,52 @@
+{
+  "templateCode": "PAYMENT_INITIATE_ONLINE",
+  "templateName": "OnlineConsultationPaymentInitiate",
+  "notificationMode": {
+    "whatsapp": [
+      {
+        "varId": 1,
+        "varDesc": "Payment amount to be paid",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "amount"
+      },
+      {
+        "varId": 2,
+        "varDesc": "Doctor name for the appointment",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "doctorName"
+      },
+      {
+        "varId": 3,
+        "varDesc": "Payment URL to complete transaction",
+        "varType": "URL",
+        "varRef": "STATIC_URL",
+        "varValue": "paymentUrl"
+      }
+    ],
+    "sms": [
+      {
+        "varId": 1,
+        "varDesc": "Payment amount to be paid",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "amount"
+      },
+      {
+        "varId": 2,
+        "varDesc": "Doctor name for the appointment",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "doctorName"
+      },
+      {
+        "varId": 3,
+        "varDesc": "Payment URL to complete transaction",
+        "varType": "URL",
+        "varRef": "STATIC_URL",
+        "varValue": "paymentUrl"
+      }
+    ]
+  }
+}

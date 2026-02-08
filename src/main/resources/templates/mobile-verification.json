@@ -1,0 +1,38 @@
+{
+  "templateCode": "MOBILE_VERIFY",
+  "templateName": "MobileNumberVerification",
+  "notificationMode": {
+    "whatsapp": [
+      {
+        "varId": 1,
+        "varDesc": "One-time password generated for mobile number verification",
+        "varType": "text",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "otp"
+      },
+      {
+        "varId": 2,
+        "varDesc": "Copycode",
+        "varType": "button",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "otp"
+      }
+    ],
+    "sms": [
+      {
+        "varId": 1,
+        "varDesc": "One-time password generated for mobile number verification",
+        "varType": "text",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "otp"
+      },
+      {
+        "varId": 2,
+        "description": "Duration",
+        "varType": "button",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "duration"
+      }
+    ]
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "templateCode": "APPT_CANCEL_DOCTOR",
+  "templateName": "AppointmentCancelledDoctor",
+  "notificationMode": {
+    "whatsapp": [
+      {
+        "varId": 1,
+        "varDesc": "Patient name",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "patientName"
+      },
+      {
+        "varId": 2,
+        "varDesc": "Appointment date",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "appointmentDate"
+      },
+      {
+        "varId": 3,
+        "varDesc": "Appointment time",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "appointmentTime"
+      }
+    ],
+    "sms": [
+      {
+        "varId": 1,
+        "varDesc": "Patient name",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "patientName"
+      },
+      {
+        "varId": 2,
+        "varDesc": "Appointment date",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "appointmentDate"
+      },
+      {
+        "varId": 3,
+        "varDesc": "Appointment time",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "appointmentTime"
+      }
+    ]
+  }
+}

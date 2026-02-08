@@ -4,44 +4,69 @@
   "notificationMode": {
     "whatsapp": [
       {
-        "variable": 1,
-        "description": "The Patient name value will be fetched from the PatientEntity ",
-        "type": "ENTITY_COLUMN_NAME",
-        "value": "name"
+        "varId": 1,
+        "varDesc": "The Patient name value will be fetched from the PatientEntity ",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "name"
       },
       {
-        "type": "STATIC_TEXT",
-        "value": "WMN Doctors"
+        "varId": 2,
+        "varDesc": "The Patient name value will be fetched from the PatientEntity ",
+        "varType": "TEXT",
+        "varRef": "STATIC_TEXT",
+        "varValue": "WMN Doctors"
       },
       {
-        "type": "ENTITY_COLUMN_NAME",
-        "value": "patientId"
+        "varId": 3,
+        "varDesc": "The Patient name value will be fetched from the PatientEntity ",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "patientId"
       },
       {
-        "type": "STATIC_TEXT",
-        "value": "9876543210"
+        "varId": 4,
+        "varDesc": "The Patient name value will be fetched from the PatientEntity ",
+        "varType": "TEXT",
+        "varRef": "STATIC_TEXT",
+        "varValue": "9876543210"
       },
       {
-        "type": "STATIC_TEXT",
-        "value": "wmnhealthcareservices.com"
+        "varId": 5,
+        "varDesc": "The Patient name value will be fetched from the PatientEntity ",
+        "varType": "TEXT",
+        "varRef": "STATIC_TEXT",
+        "varValue": "wmnhealthcareservices.com"
       }
     ],
     "sms": [
       {
-        "type": "ENTITY_COLUMN_NAME",
-        "value": "name"
+        "varId": 1,
+        "varDesc": "The Patient name value will be fetched from the PatientEntity ",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "name"
       },
       {
-        "type": "STATIC_TEXT",
-        "value": "WMN Doctors"
+        "varId": 2,
+        "varDesc": "The Patient name value will be fetched from the PatientEntity ",
+        "varType": "TEXT",
+        "varRef": "STATIC_TEXT",
+        "varValue": "WMN Doctors"
       },
       {
-        "type": "ENTITY_COLUMN_NAME",
-        "value": "patientId"
+        "varId": 3,
+        "varDesc": "The Patient name value will be fetched from the PatientEntity ",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "patientId"
       },
       {
-        "type": "STATIC_URL",
-        "value": "wmnhealthcareservices.com"
+        "varId": 4,
+        "varDesc": "The Patient name value will be fetched from the PatientEntity ",
+        "varType": "TEXT",
+        "varRef": "STATIC_URL",
+        "varValue": "wmnhealthcareservices.com"
       }
     ]
   }

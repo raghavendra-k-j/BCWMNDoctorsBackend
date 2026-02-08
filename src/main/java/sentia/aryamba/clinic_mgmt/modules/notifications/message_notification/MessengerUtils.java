@@ -9,7 +9,9 @@ import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.mes
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.message_builder.ParamType;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.message_builder.TemplateParamsData;
 
+import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
@@ -18,15 +20,21 @@ import java.util.List;
 @Slf4j
 @Component
 public class MessengerUtils {
+    private static final String TEMPLATE_BASE_PATH = "templates/";
 
     /// Method to Read the template/*.json file and convert To TemplateParamsData
-    public TemplateParamsData loadTemplateParams(String path) throws IOException {
+    public TemplateParamsData loadTemplateParams(String templateKey) throws IOException {
+        String templateClasspathPath = TEMPLATE_BASE_PATH + templateKey + ".json";
+        Resource resource = new ClassPathResource(templateClasspathPath);
+        if (!resource.exists()) {
+            throw new FileNotFoundException("Template not found in classpath: " + templateClasspathPath);
+        }
         try {
-            Resource resource = new ClassPathResource(path);
+            InputStream is = resource.getInputStream();
             ObjectMapper mapper = new ObjectMapper();
-            return mapper.readValue(resource.getInputStream(), TemplateParamsData.class);
+            return mapper.readValue(is, TemplateParamsData.class);
         } catch (Exception e) {
-            log.error("Error when creating template data from the Json [{}]", path);
+            log.error("Failed to load template JSON from classpath [{}]", templateClasspathPath,e);
             throw e;
         }
     }
@@ -37,14 +45,14 @@ public class MessengerUtils {
 
         for (ParamAndType param : templateParams) {
 
-            if (param.getType()==ParamType.ENTITY_COLUMN_NAME || param.getType()==ParamType.ENTITY_COLUMN_URL) {
-                String fieldName = param.getValue();
+            if (param.getVarRef()==ParamType.ENTITY_COLUMN_NAME || param.getVarRef()==ParamType.ENTITY_COLUMN_URL) {
+                String fieldName = param.getVarValue();
                 Object value = getFieldValue(entity, fieldName);
                 ParamAndType updatedParamAndType;
-                if (param.getType()==ParamType.ENTITY_COLUMN_URL) {
-                    updatedParamAndType = param.toBuilder().value(value!=null ? value.toString():"").type(ParamType.STATIC_URL).build();
+                if (param.getVarRef()==ParamType.ENTITY_COLUMN_URL) {
+                    updatedParamAndType = param.toBuilder().varValue(value!=null ? value.toString():"").varRef(ParamType.STATIC_URL).build();
                 } else {
-                    updatedParamAndType = param.toBuilder().value(value!=null ? value.toString():"").build();
+                    updatedParamAndType = param.toBuilder().varValue(value!=null ? value.toString():"").build();
                 }
                 resolvedValues.add(updatedParamAndType);
             } else {

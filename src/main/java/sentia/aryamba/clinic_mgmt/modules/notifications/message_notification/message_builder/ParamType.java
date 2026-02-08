@@ -10,5 +10,9 @@ package sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.me
  **/
 public enum ParamType {
     // DB column name reference
-    ENTITY_COLUMN_NAME, STATIC_TEXT, STATIC_URL, ENTITY_COLUMN_URL
+    ENTITY_COLUMN_NAME, STATIC_TEXT, STATIC_URL, ENTITY_COLUMN_URL,
+    // WhatsApp Header Media
+    MEDIA_DOCUMENT,
+    MEDIA_IMAGE,
+    MEDIA_VIDEO
 }

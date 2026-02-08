@@ -1,0 +1,66 @@
+{
+  "templateCode": "PAYMENT_PENDING",
+  "templateName": "PaymentPending",
+  "notificationMode": {
+    "whatsapp": [
+      {
+        "varId": 1,
+        "varDesc": "Payment amount pending",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "amount"
+      },
+      {
+        "varId": 2,
+        "varDesc": "Doctor name for the appointment",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "doctorName"
+      },
+      {
+        "varId": 3,
+        "varDesc": "Payment URL to complete transaction",
+        "varType": "URL",
+        "varRef": "STATIC_URL",
+        "varValue": "paymentUrl"
+      },
+      {
+        "varId": 4,
+        "varDesc": "Time in minutes before payment link expires",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "expiryMinutes"
+      }
+    ],
+    "sms": [
+      {
+        "varId": 1,
+        "varDesc": "Payment amount pending",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "amount"
+      },
+      {
+        "varId": 2,
+        "varDesc": "Doctor name for the appointment",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "doctorName"
+      },
+      {
+        "varId": 3,
+        "varDesc": "Payment URL to complete transaction",
+        "varType": "URL",
+        "varRef": "STATIC_URL",
+        "varValue": "paymentUrl"
+      },
+      {
+        "varId": 4,
+        "varDesc": "Time in minutes before payment link expires",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "expiryMinutes"
+      }
+    ]
+  }
+}

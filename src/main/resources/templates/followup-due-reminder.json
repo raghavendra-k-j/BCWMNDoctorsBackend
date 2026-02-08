@@ -1,0 +1,34 @@
+{
+  "templateCode": "FOLLOWUP_DUE",
+  "templateName": "FollowupDueReminder",
+  "notificationMode": {
+    "whatsapp": [
+      {
+        "variable": 1,
+        "description": "Doctor name for whom follow-up is due",
+        "type": "ENTITY_COLUMN_NAME",
+        "value": "doctorName"
+      },
+      {
+        "variable": 2,
+        "description": "Hospital contact number for scheduling follow-up",
+        "type": "ENTITY_COLUMN_NAME",
+        "value": "supportNumber"
+      }
+    ],
+    "sms": [
+      {
+        "variable": 1,
+        "description": "Doctor name for whom follow-up is due",
+        "type": "ENTITY_COLUMN_NAME",
+        "value": "doctorName"
+      },
+      {
+        "variable": 2,
+        "description": "Hospital contact number for scheduling follow-up",
+        "type": "ENTITY_COLUMN_NAME",
+        "value": "supportNumber"
+      }
+    ]
+  }
+}

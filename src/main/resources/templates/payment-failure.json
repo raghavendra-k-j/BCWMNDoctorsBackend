@@ -1,0 +1,52 @@
+{
+  "templateCode": "PAYMENT_FAILURE",
+  "templateName": "PaymentFailure",
+  "notificationMode": {
+    "whatsapp": [
+      {
+        "varId": 1,
+        "varDesc": "Payment amount attempted",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "amount"
+      },
+      {
+        "varId": 2,
+        "varDesc": "Doctor name for the appointment",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "doctorName"
+      },
+      {
+        "varId": 3,
+        "varDesc": "Retry payment URL",
+        "varType": "URL",
+        "varRef": "STATIC_URL",
+        "varValue": "retryUrl"
+      }
+    ],
+    "sms": [
+      {
+        "varId": 1,
+        "varDesc": "Payment amount attempted",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "amount"
+      },
+      {
+        "varId": 2,
+        "varDesc": "Doctor name for the appointment",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "doctorName"
+      },
+      {
+        "varId": 3,
+        "varDesc": "Retry payment URL",
+        "varType": "URL",
+        "varRef": "STATIC_URL",
+        "varValue": "retryUrl"
+      }
+    ]
+  }
+}

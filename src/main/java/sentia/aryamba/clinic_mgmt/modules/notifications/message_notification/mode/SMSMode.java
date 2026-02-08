@@ -1,10 +1,7 @@
 package sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.mode;
 
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.*;
 import org.springframework.web.client.RestTemplate;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.config.SmsMessengerConfig;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.message_builder.ParamAndType;
@@ -40,8 +37,8 @@ public class SMSMode extends NotificationMode {
             Map<String, Object> custom = new HashMap<>();
             for (int i = 0; i < messengerParams.params.size(); i++) {
                 ParamAndType paramAndType = messengerParams.params.get(i);
-                String value = paramAndType.getValue();
-                if (paramAndType.getType()==ParamType.STATIC_URL) {
+                String value = paramAndType.getVarValue();
+                if (paramAndType.getVarRef()==ParamType.STATIC_URL) {
                     custom.put("var" + (i + 1), smsMessengerConfig.getRedirectUrl());
                 } else {
                     custom.put("var" + (i + 1), value);
@@ -57,8 +54,11 @@ public class SMSMode extends NotificationMode {
             HttpEntity<Map<String, Object>> request = new HttpEntity<>(body, headers);
             String url = smsMessengerConfig.getBaseUrl() + smsMessengerConfig.getSubUrl();
             ResponseEntity<String> response = restTemplate.postForEntity(url, request, String.class);
-
-            log.info("SMS sent successfully: {}", response.getBody());
+            if(response.getStatusCode() == HttpStatusCode.valueOf(200)){
+                log.info("SMS sent successfully: {}", response.getBody());
+            }else{
+                log.error("SMS failed to send {} with Status code {}", response.getBody(), response.getStatusCode());
+            }
 
         } catch (Exception e) {
             log.error("SMS sending failed: {}", e.getMessage(), e);

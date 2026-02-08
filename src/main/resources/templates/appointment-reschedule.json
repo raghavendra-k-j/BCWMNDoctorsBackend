@@ -1,0 +1,66 @@
+{
+  "templateCode": "APPT_RESCHEDULE",
+  "templateName": "AppointmentReschedule",
+  "notificationMode": {
+    "whatsapp": [
+      {
+        "varId": 1,
+        "varDesc": "Doctor name",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "doctorName"
+      },
+      {
+        "varId": 2,
+        "varDesc": "Updated appointment date and time",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "rescheduledDateTime"
+      },
+      {
+        "varId": 3,
+        "varDesc": "Online meeting link",
+        "varType": "URL",
+        "varRef": "STATIC_URL",
+        "varValue": "meetingLink"
+      },
+      {
+        "varId": 4,
+        "varDesc": "Patient portal URL",
+        "varType": "URL",
+        "varRef": "STATIC_URL",
+        "varValue": "portalUrl"
+      }
+    ],
+    "sms": [
+      {
+        "varId": 1,
+        "varDesc": "Doctor name",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "doctorName"
+      },
+      {
+        "varId": 2,
+        "varDesc": "Updated appointment date and time",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "rescheduledDateTime"
+      },
+      {
+        "varId": 3,
+        "varDesc": "Online meeting link",
+        "varType": "URL",
+        "varRef": "STATIC_URL",
+        "varValue": "meetingLink"
+      },
+      {
+        "varId": 4,
+        "varDesc": "Patient portal URL",
+        "varType": "URL",
+        "varRef": "STATIC_URL",
+        "varValue": "portalUrl"
+      }
+    ]
+  }
+}

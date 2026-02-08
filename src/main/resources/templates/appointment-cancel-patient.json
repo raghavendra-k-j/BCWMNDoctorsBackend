@@ -1,0 +1,66 @@
+{
+  "templateCode": "APPT_CANCEL_PATIENT",
+  "templateName": "AppointmentCancelledPatient",
+  "notificationMode": {
+    "whatsapp": [
+      {
+        "varId": 1,
+        "varDesc": "Doctor name",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "doctorName"
+      },
+      {
+        "varId": 2,
+        "varDesc": "Appointment date",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "appointmentDate"
+      },
+      {
+        "varId": 3,
+        "varDesc": "Appointment time",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "appointmentTime"
+      },
+      {
+        "varId": 4,
+        "varDesc": "Hospital contact number",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "supportNumber"
+      }
+    ],
+    "sms": [
+      {
+        "varId": 1,
+        "varDesc": "Doctor name",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "doctorName"
+      },
+      {
+        "varId": 2,
+        "varDesc": "Appointment date",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "appointmentDate"
+      },
+      {
+        "varId": 3,
+        "varDesc": "Appointment time",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "appointmentTime"
+      },
+      {
+        "varId": 4,
+        "varDesc": "Hospital contact number",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "supportNumber"
+      }
+    ]
+  }
+}

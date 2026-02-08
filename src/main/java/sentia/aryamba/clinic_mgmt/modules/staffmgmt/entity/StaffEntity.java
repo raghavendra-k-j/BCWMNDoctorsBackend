@@ -12,6 +12,7 @@ import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
 import sentia.aryamba.clinic_mgmt.modules.commons.entities.Gender;
 import sentia.aryamba.clinic_mgmt.modules.commons.entities.GenderConverter;
+import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.message_builder.MessageTemplateData;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.constants.PatientConst;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.StaffConst;
 
@@ -24,7 +25,7 @@ import java.util.List;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-public class StaffEntity implements AuditTrackable<StaffEntity>, Cloneable, UserEntity {
+public class StaffEntity extends MessageTemplateData implements AuditTrackable<StaffEntity>, Cloneable, UserEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

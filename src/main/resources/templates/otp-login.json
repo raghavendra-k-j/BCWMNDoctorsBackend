@@ -1,0 +1,46 @@
+{
+  "templateCode": "OTP_LOGIN",
+  "templateName": "OTPLoginVerification",
+  "notificationMode": {
+    "whatsapp": [
+      {
+        "variable": 1,
+        "description": "User identifier such as mobile number or username",
+        "type": "ENTITY_COLUMN_NAME",
+        "value": "userIdentifier"
+      },
+      {
+        "variable": 2,
+        "description": "One-time password generated for login verification",
+        "type": "ENTITY_COLUMN_NAME",
+        "value": "otp"
+      },
+      {
+        "variable": 3,
+        "description": "OTP validity duration in minutes",
+        "type": "ENTITY_COLUMN_NAME",
+        "value": "otpValidityMinutes"
+      }
+    ],
+    "sms": [
+      {
+        "variable": 1,
+        "description": "User identifier such as mobile number or username",
+        "type": "ENTITY_COLUMN_NAME",
+        "value": "userIdentifier"
+      },
+      {
+        "variable": 2,
+        "description": "One-time password generated for login verification",
+        "type": "ENTITY_COLUMN_NAME",
+        "value": "otp"
+      },
+      {
+        "variable": 3,
+        "description": "OTP validity duration in minutes",
+        "type": "ENTITY_COLUMN_NAME",
+        "value": "otpValidityMinutes"
+      }
+    ]
+  }
+}

@@ -151,23 +151,29 @@ public class PatientUpsertService {
 
         PatientEntity patientEntity = buildPatientEntity(req, ctx,req.getBranchId());
 
-        if(!ctx.isUpdate()){
-            /// Todo When its only Registration of the Patient - Send Whatsapp Notification
-            String patientPhoneNumber = patientEntity.getPhone();
-            if(patientPhoneNumber == null || patientPhoneNumber.isEmpty()){
-                patientPhoneNumber = patientEntity.getPhoneSecondary();
-            }
-            if(patientPhoneNumber == null || patientPhoneNumber.isEmpty()){
-                log.error("Phone Number Not found for Patient {} So, Unable to Send Notification", patientEntity.getPatientId());
-            }
-//            notificationMessageHandler.triggerNotification(patientEntity, NotificationUseCase.PatientRegistration, patientPhoneNumber);
-        }
+
         // Persist Patient Entity
         patientEntity = patientRepo.save(patientEntity);
 
         // Audit Changes
         if (ctx.isUpdate()) {
             auditHelperService.auditUpdates(patientEntity, oldPatientEntity, actor);
+        }
+
+        /// Todo When its only Registration of the Patient - Send SMS/Whatsapp Notification
+        if(!ctx.isUpdate()){
+            String patientPhoneNumber = patientEntity.getPhone();
+            String whatsAppPhoneNumber = patientEntity.getWhatsappNo();
+            if(patientPhoneNumber == null || patientPhoneNumber.isEmpty()){
+                patientPhoneNumber = patientEntity.getPhoneSecondary();
+            }
+            if(patientPhoneNumber == null || patientPhoneNumber.isEmpty()){
+                log.error("Phone Number Not found for Patient {} So, Unable to Send SMS Notification", patientEntity.getPatientId());
+            }
+            if(whatsAppPhoneNumber == null || whatsAppPhoneNumber.isEmpty()){
+                log.error("Phone Number Not found for Patient {} So, Unable to Send WhatsApp Notification", patientEntity.getPatientId());
+            }
+            notificationMessageHandler.triggerNotification(patientEntity, NotificationUseCase.PatientRegistrationSuccess, patientPhoneNumber,whatsAppPhoneNumber);
         }
 
         return ResEither.value(patientEntity);

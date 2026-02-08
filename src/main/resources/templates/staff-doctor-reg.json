@@ -1,0 +1,52 @@
+{
+  "templateCode": "REG_DOCTOR_STAFF",
+  "templateName": "DoctorStaffRegistrationSuccess",
+  "notificationMode": {
+    "whatsapp": [
+      {
+        "varId": 1,
+        "varDesc": "Staff or doctor first name fetched from StaffEntity",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "firstName"
+      },
+      {
+        "varId": 2,
+        "varDesc": "Static brand name displayed in the message",
+        "varType": "TEXT",
+        "varRef": "STATIC_TEXT",
+        "varValue": "WMN Doctors"
+      },
+      {
+        "varId": 3,
+        "varDesc": "Hospital website URL",
+        "varType": "URL",
+        "varRef": "STATIC_TEXT",
+        "varValue": "wmnhealthcareservices.com"
+      }
+    ],
+    "sms": [
+      {
+        "varId": 1,
+        "varDesc": "Staff or doctor first name fetched from StaffEntity",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "firstName"
+      },
+      {
+        "varId": 2,
+        "varDesc": "Static brand name displayed in the message",
+        "varType": "TEXT",
+        "varRef": "STATIC_TEXT",
+        "varValue": "WMN Doctors"
+      },
+      {
+        "varId": 3,
+        "varDesc": "Hospital website URL",
+        "varType": "URL",
+        "varRef": "STATIC_URL",
+        "varValue": "wmnhealthcareservices.com"
+      }
+    ]
+  }
+}

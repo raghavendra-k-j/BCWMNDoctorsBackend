@@ -41,7 +41,7 @@ public class NotificationMessageHandler {
      * @param notificationType Enum representing the notification use case defined in NotificationChannelMaster table
      * @param phoneNumber      Recipient phone number (10 or 12 digits)
      */
-    public void triggerNotification(MessageTemplateData entity, NotificationUseCase notificationType, String phoneNumber) {
+    public void triggerNotification(MessageTemplateData entity, NotificationUseCase notificationType, String phoneNumber, String whatsAppPhoneNumber) {
 
         try {
             /// Get record from NTCM table using the useCase Name
@@ -57,8 +57,12 @@ public class NotificationMessageHandler {
             /// From getTemplateParamsPath, will retrieve the
             TemplateParamsData templateParamsData = messengerUtils.loadTemplateParams(notificationChannelDto.getTemplateParamsPath());
             Map<String, List<ParamAndType>> notificationModeParams = templateParamsData.getNotificationMode();
-            addNotificationModeIfEnabled(notificationChannelDto.getNotifWhatsappEnabled(), MessengerConstants.whatsApp, notificationChannelDto.getWaTemplateName(), phoneNumber,
+            // WhatsApp
+            if(whatsAppPhoneNumber.isEmpty())
+                whatsAppPhoneNumber = phoneNumber;
+            addNotificationModeIfEnabled(notificationChannelDto.getNotifWhatsappEnabled(), MessengerConstants.whatsApp, notificationChannelDto.getWaTemplateName(), whatsAppPhoneNumber,
                                          entity, notificationModeParams, notificationModeList, WhatsappMode::new);
+            // SMS
             addNotificationModeIfEnabled(notificationChannelDto.getNotifSmsEnabled(), MessengerConstants.sms, notificationChannelDto.getSmsTemplateId(), phoneNumber, entity,
                                          notificationModeParams, notificationModeList, SMSMode::new);
 
