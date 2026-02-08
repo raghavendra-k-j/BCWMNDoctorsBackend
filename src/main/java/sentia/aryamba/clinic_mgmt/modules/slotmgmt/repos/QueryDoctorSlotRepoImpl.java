@@ -42,6 +42,7 @@ public class QueryDoctorSlotRepoImpl implements QueryDoctorSlotRepo {
     private static final String DATA_QUERY_TEMPLATE = """
             SELECT
               s.${staffId} AS doctorId,
+              s.${salutation} AS salutation,
               s.${firstName} AS firstName,
               s.${lastName} AS lastName,
               s.${profilePictureUrl} AS profilePictureUrl,
@@ -64,7 +65,7 @@ public class QueryDoctorSlotRepoImpl implements QueryDoctorSlotRepo {
               AND ds.${endsAt} < :endsAt
               AND s.${isActive} = :isActive
               ${additionalWhere}
-            GROUP BY s.${staffId}, s.${firstName}, s.${lastName},
+            GROUP BY s.${staffId}, s.${salutation}, s.${firstName}, s.${lastName},
                      s.${profilePictureUrl}, s.${showProfilePicture},
                      d.${speciality}, d.${yearsOfExperience}
             ORDER BY s.${staffId}
@@ -90,6 +91,7 @@ public class QueryDoctorSlotRepoImpl implements QueryDoctorSlotRepo {
      */
     private static final Map<String, String> BASE_PLACEHOLDERS = Map.ofEntries(
             Map.entry("staffId", StaffConst.COL_STAFF_ID),
+            Map.entry("salutation", StaffConst.COL_SALUTATION),
             Map.entry("firstName", StaffConst.COL_FIRST_NAME),
             Map.entry("lastName", StaffConst.COL_LAST_NAME),
             Map.entry("profilePictureUrl", StaffConst.COL_PROFILE_PICTURE_URL),
@@ -199,13 +201,14 @@ public class QueryDoctorSlotRepoImpl implements QueryDoctorSlotRepo {
 
         return rows.stream().map(row -> new DoctorSlotsProj(
                 ((Number) row[0]).longValue(), //doctorId
-                (String) row[1], //firstName
-                (String) row[2], //lastName
-                (String) row[3], //profilePictureUrl
-                (Boolean) row[4], //showProfilePicture
-                (String) row[5], //specialization
-                (Integer) row[6], //yearsOfExperience
-                (String) row[7]) //slotsJson
+                (String) row[1], //salutation
+                (String) row[2], //firstName
+                (String) row[3], //lastName
+                (String) row[4], //profilePictureUrl
+                (Boolean) row[5], //showProfilePicture
+                (String) row[6], //specialization
+                (Integer) row[7], //yearsOfExperience
+                (String) row[8]) //slotsJson
         ).toList();
     }
 

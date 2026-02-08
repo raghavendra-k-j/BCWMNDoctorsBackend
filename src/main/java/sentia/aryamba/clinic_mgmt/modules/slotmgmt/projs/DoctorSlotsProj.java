@@ -11,6 +11,7 @@ import lombok.Setter;
 @Setter
 public class DoctorSlotsProj {
     private Long doctorId;
+    private String salutation;
     private String firstName;
     private String lastName;
     private String profilePictureUrl;

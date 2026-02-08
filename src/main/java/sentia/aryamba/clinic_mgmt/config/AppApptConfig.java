@@ -40,6 +40,13 @@ public class AppApptConfig {
      */
     @Value("${appointment.payment.min-refund-amount:1}")
     private BigDecimal apptMinRefundAmt;
+    /**
+     * Maximum number of guest participants allowed in a meeting.
+     * Default: 5
+     */
+    @Value("${appointment.meeting.max-guest-participants:5}")
+    private int maxGuestParticipants;
+
     //#region Scheduler Configuration
 
     /**
