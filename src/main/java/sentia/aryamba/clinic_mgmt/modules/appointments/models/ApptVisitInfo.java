@@ -16,6 +16,7 @@ public class ApptVisitInfo {
     private Long apptVisitId;
     private Long apptId;
     private VisitInternalCategory visitInternalCategory;
+    private Long visitId;
     private String complaints;
     private LocalDateTime createdAt;
 }
