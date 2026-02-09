@@ -21,9 +21,9 @@ public interface VerificationRepo extends JpaRepository<VerificationEntity, Long
      * Used for user-based rate limiting.
      */
     @Query("""
-        SELECT COUNT(v) FROM VerificationEntity v 
-        WHERE v.staffId = :staffId 
-        AND v.intent = :intent 
+        SELECT COUNT(v) FROM VerificationEntity v
+        WHERE v.staffId = :staffId
+        AND v.intent = :intent
         AND v.createdAt >= :since
         """)
     long countByStaffIdAndIntentSince(
@@ -37,9 +37,9 @@ public interface VerificationRepo extends JpaRepository<VerificationEntity, Long
      * Used for user-based rate limiting.
      */
     @Query("""
-        SELECT COUNT(v) FROM VerificationEntity v 
-        WHERE v.patientId = :patientId 
-        AND v.intent = :intent 
+        SELECT COUNT(v) FROM VerificationEntity v
+        WHERE v.patientId = :patientId
+        AND v.intent = :intent
         AND v.createdAt >= :since
         """)
     long countByPatientIdAndIntentSince(

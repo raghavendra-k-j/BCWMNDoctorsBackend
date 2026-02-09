@@ -32,6 +32,8 @@ public class ApptDetails {
     private LastRescheduleInfo lastRescheduleInfo;
     private ApptCancellationInfo cancellationInfo;
 
+    private ApptVisitInfo visitInfo;
+
     private ClinicalCategory clinicalCategory;
     private ApptType apptType;
     private String reason;

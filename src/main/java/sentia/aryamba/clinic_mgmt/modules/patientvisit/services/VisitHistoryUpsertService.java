@@ -3,6 +3,7 @@ package sentia.aryamba.clinic_mgmt.modules.patientvisit.services;
 import jakarta.transaction.Transactional;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
@@ -23,9 +24,7 @@ import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.VisitHistoryRe
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
-import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptVisitEntity;
-import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptVisitRepo;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptVisitPersistenceHelper;
 import sentia.aryamba.clinic_mgmt.modules.visitmgmt.models.VisitInternalCategory;
 
 import java.time.LocalDate;
@@ -42,7 +41,7 @@ public class VisitHistoryUpsertService {
     private final VisitHistoryHelperService visitHistoryHelperService;
 
     private final VisitHistoryRepository visitHistoryRepo;
-    private final ApptVisitRepo apptVisitRepo;
+    private final ApptVisitPersistenceHelper apptVisitPersistenceHelper;
     private final PrescriptionDetailsRepository presRepo;
     private final InvestigationHistoryRepository invRepo;
 
@@ -106,6 +105,18 @@ public class VisitHistoryUpsertService {
             return ResEither.error(validationError);
         }
 
+        // Perform Appointment Visit Validation
+        var apptVisitValidationError = performApptVisitValidation(req, ctx);
+        if (apptVisitValidationError != null) {
+            return ResEither.error(apptVisitValidationError);
+        }
+
+        // Perform Update Appointment Linkage Validation
+        var updateApptLinkageError = performUpdateAppointmentLinkageValidation(req, ctx);
+        if (updateApptLinkageError != null) {
+            return ResEither.error(updateApptLinkageError);
+        }
+
 
         // Clone old
         VisitHistoryEntity oldVisitEntity = ctx.isUpdate() ? ctx.getExistingVisitHistory().clone() : null;
@@ -114,13 +125,14 @@ public class VisitHistoryUpsertService {
         VisitHistoryEntity visit = buildVisitEntity(req, ctx);
         visit = visitHistoryRepo.save(visit);
 
-        // Create ApptVisitEntity if apptId is provided
-        if (req.getApptId() != null) {
-            ApptVisitEntity apptVisit = new ApptVisitEntity();
-            apptVisit.setApptId(req.getApptId());
-            apptVisit.setVisitInternalCategory(VisitInternalCategory.OTHER_VISIT);
-            apptVisit.setVisitId(visit.getVisitId());
-            apptVisitRepo.save(apptVisit);
+        // Create ApptVisitEntity if apptId is provided (ONLY for CREATE operations)
+        if (!ctx.isUpdate() && req.getApptId() != null) {
+            apptVisitPersistenceHelper.createVisitLink(req.getApptId(), visit.getVisitId(), VisitInternalCategory.ANC_PNC, actor.getId());
+        }
+
+        // Handle appointment linkage for updates
+        if (ctx.isUpdate()) {
+            handleAppointmentLinkageForUpdate(req, visit, actor);
         }
 
         // Save prescriptions
@@ -327,6 +339,58 @@ public class VisitHistoryUpsertService {
         }
 
         return null;
+    }
+
+    private HttpError performApptVisitValidation(VisitHistoryUpsertReq req, VisitUpsertContext ctx) {
+        // Only check for CREATE operations
+        if (!ctx.isUpdate() && req.getApptId() != null) {
+            // Check if visit already exists for this appointment
+            boolean apptVisitExists = apptVisitPersistenceHelper.existsByApptId(req.getApptId());
+            if (apptVisitExists) {
+                return HttpError.conflict(ms.get(MVisitHistory.visit_upsert_common_appt_already_exists));
+            }
+        }
+        return null;
+    }
+
+    private HttpError performUpdateAppointmentLinkageValidation(VisitHistoryUpsertReq req, VisitUpsertContext ctx) {
+        // Only check for UPDATE operations
+        if (ctx.isUpdate() && ctx.getExistingVisitHistory() != null) {
+            Integer existingApptId = ctx.getExistingVisitHistory().getAppointmentId();
+            Long requestApptId = req.getApptId();
+
+            // If existing visit already has an appointmentId
+            if (existingApptId != null) {
+                // Only prevent if request tries to change to a different apptId
+                if (requestApptId != null && !existingApptId.equals(requestApptId.intValue())) {
+                    return HttpError.conflict("Cannot change appointment linkage for existing visit");
+                }
+            }
+        }
+        return null;
+    }
+
+    private void handleAppointmentLinkageForUpdate(VisitHistoryUpsertReq req, VisitHistoryEntity visit, CurrentStaff actor) {
+        // Only for UPDATE operations
+        if (visit != null && visit.getAppointmentId() == null) {
+            // If visit has no existing appointmentId and request provides one
+            if (req.getApptId() != null) {
+                // Check if appointment is already linked to another visit
+                boolean apptVisitExists = apptVisitPersistenceHelper.existsByApptId(req.getApptId());
+                if (apptVisitExists) {
+                    throw new HttpException(HttpStatus.CONFLICT, "Visit already exists for this appointment");
+                }
+                // Create the appointment-visit link
+                apptVisitPersistenceHelper.createVisitLink(
+                    req.getApptId(),
+                    visit.getVisitId(),
+                    VisitInternalCategory.ANC_PNC,
+                    actor.getId()
+                );
+                // Update the visit's appointmentId
+                visit.setAppointmentId(req.getApptId().intValue());
+            }
+        }
     }
 
 

@@ -42,12 +42,10 @@ import java.time.temporal.ChronoUnit;
 
 /**
  * Phone Verification Service.
- * 
  * Handles the complete phone verification flow:
  * - Initiate: Send OTP via SMS or WhatsApp
  * - Resend: Resend OTP with rate limiting, backoff, and optional channel change
  * - Verify: Validate OTP and update user's phone verification status
- * 
  * Works with VerificationHelper for common operations
  * and PhoneOtpDeliveryService for async SMS/WhatsApp delivery.
  */
@@ -96,7 +94,7 @@ public class PhoneVerificationService {
         validatePhone(phone, intent, actor);
 
         // Check rate limit
-        rateLimitService.checkInitiateRateLimit(facilityId, actor.getType(), actor.getId().toString(), intent);
+        rateLimitService.checkInitiateRateLimit(facilityId, actor.getType(), actor.getActorId(), intent);
 
         // Create verification and OTP entities
         VerificationEntity verificationEntity = verificationHelper.createVerificationEntity(requestMetadata, actor, intent);
@@ -135,7 +133,7 @@ public class PhoneVerificationService {
 
     private void validatePhone(String phone, VerificationIntent intent, CurrentActor actor) {
         if (actor.getType().isStaff()) {
-            var staffRes = verificationHelper.findUserEntity(actor.getType(), actor.getFacilityId(), actor.getId());
+            var staffRes = verificationHelper.findUserEntity(actor.getType(), actor.getFacilityId(), actor.getActorId());
             if (staffRes.isError()) {
                 failInitiate(staffRes.getError());
             }
@@ -165,7 +163,7 @@ public class PhoneVerificationService {
                 }
             }
         } else if (actor.getType().isPatient()) {
-            var patientRes = verificationHelper.findUserEntity(actor.getType(), actor.getFacilityId(), actor.getId());
+            var patientRes = verificationHelper.findUserEntity(actor.getType(), actor.getFacilityId(), actor.getActorId());
             if (patientRes.isError()) {
                 failInitiate(patientRes.getError());
             }
@@ -363,7 +361,7 @@ public class PhoneVerificationService {
         verificationRepo.save(verificationEntity);
 
         // Handle post-verification actions
-        handlePostVerification(verificationEntity, actor.getType(), actor.getFacilityId(), actor.getId());
+        handlePostVerification(verificationEntity, actor.getType(), actor.getFacilityId(), actor.getActorId());
 
         // Prepare response
         PhoneOtpVerifyRes res = new PhoneOtpVerifyRes();
@@ -378,7 +376,7 @@ public class PhoneVerificationService {
         throw HttpException.fromError(ms.get(MIdentityAccess.phone_otp_verification_failed_title), error);
     }
 
-    private void handlePostVerification(VerificationEntity verificationEntity, UserType userType, Long facilityId, Long userId) {
+    private void handlePostVerification(VerificationEntity verificationEntity, UserType userType, Long facilityId, String userId) {
         VerificationIntent intent = verificationEntity.getIntent();
 
         if (userType.isStaff()) {
@@ -418,12 +416,12 @@ public class PhoneVerificationService {
         }
     }
 
-    private void saveStaffWithRetry(StaffEntity staff, VerificationEntity verificationEntity, VerificationIntent intent, Long facilityId, Long userId) {
+    private void saveStaffWithRetry(StaffEntity staff, VerificationEntity verificationEntity, VerificationIntent intent, Long facilityId, String userId) {
         try {
             staffRepo.save(staff);
         } catch (ObjectOptimisticLockingFailureException e) {
             log.warn("Concurrent update conflict during post-verification for staffId={}, retrying...", userId);
-            var retryResult = staffHelperService.findActiveSelfEither(facilityId, userId);
+            var retryResult = staffHelperService.findActiveSelfEither(facilityId, Long.parseLong(userId));
             if (retryResult.isError()) {
                 failVerifyOtp(retryResult.getError());
             }
@@ -437,12 +435,12 @@ public class PhoneVerificationService {
         }
     }
 
-    private void savePatientWithRetry(PatientEntity patient, VerificationEntity verificationEntity, VerificationIntent intent, Long facilityId, Long userId) {
+    private void savePatientWithRetry(PatientEntity patient, VerificationEntity verificationEntity, VerificationIntent intent, Long facilityId, String userId) {
         try {
             patientRepo.save(patient);
         } catch (ObjectOptimisticLockingFailureException e) {
             log.warn("Concurrent update conflict during post-verification for patientId={}, retrying...", userId);
-            var retryResult = patientHelperService.findActiveSelfEither(facilityId, userId.toString());
+            var retryResult = patientHelperService.findActiveSelfEither(facilityId, userId);
             if (retryResult.isError()) {
                 failVerifyOtp(retryResult.getError());
             }

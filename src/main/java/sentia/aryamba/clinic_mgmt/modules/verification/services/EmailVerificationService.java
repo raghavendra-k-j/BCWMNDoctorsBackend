@@ -39,12 +39,10 @@ import java.time.temporal.ChronoUnit;
 
 /**
  * Email Verification Service.
- * 
  * Handles the complete email verification flow:
  * - Initiate: Send OTP to user's email
  * - Resend: Resend OTP with rate limiting and backoff
  * - Verify: Validate OTP and update user's email verification status
- * 
  * Works with VerificationHelper for common operations
  * and EmailOtpDeliveryService for async email delivery.
  */
@@ -95,7 +93,7 @@ public class EmailVerificationService {
         rateLimitService.checkInitiateRateLimit(
                 actor.getFacilityId(),
                 actor.getType(),
-                actor.getId().toString(),
+                actor.getActorId(),
                 req.getIntent()
         );
 
@@ -140,7 +138,7 @@ public class EmailVerificationService {
         }
 
         // Fetch user entity using helper
-        var userRes = verificationHelper.findUserEntity(actor.getType(), actor.getFacilityId(), actor.getId());
+        var userRes = verificationHelper.findUserEntity(actor.getType(), actor.getFacilityId(), actor.getActorId());
         if (userRes.isError()) {
             failInitVerification(userRes.getError());
         }
@@ -346,7 +344,7 @@ public class EmailVerificationService {
         verificationRepo.save(verificationEntity);
 
         // Handle post-verification actions
-        handlePostVerification(verificationEntity, actor.getType(), actor.getFacilityId(), actor.getId());
+        handlePostVerification(verificationEntity, actor.getType(), actor.getFacilityId(), actor.getActorId());
 
         // Prepare response
         EmailOtpVerifyRes res = new EmailOtpVerifyRes();
@@ -361,7 +359,7 @@ public class EmailVerificationService {
         throw HttpException.fromError(ms.get(MIdentityAccess.email_otp_verification_failed_title), error);
     }
 
-    private void handlePostVerification(VerificationEntity verificationEntity, UserType userType, Long facilityId, Long userId) {
+    private void handlePostVerification(VerificationEntity verificationEntity, UserType userType, Long facilityId, String userId) {
         VerificationIntent intent = verificationEntity.getIntent();
         var userEntityEither = verificationHelper.findUserEntity(userType, facilityId, userId);
         if (userEntityEither.isError()) {

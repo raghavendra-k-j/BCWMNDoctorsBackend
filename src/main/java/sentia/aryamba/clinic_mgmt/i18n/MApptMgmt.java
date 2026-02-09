@@ -54,9 +54,9 @@ public enum MApptMgmt implements Msg {
     //#region Complete Appointment Errors
     // Code Review: COMPLETED
     complete_appt_failed_title("Unable to mark appointment as completed"),
+    complete_appt_visit_not_found_detail("No visit has been noted for this appointment. Please complete the visit to mark this appointment as complete."),
     complete_appt_status_already_completed_detail("This appointment has already been marked as completed."),
     complete_appt_status_not_confirmed_detail("Only confirmed appointments can be marked as completed."),
-    complete_appt_meeting_not_started_detail("This online appointment cannot be completed because the meeting was never started. Please start the meeting first or use force complete."),
     //#endregion
 
 

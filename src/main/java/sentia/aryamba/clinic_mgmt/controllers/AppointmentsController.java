@@ -22,7 +22,6 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.ApptCancellationPreview;
-import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.ApptCompleteReq;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.CancelApptReq;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.services.ApptCancellationPreviewService;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.services.ApptCompleteService;
@@ -197,10 +196,9 @@ public class AppointmentsController {
     // Code Review: COMPLETED
     @PostMapping("/{apptId}/complete")
     @Operation(summary = "Complete appointment - marks appointment as completed")
-    public ResponseEntity<?> completeAppt(HttpServletRequest request, @PathVariable Long apptId, @Valid @RequestBody ApptCompleteReq req) {
+    public ResponseEntity<?> completeAppt(HttpServletRequest request, @PathVariable Long apptId) {
         CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
-        req.setApptId(apptId);
-        ApptDetails apptDetails = apptCompleteService.completeAppt(actor, req);
+        ApptDetails apptDetails = apptCompleteService.completeAppt(actor, apptId);
         return ResponseEntity.ok(apptDetails);
     }
     //#endregion

@@ -26,7 +26,6 @@ import java.time.LocalDateTime;
 
 /**
  * Shared helper for verification operations.
- * 
  * Provides common functionality used by both Email and Phone verification:
  * - Entity creation (Verification, OTP)
  * - Validation checks (ownership, status, expiry)
@@ -66,9 +65,9 @@ public class VerificationHelper {
         
         // Set user ID based on type
         if (actor.getType().isStaff()) {
-            entity.setStaffId(actor.getId());
+            entity.setStaffId(Long.parseLong(actor.getActorId()));
         } else if (actor.getType().isPatient()) {
-            entity.setPatientId(actor.getId().toString());
+            entity.setPatientId(actor.getActorId());
         } else {
             throw new IllegalArgumentException("Unsupported user type: " + actor.getType());
         }
@@ -116,8 +115,8 @@ public class VerificationHelper {
      */
     public void validateOwnership(VerificationEntity entity, CurrentActor actor, String errorTitle, String errorDetail) {
         boolean isOwner = actor.getType().isStaff()
-                ? actor.getId().equals(entity.getStaffId())
-                : actor.getId().equals(entity.getPatientId());
+                ? actor.getActorId().equals(entity.getStaffId().toString())
+                : actor.getActorId().equals(entity.getPatientId());
 
         if (!isOwner) {
             throw HttpException.fromError(errorTitle, HttpError.forbidden(errorDetail));
@@ -175,13 +174,13 @@ public class VerificationHelper {
      * Finds the user entity (Staff or Patient) by type and ID.
      * Returns ResEither with error or user entity.
      */
-    public ResEither<HttpError, UserEntity> findUserEntity(UserType userType, Long facilityId, Long userId) {
+    public ResEither<HttpError, UserEntity> findUserEntity(UserType userType, Long facilityId, String userId) {
         if (userType.isStaff()) {
-            var res = staffHelperService.findActiveSelfEither(facilityId, userId);
+            var res = staffHelperService.findActiveSelfEither(facilityId, Long.parseLong(userId));
             if (res.isError()) return ResEither.error(res.getError());
             return ResEither.value(res.getValue());
         } else if (userType.isPatient()) {
-            var res = patientHelperService.findActiveSelfEither(facilityId, userId.toString());
+            var res = patientHelperService.findActiveSelfEither(facilityId, userId);
             if (res.isError()) return ResEither.error(res.getError());
             return ResEither.value(res.getValue());
         }
