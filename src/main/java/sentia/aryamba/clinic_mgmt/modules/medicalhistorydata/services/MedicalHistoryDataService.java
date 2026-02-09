@@ -114,7 +114,7 @@ public class MedicalHistoryDataService {
                 prescriptionDetailsRepository.findCurrentMedications(patientId);
 
         return MedicalHistoryOverviewResponse.builder()
-                .pastHistory(build(history, "Past History"))
+                .pastHistory(build(history, "Past Medical History"))
                 .surgicalHistory(build(history, "Surgical History"))
                 .familyHistory(build(history, "Family History"))
                 .personalHistory(build(history, "Personal History"))
