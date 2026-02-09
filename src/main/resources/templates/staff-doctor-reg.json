@@ -1,6 +1,8 @@
 {
   "templateCode": "REG_DOCTOR_STAFF",
   "templateName": "DoctorStaffRegistrationSuccess",
+  "contentWa": "Dear {{1}}, Your account at {{2}} is now active. Access portal at {{3}}. Thank you",
+  "contentSms": "Dear {#alphanumeric#}, Your provider account is created. Login {#url#} -WMN Healthcare Services Pvt Ltd",
   "notificationMode": {
     "whatsapp": [
       {
@@ -14,15 +16,15 @@
         "varId": 2,
         "varDesc": "Static brand name displayed in the message",
         "varType": "TEXT",
-        "varRef": "STATIC_TEXT",
-        "varValue": "WMN Doctors"
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "appName"
       },
       {
         "varId": 3,
         "varDesc": "Hospital website URL",
         "varType": "URL",
-        "varRef": "STATIC_TEXT",
-        "varValue": "wmnhealthcareservices.com"
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "appUrl"
       }
     ],
     "sms": [
@@ -35,17 +37,10 @@
       },
       {
         "varId": 2,
-        "varDesc": "Static brand name displayed in the message",
-        "varType": "TEXT",
-        "varRef": "STATIC_TEXT",
-        "varValue": "WMN Doctors"
-      },
-      {
-        "varId": 3,
         "varDesc": "Hospital website URL",
         "varType": "URL",
-        "varRef": "STATIC_URL",
-        "varValue": "wmnhealthcareservices.com"
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "appUrl"
       }
     ]
   }

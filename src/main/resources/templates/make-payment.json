@@ -1,24 +1,47 @@
 {
   "templateCode": "PAYMENT_INITIATE_ONLINE",
   "templateName": "OnlineConsultationPaymentInitiate",
+  "contentWa": "Hi {{1}}, please complete the payment of {{2}} to confirm your consultation with {{3}} on {{4}} at {{5}} . Payment link {{6}} . Click to pay",
+  "contentSms": "Pay {#alphanumeric#} to confirm your appointment with {#alphanumeric#} using {#url#} -WMN Healthcare Services Pvt Ltd",
   "notificationMode": {
     "whatsapp": [
       {
         "varId": 1,
+        "varDesc": "Patient name",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "name"
+      },
+      {
+        "varId": 2,
         "varDesc": "Payment amount to be paid",
         "varType": "TEXT",
         "varRef": "ENTITY_COLUMN_NAME",
         "varValue": "amount"
       },
       {
-        "varId": 2,
+        "varId": 3,
         "varDesc": "Doctor name for the appointment",
         "varType": "TEXT",
         "varRef": "ENTITY_COLUMN_NAME",
         "varValue": "doctorName"
       },
       {
-        "varId": 3,
+        "varId": 4,
+        "varDesc": "Appointment date",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "appointmentDate"
+      },
+      {
+        "varId": 5,
+        "varDesc": "Appointment time",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "appointmentTime"
+      },
+      {
+        "varId": 6,
         "varDesc": "Payment URL to complete transaction",
         "varType": "URL",
         "varRef": "STATIC_URL",
