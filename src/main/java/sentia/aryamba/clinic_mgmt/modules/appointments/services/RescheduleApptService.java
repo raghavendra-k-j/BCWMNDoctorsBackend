@@ -422,6 +422,10 @@ public class RescheduleApptService {
      */
     private void handleApptRescheduledEvent(ApptRescheduledEventDto eventDto) {
         log.debug("Handling appointment rescheduled event for apptId: {}", eventDto.apptEntity().getApptId());
+//        var patient = eventDto.patient();
+//        var oldDoctor = eventDto.oldStaff();
+//        var newDoctor = eventDto.newStaff();
+        //TODO: Trigger notifications to patient and doctors about the reschedule using eventDto data
     }
 
     //#endregion
