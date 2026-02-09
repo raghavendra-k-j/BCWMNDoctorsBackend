@@ -1,6 +1,8 @@
 {
   "templateCode": "PAYMENT_PENDING",
   "templateName": "PaymentPending",
+  "contentWa": "Hi, your payment of {{1}} for the appointment with {{2}} is pending. Please complete the payment using {{3}} in next {{4}} mins to avoid cancellation of your booking",
+  "contentSms": "Payment of {#alphanumeric#} for your appointment with {#alphanumeric#} is pending. Complete here: {#url#} in next {#numeric#} mins. -WMN Healthcare Services Pvt Ltd",
   "notificationMode": {
     "whatsapp": [
       {

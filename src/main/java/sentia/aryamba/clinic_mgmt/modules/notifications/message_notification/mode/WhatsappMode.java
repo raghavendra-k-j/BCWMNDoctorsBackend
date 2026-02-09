@@ -1,5 +1,6 @@
 package sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.mode;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -113,10 +114,24 @@ public class WhatsappMode extends NotificationMode {
             HttpEntity<Map<String, Object>> request = new HttpEntity<>(body, headers);
 
             String url = waMessengerConfig.getBaseUrl() + waMessengerConfig.getSubUrl() + waMessengerConfig.getChannelId() + "/messages";
-            //Todo add WebHook and log its response.
-            ResponseEntity<String> response = messengerParams.restTemplate.postForEntity(url, request, String.class);
 
-            log.info("WhatsApp Sent Successfully: {}", response.getBody());
+            // Sample curl payload
+            ObjectMapper mapper = new ObjectMapper();
+            String jsonBody = mapper.writerWithDefaultPrettyPrinter().writeValueAsString(body);
+
+            String curl =
+                    "curl --location '" + url + "' \\\n" +
+                            "--header 'Content-Type: application/json' \\\n" +
+                            "--header 'x-api-key: " + waMessengerConfig.getApiKey() + "' \\\n" +
+                            "--data '" + jsonBody.replace("'", "\\'") + "'";
+
+            log.info("WhatsApp CURL Payload:\n{}", curl);
+
+
+            //Todo add WebHook and log its response.
+     //       ResponseEntity<String> response = messengerParams.restTemplate.postForEntity(url, request, String.class);
+
+      //      log.info("WhatsApp Sent Successfully: {}", response.getBody());
 
         } catch (Exception e) {
             log.error("WhatsApp Sending Failed", e);

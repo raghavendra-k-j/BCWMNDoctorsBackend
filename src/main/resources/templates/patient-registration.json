@@ -1,6 +1,8 @@
 {
   "templateCode": "PATIENT_REGISTRATION",
   "templateName": "PatientRegistration",
+  "contentWa": "Hi {{1}} ! Your registration at {{2}} is successful. Your Patient ID is {{3}}. For appointments call {{4}} or access {{5}} to manage your health records",
+  "contentSms": "Dear {#var#} , your registration at {#var#} is successful. Your patient ID is {#var#} .",
   "notificationMode": {
     "whatsapp": [
       {
@@ -42,31 +44,24 @@
     "sms": [
       {
         "varId": 1,
-        "varDesc": "The Patient name value will be fetched from the PatientEntity ",
+        "varDesc": "The Patient name fetched from the PatientEntity ",
         "varType": "TEXT",
         "varRef": "ENTITY_COLUMN_NAME",
         "varValue": "name"
       },
       {
         "varId": 2,
-        "varDesc": "The Patient name value will be fetched from the PatientEntity ",
+        "varDesc": "Facility Name ",
         "varType": "TEXT",
         "varRef": "STATIC_TEXT",
         "varValue": "WMN Doctors"
       },
       {
         "varId": 3,
-        "varDesc": "The Patient name value will be fetched from the PatientEntity ",
+        "varDesc": "The Patient ID  fetched from the PatientEntity ",
         "varType": "TEXT",
         "varRef": "ENTITY_COLUMN_NAME",
         "varValue": "patientId"
-      },
-      {
-        "varId": 4,
-        "varDesc": "The Patient name value will be fetched from the PatientEntity ",
-        "varType": "TEXT",
-        "varRef": "STATIC_URL",
-        "varValue": "wmnhealthcareservices.com"
       }
     ]
   }

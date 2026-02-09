@@ -1,6 +1,8 @@
 {
   "templateCode": "APPT_CANCEL_DOCTOR",
   "templateName": "AppointmentCancelledDoctor",
+  "contentWa": "Hi {{1}}, your appointment with {{2}} on {{3}} at {{4}} has been cancelled by the hospital. Please contact {{5}} to reschedule.",
+  "contentSms": "Your appointment with {#alphanumeric#} on {#alphanumeric#} at {#alphanumeric#} has been cancelled. For rescheduling, call {#alphanumeric#} -WMN Healthcare Services Pvt Ltd",
   "notificationMode": {
     "whatsapp": [
       {
@@ -12,26 +14,40 @@
       },
       {
         "varId": 2,
+        "varDesc": "Doctor name",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "doctorName"
+      },
+      {
+        "varId": 3,
         "varDesc": "Appointment date",
         "varType": "TEXT",
         "varRef": "ENTITY_COLUMN_NAME",
         "varValue": "appointmentDate"
       },
       {
-        "varId": 3,
+        "varId": 4,
         "varDesc": "Appointment time",
         "varType": "TEXT",
         "varRef": "ENTITY_COLUMN_NAME",
         "varValue": "appointmentTime"
+      },
+      {
+        "varId": 5,
+        "varDesc": "Hospital support contact number",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "supportPhoneNo"
       }
     ],
     "sms": [
       {
         "varId": 1,
-        "varDesc": "Patient name",
+        "varDesc": "Doctor name",
         "varType": "TEXT",
         "varRef": "ENTITY_COLUMN_NAME",
-        "varValue": "patientName"
+        "varValue": "doctorName"
       },
       {
         "varId": 2,
@@ -46,6 +62,13 @@
         "varType": "TEXT",
         "varRef": "ENTITY_COLUMN_NAME",
         "varValue": "appointmentTime"
+      },
+      {
+        "varId": 4,
+        "varDesc": "Hospital support contact number",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "supportPhoneNo"
       }
     ]
   }

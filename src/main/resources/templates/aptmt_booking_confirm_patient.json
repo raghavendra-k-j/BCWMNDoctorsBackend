@@ -1,42 +1,58 @@
 {
   "templateCode": "APPT_BOOK_CONFIRM_PATIENT",
   "templateName": "AppointmentBookingConfirmationPatient",
+  "contentWa": "Dear {{1}}, your appointment with {{2}} is confirmed for {{3}} at {{4}}. Upload any reports in advance: {{5}}\nFor rescheduling or cancellation, call {{6}}.\nJoin via: {{7}}. Thanks",
+  "contentSms": "Appointment confirmed with {#alphanumeric#} on {#alphanumeric#} at {#alphanumeric#}. Join {#url#} .For rescheduling or cancellation, call {#alphanumeric#} -WMN Healthcare Services Pvt Ltd",
   "notificationMode": {
     "whatsapp": [
       {
         "varId": 1,
+        "varDesc": "Patient name",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "name"
+      },
+      {
+        "varId": 2,
         "varDesc": "Doctor name",
         "varType": "TEXT",
         "varRef": "ENTITY_COLUMN_NAME",
         "varValue": "doctorName"
       },
       {
-        "varId": 2,
+        "varId": 3,
         "varDesc": "Appointment date",
         "varType": "TEXT",
         "varRef": "ENTITY_COLUMN_NAME",
         "varValue": "appointmentDate"
       },
       {
-        "varId": 3,
+        "varId": 4,
         "varDesc": "Appointment time",
         "varType": "TEXT",
         "varRef": "ENTITY_COLUMN_NAME",
         "varValue": "appointmentTime"
       },
       {
-        "varId": 4,
-        "varDesc": "Online meeting link",
+        "varId": 5,
+        "varDesc": "portal link",
         "varType": "URL",
         "varRef": "STATIC_URL",
         "varValue": "meetingLink"
       },
       {
-        "varId": 5,
+        "varId": 6,
         "varDesc": "Hospital support contact number",
         "varType": "TEXT",
         "varRef": "ENTITY_COLUMN_NAME",
         "varValue": "supportNumber"
+      },
+      {
+        "varId": 7,
+        "varDesc": "Online meeting link",
+        "varType": "URL",
+        "varRef": "STATIC_URL",
+        "varValue": "meetingLink"
       }
     ],
     "sms": [

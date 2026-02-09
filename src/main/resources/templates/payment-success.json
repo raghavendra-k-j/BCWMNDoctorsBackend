@@ -1,6 +1,8 @@
 {
   "templateCode": "PAYMENT_SUCCESS",
   "templateName": "PaymentSuccess",
+  "contentWa": "Hi, Payment of {{1}} for the appointment with {{2}} on {{3}} at {{4}} has been received successfully. Transaction ID {{5}}. Your appointment is confirmed",
+  "contentSms": "Payment {#alphanumeric#} received. Txn: {#alphanumeric#}. Your appointment with {#alphanumeric#} is confirmed. -WMN Healthcare Services Pvt Ltd",
   "notificationMode": {
     "whatsapp": [
       {
@@ -12,17 +14,31 @@
       },
       {
         "varId": 2,
-        "varDesc": "Transaction reference number",
-        "varType": "TEXT",
-        "varRef": "ENTITY_COLUMN_NAME",
-        "varValue": "transactionId"
-      },
-      {
-        "varId": 3,
         "varDesc": "Doctor name for confirmed appointment",
         "varType": "TEXT",
         "varRef": "ENTITY_COLUMN_NAME",
         "varValue": "doctorName"
+      },
+      {
+        "varId": 3,
+        "varDesc": "Appointment date",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "appointmentDate"
+      },
+      {
+        "varId": 4,
+        "varDesc": "Appointment time",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "appointmentTime"
+      },
+      {
+        "varId": 5,
+        "varDesc": "Transaction reference number",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "transactionId"
       }
     ],
     "sms": [

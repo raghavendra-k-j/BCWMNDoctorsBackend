@@ -1,6 +1,8 @@
 {
   "templateCode": "APPT_RESCHEDULE",
   "templateName": "AppointmentReschedule",
+  "contentWa": "Hi, Your appointment with {{1}} has been moved from {{2}} to {{3}}. Please join using the link {{4}}. Thanks",
+  "contentSms": "Your appointment with {#alphanumeric#} is rescheduled to {#alphanumeric#}. Meeting Link {#url#} or visit portal {#url#} -WMN Healthcare Services Pvt Ltd",
   "notificationMode": {
     "whatsapp": [
       {
@@ -12,24 +14,24 @@
       },
       {
         "varId": 2,
+        "varDesc": "Old appointment date and time",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "oldDateTime"
+      },
+      {
+        "varId": 3,
         "varDesc": "Updated appointment date and time",
         "varType": "TEXT",
         "varRef": "ENTITY_COLUMN_NAME",
         "varValue": "rescheduledDateTime"
       },
       {
-        "varId": 3,
+        "varId": 4,
         "varDesc": "Online meeting link",
         "varType": "URL",
         "varRef": "STATIC_URL",
         "varValue": "meetingLink"
-      },
-      {
-        "varId": 4,
-        "varDesc": "Patient portal URL",
-        "varType": "URL",
-        "varRef": "STATIC_URL",
-        "varValue": "portalUrl"
       }
     ],
     "sms": [

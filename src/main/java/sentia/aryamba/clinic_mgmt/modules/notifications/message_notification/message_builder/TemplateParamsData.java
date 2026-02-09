@@ -13,5 +13,7 @@ import java.util.Map;
 public class TemplateParamsData {
     private String templateCode;
     private String templateName;
+    private String contentWa;
+    private String contentSms;
     private Map<String, List<ParamAndType>> notificationMode;
 }
