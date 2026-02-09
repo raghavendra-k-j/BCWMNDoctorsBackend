@@ -155,6 +155,11 @@ public class VisitHistoryDetailHelper {
         entity.setDiagnosis(req.getDiagnosis());
         entity.setDoctorId(req.getDoctorId());
 
+        entity.setVisitCategory(req.getVisitCategory());
+        entity.setVisitType(req.getVisitType());
+        entity.setVisitDate(req.getVisitDate());
+        entity.setVisitTime(req.getVisitTime());
+
 
         entity.setCreatedAt(req.getCreatedAt());
         entity.setUpdatedAt(req.getUpdatedAt());

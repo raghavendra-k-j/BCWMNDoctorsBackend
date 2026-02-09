@@ -268,6 +268,9 @@ public class VisitHistoryUpsertService {
         entity.setFollowupDate(req.getFollowUpDate());
         entity.setRisks(req.getRisks());
         entity.setVisitCategory(req.getVisitCategory());
+        entity.setVisitDate(req.getVisitDate());
+        entity.setVisitTime(req.getVisitTime());
+        entity.setVisitType(req.getVisitType());
 
 
         return entity;

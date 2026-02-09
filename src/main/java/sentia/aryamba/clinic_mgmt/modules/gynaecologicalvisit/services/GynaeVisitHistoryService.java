@@ -12,6 +12,8 @@ import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.repository.*;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.specification.GynaeVisitsSpecification;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.entity.MedicalHistoryData;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.repository.MedicalHistoryDataRepository;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.InvestigationHistoryEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.PrescriptionDetailsEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.InvestigationHistoryRepository;
@@ -20,6 +22,7 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.DoctorRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -39,6 +42,7 @@ public class GynaeVisitHistoryService {
     private final GynaecologyRepository gynaecologyRepository;
     private final BranchRepo branchRepo;
     private final DoctorRepo doctorRepo;
+    private final PatientRepo patientRepo;
 
 
     public CompleteGynaecologyVisitDetails getCompleteVisit(String patientId, Integer visitId) {
@@ -76,10 +80,13 @@ public class GynaeVisitHistoryService {
         ExaminationEntity examinationEntity = examinationRepository.findByVisitId(patientId,visitId);
         GynaecologyEntity gynaecologyEntity = gynaecologyRepository.findByVisitId(patientId,visitId);
 
+        Optional<PatientEntity> patientEntity = patientRepo.findByPatientId(patientId);
 
 
 
-        return new CompleteGynaecologyVisitDetails(visit,diagnosisEntityList,diagnosisFollowupEntityList,examinationEntity,gynaecologyEntity,medicalHistoryDataList,prescriptions,investigations);
+
+        return new CompleteGynaecologyVisitDetails(visit,diagnosisEntityList,diagnosisFollowupEntityList,examinationEntity,gynaecologyEntity,medicalHistoryDataList,prescriptions,
+                investigations,patientEntity.get().getPatientId(),patientEntity.get().getName(),patientEntity.get().getAge(),patientEntity.get().getPhone(),patientEntity.get().getDob());
     }
 
 
@@ -188,6 +195,10 @@ public class GynaeVisitHistoryService {
                 )
         );
 
+      /*  PatientEntity patient = patientRepo.findByPatientId(patientId)
+                .orElseThrow(() -> new RuntimeException("Patient not found"));
+*/
+
         // STEP 1: Paginate visits
         Page<VisitHeaderEntity> visitPage =
                 visitHeaderRepository.findVisits(
@@ -232,6 +243,11 @@ public class GynaeVisitHistoryService {
                             .seenBy(staffEntity.get().getFullName())
                             .labs(new ArrayList<>())
                             .scans(new ArrayList<>())
+                            /*.patientId(patient.getPatientId())
+                            .name(patient.getName())
+                            .age(patient.getAge())
+                            .dob(patient.getDob())
+                            .phoneNumber(patient.getPhone())*/
                             .build()
             );
         }
@@ -250,5 +266,28 @@ public class GynaeVisitHistoryService {
                 pageable,
                 visitPage.getTotalElements()
         );
+    }
+
+    public PrePopulateResponse getMenarcheAndHeight(
+            String patientId,
+            Integer visitId
+    ) {
+
+        Integer menarche = gynaecologyRepository
+                .findGynaecologyByPatientIdAndVisitId(patientId, visitId-1)
+                .map(GynaecologyEntity::getMenarche)
+                .orElse(null);
+
+        BigDecimal height = examinationRepository
+                .findExaminationByPatientIdAndVisitId(patientId, visitId-1)
+                .map(ExaminationEntity::getExamHeight)
+                .orElse(null);
+
+        return PrePopulateResponse.builder()
+                .patientId(patientId)
+                .visitId(visitId)
+                .menarche(menarche)
+                .height(height)
+                .build();
     }
 }
