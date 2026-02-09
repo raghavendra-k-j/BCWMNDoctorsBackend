@@ -59,4 +59,7 @@ public interface PatientRepo extends JpaRepository<PatientEntity, String>, Query
 
     @Query("SELECT p FROM PatientEntity p WHERE p.patientId = :patientId AND p.isActive = true")
     Optional<PatientEntity> findByPatientIdAndIsActiveTrue(String patientId);
+
+    Optional<PatientEntity> findByPatientId(String patientId);
+
 }

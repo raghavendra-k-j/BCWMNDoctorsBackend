@@ -114,4 +114,13 @@ public class GynaecologicalVisitController {
 
         return gynaeVisitHistoryService.getVisitHistory(patientId, request);
     }
+
+    @GetMapping("/menarche-height/{patientId}/{visitId}")
+    public PrePopulateResponse getMenarcheAndHeight(
+            @RequestParam String patientId,
+            @RequestParam Integer visitId
+    ) {
+        return gynaeVisitHistoryService.getMenarcheAndHeight(patientId, visitId);
+    }
+
 }

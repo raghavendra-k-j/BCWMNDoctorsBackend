@@ -9,6 +9,7 @@ import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.entity.MedicalHisto
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.InvestigationHistoryEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.PrescriptionDetailsEntity;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @Getter
@@ -25,5 +26,11 @@ public class CompleteGynaecologyVisitDetails {
     List<MedicalHistoryData> medicalHistoryDataList;
     List<PrescriptionDetailsEntity> prescriptionDetailsEntities;
     List<InvestigationHistoryEntity> investigationHistoryEntity;
+
+    private String patientId;
+    private String name;
+    private Integer age;
+    private String  phoneNumber;
+    private LocalDate dob;
 
 }

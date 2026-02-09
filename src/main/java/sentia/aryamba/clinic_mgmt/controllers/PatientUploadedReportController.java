@@ -244,7 +244,7 @@ public class PatientUploadedReportController {
     @Operation(summary = "get patient uploaded report details by patient id and patient uploaded report id")
     @GetMapping("/{patientId}/{patientUploadedReportId}")
     public ResponseEntity<PatientUploadedReportDetails> getReportDetail(HttpServletRequest request, @PathVariable String patientId, @PathVariable Integer patientUploadedReportId) {
-        CurrentActor actor = currentActorService.requireFromRequest(request);
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
         PatientUploadedReportDetails reportDetails =  patientUploadedReportService.getPatientUplodedReportId(actor,patientId,patientUploadedReportId);
         return ResponseEntity.ok(reportDetails);
     }

@@ -8,6 +8,7 @@ import sentia.aryamba.clinic_mgmt.modules.patientreports.models.PatientUploadedR
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.VisitHistoryEntity;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 
 @Data
 @AllArgsConstructor
@@ -19,6 +20,8 @@ public class VisitListItemDTO {
     private String consultationMode;
     private String doctorName;
     private String visitCategory;
+    private String visitType;
+    private LocalTime visitTime;
     private String complaints;
     private String diagnosis;
     private LocalDate followUpDate;
@@ -36,7 +39,9 @@ public class VisitListItemDTO {
         dto.setDoctorName(entity.getDoctorName());
         dto.setRisks(entity.getRisks());
         dto.setVisitDate(entity.getVisitDate());
+        dto.setVisitTime(entity.getVisitTime());
         dto.setVisitCategory(entity.getVisitCategory());
+        dto.setVisitType(entity.getVisitType());
         dto.setConsultationMode(entity.getConsultationMode());
         dto.setFollowUpDate(entity.getFollowupDate());
         return dto;

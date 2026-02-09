@@ -45,6 +45,8 @@ public interface VisitHistoryRepository  extends JpaRepository<VisitHistoryEntit
             v.consultationMode,
             d.firstName,
             v.visitCategory,
+            v.visitType,
+              v.visitTime,
             v.complaints,
             v.diagnosis,
             v.followupDate,

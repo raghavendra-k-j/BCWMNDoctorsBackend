@@ -5,6 +5,7 @@ import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.VisitHistoryEntity;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 
 @Setter
 @Getter
@@ -13,9 +14,11 @@ public class VisitHistoryDTO {
     private Integer visitHistoryId;
     private Long branchId;
     private String consultationMode;
+    private String visitType;
     private String visitCategory;
     private Integer visitId;
     private LocalDate visitDate;
+    private LocalTime visitTime;
     private Integer appointmentId;
     private String patientId;
     private Integer pregnancyId;
@@ -55,6 +58,8 @@ public class VisitHistoryDTO {
         dto.setRisks(entity.getRisks());
         dto.setSymptoms(entity.getSymptoms());
         dto.setVisitCategory(entity.getVisitCategory());
+        dto.setVisitType(entity.getVisitType());
+        dto.setVisitTime(entity.getVisitTime());
         dto.setVisitDate(entity.getVisitDate());
         dto.setVisitId(entity.getVisitId());
 
