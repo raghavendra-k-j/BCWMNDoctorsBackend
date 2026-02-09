@@ -7,6 +7,7 @@ import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.con
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.message_builder.ParamAndType;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.message_builder.ParamType;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.service.MessengerParams;
+import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.service.NotificationAuditLogger;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -15,10 +16,13 @@ import java.util.Map;
 @Slf4j
 public class SMSMode extends NotificationMode {
 
-    final private SmsMessengerConfig smsMessengerConfig = new SmsMessengerConfig();
+    final private SmsMessengerConfig smsMessengerConfig;
+    public final NotificationAuditLogger notificationAuditLogger;
 
-    public SMSMode(MessengerParams messengerParams) {
+    public SMSMode(MessengerParams messengerParams, SmsMessengerConfig smsMessengerConfig, NotificationAuditLogger notificationAuditLogger) {
         super(messengerParams);
+        this.smsMessengerConfig = smsMessengerConfig;
+        this.notificationAuditLogger = notificationAuditLogger;
     }
 
     @Override
@@ -53,12 +57,12 @@ public class SMSMode extends NotificationMode {
 
             HttpEntity<Map<String, Object>> request = new HttpEntity<>(body, headers);
             String url = smsMessengerConfig.getBaseUrl() + smsMessengerConfig.getSubUrl();
-            ResponseEntity<String> response = restTemplate.postForEntity(url, request, String.class);
-            if(response.getStatusCode() == HttpStatusCode.valueOf(200)){
-                log.info("SMS sent successfully: {}", response.getBody());
-            }else{
-                log.error("SMS failed to send {} with Status code {}", response.getBody(), response.getStatusCode());
-            }
+//            ResponseEntity<String> response = restTemplate.postForEntity(url, request, String.class);
+//            if (response.getStatusCode()==HttpStatusCode.valueOf(200)) {
+//                log.info("SMS sent successfully: {}", response.getBody());
+//            } else {
+//                log.error("SMS failed to send {} with Status code {}", response.getBody(), response.getStatusCode());
+//            }
 
         } catch (Exception e) {
             log.error("SMS sending failed: {}", e.getMessage(), e);

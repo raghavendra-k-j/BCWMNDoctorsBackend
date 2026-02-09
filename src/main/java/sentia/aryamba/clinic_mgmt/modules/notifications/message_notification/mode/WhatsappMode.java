@@ -8,6 +8,7 @@ import org.springframework.http.ResponseEntity;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.config.WaMessengerConfig;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.message_builder.ParamAndType;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.service.MessengerParams;
+import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.service.NotificationAuditLogger;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -18,10 +19,13 @@ import java.util.Map;
 @Slf4j
 public class WhatsappMode extends NotificationMode {
 
-    private final WaMessengerConfig waMessengerConfig = new WaMessengerConfig();
+    private final WaMessengerConfig waMessengerConfig;
+    public final NotificationAuditLogger notificationAuditLogger;
 
-    public WhatsappMode(MessengerParams messengerParams) {
+    public WhatsappMode(MessengerParams messengerParams, WaMessengerConfig waMessengerConfig, NotificationAuditLogger notificationAuditLogger) {
         super(messengerParams);
+        this.waMessengerConfig = waMessengerConfig;
+        this.notificationAuditLogger = notificationAuditLogger;
     }
 
     @Override
@@ -70,9 +74,7 @@ public class WhatsappMode extends NotificationMode {
             List<Map<String, Object>> bodyParams = new ArrayList<>();
 
             for (ParamAndType param : messengerParams.getBodyParams()) {
-                bodyParams.add(Map.of(
-                        "type", "text",
-                        "text", param.getVarValue()   // MUST be resolved value
+                bodyParams.add(Map.of("type", "text", "text", param.getVarValue()   // MUST be resolved value
                 ));
             }
 
@@ -87,9 +89,7 @@ public class WhatsappMode extends NotificationMode {
             // BUTTON (URL button)
             if (messengerParams.hasButton()) {
 
-                Map<String, Object> buttonParam = Map.of(
-                        "type", "text",
-                        "text", messengerParams.getButtonValue() // MUST be resolved value
+                Map<String, Object> buttonParam = Map.of("type", "text", "text", messengerParams.getButtonValue() // MUST be resolved value
                 );
 
                 Map<String, Object> buttonComponent = new HashMap<>();
@@ -110,18 +110,11 @@ public class WhatsappMode extends NotificationMode {
             body.put("template", template);
 
             // ---------------- API CALL ----------------
-            HttpEntity<Map<String, Object>> request =
-                    new HttpEntity<>(body, headers);
+            HttpEntity<Map<String, Object>> request = new HttpEntity<>(body, headers);
 
-            String url = waMessengerConfig.getBaseUrl()
-                    + waMessengerConfig.getSubUrl()
-                    + waMessengerConfig.getChannelId()
-                    + "/messages";
-
-
-            ResponseEntity<String> response =
-                    messengerParams.restTemplate.postForEntity(
-                            url, request, String.class);
+            String url = waMessengerConfig.getBaseUrl() + waMessengerConfig.getSubUrl() + waMessengerConfig.getChannelId() + "/messages";
+            //Todo add WebHook and log its response.
+            ResponseEntity<String> response = messengerParams.restTemplate.postForEntity(url, request, String.class);
 
             log.info("WhatsApp Sent Successfully: {}", response.getBody());
 

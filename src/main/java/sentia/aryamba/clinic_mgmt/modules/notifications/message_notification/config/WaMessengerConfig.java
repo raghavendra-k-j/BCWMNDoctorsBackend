@@ -1,15 +1,28 @@
 package sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.config;
 
+import jakarta.annotation.PostConstruct;
 import lombok.Getter;
+import lombok.Setter;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.context.annotation.Configuration;
 
 // Configuration class for Whatsapp Messenger API integration
 // Only Getter is required. No Setter
 @Getter
+@Setter
+@Configuration
+@ConfigurationProperties(prefix = "wa.messenger")
 public class WaMessengerConfig {
 
-    private final String apiKey = "d2df1552bcee480fae225085e6743538";
-    private final String channelId = "692036071964d800dc1b4c66";
-    private final String baseUrl = "https://messaginghub.solutions/relaybridge/";
-    private final String subUrl = "api/v1/meta/";
-    private final String senderId = "+919902792056";
+    private String apiKey;
+    private String channelId;
+    private String baseUrl;
+    private String subUrl;
+    private String senderId;
+
+    @PostConstruct
+    public void debug() {
+        System.out.println(">>> WA CONFIG LOADED: " + apiKey);
+    }
 }
+

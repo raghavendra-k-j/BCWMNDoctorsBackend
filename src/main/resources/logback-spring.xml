@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+
+    <!-- ===================================================== -->
+    <!-- COMMON LOG DIRECTORY                                  -->
+    <!-- Spring Boot will auto-create this directory           -->
+    <!-- ===================================================== -->
+    <property name="LOG_PATH" value="logs"/>
+
+    <!-- ===================================================== -->
+    <!-- CONSOLE (for dev visibility)                           -->
+    <!-- ===================================================== -->
+    <appender name="CONSOLE"
+              class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>
+                %d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n
+            </pattern>
+        </encoder>
+    </appender>
+
+    <!-- ===================================================== -->
+    <!-- APPLICATION LOG FILE (logs.log)                        -->
+    <!-- ===================================================== -->
+    <appender name="APP_FILE"
+              class="ch.qos.logback.core.rolling.RollingFileAppender">
+
+        <file>${LOG_PATH}/logs.log</file>
+
+        <rollingPolicy
+            class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <!-- Yesterday logs zipped -->
+            <fileNamePattern>
+                ${LOG_PATH}/logs.%d{yyyy-MM-dd}.log.gz
+            </fileNamePattern>
+            <!-- Keep 7 days -->
+            <maxHistory>7</maxHistory>
+        </rollingPolicy>
+
+        <encoder>
+            <pattern>
+                %d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n
+            </pattern>
+        </encoder>
+    </appender>
+
+    <!-- ===================================================== -->
+    <!-- NOTIFICATION AUDIT LOG (notification.log)              -->
+    <!-- JSON FORMAT FOR PYTHON                                -->
+    <!-- ===================================================== -->
+    <appender name="NOTIFICATION_FILE"
+              class="ch.qos.logback.core.rolling.RollingFileAppender">
+
+        <file>${LOG_PATH}/notification.log</file>
+
+        <rollingPolicy
+            class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <!-- Yesterday logs zipped -->
+            <fileNamePattern>
+                ${LOG_PATH}/notification.%d{yyyy-MM-dd}.log.gz
+            </fileNamePattern>
+            <!-- Keep 7 days -->
+            <maxHistory>7</maxHistory>
+        </rollingPolicy>
+
+        <!-- JSON per line -->
+        <encoder>
+            <pattern>{"timestamp":"%d{yyyy-MM-dd HH:mm:ss}","level":"%level","useCase":"%X{useCase}","platform":"%X{platform}","phone":"%X{phone}","status":"%X{status}","message":"%msg"}%n</pattern>
+        </encoder>
+
+    </appender>
+
+    <!-- ===================================================== -->
+    <!-- NOTIFICATION LOGGER (ONLY writes to notification.log)  -->
+    <!-- ===================================================== -->
+    <logger name="NOTIFICATION_LOGGER"
+            level="INFO"
+            additivity="false">
+        <appender-ref ref="NOTIFICATION_FILE"/>
+    </logger>
+
+    <!-- ===================================================== -->
+    <!-- ROOT LOGGER (Application logs)                          -->
+    <!-- ===================================================== -->
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="APP_FILE"/>
+    </root>
+
+</configuration>

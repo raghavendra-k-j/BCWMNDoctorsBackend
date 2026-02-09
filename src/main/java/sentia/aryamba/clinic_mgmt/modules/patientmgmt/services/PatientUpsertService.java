@@ -153,7 +153,7 @@ public class PatientUpsertService {
 
 
         // Persist Patient Entity
-        patientEntity = patientRepo.save(patientEntity);
+//        patientEntity = patientRepo.save(patientEntity);
 
         // Audit Changes
         if (ctx.isUpdate()) {

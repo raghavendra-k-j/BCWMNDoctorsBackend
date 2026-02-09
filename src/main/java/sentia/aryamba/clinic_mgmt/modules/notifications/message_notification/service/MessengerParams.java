@@ -4,6 +4,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.client.RestTemplate;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.message_builder.ParamAndType;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.message_builder.ParamType;
+import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.use_case.NotificationUseCase;
 
 import java.util.List;
 
@@ -15,21 +16,21 @@ public class MessengerParams {
     public final String receiverPhoneNumber;
     public final String templateName;
     public final List<ParamAndType> params;
+    public final NotificationUseCase notificationUseCase;
 
-    public MessengerParams(String receiverPhoneNumber,
-                           String templateName,
-                           List<ParamAndType> params) {
+    public MessengerParams(String receiverPhoneNumber, String templateName, List<ParamAndType> params, NotificationUseCase notificationUseCase) {
 
         this.restTemplate = new RestTemplate();
 
         // Normalize Indian numbers
-        if (receiverPhoneNumber.length() == 10) {
+        if (receiverPhoneNumber.length()==10) {
             receiverPhoneNumber = "91" + receiverPhoneNumber;
         }
 
         this.receiverPhoneNumber = receiverPhoneNumber;
         this.templateName = templateName;
         this.params = params;
+        this.notificationUseCase = notificationUseCase;
     }
 
     // =====================================================
@@ -39,8 +40,8 @@ public class MessengerParams {
     // =====================================================
     public List<ParamAndType> getBodyParams() {
         return params.stream()
-                .filter(p -> "text".equalsIgnoreCase(p.getVarType()))
-                .toList();
+                     .filter(p -> "text".equalsIgnoreCase(p.getVarType()))
+                     .toList();
     }
 
     // =====================================================
@@ -50,15 +51,15 @@ public class MessengerParams {
     // =====================================================
     public boolean hasButton() {
         return params.stream()
-                .anyMatch(p -> "button".equalsIgnoreCase(p.getVarType()));
+                     .anyMatch(p -> "button".equalsIgnoreCase(p.getVarType()));
     }
 
     public String getButtonValue() {
         return params.stream()
-                .filter(p -> "button".equalsIgnoreCase(p.getVarType()))
-                .map(ParamAndType::getVarValue)
-                .findFirst()
-                .orElse(null);
+                     .filter(p -> "button".equalsIgnoreCase(p.getVarType()))
+                     .map(ParamAndType::getVarValue)
+                     .findFirst()
+                     .orElse(null);
     }
 
     // =====================================================
@@ -66,48 +67,37 @@ public class MessengerParams {
     // Media is a special WhatsApp concept
     // =====================================================
     public boolean hasHeaderMedia() {
-        return params.stream().anyMatch(p ->
-                p.getVarRef() == ParamType.MEDIA_DOCUMENT ||
-                        p.getVarRef() == ParamType.MEDIA_IMAGE ||
-                        p.getVarRef() == ParamType.MEDIA_VIDEO
-        );
+        return params.stream()
+                     .anyMatch(p -> p.getVarRef()==ParamType.MEDIA_DOCUMENT || p.getVarRef()==ParamType.MEDIA_IMAGE || p.getVarRef()==ParamType.MEDIA_VIDEO);
     }
 
     public String getMediaType() {
         return params.stream()
-                .filter(p ->
-                        p.getVarRef() == ParamType.MEDIA_DOCUMENT ||
-                                p.getVarRef() == ParamType.MEDIA_IMAGE ||
-                                p.getVarRef() == ParamType.MEDIA_VIDEO
-                )
-                .map(p -> {
-                    if (p.getVarRef() == ParamType.MEDIA_DOCUMENT) return "document";
-                    if (p.getVarRef() == ParamType.MEDIA_IMAGE) return "image";
-                    return "video";
-                })
-                .findFirst()
-                .orElse(null);
+                     .filter(p -> p.getVarRef()==ParamType.MEDIA_DOCUMENT || p.getVarRef()==ParamType.MEDIA_IMAGE || p.getVarRef()==ParamType.MEDIA_VIDEO)
+                     .map(p -> {
+                         if (p.getVarRef()==ParamType.MEDIA_DOCUMENT) return "document";
+                         if (p.getVarRef()==ParamType.MEDIA_IMAGE) return "image";
+                         return "video";
+                     })
+                     .findFirst()
+                     .orElse(null);
     }
 
     public String getMediaLink() {
         return params.stream()
-                .filter(p ->
-                        p.getVarRef() == ParamType.MEDIA_DOCUMENT ||
-                                p.getVarRef() == ParamType.MEDIA_IMAGE ||
-                                p.getVarRef() == ParamType.MEDIA_VIDEO
-                )
-                .map(ParamAndType::getVarValue)
-                .findFirst()
-                .orElse(null);
+                     .filter(p -> p.getVarRef()==ParamType.MEDIA_DOCUMENT || p.getVarRef()==ParamType.MEDIA_IMAGE || p.getVarRef()==ParamType.MEDIA_VIDEO)
+                     .map(ParamAndType::getVarValue)
+                     .findFirst()
+                     .orElse(null);
     }
 
     // Used only for document headers
     public String getMediaFileName() {
         return params.stream()
-                .filter(p -> p.getVarRef() == ParamType.MEDIA_DOCUMENT)
-                .map(ParamAndType::getVarDesc)
-                .findFirst()
-                .orElse(null);
+                     .filter(p -> p.getVarRef()==ParamType.MEDIA_DOCUMENT)
+                     .map(ParamAndType::getVarDesc)
+                     .findFirst()
+                     .orElse(null);
     }
 
     // =====================================================
@@ -117,7 +107,7 @@ public class MessengerParams {
     public String getDeeplinkUrl() {
         /// first deeplink mentioned in the json will be returned.
         for (ParamAndType param : params) {
-            if (param.getVarRef() == ParamType.STATIC_URL) {
+            if (param.getVarRef()==ParamType.STATIC_URL) {
                 return param.getVarValue();
             }
         }

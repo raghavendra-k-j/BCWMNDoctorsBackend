@@ -1,5 +1,7 @@
 package sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.use_case;
 
+import java.util.Arrays;
+
 // Enum representing the notification use case defined in NotificationChannelMaster table
 public enum NotificationUseCase {
     PatientRegistrationSuccess,
@@ -24,5 +26,13 @@ public enum NotificationUseCase {
     ChangePassword,
     PasswordExpiry,
     EmailVerification,
-    MobileNumberVerification
+    MobileNumberVerification;
+
+
+    public static NotificationUseCase from(String value) {
+        return Arrays.stream(values())
+                     .filter(v -> v.name().equalsIgnoreCase(value))
+                     .findFirst()
+                     .orElseThrow(() -> new IllegalArgumentException("Invalid notification code: " + value));
     }
+}

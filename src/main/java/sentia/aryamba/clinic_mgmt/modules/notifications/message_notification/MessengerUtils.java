@@ -64,12 +64,22 @@ public class MessengerUtils {
 
     // Method to fetch Value from the Entity based on the FieldName
     private Object getFieldValue(Object entity, String fieldName) {
-        try {
-            Field field = entity.getClass().getDeclaredField(fieldName);
-            field.setAccessible(true);
-            return field.get(entity);
-        } catch (Exception e) {
-            throw new RuntimeException("Field '" + fieldName + "' not found in " + entity.getClass().getSimpleName());
+        Class<?> clazz = entity.getClass();
+
+        while (clazz!=null) {
+            try {
+                Field field = clazz.getDeclaredField(fieldName);
+                field.setAccessible(true);
+                return field.get(entity);
+            } catch (NoSuchFieldException e) {
+                clazz = clazz.getSuperclass();
+            } catch (IllegalAccessException e) {
+                throw new RuntimeException("Cannot access field '" + fieldName + "'", e);
+            }
         }
+
+        throw new RuntimeException("Field '" + fieldName + "' not found in class hierarchy of " + entity.getClass()
+                                                                                                        .getSimpleName());
     }
+
 }
