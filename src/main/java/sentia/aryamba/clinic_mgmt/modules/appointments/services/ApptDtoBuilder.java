@@ -1,54 +1,30 @@
 package sentia.aryamba.clinic_mgmt.modules.appointments.services;
 
-import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-
-import org.springframework.stereotype.Service;
-import org.springframework.validation.annotation.Validated;
-
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
-import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptCancellationEntity;
-import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
-import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptMeetingEntity;
-import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptPaymentEntity;
-import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptPaymentStatus;
-import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
-import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ClinicalCategoryEntity;
-import sentia.aryamba.clinic_mgmt.modules.appointments.entities.MeetingParticipantEntity;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptBranchInfo;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptCancellationInfo;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDetails;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDoctorInfo;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptMeetingDetails;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptPatientInfo;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptPaymentInfo;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptRefundInfo;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptSlotInfo;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptType;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.ClinicalCategory;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.LastRescheduleInfo;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.MeetingParticipantInfo;
-import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptCancellationRepo;
-import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptMeetingRepo;
-import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
-import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRefundRepo;
-import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
-import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptTypeRepo;
-import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ClinicalCategoryRepo;
-import sentia.aryamba.clinic_mgmt.modules.appointments.repos.MeetingParticipantRepo;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.*;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.*;
+import sentia.aryamba.clinic_mgmt.modules.appointments.repos.*;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.Actor;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.ActorService;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.BranchEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.BranchRepo;
+import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.repository.GynaecologyRepository;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.AppointmentTypeMasterEntity;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.VisitHistoryRepository;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.entity.DoctorSlotEntity;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.repos.DoctorSlotRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
+import sentia.aryamba.clinic_mgmt.modules.visitmgmt.models.VisitInternalCategory;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 
 @Service
 @Validated
@@ -69,6 +45,9 @@ public class ApptDtoBuilder {
     private final ApptRepo apptRepo;
     private final ApptRefundRepo apptRefundRepo;
     private final ApptStatusResolver apptStatusResolver;
+    private final ApptVisitRepo apptVisitRepo;
+    private final VisitHistoryRepository visitHistoryRepository;
+    private final GynaecologyRepository gynaecologyRepository;
 
 
     /**
@@ -139,6 +118,8 @@ public class ApptDtoBuilder {
         apptDetails.setApptType(buildApptType(appt.getApptTypeId()));
         apptDetails.setReason(appt.getReason());
         apptDetails.setSymptoms(appt.getSymptoms());
+
+        apptDetails.setVisitInfo(buildApptVisitInfoIfPresent(appt.getApptId(), appt.getPatientId()));
 
         return apptDetails;
     }
@@ -413,5 +394,41 @@ public class ApptDtoBuilder {
      */
     public LastRescheduleInfo buildLastRescheduleInfo(@NotNull Long apptId) {
         return rescheduleHistoryService.getLastRescheduleInfo(apptId);
+    }
+
+    /**
+     * Builds appointment visit info DTO.
+     */
+    public ApptVisitInfo buildApptVisitInfoIfPresent(Long apptId, String patientId) {
+        Optional<ApptVisitEntity> visitOpt = apptVisitRepo.findByApptId(apptId);
+        if (visitOpt.isEmpty()) {
+            return null;
+        }
+
+        ApptVisitEntity visitEntity = visitOpt.get();
+
+        ApptVisitInfo visitInfo = new ApptVisitInfo();
+        visitInfo.setApptVisitId(visitEntity.getApptVisitId());
+        visitInfo.setApptId(visitEntity.getApptId());
+        visitInfo.setVisitInternalCategory(visitEntity.getVisitInternalCategory());
+        visitInfo.setCreatedAt(visitEntity.getCreatedAt());
+
+        if (visitEntity.getVisitInternalCategory() == VisitInternalCategory.ANC_PNC) {
+            int visitId = visitEntity.getVisitId().intValue();
+            visitInfo.setVisitId((long) visitId);
+            var visitHistory = visitHistoryRepository.findByPatientIdAndVisitId(patientId, visitId);
+            if (visitHistory != null) {
+                visitInfo.setComplaints(visitHistory.getComplaints());
+            }
+        } else if (visitEntity.getVisitInternalCategory() == VisitInternalCategory.GYNAE) {
+            int visitId = visitEntity.getVisitId().intValue();
+            visitInfo.setVisitId((long) visitId);
+            var gynaeVisit = gynaecologyRepository.findByPatientIdAndVisitId(patientId, visitId);
+            if (gynaeVisit != null) {
+                visitInfo.setComplaints(gynaeVisit.getPresentComplaints());
+            }
+        }
+
+        return visitInfo;
     }
 }

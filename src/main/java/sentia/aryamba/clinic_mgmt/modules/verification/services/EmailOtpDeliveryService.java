@@ -18,7 +18,6 @@ import sentia.aryamba.clinic_mgmt.modules.verification.repo.OtpRepo;
 
 /**
  * Async Email OTP Delivery Service.
- * 
  * Sends OTP emails using Thymeleaf templates.
  * Runs in verificationEmailExecutor thread pool.
  * Extends AbstractOtpDeliveryService for status tracking.
@@ -102,7 +101,7 @@ public class EmailOtpDeliveryService extends AbstractOtpDeliveryService {
 
     /**
      * Builds the Thymeleaf context with all available variables.
-     * @throws DataInconsistencyException if facility is not found
+     * @throws sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException if facility is not found
      */
     private Context buildContext(Long facilityId, String otpCode) {
         Context context = new Context();
