@@ -17,7 +17,7 @@ public enum NotificationUseCase {
     AppointmentCancelledDoctor,
     MissedAppointmentAlertPatient,
     FollowupDueReminder,
-    OnlineConsultationPaymentInitiate,
+    PaymentInitiate,
     PaymentSuccess,
     PaymentPending,
     PaymentFailure,

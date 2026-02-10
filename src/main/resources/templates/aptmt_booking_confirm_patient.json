@@ -10,7 +10,7 @@
         "varDesc": "Patient name",
         "varType": "TEXT",
         "varRef": "ENTITY_COLUMN_NAME",
-        "varValue": "name"
+        "varValue": "patientName"
       },
       {
         "varId": 2,
@@ -24,21 +24,21 @@
         "varDesc": "Appointment date",
         "varType": "TEXT",
         "varRef": "ENTITY_COLUMN_NAME",
-        "varValue": "appointmentDate"
+        "varValue": "apptDate"
       },
       {
         "varId": 4,
         "varDesc": "Appointment time",
         "varType": "TEXT",
         "varRef": "ENTITY_COLUMN_NAME",
-        "varValue": "appointmentTime"
+        "varValue": "apptTime"
       },
       {
         "varId": 5,
         "varDesc": "portal link",
         "varType": "URL",
         "varRef": "STATIC_URL",
-        "varValue": "meetingLink"
+        "varValue": "appUrl"
       },
       {
         "varId": 6,
@@ -68,14 +68,14 @@
         "varDesc": "Appointment date",
         "varType": "TEXT",
         "varRef": "ENTITY_COLUMN_NAME",
-        "varValue": "appointmentDate"
+        "varValue": "apptDate"
       },
       {
         "varId": 3,
         "varDesc": "Appointment time",
         "varType": "TEXT",
         "varRef": "ENTITY_COLUMN_NAME",
-        "varValue": "appointmentTime"
+        "varValue": "apptTime"
       },
       {
         "varId": 4,

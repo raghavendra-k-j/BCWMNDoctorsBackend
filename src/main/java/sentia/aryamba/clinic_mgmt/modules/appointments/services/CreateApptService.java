@@ -28,12 +28,15 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.models.CreateApptReq;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AppAmtUtils;
+import sentia.aryamba.clinic_mgmt.modules.commons.services.AppLinkService;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.DateTimeUtils;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.NamedLockService;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.BranchEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.FacilityEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.BranchHelperService;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.FacilityHelper;
+import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.handler.NotificationMessageHandler;
+import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.use_case.NotificationUseCase;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.PatientHelperService;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.CreatePgOrderReq;
@@ -84,6 +87,8 @@ public class CreateApptService {
 
     @Qualifier(ApptThreadConfig.APPT_CREATED_EVENT_EXECUTOR)
     private final Executor apptCreatedEventExecutor;
+
+    private final NotificationMessageHandler notificationMessageHandler;
 
 
     /**
@@ -403,6 +408,35 @@ public class CreateApptService {
      */
     private void handleApptCreatedEvent(ApptCreatedEventDto eventDto) {
         try {
+            //TODO: Send Notification for confirmed appointment(free appointments confirmed at creation)
+            // Confirmed at creation (free appointment) - trigger confirmed notification
+            var apptEntity = eventDto.apptEntity;
+            var patient = eventDto.patientEntity;
+            var doctor = eventDto.staffEntity;
+            var payment = eventDto.apptPaymentEntity;
+
+
+
+            //todo check for not null/empty
+            ApptMessageData apptMessageData = new ApptMessageData();
+            apptMessageData.setPatientName(patient.getName());
+            apptMessageData.setPatientPhone(patient.getPhone());
+            apptMessageData.setPatientWhatsappPhoneno(patient.getWhatsappNo());
+            apptMessageData.setDoctorName(doctor.getFirstName()); //recheck full or firstname
+            apptMessageData.setApptDate(apptEntity.getApptDate());
+            apptMessageData.setApptTime(dateTimeUtils.fmtTime(apptEntity.getStartsAt()));// todo
+        //    apptMessageData.setMeetingLink(AppLinkservice.getAppointmentMeetingUrl); // todo meeting link
+            apptMessageData.setPaymentAmount(payment.getTotalAmount());
+            apptMessageData.setPaymentUrl("");//todo payment url
+
+            if (apptEntity.getStatus().equals(ApptStatus.CONFIRMED)) {
+                //sendEmail(eventDto);
+                notificationMessageHandler.triggerNotification(apptMessageData, NotificationUseCase.AppointmentBookingConfirmationPatient, patient.getPhone(), patient.getWhatsappNo());
+            }
+            else {
+                //TODO: Send Notification for tentative appointment(Ask the user to make payment)
+                notificationMessageHandler.triggerNotification(apptMessageData, NotificationUseCase.PaymentInitiate, patient.getPhone(), patient.getWhatsappNo());
+            }
             log.debug("Triggering notification for apptId: {}", eventDto.apptEntity.getApptId());
         } catch (Exception e) {
             log.error("Failed to trigger notification for apptId: {}", eventDto.apptEntity.getApptId(), e);

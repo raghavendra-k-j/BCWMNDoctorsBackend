@@ -34,6 +34,8 @@ import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.BranchEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.FacilityEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.BranchHelperService;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.FacilityHelper;
+import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.handler.NotificationMessageHandler;
+import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.use_case.NotificationUseCase;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.PatientHelperService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
@@ -80,6 +82,8 @@ public class RescheduleApptService {
 
     @Qualifier(ApptThreadConfig.APPT_UPDATED_EVENT_EXECUTOR)
     private final Executor apptUpdatedEventExecutor;
+
+    private final NotificationMessageHandler notificationMessageHandler;
 
 
     /**
@@ -398,6 +402,24 @@ public class RescheduleApptService {
      * Code Review: COMPLETED
      */
     private void handleApptRescheduledEvent(ApptRescheduledEventDto eventDto) {
+        var apptEntity = eventDto.apptEntity;
+        StaffEntity doctor = staffHelperService.getByFacilityIdAndStaffId(apptEntity.getFacilityId(), apptEntity.getDoctorId());
+        PatientEntity patient = patientHelperService.getByFacilityIdAndPatientId(apptEntity.getFacilityId(), apptEntity.getPatientId());
+
+        //todo check for not null/empty
+        ApptMessageData apptMessageData = new ApptMessageData();
+        apptMessageData.setPatientName(patient.getName());
+        apptMessageData.setPatientPhone(patient.getPhone());
+        apptMessageData.setPatientWhatsappPhoneno(patient.getWhatsappNo());
+        apptMessageData.setDoctorName(doctor.getFirstName()); //recheck full or firstname
+        apptMessageData.setApptDate(apptEntity.getApptDate());
+        apptMessageData.setApptTime("");// todo
+        apptMessageData.setMeetingLink(""); // todo meeting link
+        apptMessageData.setPaymentUrl("");//todo payment url
+
+        if (apptEntity.getStatus().equals(ApptStatus.CONFIRMED)) {
+            notificationMessageHandler.triggerNotification(apptMessageData, NotificationUseCase.AppointmentBookingConfirmationPatient, patient.getPhone(), patient.getWhatsappNo());
+        }
         log.debug("Handling appointment rescheduled event for apptId: {}", eventDto.apptEntity().getApptId());
     }
 

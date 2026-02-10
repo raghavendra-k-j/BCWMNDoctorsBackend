@@ -28,8 +28,11 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.services.AppSlotBookingHe
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptHelper;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptMeetingHelper;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
+import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.handler.NotificationMessageHandler;
+import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.use_case.NotificationUseCase;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.entity.DoctorSlotEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffHelperService;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -57,6 +60,10 @@ public class CancelApptApi {
 
     @Qualifier(ApptThreadConfig.APPT_REFUND_EXECUTOR)
     private final ExecutorService apptRefundExecutor;
+
+    private final StaffHelperService staffHelperService;
+    private final NotificationMessageHandler notificationMessageHandler;
+
 
     /**
      * Cancel the appointment
@@ -220,6 +227,29 @@ public class CancelApptApi {
         if (refundIdForAsyncExecution != null) {
             scheduleRefundExecution(refundIdForAsyncExecution);
         }
+
+        // Another Transaction Commit Listener
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                // TODO: Send Notification After Cancellation
+                var patient = apptHelper.fetchAndAssertApptByApptIdAndPatientId(appt.getApptId(), appt.getPatientId(), "Failed to fetch appointment for notification after cancellation");
+                var doctor = staffHelperService.fetchAndAssertDoctor(appt.getFacilityId(), appt.getDoctorId(),  "Failed to fetch doctor for notification after cancellation");
+
+                //todo check for not null/empty
+                ApptMessageData apptMessageData = new ApptMessageData();
+               // apptMessageData.setPatientName(patient.get); // todo patient name
+                apptMessageData.setPatientPhone(""); // todo patient phone
+                apptMessageData.setPatientWhatsappPhoneno(""); // todo patient whatsapp
+                apptMessageData.setDoctorName(doctor.getFirstName()); //recheck full or firstname
+                apptMessageData.setApptDate(appt.getApptDate());
+                apptMessageData.setApptTime(""); // todo get appt time
+
+               // notificationMessageHandler.triggerNotification(apptMessageData, NotificationUseCase.AppointmentCancelledDoctor, patient.getPhone(), patient.getWhatsappNo()); // todo update phone no
+
+
+            }
+        });
     }
 
     /**

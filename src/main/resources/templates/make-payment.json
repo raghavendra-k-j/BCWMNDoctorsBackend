@@ -10,7 +10,7 @@
         "varDesc": "Patient name",
         "varType": "TEXT",
         "varRef": "ENTITY_COLUMN_NAME",
-        "varValue": "name"
+        "varValue": "patientName"
       },
       {
         "varId": 2,
@@ -31,7 +31,7 @@
         "varDesc": "Appointment date",
         "varType": "TEXT",
         "varRef": "ENTITY_COLUMN_NAME",
-        "varValue": "appointmentDate"
+        "varValue": "apptDate"
       },
       {
         "varId": 5,

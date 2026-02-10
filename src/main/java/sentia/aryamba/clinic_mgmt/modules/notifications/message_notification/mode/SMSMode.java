@@ -50,9 +50,9 @@ public class SMSMode extends NotificationMode {
                 }
             }
             body.put("custom", custom);
-            body.put("shortlink", 1);
             String deepLinkUrl = messengerParams.getDeeplinkUrl();
             if (deepLinkUrl!=null) {
+                body.put("shortlink", 1);
                 body.put("originalurl", messengerParams.getDeeplinkUrl());
             }
 
