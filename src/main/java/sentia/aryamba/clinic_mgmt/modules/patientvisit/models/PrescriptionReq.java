@@ -14,8 +14,10 @@ public class PrescriptionReq {
     @NotNull
     private String patientId;
 
+    private Long branchId;
+
     @NotNull
-    private Integer doctorId;
+    private Long doctorId;
 
     private Integer visitId;
     private String visitType;

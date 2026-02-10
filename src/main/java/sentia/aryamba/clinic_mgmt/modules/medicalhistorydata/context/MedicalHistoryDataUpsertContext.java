@@ -16,6 +16,6 @@ public class MedicalHistoryDataUpsertContext {
     private boolean isUpdate;
     private CurrentStaff actor;
     private MedicalHistoryData existingMedicalHistoryData;
-    private Map<Long, MedicalHistoryData> existingMedicalHistoryDataList;
+    private Map<Integer, MedicalHistoryData> existingMedicalHistoryDataList;
 
 }

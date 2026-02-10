@@ -13,6 +13,7 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 
 @EqualsAndHashCode(callSuper = true)
@@ -36,6 +37,9 @@ public class VisitHistoryEntity extends AuditableEntity
     @Column(name = VisitHistoryConstants.COL_VHIS_CONSULTATION_MODE, length = 20)
     private String consultationMode;
 
+    @Column(name = VisitHistoryConstants.COL_VHIS_VISIT_TYPE, length = 50)
+    private String visitType;
+
     @Column(name = VisitHistoryConstants.COL_VHIS_VISIT_CATEGORY, length = 50)
     private String visitCategory;
 
@@ -45,6 +49,9 @@ public class VisitHistoryEntity extends AuditableEntity
 
     @Column(name = VisitHistoryConstants.COL_VHIS_VISIT_DATE)
     private LocalDate visitDate;
+
+    @Column(name = VisitHistoryConstants.COL_VHIS_VISIT_TIME)
+    private LocalTime visitTime;
 
 
     @Column(name = VisitHistoryConstants.COL_APPOINTMENT_ID)

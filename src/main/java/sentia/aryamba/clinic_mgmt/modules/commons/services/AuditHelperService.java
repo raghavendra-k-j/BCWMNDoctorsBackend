@@ -21,18 +21,21 @@ public class AuditHelperService {
 
     /**
      * Prepares audit request for updates without saving
+     * Code Review: COMPLETED
      *
      * @return AuditReq if changes detected, null otherwise
      */
-    public <T extends AuditTrackable<T>> AuditReq prepareAuditUpdates(T newEntity, T oldEntity, CurrentActor actor) {
+    public <T extends AuditTrackable<T>> AuditReq prepareAuditUpdates(@NotNull T newEntity, @NotNull T oldEntity, CurrentActor actor) {
         List<AuditValue> changes = newEntity.getAuditData(oldEntity);
         if (!CollectionUtils.isEmpty(changes)) {
             AuditReq auditReq = new AuditReq();
-            auditReq.setUserType(actor.getType());
-            if(actor.getType().isPatient())
+            if (actor != null) {
                 auditReq.setUserName(actor.getActorId());
-            else
-            auditReq.setUserName(actor.getId().toString());
+                auditReq.setUserType(actor.getType());
+            } else {
+                auditReq.setUserName(null);
+                auditReq.setUserType(null);
+            }
             auditReq.setAction(AuditActions.UPDATE);
             auditReq.setTableName(newEntity.getTableName());
             auditReq.setRecordId(newEntity.getAuditRecordId());
@@ -44,7 +47,7 @@ public class AuditHelperService {
 
     /**
      * @deprecated
-     * */
+     */
     public <T extends AuditTrackable<T>> AuditReq prepareAuditUpdates(T newEntity, T oldEntity, Long userId, UserType userType) {
         List<AuditValue> changes = newEntity.getAuditData(oldEntity);
         if (!CollectionUtils.isEmpty(changes)) {
@@ -83,7 +86,7 @@ public class AuditHelperService {
     /**
      * Audits and saves updates if changes are detected
      */
-    public <T extends AuditTrackable<T>> void auditUpdates(T newEntity, T oldEntity, CurrentActor actor) {
+    public <T extends AuditTrackable<T>> void auditUpdates(@NotNull T newEntity, @NotNull T oldEntity, CurrentActor actor) {
         AuditReq auditReq = prepareAuditUpdates(newEntity, oldEntity, actor);
         if (auditReq != null) {
             auditService.doAudit(auditReq);

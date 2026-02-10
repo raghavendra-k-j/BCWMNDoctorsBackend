@@ -11,6 +11,7 @@ import lombok.Setter;
 @Setter
 public class DoctorInfo {
     private Long doctorId;
+    private String salutation;
     private String firstName;
     private String lastName;
     private String username;

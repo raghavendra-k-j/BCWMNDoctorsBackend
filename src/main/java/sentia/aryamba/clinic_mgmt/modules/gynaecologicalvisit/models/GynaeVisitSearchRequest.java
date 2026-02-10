@@ -12,8 +12,9 @@ public class GynaeVisitSearchRequest {
     private int page = 0;
     private int size = 10;
 
-    // search (LIKE)
-    private String doctorName;
+
+    private String search;
+
 
 
     // filters

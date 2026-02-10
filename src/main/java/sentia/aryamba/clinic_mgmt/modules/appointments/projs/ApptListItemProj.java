@@ -1,0 +1,60 @@
+package sentia.aryamba.clinic_mgmt.modules.appointments.projs;
+
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptPaymentStatus;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+/**
+ * Projection DTO for Appointment List query results.
+ * Used by JPQL constructor expression in QueryApptListRepoImpl.
+ * Derived statuses are computed in service layer using ApptStatusResolver.
+ */
+@AllArgsConstructor
+@NoArgsConstructor
+@Getter
+@Setter
+public class ApptListItemProj {
+
+    // Basic Appointment Info
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long apptId;
+
+    private ApptStatus status;
+    private LocalDateTime holdExpiresAt;
+
+    // Patient Info
+    private String patientId;
+    private String patientName;
+    private String patientProfilePictureUrl;
+
+    // Doctor Info
+    private Long doctorId;
+    private String doctorSalutation;
+    private String doctorFirstName;
+    private String doctorLastName;
+    private String doctorProfilePictureUrl;
+    private String doctorSpeciality;
+
+    // Slot Info
+    private LocalDateTime slotStartsAt;
+    private LocalDateTime slotEndsAt;
+
+    // Payment Info
+    private ApptPaymentStatus paymentStatus;
+    private Boolean isFreeAppointment;
+    private BigDecimal refundedAmount;
+
+    // Medical Records Info
+    private Boolean hasMedicalRecordsToUpload;
+    private Boolean isMedicalRecordsUploaded;
+
+    private LocalDateTime createdAt;
+}

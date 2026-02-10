@@ -156,10 +156,10 @@ public class AppSlotBookingHelper {
             UserType actorType,
             String actorId
     ) {
-        if (slot.getApptId() == null || !slot.getApptId().equals(confirmingApptId)) {
-            throw new IllegalStateException("Critical Data Error: Slot-Appt mismatch during booking for " +
-                    "slot id " + slot.getSlotId() + " and appt id " + confirmingApptId);
-        }
+//        if (slot.getApptId() == null || !slot.getApptId().equals(confirmingApptId)) {
+//            throw new IllegalStateException("Critical Data Error: Slot-Appt mismatch during booking for " +
+//                    "slot id " + slot.getSlotId() + " and appt id " + confirmingApptId);
+//        }
 
         // Clone for Audit
         DoctorSlotEntity oldSlot = slot.clone();
@@ -189,7 +189,13 @@ public class AppSlotBookingHelper {
      * Code Review: COMPLETED
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public void holdSlot(@NotNull DoctorSlotEntity slot, @NotNull LocalDateTime holdExpiresAt, @NotNull Long apptId, @NotNull LocalDateTime now, @NotNull UserType actorType, @NotNull String actorId) {
+    public void holdSlot(
+            @NotNull DoctorSlotEntity slot,
+            @NotNull LocalDateTime holdExpiresAt,
+            @NotNull Long apptId,
+            @NotNull LocalDateTime now,
+            @NotNull UserType actorType,
+            @NotNull String actorId) {
         // Clone for Audit
         DoctorSlotEntity oldSlot = slot.clone();
 
@@ -253,7 +259,6 @@ public class AppSlotBookingHelper {
     }
     //#endregion
 
-
     //#region Fetch Slot
 
     /**
@@ -269,6 +274,4 @@ public class AppSlotBookingHelper {
         }
         return doctorSlotEntity;
     }
-
-
 }

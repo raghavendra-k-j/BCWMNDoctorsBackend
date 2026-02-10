@@ -1,26 +1,31 @@
 package sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.services;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.*;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.BranchRepo;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.entity.*;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models.*;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.repository.*;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.specification.GynaeVisitsSpecification;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.entity.MedicalHistoryData;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.repository.MedicalHistoryDataRepository;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.InvestigationHistoryEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.PrescriptionDetailsEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.InvestigationHistoryRepository;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.PrescriptionDetailsRepository;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.DoctorRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 
-import java.util.List;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -35,32 +40,10 @@ public class GynaeVisitHistoryService {
     private final InvestigationHistoryRepository investigationHistoryRepository;
     private final PrescriptionDetailsRepository prescriptionDetailsRepository;
     private final GynaecologyRepository gynaecologyRepository;
-    private final GynaeVisitHistoryDetailHelper gynaeVisitHistoryDetailHelper;
+    private final BranchRepo branchRepo;
+    private final DoctorRepo doctorRepo;
+    private final PatientRepo patientRepo;
 
-
-    public Page<VisitHeaderEntity> searchReports(
-            String patientId,
-            GynaeVisitSearchRequest request
-    ) {
-
-        Sort sort = Sort.by(
-                request.getSortDirection().equalsIgnoreCase("ASC")
-                        ? Sort.Direction.ASC
-                        : Sort.Direction.DESC,
-                request.getSortBy()
-        );
-
-        Pageable pageable = PageRequest.of(
-                request.getPage(),
-                request.getSize(),
-                sort
-        );
-
-        Specification<VisitHeaderEntity> spec =
-                GynaeVisitsSpecification.build(patientId, request);
-
-        return visitHeaderRepository.findAll(spec, pageable);
-    }
 
     public CompleteGynaecologyVisitDetails getCompleteVisit(String patientId, Integer visitId) {
 
@@ -69,11 +52,22 @@ public class GynaeVisitHistoryService {
             throw new RuntimeException("Visit not found");
 
         if(visit.getSeenBy() !=null ) {
-            var doctorEntity = staffRepo.findById(visit.getSeenBy());
-            if (doctorEntity.isEmpty()) {
-                throw new DataIntegrityException("Doctor not found for id: " + visit.getSeenBy() + " in visit id: " + visit.getVisitId());
+            var staffEntity = staffRepo.findById(visit.getSeenBy());
+            if (staffEntity != null && !staffEntity.isEmpty()) {
+                visit.setDoctorName(staffEntity.get().getFullName());
+
             }
-            visit.setDoctorName(doctorEntity.get().getFullName());
+            var docEntity = doctorRepo.findById(visit.getSeenBy());
+            if (docEntity != null && !docEntity.isEmpty())
+            visit.setDoctorSignature(docEntity.get().getDigitalSignatureUrl());
+        }
+
+        if(visit.getBranchId() !=null ) {
+            var branchEntity = branchRepo.findById(visit.getBranchId());
+            if (branchEntity != null && !branchEntity.isEmpty()) {
+                visit.setBranchName(branchEntity.get().getName());
+
+            }
         }
 
 
@@ -86,10 +80,13 @@ public class GynaeVisitHistoryService {
         ExaminationEntity examinationEntity = examinationRepository.findByVisitId(patientId,visitId);
         GynaecologyEntity gynaecologyEntity = gynaecologyRepository.findByVisitId(patientId,visitId);
 
+        Optional<PatientEntity> patientEntity = patientRepo.findByPatientId(patientId);
 
 
 
-        return new CompleteGynaecologyVisitDetails(visit,diagnosisEntityList,diagnosisFollowupEntityList,examinationEntity,gynaecologyEntity,medicalHistoryDataList,prescriptions,investigations);
+
+        return new CompleteGynaecologyVisitDetails(visit,diagnosisEntityList,diagnosisFollowupEntityList,examinationEntity,gynaecologyEntity,medicalHistoryDataList,prescriptions,
+                investigations,patientEntity.get().getPatientId(),patientEntity.get().getName(),patientEntity.get().getAge(),patientEntity.get().getPhone(),patientEntity.get().getDob());
     }
 
 
@@ -163,11 +160,13 @@ public class GynaeVisitHistoryService {
                     return DiagnosisDetails.builder()
                             .patientId(diagnosis.getPatientId())
                             .diagnosisName(diagnosis.getDiagnosisName())
+                            .diagId(diagnosis.getDiagId())
                             .icdCode(diagnosis.getIcdCode())
                             .visitType(diagnosis.getVisitType())
                             .visitId(diagnosis.getVisitId())
                             .notes(diagnosis.getNotes())
                             .visitDiagnosisId(diagnosis.getVisitDiagnosisId())
+                            .diagId(diagnosis.getDiagId())
                             .diagnosisName(diagnosis.getDiagnosisName())
                             .icdCode(diagnosis.getIcdCode())
                             .diagnosisInitialStatus(diagnosis.getDiagnosisInitialStatus())
@@ -182,4 +181,113 @@ public class GynaeVisitHistoryService {
                 .toList();
     }
 
+
+    public Page<VisitSummaryResponse> getVisitHistory(
+            String patientId,
+            GynaeVisitSearchRequest req) {
+
+        Pageable pageable = PageRequest.of(
+                req.getPage(),
+                req.getSize(),
+                Sort.by(
+                        Sort.Direction.fromString(req.getSortDirection()),
+                        req.getSortBy()
+                )
+        );
+
+      /*  PatientEntity patient = patientRepo.findByPatientId(patientId)
+                .orElseThrow(() -> new RuntimeException("Patient not found"));
+*/
+
+        // STEP 1: Paginate visits
+        Page<VisitHeaderEntity> visitPage =
+                visitHeaderRepository.findVisits(
+                        patientId,
+                        req.getFromDate(),
+                        req.getToDate(),
+                        req.getConsultationMode(),
+                        pageable
+                );
+
+        if (visitPage.isEmpty()) {
+            return Page.empty(pageable);
+        }
+
+        // STEP 2: Collect visitIds
+        Set<Integer> visitIds = visitPage.getContent()
+                .stream()
+                .map(VisitHeaderEntity::getVisitId)
+                .collect(Collectors.toSet());
+
+        // STEP 3: Fetch investigations
+        List<InvestigationHistoryEntity> investigations =
+                investigationHistoryRepository.findByVisitIds(
+                        visitIds,
+                        req.getSearch()
+                );
+
+        // STEP 4: Prepare response map
+        Map<Integer, VisitSummaryResponse> responseMap = new LinkedHashMap<>();
+
+        for (VisitHeaderEntity vh : visitPage.getContent()) {
+           Optional<StaffEntity> staffEntity =  staffRepo.findById(vh.getSeenBy());
+            responseMap.put(
+                    vh.getVisitId(),
+                    VisitSummaryResponse.builder()
+                            .visitId(vh.getVisitId())
+                            .visitType(vh.getVisitType())
+                            .visitCategory(vh.getVisitCategory())
+                            .consultationMode(vh.getConsultationMode())
+                            .visitDate(vh.getVisitDate())
+                            .followUpDate(vh.getFollowUpDate())
+                            .seenBy(staffEntity.get().getFullName())
+                            .labs(new ArrayList<>())
+                            .scans(new ArrayList<>())
+                            /*.patientId(patient.getPatientId())
+                            .name(patient.getName())
+                            .age(patient.getAge())
+                            .dob(patient.getDob())
+                            .phoneNumber(patient.getPhone())*/
+                            .build()
+            );
+        }
+
+        // STEP 5: Attach labs & scans
+        for (InvestigationHistoryEntity ih : investigations) {
+            VisitSummaryResponse res = responseMap.get(ih.getVisitId());
+            if (res == null) continue;
+
+            if (ih.getTest() != null) res.getLabs().add(ih.getTest());
+            if (ih.getScans() != null) res.getScans().add(ih.getScans());
+        }
+
+        return new PageImpl<>(
+                new ArrayList<>(responseMap.values()),
+                pageable,
+                visitPage.getTotalElements()
+        );
+    }
+
+    public PrePopulateResponse getMenarcheAndHeight(
+            String patientId,
+            Integer visitId
+    ) {
+
+        Integer menarche = gynaecologyRepository
+                .findGynaecologyByPatientIdAndVisitId(patientId, visitId-1)
+                .map(GynaecologyEntity::getMenarche)
+                .orElse(null);
+
+        BigDecimal height = examinationRepository
+                .findExaminationByPatientIdAndVisitId(patientId, visitId-1)
+                .map(ExaminationEntity::getExamHeight)
+                .orElse(null);
+
+        return PrePopulateResponse.builder()
+                .patientId(patientId)
+                .visitId(visitId)
+                .menarche(menarche)
+                .height(height)
+                .build();
+    }
 }

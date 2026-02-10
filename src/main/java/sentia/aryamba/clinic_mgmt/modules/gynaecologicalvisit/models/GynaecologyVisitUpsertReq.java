@@ -11,7 +11,6 @@ import java.util.List;
 @Data
 public class GynaecologyVisitUpsertReq {
 
-
     VisitHeaderReq visitHeaderReq;
     List<DiagnosisReq> diagnosisReqList;
     List<DiagnosisFollowUpReq> diagnosisFollowUpReqList;

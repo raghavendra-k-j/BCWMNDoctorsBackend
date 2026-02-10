@@ -5,6 +5,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import sentia.aryamba.clinic_mgmt.core.pagination.PageResponse;
@@ -21,6 +22,7 @@ import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -32,7 +34,6 @@ public class GynaecologicalVisitController {
     private final GynaecologyVisitUpsertService gynaecologyVisitUpsertService;
     private final GynaeVisitHistoryDetailHelper gynaeVisitHistoryDetailHelper;
     private final GynaeVisitHistoryService gynaeVisitHistoryService;
-
 
 
     @PostMapping
@@ -63,45 +64,10 @@ public class GynaecologicalVisitController {
     @PostMapping("/{patientId}/{visitId}/update")
     public ResponseEntity<CompleteGynaecologyVisitDetails> update(HttpServletRequest request, @PathVariable("patientId") String patientId, @PathVariable Integer visitId, @RequestBody GynaecologyVisitUpsertReq req) {
         CurrentStaff staff = currentActorService.requireStaffFromRequest(request);
-
-
         // set values into each request item
         req.applyPatientAndVisit(patientId,visitId);
-
-
         CompleteGynaecologyVisitDetails res = gynaecologyVisitUpsertService.upsertGynaeVisit(staff, req);
         return ResponseEntity.ok(res);
-    }
-
-
-    @Operation(summary = "get Visit history by patientId and search & filters")
-    @PostMapping("/visithistory/{patientId}")
-    public ResponseEntity<PageResponse<GynaeVisitListItemDTO>>
-    getVisitHistoryId(
-            HttpServletRequest httpRequest,
-            @PathVariable String patientId,
-            @RequestBody GynaeVisitSearchRequest request
-    ) {
-
-        CurrentActor actor = currentActorService.requireActorFromRequest(httpRequest);
-
-        Page<VisitHeaderEntity> page =
-                gynaeVisitHistoryService.searchReports(patientId, request);
-
-        PageResponse<GynaeVisitListItemDTO> response =
-                new PageResponse<>(
-                        page.getContent()
-                                .stream()
-                                .map(GynaeVisitListItemDTO::toDTO)
-                                .toList(),
-                        page.getNumber(),
-                        page.getSize(),
-                        page.getTotalElements(),
-                        page.getTotalPages(),
-                        page.isLast()
-                );
-
-        return ResponseEntity.ok(response);
     }
 
 
@@ -109,7 +75,6 @@ public class GynaecologicalVisitController {
     @GetMapping("/{patientId}/{visitId}")
     public ResponseEntity<CompleteGynaecologyVisitDetails> getVisitDetail(HttpServletRequest request, @PathVariable String patientId, @PathVariable Integer visitId) {
         CurrentActor actor = currentActorService.requireActorFromRequest(request);
-//        VisitHistoryDetails currentPregnancyDetails = visitHistoryService.getVisitHistoryById(actor,patientId,visitId);
         CompleteGynaecologyVisitDetails completeVisitDetailsDTO =  gynaeVisitHistoryService.getCompleteVisit(patientId,visitId);
         return ResponseEntity.ok(completeVisitDetailsDTO);
     }
@@ -118,7 +83,6 @@ public class GynaecologicalVisitController {
     @GetMapping("/{patientId}/{visitId}/previousdiagnosis")
     public ResponseEntity<List<DiagnosisDetails>> getPreviousVisitDiagnosisDetails(HttpServletRequest request, @PathVariable String patientId, @PathVariable Integer visitId) {
         CurrentActor actor = currentActorService.requireActorFromRequest(request);
-//        VisitHistoryDetails currentPregnancyDetails = visitHistoryService.getVisitHistoryById(actor,patientId,visitId);
         List<DiagnosisDetails> completeVisitDetailsDTO =  gynaeVisitHistoryService.getPreviousVisitDiagnosisDetails(patientId,visitId);
         return ResponseEntity.ok(completeVisitDetailsDTO);
     }
@@ -127,7 +91,6 @@ public class GynaecologicalVisitController {
     @GetMapping("/{patientId}/activediagnosis")
     public ResponseEntity<List<DiagnosisDetails>> getActiveDiagnosisDetails(HttpServletRequest request, @PathVariable String patientId) {
         CurrentActor actor = currentActorService.requireActorFromRequest(request);
-//        VisitHistoryDetails currentPregnancyDetails = visitHistoryService.getVisitHistoryById(actor,patientId,visitId);
         List<DiagnosisDetails> completeVisitDetailsDTO =  gynaeVisitHistoryService.getActiveDiagnosisDetails(patientId);
         return ResponseEntity.ok(completeVisitDetailsDTO);
     }
@@ -141,6 +104,23 @@ public class GynaecologicalVisitController {
         return ResponseEntity.ok(
                 gynaeVisitHistoryService.getDiagnosisFlow(patientId, visitId)
         );
+    }
+
+
+    @PostMapping("/history/{patientId}")
+    public Page<VisitSummaryResponse> getVisitHistory(
+            @PathVariable String patientId,
+            @RequestBody GynaeVisitSearchRequest request) {
+
+        return gynaeVisitHistoryService.getVisitHistory(patientId, request);
+    }
+
+    @GetMapping("/menarche-height/{patientId}/{visitId}")
+    public PrePopulateResponse getMenarcheAndHeight(
+            @RequestParam String patientId,
+            @RequestParam Integer visitId
+    ) {
+        return gynaeVisitHistoryService.getMenarcheAndHeight(patientId, visitId);
     }
 
 }

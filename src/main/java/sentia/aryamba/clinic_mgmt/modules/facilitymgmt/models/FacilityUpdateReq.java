@@ -21,7 +21,7 @@ public class FacilityUpdateReq {
     private String name;
 
     @NotBlank
-    @TrimmedSize(max = FacilityConst.TYPE_MAX_LEN)
+    @TrimmedSize(max = 20)
     private String type;
 
     @NotBlank

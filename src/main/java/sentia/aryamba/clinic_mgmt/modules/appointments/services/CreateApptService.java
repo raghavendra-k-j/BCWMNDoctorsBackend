@@ -148,14 +148,14 @@ public class CreateApptService {
         });
 
         // Return details
-        return apptDtoBuilder.buildApptDetails(apptEntity);
+        return apptDtoBuilder.buildApptDetails(apptEntity, actor);
     }
 
 
     //#region Authorization and PatientId Resolution
 
     /**
-     * Check the user has permission to create appointment and resolve patientId based on actor type.
+     * Check the user has permission to create appointment and resolveApptStatus patientId based on actor type.
      * Code Review: COMPLETED
      */
     private void checkPermissionAndResolvePatientId(CurrentActor actor, CreateApptReq req) {
@@ -170,7 +170,7 @@ public class CreateApptService {
             return;
         }
 
-        // For patients, resolve patientId to actorId if not provided
+        // For patients, resolveApptStatus patientId to actorId if not provided
         if (actor.getType().isPatient()) {
             if (req.getPatientId() == null) {
                 req.setPatientId(actor.getActorId());
@@ -360,7 +360,7 @@ public class CreateApptService {
         appt.setSymptoms(req.getSymptoms());
 
         // Has Records to Upload
-        appt.setHasRecordsToUpload(Boolean.TRUE.equals(req.getHasRecordsToUpload()));
+        appt.setHasMedicalRecordsToUpload(Boolean.TRUE.equals(req.getHasMedicalRecordsToUpload()));
 
         // Hold Expiry
         appt.setHoldExpiresAt(bookingContext.holdExpiresAt());

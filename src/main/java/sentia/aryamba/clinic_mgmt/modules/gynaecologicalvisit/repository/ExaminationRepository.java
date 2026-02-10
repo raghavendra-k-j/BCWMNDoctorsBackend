@@ -9,10 +9,16 @@ import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.entity.Examination
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.entity.VisitHeaderEntity;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface ExaminationRepository  extends JpaRepository<ExaminationEntity, Integer> {
+
+
     ExaminationEntity findByPatientIdAndVisitId(String patientId, Integer visitId);
+
+
+    Optional<ExaminationEntity> findExaminationByPatientIdAndVisitId(String patientId, Integer visitId);
 
     @Query("""
     SELECT e

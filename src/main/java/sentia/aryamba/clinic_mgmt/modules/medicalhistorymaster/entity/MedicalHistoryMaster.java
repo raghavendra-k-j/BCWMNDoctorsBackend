@@ -71,6 +71,19 @@ public class MedicalHistoryMaster extends AuditableActivatableEntity implements 
     @Column(name = MedicalHistoryMasterConstants.UPDATED_AT)
     private LocalDateTime updatedAt;
 
+    @PrePersist
+    protected void onCreate() {
+        if (isActive == null) isActive = Boolean.TRUE;
+        if (createdAt == null) createdAt = LocalDateTime.now();
+        if (updatedAt == null) updatedAt = LocalDateTime.now();
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        if (isActive == null) isActive = Boolean.TRUE;
+        updatedAt = LocalDateTime.now();
+    }
+
     @Override
     public List<AuditValue> getAuditData(MedicalHistoryMaster oldEntity) {
         return AuditUtils.compareEntities(oldEntity, this);

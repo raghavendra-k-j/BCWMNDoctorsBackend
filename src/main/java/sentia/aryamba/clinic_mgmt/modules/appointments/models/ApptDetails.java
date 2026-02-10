@@ -15,6 +15,8 @@ public class ApptDetails {
 
     private Long apptId;
     private ApptStatus status;
+    private ApptDerivedStatus derivedStatus;
+    private ApptDerivedPaymentStatus derivedPaymentStatus;
 
     private ApptPatientInfo patientInfo;
     private ApptDoctorInfo doctorInfo;
@@ -29,6 +31,8 @@ public class ApptDetails {
 
     private LastRescheduleInfo lastRescheduleInfo;
     private ApptCancellationInfo cancellationInfo;
+
+    private ApptVisitInfo visitInfo;
 
     private ClinicalCategory clinicalCategory;
     private ApptType apptType;

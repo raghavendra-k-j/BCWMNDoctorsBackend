@@ -12,6 +12,7 @@ import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.CurrentPregnancyE
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.CurrentPregnancyDetails;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.CurrentPregnancyReq;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.CurrentPregnancyRepo;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 
@@ -90,8 +91,8 @@ public class CurrentPregnancyService {
     }
 
 
-    public CurrentPregnancyDetails getCurrentPregnancyById(CurrentStaff staff, String patientId, Integer patientPregId) {
-        staffAccessService.ensureAuthorized(staff);
+    public CurrentPregnancyDetails getCurrentPregnancyById(CurrentActor staff, String patientId, Integer patientPregId) {
+//        staffAccessService.ensureAuthorized(staff);
         if (patientId == null) {
             throw HttpException.badRequest(ms.get(MCurrentPregnancy.patientpregnancy_id_required));
         }
@@ -111,8 +112,8 @@ public class CurrentPregnancyService {
         return currentPregnancyDetails;
     }
 
-    public List<CurrentPregnancyDetails> getPregnancyById(CurrentStaff staff, String patientId) {
-        staffAccessService.ensureAuthorized(staff);
+    public List<CurrentPregnancyDetails> getPregnancyById(CurrentActor staff, String patientId) {
+//        staffAccessService.ensureAuthorized(staff);
         if (patientId == null) {
             throw HttpException.badRequest(ms.get(MCurrentPregnancy.patientpregnancy_id_required));
         }

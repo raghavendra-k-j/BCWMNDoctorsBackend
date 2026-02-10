@@ -10,10 +10,15 @@ import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.entity.Gynaecology
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.entity.VisitHeaderEntity;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface GynaecologyRepository  extends JpaRepository<GynaecologyEntity, Integer> {
+
     GynaecologyEntity findByPatientIdAndVisitId(String patientId, Integer visitId);
+
+
+    Optional<GynaecologyEntity> findGynaecologyByPatientIdAndVisitId(String patientId, Integer visitId);
 
     @Query("""
     SELECT g
@@ -21,4 +26,6 @@ public interface GynaecologyRepository  extends JpaRepository<GynaecologyEntity,
     WHERE g.visitId = :visitId and g.patientId = :patientId   ORDER BY g.gyneVisitId
 """)
     GynaecologyEntity findByVisitId(String patientId, @Param("visitId") Integer visitId);
+
+
 }

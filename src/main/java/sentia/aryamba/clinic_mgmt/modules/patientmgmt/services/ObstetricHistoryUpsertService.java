@@ -46,8 +46,6 @@ public class ObstetricHistoryUpsertService {
 
     private ResEither<HttpError, ObstetricHistoryEntity> doUpdateObstetricHistory(CurrentStaff actor, ObstetricHistoryReq req) {
         // Fetch Existing patient
-//        ObstetricHistoryEntity entity = obstetricHistoryRepo
-//                .findByPatientIdAndPregnancyNo(req.getPatientId(),req.getPregnancyNo());
 
         ObstetricHistoryEntity entity = obstetricHistoryRepo
                 .findByPatientIdAndPregnancyNo(req.getPatientId(),req.getPregnancyNo())
@@ -60,81 +58,14 @@ public class ObstetricHistoryUpsertService {
         // Clone for Audit
         ObstetricHistoryEntity oldEntity = entity.clone();
 
-       /* // Validate Name
-        String nameError = normalizeAndValidateName(req, req.getName());
-        if (nameError != null) {
-            return ResEither.error(HttpError.badRequest(nameError));
-        }
-
-        // Validate Description
-        String descriptionError = normalizeAndValidateDescription(req, req.getDescription());
-        if (descriptionError != null) {
-            return ResEither.error(HttpError.badRequest(descriptionError));
-        }
-
-        // Uniqueness Check excluding current id
-        boolean nameExists = roleRepo.existsByFacilityIdAndBranchIdAndNameAndIdNot(
-                actor.getFacilityId(), actor.getBranchId(), req.getName(), req.getId()
-        );
-        if (nameExists) {
-            return ResEither.error(HttpError.conflict(ms.get(MRoleMgmt.upsert_role_name_already_exists_detail)));
-        }
-*/
-
-        // Update patient Entity
-
-//        role.setFacilityId(req.getFacility_id());
-//        role.setBranchId(req.getBranch_id());
-//        role.setHospitalNo(req.getHospital_no());
-        /*entity.setPregnancyYear(req.getGravida());
-        entity.setPara(req.getPara());
-        entity.setTotalPretermBirths(req.getTotalPretermBirths());
-        entity.setTotalTermBirths(req.getTotalTermBirths());
-        entity.setTotalMiscarriages(req.getTotalMiscarriages());
-        entity.setTotalAbortions(req.getTotalAbortions());
-        entity.setTotalLivingChildren(req.getTotalLivingChildren());*/
-
-//        entity.setObstetricHistoryId(req.getPregnancyNo());
-//        entity.setBranchId(req.getb());
         entity.setPatientId(req.getPatientId());
         entity.setPregnancyNo(req.getPregnancyNo());
         entity.setPregnancyYear(req.getPregnancyYear());
-//        entity.setPregnancyOutcome(req.getPregnancyOutcome());
-//        entity.setModeOfDelivery(req.getModeOfDelivery());
         entity.setGestationalAge(req.getGestationalAge());
-//        entity.setBabyGender(req.getBabyGender());
-//        entity.setBabyWeight(req.getBabyWeight());
         entity.setRisks(req.getRisks());
         entity.setRemarks(req.getRemarks());
+        entity.setFetusDetails(req.getFetusDetails());
 
-      /*  entity.setCreatedAt(req.getCreatedAt());
-        entity.setUpdatedAt(req.getUpdatedAt());
-
-        Long createdById = req.getCreatedBy();
-        Long updatedById = req.getUpdatedBy();
-
-        Set<Long> actorIds = new HashSet<>(2);
-        if (createdById != null) actorIds.add(createdById);
-        if (updatedById != null) actorIds.add(updatedById);
-
-        Map<Long, StaffActor> actors = actorIds.isEmpty()
-                ? Map.of()
-                : staffActorService.findAllByIds(actorIds);
-
-        entity.setCreator(createdById != null ? actors.get(createdById) : null);
-        entity.setUpdater(updatedById != null ? actors.get(updatedById) : null)*/
-
-
-
-       /* role.setIsActive(req.getIs_active());
-        role.setInactivatedAt(req.getInactivated_at());
-        role.setInactivatedReason(req.getInactivated_reason());
-        role.setCreatedBy(req.getCreated_by());
-        role.setCreatedAt(req.getCreated_at());
-        role.setUpdatedBy(req.getUpdated_by());
-        role.setUpdatedAt(req.getUpdated_at());*/
-
-//        entity.setUpdater(actor.getId(), actor.getUsername());
 
 
         // Save

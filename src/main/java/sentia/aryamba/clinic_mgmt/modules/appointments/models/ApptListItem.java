@@ -11,6 +11,10 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
 
 import java.time.LocalDateTime;
 
+/**
+ * DTO representing an Appointment List Item
+ * Code Review: COMPLETED
+ */
 @AllArgsConstructor
 @NoArgsConstructor
 @Getter
@@ -21,24 +25,36 @@ public class ApptListItem {
     @JsonSerialize(using = ToStringSerializer.class)
     private Long apptId;
 
+    private ApptDerivedStatus derivedStatus;
     private ApptStatus status;
+    private LocalDateTime holdExpiresAt;
 
     // Patient Info
     private String patientId;
+    private String patientSalutation;
     private String patientName;
+    private String patientProfilePictureUrl;
 
+    // Doctor Info
     private Long doctorId;
+    private String doctorSalutation;
     private String doctorFirstName;
     private String doctorLastName;
+    private String doctorProfilePictureUrl;
+    private String doctorSpeciality;
 
     // Slot Info
     private LocalDateTime slotStartsAt;
     private LocalDateTime slotEndsAt;
 
     // Payment Info
+    private ApptDerivedPaymentStatus derivedPaymentStatus;
     private ApptPaymentStatus paymentStatus;
     private Boolean isFreeAppointment;
-    private Boolean hasRecordsToUpload;
+
+    // Medical Records Info
+    private Boolean hasMedicalRecordsToUpload;
+    private Boolean isMedicalRecordsUploaded;
 
     // Audit Info
     private LocalDateTime createdAt;

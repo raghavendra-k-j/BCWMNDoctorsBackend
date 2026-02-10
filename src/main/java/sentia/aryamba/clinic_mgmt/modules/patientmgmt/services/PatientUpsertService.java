@@ -196,7 +196,7 @@ public class PatientUpsertService {
             facilityId = req.getFacilityId();
             existsByHospitalNo = patientRepo.existsByFacilityIdAndHospitalNo(facilityId, req.getHospitalNo());
         }
-        if (existsByHospitalNo) {
+        if (existsByHospitalNo && req.getHospitalNo() != null && !req.getHospitalNo().trim().isEmpty()) {
             return HttpError.conflict(ms.get(MPatientMgmt.upsert_patient_hospital_no_conflict_details));
         }
 
@@ -247,7 +247,7 @@ public class PatientUpsertService {
             entity.setPatientId(req.getPatientId());
             entity.setFacilityId(req.getFacilityId());
             // TODO: Branch Id logic is not clear, so not setting it now
-            entity.setBranchId(branchId); // TODO: Remove it once branch logic is clear
+
             if(actor !=null )
             entity.setCreatedBy(actor.getId().toString());
             else
@@ -257,6 +257,7 @@ public class PatientUpsertService {
         entity.setUpdatedBy(actor.getId());;
 
         // Basic Fields
+        entity.setBranchId(branchId); // TODO: Remove it once branch logic is clear
         entity.setHospitalNo(req.getHospitalNo());
         entity.setRegMode(req.getRegMode());
         entity.setName(req.getName());

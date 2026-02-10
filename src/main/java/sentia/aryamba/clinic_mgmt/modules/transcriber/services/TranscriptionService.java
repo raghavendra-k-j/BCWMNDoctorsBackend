@@ -29,6 +29,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
+import jakarta.annotation.Nullable;
 
 /**
  * High-level transcription service that handles validation, logging, and error conversion.
@@ -61,20 +62,23 @@ public class TranscriptionService {
      * Transcribes an audio file with validation and logging.
      * Uses default API key from configuration.
      *
-     * @param actor       The current user (staff or patient)
+     * @param actor       The current user (staff or patient), can be null if facilityId is provided
      * @param inputPrompt The prompt for transcription
      * @param audioFile   The audio file to transcribe
      * @return TranscriptionResult with the transcription
      * @throws HttpException if validation fails or transcription errors occur
      */
     public TranscriptionResult transcribe(CurrentActor actor, String inputPrompt, MultipartFile audioFile) {
+        if (actor == null) {
+            throw new IllegalArgumentException("Actor cannot be null for this method overload");
+        }
         return transcribe(actor, inputPrompt, audioFile, null);
     }
 
     /**
      * Transcribes an audio file with validation and logging.
      *
-     * @param actor       The current user (staff or patient)
+     * @param actor       The current user (staff or patient), can be null if facilityId is provided
      * @param inputPrompt The prompt for transcription
      * @param audioFile   The audio file to transcribe
      * @param apiKey      Optional client-provided API key (null to use default)
@@ -82,7 +86,25 @@ public class TranscriptionService {
      * @throws HttpException if validation fails or transcription errors occur
      */
     public TranscriptionResult transcribe(CurrentActor actor, String inputPrompt, MultipartFile audioFile, String apiKey) {
-        Long facilityId = actor.getFacilityId();
+        if (actor == null) {
+            throw new IllegalArgumentException("Actor cannot be null for this method overload");
+        }
+        return transcribe(actor, actor.getFacilityId(), inputPrompt, audioFile, apiKey);
+    }
+
+    /**
+     * Transcribes an audio file with validation and logging.
+     * Main method that accepts explicit facility ID.
+     *
+     * @param actor       The current user (staff or patient), can be null
+     * @param facilityId  The facility ID for configuration lookup
+     * @param inputPrompt The prompt for transcription
+     * @param audioFile   The audio file to transcribe
+     * @param apiKey      Optional client-provided API key (null to use default)
+     * @return TranscriptionResult with the transcription
+     * @throws HttpException if validation fails or transcription errors occur
+     */
+    public TranscriptionResult transcribe(@Nullable CurrentActor actor, Long facilityId, String inputPrompt, MultipartFile audioFile, String apiKey) {
         long startTime = System.currentTimeMillis();
 
         // Validate transcription is enabled
@@ -120,7 +142,7 @@ public class TranscriptionService {
         }
 
         // Create log entry
-        TranscriptionLogEntity logEntity = createLogEntity(actor, inputPrompt, audioFile);
+        TranscriptionLogEntity logEntity = createLogEntity(actor, facilityId, inputPrompt, audioFile);
 
         // Save audio file first
         File savedFile = saveAudioFile(audioFile);
@@ -182,11 +204,11 @@ public class TranscriptionService {
     /**
      * Creates a log entity for the transcription request.
      */
-    private TranscriptionLogEntity createLogEntity(CurrentActor actor, String inputPrompt, MultipartFile audioFile) {
+    private TranscriptionLogEntity createLogEntity(@Nullable CurrentActor actor, Long facilityId, String inputPrompt, MultipartFile audioFile) {
         TranscriptionLogEntity entity = new TranscriptionLogEntity();
-        entity.setFacilityId(actor.getFacilityId());
-        entity.setUserId(actor.getId());
-        entity.setUserType(getUserType(actor));
+        entity.setFacilityId(facilityId);
+        entity.setUserId(actor != null ? actor.getId() : null);
+        entity.setUserType(actor != null ? getUserType(actor) : null);
         entity.setAudioFileName(audioFile.getOriginalFilename());
         entity.setAudioFileSizeBytes(audioFile.getSize());
         entity.setInputPrompt(inputPrompt);
@@ -228,7 +250,8 @@ public class TranscriptionService {
     /**
      * Gets the user type string from the current actor.
      */
-    private String getUserType(CurrentActor actor) {
+    private String getUserType(@Nullable CurrentActor actor) {
+        if (actor == null) return null;
         if (actor instanceof CurrentStaff) {
             return "STAFF";
         } else if (actor instanceof CurrentPatient) {

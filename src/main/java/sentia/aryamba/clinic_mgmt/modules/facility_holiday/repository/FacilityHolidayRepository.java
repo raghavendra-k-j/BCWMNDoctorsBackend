@@ -17,8 +17,8 @@ public interface FacilityHolidayRepository extends JpaRepository<FacilityHoliday
 
     List<FacilityHoliday> findByFacilityIdAndIsActiveTrue(Long facilityId);
 
-    @Query("SELECT COALESCE(MAX(o.transId), 0) FROM FacilityHoliday o WHERE o.facilityId = :facilityId and o.branchId = :branchId ")
-    Long findMaxTransId(Long facilityId,Long branchId);
+    @Query("SELECT COALESCE(MAX(o.transId), 0) FROM FacilityHoliday o WHERE o.facilityId = :facilityId ")
+    Long findMaxTransId(Long facilityId);
 
     FacilityHoliday findByHolidayId(Long patientId);
 
@@ -54,4 +54,7 @@ public interface FacilityHolidayRepository extends JpaRepository<FacilityHoliday
             @Param("transId") Long transId
 
             );
+
+    boolean existsByFacilityIdAndHolidayDateAndIsActiveTrue(Long facilityId, LocalDate date);
+
 }

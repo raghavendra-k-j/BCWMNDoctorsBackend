@@ -13,9 +13,11 @@ public class VisitHistoryConstants {
     public static final String COL_BRANCH_ID = "branch_id";
 
     public static final String COL_VHIS_CONSULTATION_MODE = "vhis_consultation_mode";
+    public static final String COL_VHIS_VISIT_TYPE = "vhis_visit_type";
     public static final String COL_VHIS_VISIT_CATEGORY = "vhis_visit_category";
     public static final String COL_VHIS_VISIT_ID ="vhis_visit_id";
     public static final String COL_VHIS_VISIT_DATE ="vhis_visit_date";
+    public static final String COL_VHIS_VISIT_TIME ="vhis_visit_time";
 
 
     public static final String COL_APPOINTMENT_ID = "appointment_id";

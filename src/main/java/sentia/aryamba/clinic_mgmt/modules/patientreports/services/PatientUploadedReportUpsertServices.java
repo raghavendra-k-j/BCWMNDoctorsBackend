@@ -197,6 +197,7 @@ public class PatientUploadedReportUpsertServices {
         entity.setReportUrl(req.getReportUrl());
         entity.setReportDoneAt(req.getReportDoneAt());
         entity.setReportDoneFacilityName(req.getReportDoneFacilityName());
+        entity.setReportDoneLocation(req.getReportDoneLocation());
 
         // Contact Details
         entity.setDescription(req.getDescription());

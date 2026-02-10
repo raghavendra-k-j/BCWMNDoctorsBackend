@@ -4,6 +4,9 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.PrescriptionReq;
+
+import java.util.List;
 
 @AllArgsConstructor
 @NoArgsConstructor
@@ -11,7 +14,7 @@ import lombok.Setter;
 @Setter
 public class MedicalHistoryDataCreateReq {
 
-    private Long medicalHistoryDataId;
+    private Integer medicalHistoryDataId;
     private Long facilityId;
     private Long branchId;
     private String patientId;
@@ -27,4 +30,6 @@ public class MedicalHistoryDataCreateReq {
     private String meddNotes;
     private String meddPlanOfManagement;
     private String meddComments;
+
+//    List<PrescriptionReq> prescriptionReqList;
 }

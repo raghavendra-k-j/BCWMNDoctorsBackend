@@ -17,7 +17,7 @@ import java.util.List;
 
 
 @Entity
-@Table(name = "visit_diagnosis")
+@Table(name = DiagnosisConstants.TABLE)
 @Getter
 @Setter
 @NoArgsConstructor
@@ -29,7 +29,7 @@ public class DiagnosisEntity extends AuditableEntity
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = DiagnosisConstants.ID)
-    private Integer visitDiagnosisId;
+    private Long visitDiagnosisId;
 
     @Column(name = DiagnosisConstants.PATIENT_ID)
     private String patientId;
@@ -39,6 +39,9 @@ public class DiagnosisEntity extends AuditableEntity
 
     @Column(name = DiagnosisConstants.VISIT_TYPE)
     private String visitType;
+
+    @Column(name = DiagnosisConstants.DIAG_ID)
+    private Integer diagId;
 
     @Column(name = DiagnosisConstants.DIAG_NAME)
     private String diagnosisName;
