@@ -18,7 +18,7 @@ import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientSignUpRespon
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.QueryPatientsReq;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.PatientProfilePictureService;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.PatientUpsertService;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.PatientUpsertService2;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.QueryPatientsService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
@@ -33,7 +33,7 @@ public class PatientMgmtController {
 
     private final CurrentActorService currentActorService;
     private final QueryPatientsService queryPatientsService;
-    private final PatientUpsertService patientUpsertService;
+    private final PatientUpsertService2 patientUpsertService2;
     private final PatientProfilePictureService patientProfilePictureService;
     private final PasswordChangeService passwordChangeService;
 
@@ -48,9 +48,8 @@ public class PatientMgmtController {
     @PostMapping
     @Operation(summary = "Create Patient", description = "Create a new patient record")
     public ResponseEntity<PatientDetails> createPatient(HttpServletRequest request, @Valid @RequestBody PatientUpsertReq req) {
-//        CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
         CurrentActor actor = currentActorService.actorFromRequest(request);
-        PatientDetails patientDetails = patientUpsertService.upsertPatient(actor, req);
+        PatientDetails patientDetails = patientUpsertService2.upsertPatient(actor, req);
         return ResponseEntity.ok(patientDetails);
     }
 
@@ -58,7 +57,7 @@ public class PatientMgmtController {
     @Operation(summary = "Patient Sign Up", description = "Patient self-registration with token returned")
     public ResponseEntity<PatientSignUpResponse> patientSignUp(HttpServletRequest request, @Valid @RequestBody PatientUpsertReq req) {
         CurrentActor actor = currentActorService.actorFromRequest(request);
-        PatientSignUpResponse response = patientUpsertService.patientSignUp(actor, req);
+        PatientSignUpResponse response = patientUpsertService2.signUpPatient(actor, req);
         return ResponseEntity.ok(response);
     }
 
@@ -82,19 +81,17 @@ public class PatientMgmtController {
     @PostMapping("/{patientId}/update")
     @Operation(summary = "Update Patient", description = "Update an existing patient record by patient ID")
     public ResponseEntity<PatientDetails> updatePatient(HttpServletRequest request, @PathVariable("patientId") String patientId, @Valid @RequestBody PatientUpsertReq req) {
-//        CurrentStaff staff = currentActorService.requireStaffFromRequest(request);
         CurrentActor actor = currentActorService.requireActorFromRequest(request);
         req.setPatientId(patientId);
-        PatientDetails patientDetails = patientUpsertService.upsertPatient(actor, req);
+        PatientDetails patientDetails = patientUpsertService2.upsertPatient(actor, req);
         return ResponseEntity.ok(patientDetails);
     }
 
     @PostMapping("/{patientId}/deactivate")
     @Operation(summary = "Deactivate Patient", description = "Deactivate a patient with a reason")
     public ResponseEntity<PatientDetails> deactivatePatient(HttpServletRequest request, @PathVariable("patientId") String patientId, @Valid @RequestBody DeactivateEntityReq req) {
-//        CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
         CurrentActor actor = currentActorService.requireActorFromRequest(request);
-        var patientDetails = patientUpsertService.deactivatePatient(actor, patientId, req.getReason());
+        var patientDetails = patientUpsertService2.deactivatePatient(actor, patientId, req.getReason());
         return ResponseEntity.ok(patientDetails);
     }
 

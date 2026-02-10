@@ -195,4 +195,8 @@ public class StaffEntity implements AuditTrackable<StaffEntity>, Cloneable, User
         return staffId.toString();
     }
 
+    @Override
+    public void setUpdatedBy(String updatedBy) {
+        this.updatedBy = Long.parseLong(updatedBy);
+    }
 }

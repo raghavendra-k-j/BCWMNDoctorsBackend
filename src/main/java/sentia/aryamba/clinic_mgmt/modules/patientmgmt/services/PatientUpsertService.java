@@ -42,7 +42,6 @@ import sentia.aryamba.clinic_mgmt.modules.usertoken.UserTokenService;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.Optional;
 
 /**
@@ -146,7 +145,7 @@ public class PatientUpsertService {
         // 3. Build and return response
         PatientSignUpResponse response = new PatientSignUpResponse();
         response.setPatientDetails(patientDetails);
-        response.setToken(tokenOpt.map(UserTokenEntity::getToken).orElse(null));
+        response.setTokenLoginUrl(tokenOpt.map(UserTokenEntity::getToken).orElse(null));
         return response;
     }
 
@@ -271,7 +270,7 @@ public class PatientUpsertService {
                 entity.setCreatedBy(req.getPatientId());
         }
         if(actor !=null )
-        entity.setUpdatedBy(actor.getId());;
+        entity.setUpdatedBy(actor.getActorId());;
 
         // Basic Fields
         entity.setBranchId(branchId); // TODO: Remove it once branch logic is clear
@@ -358,7 +357,7 @@ public class PatientUpsertService {
         patientEntity.setIsActive(false);
         patientEntity.setInactivatedAt(now);
         patientEntity.setInactivatedReason(reason);
-        patientEntity.setUpdatedBy(actor.getId());;
+        patientEntity.setUpdatedBy(actor.getActorId());;
 
         // Persist Patient
         patientEntity = patientRepo.save(patientEntity);

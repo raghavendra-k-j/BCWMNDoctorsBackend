@@ -49,13 +49,13 @@ public class PasswordChangeRequirementService {
     }
 
     private <T> PasswordChangeRequirement determineRequirement(T entity, Function<T, String> passwordHashGetter, Function<T, Boolean> initPasswordChangedGetter) {
-        if (StringUtils.isBlank(passwordHashGetter.apply(entity))) {
-            // No password set, require change due to security concern
-            return PasswordChangeRequirement.SECURITY_CONCERN;
-        }
         if (!Boolean.TRUE.equals(initPasswordChangedGetter.apply(entity))) {
             // Initial password not changed, require change on first login
             return PasswordChangeRequirement.FIRST_LOGIN;
+        }
+        if (StringUtils.isBlank(passwordHashGetter.apply(entity))) {
+            // No password set, require change due to security concern
+            return PasswordChangeRequirement.SECURITY_CONCERN;
         }
         return PasswordChangeRequirement.NONE;
     }

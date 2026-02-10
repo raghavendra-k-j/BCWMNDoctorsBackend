@@ -26,6 +26,6 @@ public interface UserEntity {
     void setInitPasswordChanged(Boolean initPasswordChanged);
 
     // Audit
-    void setUpdatedBy(Long updatedBy);
+    void setUpdatedBy(String updatedBy);
     void setUpdatedAt(LocalDateTime updatedAt);
 }

@@ -7,7 +7,7 @@ import lombok.Setter;
 
 /**
  * Response model for patient self-registration.
- * Contains patient details along with the account setup token.
+ * Contains patient details along with the account setup URL.
  */
 @NoArgsConstructor
 @AllArgsConstructor
@@ -15,5 +15,5 @@ import lombok.Setter;
 @Setter
 public class PatientSignUpResponse {
     private PatientDetails patientDetails;
-    private String token;  // The account setup token string
+    private String tokenLoginUrl;
 }

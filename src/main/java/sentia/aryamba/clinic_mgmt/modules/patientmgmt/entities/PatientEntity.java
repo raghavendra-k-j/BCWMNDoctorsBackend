@@ -307,9 +307,4 @@ public class PatientEntity extends MessageTemplateData implements AuditTrackable
             return this.phone;
         }
     }
-
-    @Override
-    public void setUpdatedBy(Long updatedBy) {
-
-    }
 }

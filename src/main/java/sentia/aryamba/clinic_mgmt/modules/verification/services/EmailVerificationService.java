@@ -151,6 +151,15 @@ public class EmailVerificationService {
             if (requestedEmail != null && requestedEmail.equalsIgnoreCase(currentEmail)) {
                 failInitVerification(HttpError.badRequest(ms.get(MIdentityAccess.email_verification_email_must_be_not_same_as_current_detail)));
             }
+
+            // Check if email already exists for another user
+            boolean emailExists = actor.getType().isStaff()
+                    ? staffRepo.existsByFacilityIdAndEmailAndStaffIdNot(actor.getFacilityId(), requestedEmail, Long.parseLong(actor.getActorId()))
+                    : patientRepo.existsByFacilityIdAndEmailAndPatientIdNot(actor.getFacilityId(), requestedEmail, actor.getActorId());
+
+            if (emailExists) {
+                failInitVerification(HttpError.conflict(ms.get(MIdentityAccess.email_verification_email_already_exists_detail)));
+            }
         } else if (VerificationIntent.VERIFY_EMAIL.equals(intent)) {
             if (currentEmail == null) {
                 failInitVerification(HttpError.badRequest(ms.get(MIdentityAccess.email_verification_account_must_have_email_detail)));
