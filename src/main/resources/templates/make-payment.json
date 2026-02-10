@@ -17,7 +17,7 @@
         "varDesc": "Payment amount to be paid",
         "varType": "TEXT",
         "varRef": "ENTITY_COLUMN_NAME",
-        "varValue": "amount"
+        "varValue": "paymentAmount"
       },
       {
         "varId": 3,
@@ -38,13 +38,13 @@
         "varDesc": "Appointment time",
         "varType": "TEXT",
         "varRef": "ENTITY_COLUMN_NAME",
-        "varValue": "appointmentTime"
+        "varValue": "apptTime"
       },
       {
         "varId": 6,
         "varDesc": "Payment URL to complete transaction",
-        "varType": "URL",
-        "varRef": "STATIC_URL",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
         "varValue": "paymentUrl"
       }
     ],
@@ -54,7 +54,7 @@
         "varDesc": "Payment amount to be paid",
         "varType": "TEXT",
         "varRef": "ENTITY_COLUMN_NAME",
-        "varValue": "amount"
+        "varValue": "paymentAmount"
       },
       {
         "varId": 2,
@@ -67,7 +67,7 @@
         "varId": 3,
         "varDesc": "Payment URL to complete transaction",
         "varType": "URL",
-        "varRef": "STATIC_URL",
+        "varRef": "ENTITY_COLUMN_URL",
         "varValue": "paymentUrl"
       }
     ]

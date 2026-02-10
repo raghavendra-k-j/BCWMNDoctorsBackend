@@ -17,7 +17,7 @@
         "varDesc": "Old appointment date and time",
         "varType": "TEXT",
         "varRef": "ENTITY_COLUMN_NAME",
-        "varValue": "oldDateTime"
+        "varValue": "oldApptDateTime"
       },
       {
         "varId": 3,
@@ -60,8 +60,8 @@
         "varId": 4,
         "varDesc": "Patient portal URL",
         "varType": "URL",
-        "varRef": "STATIC_URL",
-        "varValue": "portalUrl"
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "appUrl"
       }
     ]
   }

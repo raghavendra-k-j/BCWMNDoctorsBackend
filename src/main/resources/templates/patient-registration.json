@@ -16,8 +16,8 @@
         "varId": 2,
         "varDesc": "The Patient name value will be fetched from the PatientEntity ",
         "varType": "TEXT",
-        "varRef": "STATIC_TEXT",
-        "varValue": "WMN Doctors"
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "appName"
       },
       {
         "varId": 3,
@@ -30,15 +30,15 @@
         "varId": 4,
         "varDesc": "The Patient name value will be fetched from the PatientEntity ",
         "varType": "TEXT",
-        "varRef": "STATIC_TEXT",
-        "varValue": "9876543210"
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "supportPhoneNo"
       },
       {
         "varId": 5,
         "varDesc": "The Patient name value will be fetched from the PatientEntity ",
         "varType": "TEXT",
-        "varRef": "STATIC_TEXT",
-        "varValue": "wmnhealthcareservices.com"
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "appUrl"
       }
     ],
     "sms": [
@@ -53,8 +53,8 @@
         "varId": 2,
         "varDesc": "Facility Name ",
         "varType": "TEXT",
-        "varRef": "STATIC_TEXT",
-        "varValue": "WMN Doctors"
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "appName"
       },
       {
         "varId": 3,
@@ -62,6 +62,13 @@
         "varType": "TEXT",
         "varRef": "ENTITY_COLUMN_NAME",
         "varValue": "patientId"
+      },
+      {
+        "varId": 4,
+        "varDesc": "Website URL",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "appUrl"
       }
     ]
   }

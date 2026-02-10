@@ -36,8 +36,8 @@
       {
         "varId": 5,
         "varDesc": "portal link",
-        "varType": "URL",
-        "varRef": "STATIC_URL",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
         "varValue": "appUrl"
       },
       {
@@ -45,12 +45,12 @@
         "varDesc": "Hospital support contact number",
         "varType": "TEXT",
         "varRef": "ENTITY_COLUMN_NAME",
-        "varValue": "supportNumber"
+        "varValue": "supportPhoneNo"
       },
       {
         "varId": 7,
         "varDesc": "Online meeting link",
-        "varType": "URL",
+        "varType": "TEXT",
         "varRef": "STATIC_URL",
         "varValue": "meetingLink"
       }
@@ -89,7 +89,7 @@
         "varDesc": "Hospital support contact number",
         "varType": "TEXT",
         "varRef": "ENTITY_COLUMN_NAME",
-        "varValue": "supportNumber"
+        "varValue": "supportPhoneNo"
       }
     ]
   }

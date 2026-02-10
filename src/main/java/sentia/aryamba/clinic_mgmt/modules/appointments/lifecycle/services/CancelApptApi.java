@@ -30,7 +30,10 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptHelper;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.handler.NotificationMessageHandler;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.use_case.NotificationUseCase;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.PatientHelperService;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.entity.DoctorSlotEntity;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffHelperService;
 
@@ -63,7 +66,9 @@ public class CancelApptApi {
 
     private final StaffHelperService staffHelperService;
     private final NotificationMessageHandler notificationMessageHandler;
+    private final ApptMessageDataMapper apptMessageDataMapper;
 
+    private final PatientHelperService patientHelperService;
 
     /**
      * Cancel the appointment
@@ -244,21 +249,10 @@ public class CancelApptApi {
             @Override
             public void afterCommit() {
                 // TODO: Send Notification After Cancellation
-                var patient = apptHelper.fetchAndAssertApptByApptIdAndPatientId(appt.getApptId(), appt.getPatientId(), "Failed to fetch appointment for notification after cancellation");
-                var doctor = staffHelperService.fetchAndAssertDoctor(appt.getFacilityId(), appt.getDoctorId(),  "Failed to fetch doctor for notification after cancellation");
-
-                //todo check for not null/empty
-                ApptMessageData apptMessageData = new ApptMessageData();
-               // apptMessageData.setPatientName(patient.get); // todo patient name
-                apptMessageData.setPatientPhone(""); // todo patient phone
-                apptMessageData.setPatientWhatsappPhoneno(""); // todo patient whatsapp
-                apptMessageData.setDoctorName(doctor.getFirstName()); //recheck full or firstname
-                apptMessageData.setApptDate(appt.getApptDate());
-                apptMessageData.setApptTime(""); // todo get appt time
-
-               // notificationMessageHandler.triggerNotification(apptMessageData, NotificationUseCase.AppointmentCancelledDoctor, patient.getPhone(), patient.getWhatsappNo()); // todo update phone no
-
-
+                PatientEntity patient = patientHelperService.getByFacilityIdAndPatientId(appt.getFacilityId(), appt.getPatientId());
+                StaffEntity doctor = staffHelperService.fetchAndAssertDoctor(appt.getFacilityId(), appt.getDoctorId(),  "Failed to fetch doctor for notification after cancellation");
+                ApptMessageData apptMessageData = apptMessageDataMapper.cancelAppointment(appt,patient,doctor);
+                notificationMessageHandler.triggerNotification(apptMessageData, NotificationUseCase.AppointmentCancelledDoctor, patient.getPhone(), patient.getWhatsappNo());
             }
         });
     }

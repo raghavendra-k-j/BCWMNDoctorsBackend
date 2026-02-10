@@ -68,7 +68,7 @@
         "varDesc": "Hospital support contact number",
         "varType": "TEXT",
         "varRef": "ENTITY_COLUMN_NAME",
-        "varValue": "supportPhoneNo"
+        "varValue": "apptBookingNo"
       }
     ]
   }

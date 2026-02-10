@@ -119,7 +119,23 @@ public class PatientUpsertService {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
-                    userTokenNotificationService.sendToPatient(savedEntity.getPatientId(), userToken);
+                  //  userTokenNotificationService.sendToPatient(savedEntity.getPatientId(), userToken);
+                    //Trigger notification
+                    /// When its only Registration of the Patient - Send SMS/Whatsapp Notification
+                    if(!ctx.isUpdate()){
+                        String patientPhoneNumber = savedEntity.getPhone();
+                        String whatsAppPhoneNumber = savedEntity.getWhatsappNo();
+                        if(patientPhoneNumber == null || patientPhoneNumber.isEmpty()){
+                            patientPhoneNumber = savedEntity.getPhoneSecondary();
+                        }
+                        if(patientPhoneNumber == null || patientPhoneNumber.isEmpty()){
+                            log.error("Phone Number Not found for Patient {} So, Unable to Send SMS Notification", savedEntity.getPatientId());
+                        }
+                        if(whatsAppPhoneNumber == null || whatsAppPhoneNumber.isEmpty()){
+                            log.error("WhatsApp Number Not found for Patient {} So, Unable to Send WhatsApp Notification", savedEntity.getPatientId());
+                        }
+                        notificationMessageHandler.triggerNotification(savedEntity, NotificationUseCase.PatientRegistrationSuccess, patientPhoneNumber,whatsAppPhoneNumber);
+                    }
                 }
             });
         }
@@ -160,21 +176,7 @@ public class PatientUpsertService {
             auditHelperService.auditUpdates(patientEntity, oldPatientEntity, actor);
         }
 
-        /// Todo When its only Registration of the Patient - Send SMS/Whatsapp Notification
-        if(!ctx.isUpdate()){
-            String patientPhoneNumber = patientEntity.getPhone();
-            String whatsAppPhoneNumber = patientEntity.getWhatsappNo();
-            if(patientPhoneNumber == null || patientPhoneNumber.isEmpty()){
-                patientPhoneNumber = patientEntity.getPhoneSecondary();
-            }
-            if(patientPhoneNumber == null || patientPhoneNumber.isEmpty()){
-                log.error("Phone Number Not found for Patient {} So, Unable to Send SMS Notification", patientEntity.getPatientId());
-            }
-            if(whatsAppPhoneNumber == null || whatsAppPhoneNumber.isEmpty()){
-                log.error("Phone Number Not found for Patient {} So, Unable to Send WhatsApp Notification", patientEntity.getPatientId());
-            }
-            notificationMessageHandler.triggerNotification(patientEntity, NotificationUseCase.PatientRegistrationSuccess, patientPhoneNumber,whatsAppPhoneNumber);
-        }
+
 
         return ResEither.value(patientEntity);
     }

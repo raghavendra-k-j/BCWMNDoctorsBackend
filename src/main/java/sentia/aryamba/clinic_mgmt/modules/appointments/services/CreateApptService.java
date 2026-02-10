@@ -89,6 +89,8 @@ public class CreateApptService {
     private final Executor apptCreatedEventExecutor;
 
     private final NotificationMessageHandler notificationMessageHandler;
+    private final AppLinkService appLinkService;
+    private final ApptMessageDataMapper apptMessageDataMapper;
 
 
     /**
@@ -408,35 +410,7 @@ public class CreateApptService {
      */
     private void handleApptCreatedEvent(ApptCreatedEventDto eventDto) {
         try {
-            //TODO: Send Notification for confirmed appointment(free appointments confirmed at creation)
-            // Confirmed at creation (free appointment) - trigger confirmed notification
-            var apptEntity = eventDto.apptEntity;
-            var patient = eventDto.patientEntity;
-            var doctor = eventDto.staffEntity;
-            var payment = eventDto.apptPaymentEntity;
-
-
-
-            //todo check for not null/empty
-            ApptMessageData apptMessageData = new ApptMessageData();
-            apptMessageData.setPatientName(patient.getName());
-            apptMessageData.setPatientPhone(patient.getPhone());
-            apptMessageData.setPatientWhatsappPhoneno(patient.getWhatsappNo());
-            apptMessageData.setDoctorName(doctor.getFirstName()); //recheck full or firstname
-            apptMessageData.setApptDate(apptEntity.getApptDate());
-            apptMessageData.setApptTime(dateTimeUtils.fmtTime(apptEntity.getStartsAt()));// todo
-        //    apptMessageData.setMeetingLink(AppLinkservice.getAppointmentMeetingUrl); // todo meeting link
-            apptMessageData.setPaymentAmount(payment.getTotalAmount());
-            apptMessageData.setPaymentUrl("");//todo payment url
-
-            if (apptEntity.getStatus().equals(ApptStatus.CONFIRMED)) {
-                //sendEmail(eventDto);
-                notificationMessageHandler.triggerNotification(apptMessageData, NotificationUseCase.AppointmentBookingConfirmationPatient, patient.getPhone(), patient.getWhatsappNo());
-            }
-            else {
-                //TODO: Send Notification for tentative appointment(Ask the user to make payment)
-                notificationMessageHandler.triggerNotification(apptMessageData, NotificationUseCase.PaymentInitiate, patient.getPhone(), patient.getWhatsappNo());
-            }
+            sendMessageNotification(eventDto);
             log.debug("Triggering notification for apptId: {}", eventDto.apptEntity.getApptId());
         } catch (Exception e) {
             log.error("Failed to trigger notification for apptId: {}", eventDto.apptEntity.getApptId(), e);
@@ -486,6 +460,33 @@ public class CreateApptService {
                                        FacilityEntity facilityEntity, ApptEntity apptEntity,
                                        ApptPaymentEntity apptPaymentEntity, ApptMeetingDto apptMeetingDto,
                                        UserType actorType, String actorId) {
+    }
+
+   /*send notification for SMS and WhatsApp*/
+    private void sendMessageNotification(ApptCreatedEventDto eventDto) throws  Exception{
+        if (eventDto == null) {
+            return;
+        }
+        var apptEntity = eventDto.apptEntity;
+        var patient = eventDto.patientEntity;
+        var doctor = eventDto.staffEntity();
+        var payment = eventDto.apptPaymentEntity;
+
+        if (apptEntity == null || patient == null || doctor == null) {
+            return;
+        }
+
+        /*Send Notification for confirmed appointment(free appointments confirmed at creation) */
+        if (ApptStatus.CONFIRMED.equals(apptEntity.getStatus())) {
+            ApptMessageData apptMessageData = apptMessageDataMapper.bookingConfirmation(apptEntity,patient,doctor,payment);
+            notificationMessageHandler.triggerNotification(apptMessageData, NotificationUseCase.AppointmentBookingConfirmationPatient, patient.getPhone(), patient.getWhatsappNo()
+            );
+        } else {
+            // Tentative appointment - ask user to make payment
+            ApptMessageData apptMessageData = apptMessageDataMapper.paymentConfirmation(apptEntity,patient,doctor,payment);
+            notificationMessageHandler.triggerNotification(apptMessageData, NotificationUseCase.PaymentInitiate, patient.getPhone(), patient.getWhatsappNo()
+            );
+        }
     }
 
     //#endregion

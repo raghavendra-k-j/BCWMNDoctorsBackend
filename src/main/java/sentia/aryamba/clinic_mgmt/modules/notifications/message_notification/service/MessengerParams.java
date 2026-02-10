@@ -39,9 +39,7 @@ public class MessengerParams {
     // Source (entity/static) is decided by varRef
     // =====================================================
     public List<ParamAndType> getBodyParams() {
-        return params.stream()
-                     .filter(p -> "text".equalsIgnoreCase(p.getVarType()))
-                     .toList();
+        return params.stream().toList();
     }
 
     // =====================================================

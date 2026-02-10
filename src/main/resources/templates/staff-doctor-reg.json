@@ -22,7 +22,7 @@
       {
         "varId": 3,
         "varDesc": "Hospital website URL",
-        "varType": "URL",
+        "varType": "TEXT",
         "varRef": "ENTITY_COLUMN_NAME",
         "varValue": "appUrl"
       }

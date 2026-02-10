@@ -29,8 +29,7 @@ public class NotificationMessageHandler {
     private final MessengerUtils messengerUtils;
     private final NotificationModeFactory notificationModeFactory;
 
-    public NotificationMessageHandler(NotificationTemplateCacheManager notificationTemplateCacheManager, MessengerUtils messengerUtils,
-                                      NotificationModeFactory notificationModeFactory) {
+    public NotificationMessageHandler(NotificationTemplateCacheManager notificationTemplateCacheManager, MessengerUtils messengerUtils, NotificationModeFactory notificationModeFactory) {
 
         this.notificationTemplateCacheManager = notificationTemplateCacheManager;
         this.messengerUtils = messengerUtils;
@@ -49,12 +48,12 @@ public class NotificationMessageHandler {
         try {
             /// Get record from NTCM table using the useCase Name
             NotificationChannelDTO notificationChannelDto = notificationTemplateCacheManager.getByUseCase(notificationUseCase);
-            if (notificationChannelDto==null) {
+            if (notificationChannelDto == null) {
                 log.warn("Notification Data is not found for useCase {}", notificationUseCase);
                 return;
             }
 
-            if (phoneNumber.isEmpty()) {
+            if (phoneNumber.isEmpty() && whatsAppPhoneNumber.isEmpty()) {
                 log.info("PhoneNumber was not available to send Notification");
                 return;
             }
@@ -65,15 +64,19 @@ public class NotificationMessageHandler {
             TemplateParamsData templateParamsData = messengerUtils.loadTemplateParams(notificationChannelDto.getTemplateParamsPath());
             Map<String, List<ParamAndType>> notificationModeParams = templateParamsData.getNotificationMode();
             // WhatsApp
-            if (whatsAppPhoneNumber.isEmpty()) whatsAppPhoneNumber = phoneNumber;
-            addNotificationModeIfEnabled(notificationChannelDto.getNotifWhatsappEnabled(), MessengerConstants.whatsApp, notificationChannelDto.getWaTemplateName(),
-                                         whatsAppPhoneNumber, entity, notificationModeParams, notificationModeList, notificationModeFactory::createWhatsapp, notificationUseCase);
-            // SMS
-            addNotificationModeIfEnabled(notificationChannelDto.getNotifSmsEnabled(), MessengerConstants.sms, notificationChannelDto.getSmsTemplateId(), phoneNumber, entity,
-                                         notificationModeParams, notificationModeList, notificationModeFactory::createSms, notificationUseCase);
+            if (!whatsAppPhoneNumber.isEmpty()) {
+                addNotificationModeIfEnabled(notificationChannelDto.getNotifWhatsappEnabled(), MessengerConstants.whatsApp, notificationChannelDto.getWaTemplateName(), whatsAppPhoneNumber, entity, notificationModeParams, notificationModeList, notificationModeFactory::createWhatsapp, notificationUseCase);
+            }
+
+            //SMS
+            addNotificationModeIfEnabled(notificationChannelDto.getNotifSmsEnabled(), MessengerConstants.sms, notificationChannelDto.getSmsTemplateId(), phoneNumber, entity, notificationModeParams, notificationModeList, notificationModeFactory::createSms, notificationUseCase);
+
 
             NotificationManager manager = new NotificationManager(notificationModeList);
-
+            if (notificationModeList.isEmpty()) {
+                log.info("No Platform was enabled for the Notification for {}", notificationUseCase.name());
+                return;
+            }
             manager.notifyUser();
         } catch (Exception e) {
             log.error("Error when triggering Notification for UseCase {} | Exception {}", notificationUseCase.name(), e.toString());
@@ -92,9 +95,7 @@ public class NotificationMessageHandler {
      * @param notificationModeList   List where the constructed notification mode will be added
      * @param modeConstructor        Function to create the specific NotificationMode instance
      */
-    private void addNotificationModeIfEnabled(boolean isEnabled, String modeKey, String templateIdentifier, String phoneNumber, MessageTemplateData entity,
-                                              Map<String, List<ParamAndType>> notificationModeParams, List<NotificationMode> notificationModeList,
-                                              Function<MessengerParams, NotificationMode> modeConstructor, NotificationUseCase notificationUseCase) {
+    private void addNotificationModeIfEnabled(boolean isEnabled, String modeKey, String templateIdentifier, String phoneNumber, MessageTemplateData entity, Map<String, List<ParamAndType>> notificationModeParams, List<NotificationMode> notificationModeList, Function<MessengerParams, NotificationMode> modeConstructor, NotificationUseCase notificationUseCase) {
 
         if (!isEnabled) return;
 
@@ -104,10 +105,14 @@ public class NotificationMessageHandler {
             log.info("There are no params for {} Mode", modeKey);
             return;
         }
+        if (templateIdentifier == null || templateIdentifier.isEmpty()) {
+            log.info("{} template Reference is not found for {}", modeKey.toUpperCase(), notificationUseCase.name());
+            return;
+        }
 
         List<ParamAndType> updatedParams = messengerUtils.resolveParams(params, entity);
 
-        MessengerParams messengerParams = new MessengerParams(phoneNumber, templateIdentifier, updatedParams,notificationUseCase);
+        MessengerParams messengerParams = new MessengerParams(phoneNumber, templateIdentifier, updatedParams, notificationUseCase);
 
         notificationModeList.add(modeConstructor.apply(messengerParams));
     }
