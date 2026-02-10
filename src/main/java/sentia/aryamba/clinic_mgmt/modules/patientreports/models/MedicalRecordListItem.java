@@ -23,4 +23,5 @@ public class MedicalRecordListItem {
     private String reportType;
     private String reportOriginalName;
     private LocalDateTime createdAt;
+    private String relativeUrl;
 }

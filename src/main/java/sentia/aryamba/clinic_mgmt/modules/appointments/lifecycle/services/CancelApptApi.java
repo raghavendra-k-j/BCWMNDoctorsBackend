@@ -30,6 +30,7 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptHelper;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.entity.DoctorSlotEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffHelperService;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -54,6 +55,7 @@ public class CancelApptApi {
     private final ApptCancellationRepo apptCancellationRepo;
     private final ApptRefundRepo apptRefundRepo;
     private final ApptRefundExecutorService apptRefundExecutorService;
+    private final StaffHelperService staffHelperService;
 
     @Qualifier(ApptThreadConfig.APPT_REFUND_EXECUTOR)
     private final ExecutorService apptRefundExecutor;
@@ -231,6 +233,18 @@ public class CancelApptApi {
         if (refundIdForAsyncExecution != null) {
             scheduleRefundExecution(refundIdForAsyncExecution);
         }
+
+
+        // Another Transaction Commit Listener
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                // TODO: Send Notification After Cancellation
+//                var patient = apptHelper.fetchAndAssertApptByApptIdAndPatientId(appt.getApptId(), appt.getPatientId(), "Failed to fetch appointment for notification after cancellation");
+//                var doctor = staffHelperService.fetchAndAssertDoctor(appt.getFacilityId(), appt.getDoctorId(),  "Failed to fetch doctor for notification after cancellation");
+//
+            }
+        });
     }
 
     /**

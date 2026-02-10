@@ -14,6 +14,7 @@ import sentia.aryamba.clinic_mgmt.modules.passwordreset.models.ChangePasswordReq
 import sentia.aryamba.clinic_mgmt.modules.passwordreset.services.PasswordChangeService;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientDetails;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientListItem;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientSignUpResponse;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.QueryPatientsReq;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.PatientProfilePictureService;
@@ -51,6 +52,14 @@ public class PatientMgmtController {
         CurrentActor actor = currentActorService.actorFromRequest(request);
         PatientDetails patientDetails = patientUpsertService.upsertPatient(actor, req);
         return ResponseEntity.ok(patientDetails);
+    }
+
+    @PostMapping("/patient-signup")
+    @Operation(summary = "Patient Sign Up", description = "Patient self-registration with token returned")
+    public ResponseEntity<PatientSignUpResponse> patientSignUp(HttpServletRequest request, @Valid @RequestBody PatientUpsertReq req) {
+        CurrentActor actor = currentActorService.actorFromRequest(request);
+        PatientSignUpResponse response = patientUpsertService.patientSignUp(actor, req);
+        return ResponseEntity.ok(response);
     }
 
     @PostMapping("/{patientId}/update-profile-picture")

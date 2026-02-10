@@ -21,10 +21,7 @@ import sentia.aryamba.clinic_mgmt.i18n.MError;
 import sentia.aryamba.clinic_mgmt.modules.appointments.config.ApptThreadConfig;
 import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptKeys;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.*;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptConfirmResultDto;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDetails;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptMeetingDto;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.CreateApptReq;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.*;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AppAmtUtils;
@@ -34,6 +31,7 @@ import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.BranchEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.FacilityEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.BranchHelperService;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.FacilityHelper;
+import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.use_case.NotificationUseCase;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.PatientHelperService;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.CreatePgOrderReq;
@@ -81,6 +79,7 @@ public class CreateApptService {
     private final FacilityHelper facilityHelper;
     private final ApptIdGenerator apptIdGenerator;
     private final NamedLockService namedLockService;
+    private final ApptNotificationSender notificationSender;
 
     @Qualifier(ApptThreadConfig.APPT_CREATED_EVENT_EXECUTOR)
     private final Executor apptCreatedEventExecutor;
@@ -403,10 +402,56 @@ public class CreateApptService {
      */
     private void handleApptCreatedEvent(ApptCreatedEventDto eventDto) {
         try {
+            var apptEntity = eventDto.apptEntity;
+            if (apptEntity.getStatus().equals(ApptStatus.CONFIRMED)) {
+                //TODO: Send Notification for confirmed appointment(free appointments confirmed at creation)
+                sendEmail(eventDto);
+                // Confirmed at creation (free appointment) - trigger confirmed notification
+//                notificationMessageHandler.triggerNotification(patientEntity, NotificationUseCase.PatientRegistration, patientPhoneNumber);
+            }
+            else {
+               //TODO: Send Notification for tentative appointment(Ask the user to make payment)
+//                var patient = eventDto.patientEntity;
+//                var doctor = eventDto.staffEntity;
+//                var payment = eventDto.apptPaymentEntity;
+//                notificationMessageHandler.triggerNotification(patientEntity, NotificationUseCase.PatientRegistration, patientPhoneNumber);
+            }
             log.debug("Triggering notification for apptId: {}", eventDto.apptEntity.getApptId());
         } catch (Exception e) {
             log.error("Failed to trigger notification for apptId: {}", eventDto.apptEntity.getApptId(), e);
         }
+    }
+
+    private void sendEmail(ApptCreatedEventDto eventDto) {
+        var appt = eventDto.apptEntity;
+        var patient = eventDto.patientEntity;
+        var doctor = eventDto.staffEntity;
+        UserContactInfo patientContactInfo = new UserContactInfo(patient.getEmail(), patient.getPhone(), null);
+        ApptNotificationDto notificationDto = new ApptNotificationDto(
+                appt.getApptId(),
+                appt.getStartsAt(),
+                appt.getEndsAt(),
+                appt.getHoldExpiresAt(),
+                appt.getIsFreeAppointment(),
+                appt.getTotalAmount(),
+                appt.getConsultationMode(),
+                eventDto.facilityEntity().getFacilityId(),
+                eventDto.facilityEntity().getName(),
+                eventDto.facilityEntity().getContactNumber(),
+                eventDto.facilityEntity().getEmail(),
+                eventDto.branchEntity() != null ? eventDto.branchEntity().getBranchId() : null,
+                eventDto.branchEntity() != null ? eventDto.branchEntity().getName() : null,
+                eventDto.branchEntity() != null ? eventDto.branchEntity().getAddressLine1() : null,
+                eventDto.branchEntity() != null ? eventDto.branchEntity().getContactNumber() : null,
+                doctor.getStaffId(),
+                doctor.getFullName(),
+                doctor.getEmail(),
+                patient.getPatientId(),
+                patient.getName(),
+                patientContactInfo,
+                eventDto.apptPaymentEntity() != null ? eventDto.apptPaymentEntity().getApptPaymentId() : null
+        );
+        notificationSender.sendCreatedNotification(notificationDto);
     }
     //#endregion
 

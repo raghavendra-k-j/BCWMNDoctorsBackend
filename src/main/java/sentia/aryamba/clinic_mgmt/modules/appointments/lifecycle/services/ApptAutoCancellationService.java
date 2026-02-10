@@ -30,17 +30,17 @@ public class ApptAutoCancellationService {
      */
     @Scheduled(fixedDelay = 120000) // 2 minutes
     public void processExpiredApptHolds() {
-        log.info("Starting scheduled job: Processing expired appointment holds.");
+        log.debug("Starting scheduled job: Processing expired appointment holds.");
 
         LocalDateTime now = LocalDateTime.now();
         List<Long> expiredApptIds = apptRepo.findExpiredTentativeAppointmentIds(now);
 
         if (expiredApptIds.isEmpty()) {
-            log.info("No appointments with expired holds found.");
+            log.debug("No appointments with expired holds found.");
             return;
         }
 
-        log.info("Found {} appointments with expired holds. Initiating cancellation.", expiredApptIds.size());
+        log.debug("Found {} appointments with expired holds. Initiating cancellation.", expiredApptIds.size());
 
         for (Long apptId : expiredApptIds) {
             try {
@@ -50,7 +50,7 @@ public class ApptAutoCancellationService {
             }
         }
 
-        log.info("Completed scheduled job: Processing expired appointment holds.");
+        log.debug("Completed scheduled job: Processing expired appointment holds.");
     }
 
     /**
@@ -62,7 +62,7 @@ public class ApptAutoCancellationService {
         try {
             cancelApptApi.cancel(
                     apptId,
-                    "Slot hold expired",
+                    null,
                     true,
                     null,
                     null,
