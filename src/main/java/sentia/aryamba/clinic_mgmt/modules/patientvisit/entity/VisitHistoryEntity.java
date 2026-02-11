@@ -104,6 +104,18 @@ public class VisitHistoryEntity extends AuditableEntity
     @Column(name = VisitHistoryConstants.COL_VHIS_FOLLOWUP_DATE)
     private LocalDate followupDate;
 
+    @Column(name = VisitHistoryConstants.COL_VHEA_FOLLOWUP_MODE)
+    private String followupMode;
+
+    @Column(name = VisitHistoryConstants.COL_VHEA_FOLLOWUP_INSTRUCTION)
+    private String followupInstruction;
+
+    @Column(name = VisitHistoryConstants.COL_VHEA_FOLLOWUP_UNIT)
+    private String followupUnit;
+
+    @Column(name = VisitHistoryConstants.COL_VHEA_FOLLOWUP_VALUE)
+    private Integer followupValue;
+
     @Column(name = VisitHistoryConstants.COL_VHIS_PAYMENT_AMOUNT)
     private Double paymentAmount;
 

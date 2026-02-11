@@ -29,6 +29,7 @@ public class CurrentPregnancyDetails {
     private LocalDate lmpDate;
     private LocalDate eddDate;
     private LocalDate scanEDD;
+    private String gestationAge;
     private LocalDate endDate;
    private String outCome;
    private String conceptionMode;

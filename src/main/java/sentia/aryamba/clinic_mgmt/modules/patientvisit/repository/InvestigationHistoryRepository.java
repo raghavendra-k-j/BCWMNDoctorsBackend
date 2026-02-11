@@ -8,6 +8,7 @@ import org.springframework.stereotype.Repository;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.InvestigationHistoryEntity;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 @Repository
@@ -58,5 +59,6 @@ public interface InvestigationHistoryRepository    extends JpaRepository<Investi
             @Param("search") String search
     );
 
+    Optional<InvestigationHistoryEntity> findByPatientIdAndVisitTypeAndVisitIdIn(String patientId, String visitType, List<Integer> visitIds);
 }
 

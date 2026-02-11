@@ -103,15 +103,15 @@ public class MedicalHistoryDataService {
     }
 
 
-    public MedicalHistoryOverviewResponse getOverview(CurrentStaff actor , String patientId) {
+    public MedicalHistoryOverviewResponse getOverview(CurrentStaff actor , String patientId, String visitType) {
 
         staffAccessService.ensureAuthorized(actor);
 
         List<MedicalHistoryData> history =
-                medicalHistoryDataRepository.findSelectedHistoryByPatient(patientId);
+                medicalHistoryDataRepository.findSelectedHistoryByPatient(patientId,visitType);
 
         List<PrescriptionDetailsEntity> meds =
-                prescriptionDetailsRepository.findCurrentMedications(patientId);
+                prescriptionDetailsRepository.findCurrentMedications(patientId,visitType);
 
         return MedicalHistoryOverviewResponse.builder()
                 .pastHistory(build(history, "Past Medical History"))

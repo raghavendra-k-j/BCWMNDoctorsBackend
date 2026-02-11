@@ -19,6 +19,7 @@ public class VisitHistoryDTO {
     private Integer visitId;
     private LocalDate visitDate;
     private LocalTime visitTime;
+    private String patientStatus;
     private Integer appointmentId;
     private String patientId;
     private Integer pregnancyId;
@@ -32,6 +33,10 @@ public class VisitHistoryDTO {
     private String planOfManagement;
     private String doctorPrivateNotes;
     private LocalDate followupDate;
+    private String followUpInstructions;
+    private String followUpMode;
+    private String followUpUnit;
+    private Integer followUpValue;
     private Double paymentAmount;
     private String paymentStatus;
 
@@ -50,6 +55,10 @@ public class VisitHistoryDTO {
         dto.setConsultationMode(entity.getConsultationMode());
         dto.setDoctorPrivateNotes(entity.getDoctorPrivateNotes());
         dto.setFollowupDate(entity.getFollowupDate());
+        dto.setFollowUpMode(entity.getFollowupMode());
+        dto.setFollowUpInstructions(entity.getFollowupInstruction());
+        dto.setFollowUpUnit(entity.getFollowupUnit());
+        dto.setFollowUpValue(entity.getFollowupValue());
         dto.setPatientId(entity.getPatientId());
         dto.setPaymentAmount(entity.getPaymentAmount());
         dto.setPaymentStatus(entity.getPaymentStatus());
@@ -62,6 +71,7 @@ public class VisitHistoryDTO {
         dto.setVisitTime(entity.getVisitTime());
         dto.setVisitDate(entity.getVisitDate());
         dto.setVisitId(entity.getVisitId());
+        dto.setPatientStatus(entity.getVisitPatientStatus());
 
         return  dto;
     }
