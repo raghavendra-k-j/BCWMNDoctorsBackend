@@ -9,6 +9,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
+import sentia.aryamba.clinic_mgmt.core.pagination.PageResponse;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MVisitHistory;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.InvestigationHistoryEntity;
@@ -118,6 +119,12 @@ public class VisitHistoryService {
         entity.setPaymentAmount(req.getPaymentAmount());
         entity.setPaymentStatus(req.getPaymentStatus());
         entity.setFollowUpDate(req.getFollowupDate());
+
+        entity.setFollowUpMode(req.getFollowupMode());
+        entity.setFollowUpInstructions(req.getFollowupInstruction());
+        entity.setFollowUpUnit(req.getFollowupUnit());
+        entity.setFollowUpValue(req.getFollowupValue());
+
         entity.setDiagnosis(req.getDiagnosis());
         entity.setDoctorId(req.getDoctorId());
 
@@ -245,8 +252,7 @@ public class VisitHistoryService {
 
     public Page<VisitHistoryEntity> searchReports(
             String patientId,
-            VisitSearchRequest request
-    ) {
+            VisitSearchRequest request) {
 
         Sort sort = Sort.by(
                 request.getSortDirection().equalsIgnoreCase("ASC")
@@ -266,4 +272,49 @@ public class VisitHistoryService {
 
         return visitHistoryRepository.findAll(spec, pageable);
     }
+
+
+
+    public PageResponse<VisitListItemDTO> getVisitHistory(
+            String patientId, String visitType,
+            VisitSearchRequest request
+    ) {
+
+        Page<VisitHistoryEntity> page =
+                searchReports(patientId, request);
+
+        List<Integer> visitIds = page.getContent()
+                .stream()
+                .map(VisitHistoryEntity::getVisitId)
+                .toList();
+
+        Map<Integer, List<InvestigationHistoryEntity>> investigationsByVisit =
+                investigationHistoryRepository
+                        .findByPatientIdAndVisitTypeAndVisitIdIn(patientId, visitType, visitIds)
+                        .stream()
+                        .collect(Collectors.groupingBy(
+                                InvestigationHistoryEntity::getVisitId
+                        ));
+
+        List<VisitListItemDTO> items = page.getContent()
+                .stream()
+                .map(visit -> VisitListItemDTO.toDTO(
+                        visit,
+                        investigationsByVisit.getOrDefault(
+                                visit.getVisitId(),
+                                List.of()
+                        )
+                ))
+                .toList();
+
+        return new PageResponse<>(
+                items,
+                page.getNumber(),
+                page.getSize(),
+                page.getTotalElements(),
+                page.getTotalPages(),
+                page.isLast()
+        );
+    }
+
 }

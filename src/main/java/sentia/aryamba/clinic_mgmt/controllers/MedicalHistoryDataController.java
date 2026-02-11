@@ -105,12 +105,12 @@ public class MedicalHistoryDataController {
         return ResponseEntity.ok(res);
     }
 
-    @GetMapping("overview/{patientId}")
-    public ResponseEntity<MedicalHistoryOverviewResponse> getMedicalHistoryOverView(HttpServletRequest request, @PathVariable("patientId") String patientId)
+    @GetMapping("overview/{patientId}/{visitType}")
+    public ResponseEntity<MedicalHistoryOverviewResponse> getMedicalHistoryOverView(HttpServletRequest request, @PathVariable("patientId") String patientId,@PathVariable("visitType") String visitType)
     {
         CurrentStaff actor = currentActorService.requireFromRequest(request);
 
-        MedicalHistoryOverviewResponse medicalHistoryOverviewResponse = medicalHistoryDataService.getOverview(actor,patientId);
+        MedicalHistoryOverviewResponse medicalHistoryOverviewResponse = medicalHistoryDataService.getOverview(actor,patientId,visitType);
         return ResponseEntity.ok(medicalHistoryOverviewResponse);
     }
 }

@@ -206,6 +206,7 @@ public class VisitHistoryUpsertService {
             inv.setPatientId(visit.getPatientId());
             inv.setDoctorId(visit.getDoctorId());
             inv.setBranchId(visit.getBranchId());
+            inv.setVisitType(visit.getVisitType());
 
             inv.setTest(req.getTest());
             inv.setScans(req.getScans());
@@ -291,8 +292,13 @@ public class VisitHistoryUpsertService {
         entity.setPlanOfManagement(req.getPlanOfManagement());
         entity.setDoctorPrivateNotes(req.getDoctorPrivateNotes());
         entity.setFollowupDate(req.getFollowUpDate());
+        entity.setFollowupMode(req.getFollowUpMode());
+        entity.setFollowupInstruction(req.getFollowUpInstructions());
+        entity.setFollowupUnit(req.getFollowUpUnit());
+        entity.setFollowupValue(req.getFollowUpValue());
         entity.setRisks(req.getRisks());
         entity.setVisitCategory(req.getVisitCategory());
+        entity.setVisitPatientStatus(req.getPatientStatus());
         entity.setVisitDate(req.getVisitDate());
         entity.setVisitTime(req.getVisitTime());
         entity.setVisitType(req.getVisitType());

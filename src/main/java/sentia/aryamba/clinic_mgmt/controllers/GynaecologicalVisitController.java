@@ -123,4 +123,15 @@ public class GynaecologicalVisitController {
         return gynaeVisitHistoryService.getMenarcheAndHeight(patientId, visitId);
     }
 
+
+    @GetMapping("/{patientId}/{visitId}/visitsummaryforprint")
+    public ResponseEntity<VisitSummaryForPrint> getVisitSummaryForPrint(
+            @PathVariable String patientId,
+            @PathVariable Integer visitId) {
+
+        return ResponseEntity.ok(
+                gynaeVisitHistoryService.getVisitSummaryForPrint(patientId, visitId)
+        );
+    }
+
 }

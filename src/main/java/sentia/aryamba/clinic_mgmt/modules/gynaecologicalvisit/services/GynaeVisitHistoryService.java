@@ -47,6 +47,7 @@ public class GynaeVisitHistoryService {
 
     public CompleteGynaecologyVisitDetails getCompleteVisit(String patientId, Integer visitId) {
 
+        String doctorRegistrationNo ="", doctorQualification = "";
         VisitHeaderEntity visit = visitHeaderRepository.findGynaeVisitDetails(patientId,visitId);
         if (visit == null)
             throw new RuntimeException("Visit not found");
@@ -60,6 +61,8 @@ public class GynaeVisitHistoryService {
             var docEntity = doctorRepo.findById(visit.getSeenBy());
             if (docEntity != null && !docEntity.isEmpty())
             visit.setDoctorSignature(docEntity.get().getDigitalSignatureUrl());
+            doctorQualification = docEntity.get().getQualification();
+            doctorRegistrationNo = docEntity.get().getRegistrationNo();
         }
 
         if(visit.getBranchId() !=null ) {
@@ -86,7 +89,8 @@ public class GynaeVisitHistoryService {
 
 
         return new CompleteGynaecologyVisitDetails(visit,diagnosisEntityList,diagnosisFollowupEntityList,examinationEntity,gynaecologyEntity,medicalHistoryDataList,prescriptions,
-                investigations,patientEntity.get().getPatientId(),patientEntity.get().getName(),patientEntity.get().getAge(),patientEntity.get().getPhone(),patientEntity.get().getDob());
+                investigations);
+               // ,patientEntity.get().getPatientId(),patientEntity.get().getName(),patientEntity.get().getAge(),patientEntity.get().getPhone(),patientEntity.get().getDob(),doctorQualification,doctorRegistrationNo);
     }
 
 
@@ -289,5 +293,57 @@ public class GynaeVisitHistoryService {
                 .menarche(menarche)
                 .height(height)
                 .build();
+    }
+
+    public VisitSummaryForPrint getVisitSummaryForPrint(String patientId, Integer visitId) {
+
+        String doctorRegistrationNo = "", doctorQualification = "", doctorSignature = "";
+        VisitHeaderEntity visit = visitHeaderRepository.findGynaeVisitDetails(patientId, visitId);
+        if (visit == null)
+            throw new RuntimeException("Visit not found");
+
+        if (visit.getSeenBy() != null) {
+            var staffEntity = staffRepo.findById(visit.getSeenBy());
+            if (staffEntity != null && !staffEntity.isEmpty()) {
+                visit.setDoctorName(staffEntity.get().getFullName());
+
+            }
+            var docEntity = doctorRepo.findById(visit.getSeenBy());
+            if (docEntity != null && !docEntity.isEmpty())
+                visit.setDoctorSignature(docEntity.get().getDigitalSignatureUrl());
+            doctorQualification = docEntity.get().getQualification();
+            doctorRegistrationNo = docEntity.get().getRegistrationNo();
+            doctorSignature = docEntity.get().getDigitalSignatureUrl();
+        }
+
+       /* if(visit.getBranchId() !=null ) {
+            var branchEntity = branchRepo.findById(visit.getBranchId());
+            if (branchEntity != null && !branchEntity.isEmpty()) {
+                visit.setBranchName(branchEntity.get().getName());
+
+            }
+        }*/
+
+
+        List<PrescriptionDetailsEntity> prescriptions = prescriptionDetailsRepository.findByVisitId(patientId, visitId);
+        List<InvestigationHistoryEntity> investigations = investigationHistoryRepository.findByVisitId(patientId, visitId);
+       /* List<MedicalHistoryData> medicalHistoryDataList = medicalHistoryDataRepository.findByVisitId(patientId,visitId);
+        List<DiagnosisEntity> diagnosisEntityList = diagnosisRepository.findByVisitId(patientId,visitId);
+        List<DiagnosisFollowupEntity> diagnosisFollowupEntityList = diagnosisFollowUpReposistory.findByVisitId(patientId,visitId);
+        ExaminationEntity examinationEntity = examinationRepository.findByVisitId(patientId,visitId);
+*/
+
+        GynaecologyEntity gynaecologyEntity = gynaecologyRepository.findByVisitId(patientId, visitId);
+
+        List<DiagnosisEntity> diagnosisEntityList =
+                diagnosisRepository.findActiveDiagnosisByPatientId(patientId);
+
+        Optional<PatientEntity> patientEntity = patientRepo.findByPatientId(patientId);
+
+
+        return new VisitSummaryForPrint(visit.getVisitDate(),visit.getVisitTime(),visit.getConsultationMode(),gynaecologyEntity.getPresentComplaints(),
+                investigations.get(0).getScans(),investigations.get(0).getTest(),investigations.get(0).getScans(),visit.getFollowUpDate(),visit.getFollowUpMode(),
+                visit.getFollowUpInstruction(),patientId,patientEntity.get().getName(),patientEntity.get().getAge(),patientEntity.get().getPhone(),
+                visit.getDoctorName(),doctorSignature,doctorQualification,doctorRegistrationNo,diagnosisEntityList,prescriptions);
     }
 }

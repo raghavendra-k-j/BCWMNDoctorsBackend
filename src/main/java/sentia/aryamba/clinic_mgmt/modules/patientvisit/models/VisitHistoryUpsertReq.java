@@ -29,6 +29,7 @@ public class VisitHistoryUpsertReq {
     private LocalTime visitTime;
     private String visitType;
     private String visitCategory;
+    private String patientStatus;
 
     private String symptoms;
     private String diagnosis;
@@ -37,6 +38,10 @@ public class VisitHistoryUpsertReq {
     private String planOfManagement;
     private String doctorPrivateNotes;
     private LocalDate followUpDate;
+    private String followUpInstructions;
+    private String followUpMode;
+    private String followUpUnit;
+    private Integer followUpValue;
     private String paymentStatus;
     private Double paymentAmount;
 

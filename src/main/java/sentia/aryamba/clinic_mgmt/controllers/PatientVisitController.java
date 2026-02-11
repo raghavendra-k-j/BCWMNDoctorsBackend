@@ -8,9 +8,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import sentia.aryamba.clinic_mgmt.core.pagination.PageResponse;
-import sentia.aryamba.clinic_mgmt.modules.patientreports.entity.PatientUploadedReport;
-import sentia.aryamba.clinic_mgmt.modules.patientreports.models.PatientUploadedReportDTO;
-import sentia.aryamba.clinic_mgmt.modules.patientreports.models.PatientUploadedReportSearchRequest;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.VisitHistoryEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.*;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.services.VisitHistoryDetailHelper;
@@ -75,31 +72,33 @@ public class PatientVisitController {
     }*/
 
     @Operation(summary = "get Visit history by patientId and search & filters")
-    @PostMapping("/visithistory/{patientId}")
+    @PostMapping("/visithistory/{patientId}/{visitType}")
     public ResponseEntity<PageResponse<VisitListItemDTO>>
     getVisitHistoryId(
             HttpServletRequest httpRequest,
             @PathVariable String patientId,
-            @RequestBody VisitSearchRequest request
-    ) {
+            @PathVariable String visitType,
+            @RequestBody VisitSearchRequest request) {
 
         CurrentActor actor = currentActorService.requireActorFromRequest(httpRequest);
 
-        Page<VisitHistoryEntity> page =
+       /* Page<VisitHistoryEntity> page =
                 visitHistoryService.searchReports(patientId, request);
 
         PageResponse<VisitListItemDTO> response =
                 new PageResponse<>(
                         page.getContent()
                                 .stream()
-                                .map(VisitListItemDTO::toDTO)
+                                .map(entity -> VisitListItemDTO.toDTO(entity, investigationsByVisit.getOrDefault(visit.getVisitId(), List.of())))
                                 .toList(),
                         page.getNumber(),
                         page.getSize(),
                         page.getTotalElements(),
                         page.getTotalPages(),
                         page.isLast()
-                );
+                );*/
+
+        PageResponse<VisitListItemDTO> response = visitHistoryService.getVisitHistory(patientId, visitType, request);
 
         return ResponseEntity.ok(response);
     }
