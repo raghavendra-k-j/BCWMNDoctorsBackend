@@ -28,7 +28,12 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.AppSlotBookingHelper;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptHelper;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
+import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.handler.NotificationMessageHandler;
+import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.use_case.NotificationUseCase;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.PatientHelperService;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.entity.DoctorSlotEntity;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffHelperService;
 
@@ -59,6 +64,12 @@ public class CancelApptApi {
 
     @Qualifier(ApptThreadConfig.APPT_REFUND_EXECUTOR)
     private final ExecutorService apptRefundExecutor;
+
+    private final StaffHelperService staffHelperService;
+    private final NotificationMessageHandler notificationMessageHandler;
+    private final ApptMessageDataMapper apptMessageDataMapper;
+
+    private final PatientHelperService patientHelperService;
 
     /**
      * Cancel the appointment
@@ -234,15 +245,15 @@ public class CancelApptApi {
             scheduleRefundExecution(refundIdForAsyncExecution);
         }
 
-
         // Another Transaction Commit Listener
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
                 // TODO: Send Notification After Cancellation
-//                var patient = apptHelper.fetchAndAssertApptByApptIdAndPatientId(appt.getApptId(), appt.getPatientId(), "Failed to fetch appointment for notification after cancellation");
-//                var doctor = staffHelperService.fetchAndAssertDoctor(appt.getFacilityId(), appt.getDoctorId(),  "Failed to fetch doctor for notification after cancellation");
-//
+                PatientEntity patient = patientHelperService.getByFacilityIdAndPatientId(appt.getFacilityId(), appt.getPatientId());
+                StaffEntity doctor = staffHelperService.fetchAndAssertDoctor(appt.getFacilityId(), appt.getDoctorId(),  "Failed to fetch doctor for notification after cancellation");
+                ApptMessageData apptMessageData = apptMessageDataMapper.cancelAppointment(appt,patient,doctor);
+                notificationMessageHandler.triggerNotification(apptMessageData, NotificationUseCase.AppointmentCancelledDoctor, patient.getPhone(), patient.getWhatsappNo());
             }
         });
     }

@@ -1,0 +1,54 @@
+{
+  "templateCode": "PAYMENT_FAILURE",
+  "templateName": "PaymentFailure",
+  "contentWa": "Your payment of {{1}} for appointment with {{2}} failed. Please click {{3}} and try again",
+  "contentSms": "Your payment of {#alphanumeric#} for the appointment with {#alphanumeric#} failed. Please try again: {#url#} -WMN Healthcare Services Pvt Ltd",
+  "notificationMode": {
+    "whatsapp": [
+      {
+        "varId": 1,
+        "varDesc": "Payment amount attempted",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "amount"
+      },
+      {
+        "varId": 2,
+        "varDesc": "Doctor name for the appointment",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "doctorName"
+      },
+      {
+        "varId": 3,
+        "varDesc": "Retry payment URL",
+        "varType": "URL",
+        "varRef": "STATIC_URL",
+        "varValue": "retryUrl"
+      }
+    ],
+    "sms": [
+      {
+        "varId": 1,
+        "varDesc": "Payment amount attempted",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "amount"
+      },
+      {
+        "varId": 2,
+        "varDesc": "Doctor name for the appointment",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "doctorName"
+      },
+      {
+        "varId": 3,
+        "varDesc": "Retry payment URL",
+        "varType": "URL",
+        "varRef": "STATIC_URL",
+        "varValue": "retryUrl"
+      }
+    ]
+  }
+}

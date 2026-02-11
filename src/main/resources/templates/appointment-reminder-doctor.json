@@ -1,0 +1,82 @@
+{
+  "templateCode": "APPT_REMINDER_DOCTOR",
+  "templateName": "AppointmentReminderDoctor",
+  "contentWa": "Hi, Reminder: You have an appointment with {{1}} on {{2}} at {{3}}. Link: {{4}}\nContact {{5}} to reschedule or cancel the appointment",
+  "contentSms": "Reminder: Appointment with {#alphanumeric#} on {#alphanumeric#} at {#alphanumeric#}. Link: {#url#}. For changes, call {#alphanumeric#} -WMN Healthcare Services Pvt Ltd",
+  "notificationMode": {
+    "whatsapp": [
+      {
+        "varId": 1,
+        "varDesc": "Patient name",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "patientName"
+      },
+      {
+        "varId": 2,
+        "varDesc": "Appointment date",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "appointmentDate"
+      },
+      {
+        "varId": 3,
+        "varDesc": "Appointment time",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "appointmentTime"
+      },
+      {
+        "varId": 4,
+        "varDesc": "Online meeting link",
+        "varType": "URL",
+        "varRef": "STATIC_URL",
+        "varValue": "meetingLink"
+      },
+      {
+        "varId": 5,
+        "varDesc": "Hospital contact number",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "supportPhoneNo"
+      }
+    ],
+    "sms": [
+      {
+        "varId": 1,
+        "varDesc": "Patient name",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "patientName"
+      },
+      {
+        "varId": 2,
+        "varDesc": "Appointment date",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "appointmentDate"
+      },
+      {
+        "varId": 3,
+        "varDesc": "Appointment time",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "appointmentTime"
+      },
+      {
+        "varId": 4,
+        "varDesc": "Online meeting link",
+        "varType": "URL",
+        "varRef": "STATIC_URL",
+        "varValue": "meetingLink"
+      },
+      {
+        "varId": 5,
+        "varDesc": "Hospital contact number",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "supportPhoneNo"
+      }
+    ]
+  }
+}

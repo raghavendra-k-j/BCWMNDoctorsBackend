@@ -5,15 +5,14 @@ import org.springframework.stereotype.Component;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.MessengerUtils;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.constants.MessengerConstants;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.manager.NotificationManager;
-import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.message_builder.ParamAndType;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.message_builder.MessageTemplateData;
+import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.message_builder.ParamAndType;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.message_builder.TemplateParamsData;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.mode.NotificationMode;
-import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.mode.SMSMode;
-import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.mode.WhatsappMode;
+import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.mode.NotificationModeFactory;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.service.MessengerParams;
+import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.service.NotificationTemplateCacheManager;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.use_case.NotificationUseCase;
-import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.use_case.NotificationUseCaseHandler;
 import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.dto.NotificationChannelDTO;
 
 import java.util.ArrayList;
@@ -26,28 +25,35 @@ import java.util.function.Function;
 @Slf4j
 @Component
 public class NotificationMessageHandler {
-    private final NotificationUseCaseHandler notificationUseCaseHandler;
+    private final NotificationTemplateCacheManager notificationTemplateCacheManager;
     private final MessengerUtils messengerUtils;
+    private final NotificationModeFactory notificationModeFactory;
 
-    public NotificationMessageHandler(NotificationUseCaseHandler notificationUseCaseHandler, MessengerUtils messengerUtils) {
-        this.notificationUseCaseHandler = notificationUseCaseHandler;
+    public NotificationMessageHandler(NotificationTemplateCacheManager notificationTemplateCacheManager, MessengerUtils messengerUtils, NotificationModeFactory notificationModeFactory) {
+
+        this.notificationTemplateCacheManager = notificationTemplateCacheManager;
         this.messengerUtils = messengerUtils;
+        this.notificationModeFactory = notificationModeFactory;
     }
 
     /**
      * Triggers notification to the given phone number based on the specified use case.
      *
-     * @param entity           Data object containing template values, must extend MessageTemplateData
-     * @param notificationType Enum representing the notification use case defined in NotificationChannelMaster table
-     * @param phoneNumber      Recipient phone number (10 or 12 digits)
+     * @param entity              Data object containing template values, must extend MessageTemplateData
+     * @param notificationUseCase Enum representing the notification use case defined in NotificationChannelMaster table
+     * @param phoneNumber         Recipient phone number (10 or 12 digits)
      */
-    public void triggerNotification(MessageTemplateData entity, NotificationUseCase notificationType, String phoneNumber) {
+    public void triggerNotification(MessageTemplateData entity, NotificationUseCase notificationUseCase, String phoneNumber, String whatsAppPhoneNumber) {
 
         try {
             /// Get record from NTCM table using the useCase Name
-            NotificationChannelDTO notificationChannelDto = notificationUseCaseHandler.fetchUseCaseDetailsByUseCase(notificationType);
+            NotificationChannelDTO notificationChannelDto = notificationTemplateCacheManager.getByUseCase(notificationUseCase);
+            if (notificationChannelDto == null) {
+                log.warn("Notification Data is not found for useCase {}", notificationUseCase);
+                return;
+            }
 
-            if (phoneNumber.isEmpty()) {
+            if (phoneNumber.isEmpty() && whatsAppPhoneNumber.isEmpty()) {
                 log.info("PhoneNumber was not available to send Notification");
                 return;
             }
@@ -57,34 +63,39 @@ public class NotificationMessageHandler {
             /// From getTemplateParamsPath, will retrieve the
             TemplateParamsData templateParamsData = messengerUtils.loadTemplateParams(notificationChannelDto.getTemplateParamsPath());
             Map<String, List<ParamAndType>> notificationModeParams = templateParamsData.getNotificationMode();
-            addNotificationModeIfEnabled(notificationChannelDto.getNotifWhatsappEnabled(), MessengerConstants.whatsApp, notificationChannelDto.getWaTemplateName(), phoneNumber,
-                                         entity, notificationModeParams, notificationModeList, WhatsappMode::new);
-            addNotificationModeIfEnabled(notificationChannelDto.getNotifSmsEnabled(), MessengerConstants.sms, notificationChannelDto.getSmsTemplateId(), phoneNumber, entity,
-                                         notificationModeParams, notificationModeList, SMSMode::new);
+            // WhatsApp
+            if (!whatsAppPhoneNumber.isEmpty()) {
+                addNotificationModeIfEnabled(notificationChannelDto.getNotifWhatsappEnabled(), MessengerConstants.whatsApp, notificationChannelDto.getWaTemplateName(), whatsAppPhoneNumber, entity, notificationModeParams, notificationModeList, notificationModeFactory::createWhatsapp, notificationUseCase);
+            }
+
+            //SMS
+            addNotificationModeIfEnabled(notificationChannelDto.getNotifSmsEnabled(), MessengerConstants.sms, notificationChannelDto.getSmsTemplateId(), phoneNumber, entity, notificationModeParams, notificationModeList, notificationModeFactory::createSms, notificationUseCase);
+
 
             NotificationManager manager = new NotificationManager(notificationModeList);
-
+            if (notificationModeList.isEmpty()) {
+                log.info("No Platform was enabled for the Notification for {}", notificationUseCase.name());
+                return;
+            }
             manager.notifyUser();
         } catch (Exception e) {
-            log.error("Notification Template not found for the useCase {} | Exception {}", notificationType.name(), e.toString());
+            log.error("Error when triggering Notification for UseCase {} | Exception {}", notificationUseCase.name(), e.toString());
         }
     }
 
     /**
      * Adds a notification mode to the list if it is enabled and has valid parameters.
      *
-     * @param isEnabled               Flag indicating whether the notification mode is enabled
-     * @param modeKey                 Key representing the notification mode (e.g., SMS, WhatsApp) from the MessengerConstants
-     * @param templateIdentifier      Template ID or name which is Unique Identifier used for the notification
-     * @param phoneNumber             Recipient phone number
-     * @param entity                  Data object containing template values which will be referred based on the templates/*.json files
-     * @param notificationModeParams  Map containing parameters for different notification modes
-     * @param notificationModeList    List where the constructed notification mode will be added
-     * @param modeConstructor         Function to create the specific NotificationMode instance
+     * @param isEnabled              Flag indicating whether the notification mode is enabled
+     * @param modeKey                Key representing the notification mode (e.g., SMS, WhatsApp) from the MessengerConstants
+     * @param templateIdentifier     Template ID or name which is Unique Identifier used for the notification
+     * @param phoneNumber            Recipient phone number
+     * @param entity                 Data object containing template values which will be referred based on the templates/*.json files
+     * @param notificationModeParams Map containing parameters for different notification modes
+     * @param notificationModeList   List where the constructed notification mode will be added
+     * @param modeConstructor        Function to create the specific NotificationMode instance
      */
-    private void addNotificationModeIfEnabled(boolean isEnabled, String modeKey, String templateIdentifier, String phoneNumber, MessageTemplateData entity,
-                                              Map<String, List<ParamAndType>> notificationModeParams, List<NotificationMode> notificationModeList,
-                                              Function<MessengerParams, NotificationMode> modeConstructor) {
+    private void addNotificationModeIfEnabled(boolean isEnabled, String modeKey, String templateIdentifier, String phoneNumber, MessageTemplateData entity, Map<String, List<ParamAndType>> notificationModeParams, List<NotificationMode> notificationModeList, Function<MessengerParams, NotificationMode> modeConstructor, NotificationUseCase notificationUseCase) {
 
         if (!isEnabled) return;
 
@@ -94,10 +105,14 @@ public class NotificationMessageHandler {
             log.info("There are no params for {} Mode", modeKey);
             return;
         }
+        if (templateIdentifier == null || templateIdentifier.isEmpty()) {
+            log.info("{} template Reference is not found for {}", modeKey.toUpperCase(), notificationUseCase.name());
+            return;
+        }
 
         List<ParamAndType> updatedParams = messengerUtils.resolveParams(params, entity);
 
-        MessengerParams messengerParams = new MessengerParams(phoneNumber, templateIdentifier, updatedParams);
+        MessengerParams messengerParams = new MessengerParams(phoneNumber, templateIdentifier, updatedParams, notificationUseCase);
 
         notificationModeList.add(modeConstructor.apply(messengerParams));
     }

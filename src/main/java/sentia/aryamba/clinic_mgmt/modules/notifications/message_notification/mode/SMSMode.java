@@ -1,15 +1,14 @@
 package sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.mode;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.*;
 import org.springframework.web.client.RestTemplate;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.config.SmsMessengerConfig;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.message_builder.ParamAndType;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.message_builder.ParamType;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.service.MessengerParams;
+import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.service.NotificationAuditLogger;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -18,10 +17,13 @@ import java.util.Map;
 @Slf4j
 public class SMSMode extends NotificationMode {
 
-    final private SmsMessengerConfig smsMessengerConfig = new SmsMessengerConfig();
+    final private SmsMessengerConfig smsMessengerConfig;
+    public final NotificationAuditLogger notificationAuditLogger;
 
-    public SMSMode(MessengerParams messengerParams) {
+    public SMSMode(MessengerParams messengerParams, SmsMessengerConfig smsMessengerConfig, NotificationAuditLogger notificationAuditLogger) {
         super(messengerParams);
+        this.smsMessengerConfig = smsMessengerConfig;
+        this.notificationAuditLogger = notificationAuditLogger;
     }
 
     @Override
@@ -40,25 +42,40 @@ public class SMSMode extends NotificationMode {
             Map<String, Object> custom = new HashMap<>();
             for (int i = 0; i < messengerParams.params.size(); i++) {
                 ParamAndType paramAndType = messengerParams.params.get(i);
-                String value = paramAndType.getValue();
-                if (paramAndType.getType()==ParamType.STATIC_URL) {
+                String value = paramAndType.getVarValue();
+                if (paramAndType.getVarRef()==ParamType.STATIC_URL) {
                     custom.put("var" + (i + 1), smsMessengerConfig.getRedirectUrl());
                 } else {
                     custom.put("var" + (i + 1), value);
                 }
             }
             body.put("custom", custom);
-            body.put("shortlink", 1);
             String deepLinkUrl = messengerParams.getDeeplinkUrl();
             if (deepLinkUrl!=null) {
+                body.put("shortlink", 1);
                 body.put("originalurl", messengerParams.getDeeplinkUrl());
             }
 
             HttpEntity<Map<String, Object>> request = new HttpEntity<>(body, headers);
             String url = smsMessengerConfig.getBaseUrl() + smsMessengerConfig.getSubUrl();
-            ResponseEntity<String> response = restTemplate.postForEntity(url, request, String.class);
 
-            log.info("SMS sent successfully: {}", response.getBody());
+            // sample curl payload
+            ObjectMapper objectMapper = new ObjectMapper();
+            String jsonBody = objectMapper.writeValueAsString(body);
+
+            String curl = "curl --location '" + url + "' \\\n" +
+                    "--header 'Content-Type: application/json' \\\n" +
+                    "--data '" + jsonBody.replace("'", "\\'") + "'";
+
+            log.info("SMS CURL Payload:\n{}", curl);
+
+
+            ResponseEntity<String> response = restTemplate.postForEntity(url, request, String.class);
+//            if (response.getStatusCode()==HttpStatusCode.valueOf(200)) {
+//                log.info("SMS sent successfully: {}", response.getBody());
+//            } else {
+//                log.error("SMS failed to send {} with Status code {}", response.getBody(), response.getStatusCode());
+//            }
 
         } catch (Exception e) {
             log.error("SMS sending failed: {}", e.getMessage(), e);

@@ -14,8 +14,9 @@ import lombok.NoArgsConstructor;
 // DO NOT MODIFY
 // A Pojo Class, to convert a Parameter/Variable from templates/*.json file to Java Object.
 public class ParamAndType {
-    private ParamType type;
-    private String value;
-    private Integer variable;
-    private String description;
+    private Integer varId;
+    private String varDesc;
+    private String varType;
+    private ParamType varRef;
+    private String varValue;
 }

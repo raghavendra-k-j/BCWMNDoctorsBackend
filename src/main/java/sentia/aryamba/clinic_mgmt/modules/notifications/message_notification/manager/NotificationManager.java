@@ -18,10 +18,6 @@ public class NotificationManager {
     // Sends notifications through all configured channels
     // Right Place to Handle the Notification Triggering event for all Platforms
     public void notifyUser() {
-        if (channels.isEmpty()) {
-            log.info("No Platform was enabled for the Notification");
-            return;
-        }
         for (NotificationMode channel : channels) {
             channel.send();
         }

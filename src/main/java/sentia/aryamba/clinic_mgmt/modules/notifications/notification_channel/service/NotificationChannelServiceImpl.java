@@ -3,7 +3,10 @@ package sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.se
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.*;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,6 +21,7 @@ import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.rep
 import sentia.aryamba.clinic_mgmt.utils.PredicateBuilder;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -117,6 +121,17 @@ public class NotificationChannelServiceImpl implements NotificationChannelServic
                                                                   .orElseThrow(
                                                                           () -> new NotificationChannelNotFoundException("Notification channel not found with Name: " + ntcm_name));
         return NotificationChannelResponseDto.toDTO(entity);
+    }
+
+    @Override
+    public List<NotificationChannelDTO> fetchAllUseCase() {
+        List<NotificationChannel> notificationChannels =  notificationChannelRepository.findByIsActiveTrue();
+        List<NotificationChannelDTO> result = new ArrayList<>();
+        for(NotificationChannel channel : notificationChannels){
+            NotificationChannelDTO dto = NotificationChannelResponseDto.toDTO(channel);
+            result.add(dto);
+        }
+        return  result;
     }
 
 }

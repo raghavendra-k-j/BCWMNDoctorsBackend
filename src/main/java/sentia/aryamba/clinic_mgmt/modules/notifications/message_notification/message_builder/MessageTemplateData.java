@@ -1,10 +1,23 @@
 package sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.message_builder;
 
-import lombok.NoArgsConstructor;
+import lombok.Getter;
 import lombok.experimental.SuperBuilder;
 
 // [Important]
 // The class should be extended to the Entity or class , which needs to be used as Source Value for the Notification
-@NoArgsConstructor
 @SuperBuilder
-public abstract class MessageTemplateData {}
+@Getter
+public abstract class MessageTemplateData {
+
+    protected String appName;
+    protected String appUrl;
+    protected String supportPhoneNo;
+    protected String apptBookingNo;
+
+    protected MessageTemplateData() {
+        this.appName = "WMN Doctors";
+        this.appUrl = "wmnhealthcareservices.com";
+        this.supportPhoneNo = "+919787877777";
+        this.apptBookingNo = "+918069207100, +919741992186";
+    }
+}

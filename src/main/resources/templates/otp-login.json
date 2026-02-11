@@ -1,0 +1,48 @@
+{
+  "templateCode": "OTP_LOGIN",
+  "templateName": "OTPLoginVerification",
+  "content_wa": "",
+  "content_sms": "Your login verification code for {#alphanumeric#} is {#numeric#}. Valid for {#numeric#} minutes. Do not share this code. -WMN Healthcare Services Pvt Ltd",
+  "notificationMode": {
+    "whatsapp": [
+      {
+        "variable": 1,
+        "description": "User identifier such as mobile number or username",
+        "type": "ENTITY_COLUMN_NAME",
+        "value": "userIdentifier"
+      },
+      {
+        "variable": 2,
+        "description": "One-time password generated for login verification",
+        "type": "ENTITY_COLUMN_NAME",
+        "value": "otp"
+      },
+      {
+        "variable": 3,
+        "description": "OTP validity duration in minutes",
+        "type": "ENTITY_COLUMN_NAME",
+        "value": "otpValidityMinutes"
+      }
+    ],
+    "sms": [
+      {
+        "variable": 1,
+        "description": "User identifier such as mobile number or username",
+        "type": "ENTITY_COLUMN_NAME",
+        "value": "userIdentifier"
+      },
+      {
+        "variable": 2,
+        "description": "One-time password generated for login verification",
+        "type": "ENTITY_COLUMN_NAME",
+        "value": "otp"
+      },
+      {
+        "variable": 3,
+        "description": "OTP validity duration in minutes",
+        "type": "ENTITY_COLUMN_NAME",
+        "value": "otpValidityMinutes"
+      }
+    ]
+  }
+}

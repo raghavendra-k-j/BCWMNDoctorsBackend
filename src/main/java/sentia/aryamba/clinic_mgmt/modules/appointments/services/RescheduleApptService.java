@@ -34,6 +34,8 @@ import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.BranchEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.FacilityEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.BranchHelperService;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.FacilityHelper;
+import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.handler.NotificationMessageHandler;
+import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.use_case.NotificationUseCase;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.PatientHelperService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
@@ -80,6 +82,9 @@ public class RescheduleApptService {
 
     @Qualifier(ApptThreadConfig.APPT_UPDATED_EVENT_EXECUTOR)
     private final Executor apptUpdatedEventExecutor;
+
+    private final NotificationMessageHandler notificationMessageHandler;
+    private final ApptMessageDataMapper apptMessageDataMapper;
 
 
     /**
@@ -421,6 +426,20 @@ public class RescheduleApptService {
      * Code Review: COMPLETED
      */
     private void handleApptRescheduledEvent(ApptRescheduledEventDto eventDto) {
+        var apptEntity = eventDto.apptEntity;
+        StaffEntity doctor = staffHelperService.getByFacilityIdAndStaffId(apptEntity.getFacilityId(), apptEntity.getDoctorId());
+        PatientEntity patient = patientHelperService.getByFacilityIdAndPatientId(apptEntity.getFacilityId(), apptEntity.getPatientId());
+
+        var oldStaff = eventDto.oldStaff;
+        var newStaff = eventDto.newStaff;
+        var oldslot = eventDto.oldSlot;
+        var newslot = eventDto.newSlot;
+
+        if (apptEntity.getStatus().equals(ApptStatus.CONFIRMED)) {
+            ApptMessageData apptMessageData = apptMessageDataMapper.reScheduleAppointment(apptEntity,patient,oldStaff,newStaff,oldslot,newslot);
+
+            notificationMessageHandler.triggerNotification(apptMessageData, NotificationUseCase.AppointmentReschedule, patient.getPhone(), patient.getWhatsappNo());
+        }
         log.debug("Handling appointment rescheduled event for apptId: {}", eventDto.apptEntity().getApptId());
 //        var patient = eventDto.patient();
 //        var oldDoctor = eventDto.oldStaff();

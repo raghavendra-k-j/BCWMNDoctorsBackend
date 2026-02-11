@@ -19,6 +19,8 @@ import sentia.aryamba.clinic_mgmt.i18n.MStaffMgmt;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.services.AccountSetupHelper;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.commons.utils.DateFns;
+import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.handler.NotificationMessageHandler;
+import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.use_case.NotificationUseCase;
 import sentia.aryamba.clinic_mgmt.modules.security.services.PasswordService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.IDAConfigHelper;
@@ -63,6 +65,7 @@ public class StaffUpsertService {
     private final UserTokenNotificationService userTokenNotificationService;
     private final IDAConfigHelper idaConfigHelper;
 
+    private final NotificationMessageHandler notificationMessageHandler;
     //#region Create Staff
 
     /**
@@ -104,6 +107,9 @@ public class StaffUpsertService {
             @Override
             public void afterCommit() {
                 userTokenNotificationService.sendToStaff(staffEntity.getStaffId(), userToken);
+
+         notificationMessageHandler.triggerNotification(staffEntity, NotificationUseCase.DoctorStaffRegistrationSuccess, staffEntity.getPhone(),staffEntity.getPhone()); // todo staff whatsapp no to be captured
+
             }
         });
 
