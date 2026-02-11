@@ -31,6 +31,7 @@ public class PatientDetails {
 
     @JsonSerialize(using = ToStringSerializer.class)
     private Long branchId;
+    private String  branchName;
 
     private String regMode;
 

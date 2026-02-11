@@ -34,6 +34,8 @@ import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.BranchEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.FacilityEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.BranchHelperService;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.FacilityHelper;
+import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.handler.NotificationMessageHandler;
+import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.use_case.NotificationUseCase;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.PatientHelperService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
@@ -80,6 +82,9 @@ public class RescheduleApptService {
 
     @Qualifier(ApptThreadConfig.APPT_UPDATED_EVENT_EXECUTOR)
     private final Executor apptUpdatedEventExecutor;
+
+    private final NotificationMessageHandler notificationMessageHandler;
+    private final ApptMessageDataMapper apptMessageDataMapper;
 
 
     /**
@@ -139,7 +144,7 @@ public class RescheduleApptService {
                 : null;
 
         // Fetch meeting context if present
-        RescheduleMeetingContext meetingContext = fetchMeetingContextIfPresent(apptEntity.getApptId(), apptEntity.getConsultationMode());
+        RescheduleMeetingContext meetingContext = fetchMeetingContextIfPresent(apptEntity.getApptId(), apptEntity.getStatus(), apptEntity.getConsultationMode());
 
         // Save reschedule history before updating
         saveApptRescheduleHistory(apptEntity,
@@ -149,7 +154,25 @@ public class RescheduleApptService {
 
         // Release old slot and book new slot
         appSlotBookingHelper.releaseSlot(rescheduleContext.oldSlot(), apptId, now, actor.getType(), actor.getActorId());
-        appSlotBookingHelper.bookSlot(rescheduleContext.newSlot(), apptEntity.getApptId(), now, actor.getType(), actor.getActorId());
+        ApptStatus apptStatus = apptEntity.getStatus();
+        if (ApptStatus.TENTATIVE.equals(apptStatus)) {
+            appSlotBookingHelper.holdSlot(
+                    rescheduleContext.newSlot(),
+                    apptEntity.getHoldExpiresAt(),
+                    apptId,
+                    now,
+                    actor.getType(),
+                    actor.getActorId()
+            );
+        } else if (ApptStatus.CONFIRMED.equals(apptStatus)) {
+            appSlotBookingHelper.bookSlot(
+                    rescheduleContext.newSlot(),
+                    apptId,
+                    now,
+                    actor.getType(),
+                    actor.getActorId()
+            );
+        }
 
         // Update appointment with new slot details and audit
         ApptEntity oldApptEntity = apptEntity.clone();
@@ -183,7 +206,7 @@ public class RescheduleApptService {
             }
         });
 
-        return apptDtoBuilder.buildApptDetails(apptEntity);
+        return apptDtoBuilder.buildApptDetails(apptEntity, actor);
     }
 
 
@@ -273,8 +296,13 @@ public class RescheduleApptService {
      * Fetches meeting and participants if the appointment has an associated meeting.
      * Code Review: COMPLETED
      */
-    private RescheduleMeetingContext fetchMeetingContextIfPresent(Long apptId, ConsultationMode consultationMode) {
+    private RescheduleMeetingContext fetchMeetingContextIfPresent(Long apptId, ApptStatus apptStatus, ConsultationMode consultationMode) {
         if (ConsultationMode.OFFLINE.equals(consultationMode)) {
+            // No Meeting for Offline Consultation
+            return null;
+        }
+        if (apptStatus != ApptStatus.CONFIRMED) {
+            // If not confirmed, then no meeting has been created
             return null;
         }
         ApptMeetingEntity meeting = apptMeetingRepo.findByApptId(apptId).orElse(null);
@@ -398,6 +426,20 @@ public class RescheduleApptService {
      * Code Review: COMPLETED
      */
     private void handleApptRescheduledEvent(ApptRescheduledEventDto eventDto) {
+        var apptEntity = eventDto.apptEntity;
+        StaffEntity doctor = staffHelperService.getByFacilityIdAndStaffId(apptEntity.getFacilityId(), apptEntity.getDoctorId());
+        PatientEntity patient = patientHelperService.getByFacilityIdAndPatientId(apptEntity.getFacilityId(), apptEntity.getPatientId());
+
+        var oldStaff = eventDto.oldStaff;
+        var newStaff = eventDto.newStaff;
+        var oldslot = eventDto.oldSlot;
+        var newslot = eventDto.newSlot;
+
+        if (apptEntity.getStatus().equals(ApptStatus.CONFIRMED)) {
+            ApptMessageData apptMessageData = apptMessageDataMapper.reScheduleAppointment(apptEntity,patient,oldStaff,newStaff,oldslot,newslot);
+
+            notificationMessageHandler.triggerNotification(apptMessageData, NotificationUseCase.AppointmentReschedule, patient.getPhone(), patient.getWhatsappNo());
+        }
         log.debug("Handling appointment rescheduled event for apptId: {}", eventDto.apptEntity().getApptId());
     }
 

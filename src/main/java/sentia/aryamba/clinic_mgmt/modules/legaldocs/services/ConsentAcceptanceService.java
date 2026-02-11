@@ -103,7 +103,7 @@ public class ConsentAcceptanceService {
 
     private void acceptConsentForPatient(CurrentActor actor, Integer currentVersion) {
         // Find patient entity
-        var patientEither = patientHelperService.findActiveSelfEither(actor.getFacilityId(), actor.getId().toString());
+        var patientEither = patientHelperService.findActiveSelfEither(actor.getFacilityId(), actor.getActorId());
         if (patientEither.isError()) {
             throw failAcceptConsent(patientEither.getError());
         }
@@ -114,7 +114,7 @@ public class ConsentAcceptanceService {
 
         // Check if already accepted for current version
         if (patientEntity.getConsentAcceptedAt() != null && patientEntity.getConsentAcceptedVersion() != null && patientEntity.getConsentAcceptedVersion().equals(currentVersion)) {
-            log.debug("Consent already accepted for patient: patientId={}, version={}", actor.getId(), currentVersion);
+            log.debug("Consent already accepted for patient: patientId={}, version={}", actor.getActorId(), currentVersion);
             return; // Already accepted, ignore silently
         }
 

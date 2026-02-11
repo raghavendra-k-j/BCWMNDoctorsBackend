@@ -37,6 +37,7 @@ public class VisitHeaderEntity extends AuditableEntity
     @Column(name = VisitHeaderConstants.COL_BRANCH_ID)
     private Long branchId;
 
+
     @Column(name = VisitHeaderConstants.COL_PATIENT_ID)
     private String patientId;
 
@@ -97,6 +98,12 @@ public class VisitHeaderEntity extends AuditableEntity
 
     @Transient
     private String doctorName;
+
+    @Transient
+    private String branchName;
+
+    @Transient
+    private String doctorSignature;
 
 
     // ---------- Hooks ----------

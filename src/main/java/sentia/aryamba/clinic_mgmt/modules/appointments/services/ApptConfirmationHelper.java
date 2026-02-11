@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.*;
+import sentia.aryamba.clinic_mgmt.modules.appointments.meeting.ApptMeetingHelper;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptConfirmResultDto;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptMeetingDto;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptMeetingRepo;

@@ -28,12 +28,15 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.models.CreateApptReq;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AppAmtUtils;
+import sentia.aryamba.clinic_mgmt.modules.commons.services.AppLinkService;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.DateTimeUtils;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.NamedLockService;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.BranchEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.FacilityEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.BranchHelperService;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.FacilityHelper;
+import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.handler.NotificationMessageHandler;
+import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.use_case.NotificationUseCase;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.PatientHelperService;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.CreatePgOrderReq;
@@ -84,6 +87,10 @@ public class CreateApptService {
 
     @Qualifier(ApptThreadConfig.APPT_CREATED_EVENT_EXECUTOR)
     private final Executor apptCreatedEventExecutor;
+
+    private final NotificationMessageHandler notificationMessageHandler;
+    private final AppLinkService appLinkService;
+    private final ApptMessageDataMapper apptMessageDataMapper;
 
 
     /**
@@ -143,14 +150,14 @@ public class CreateApptService {
         });
 
         // Return details
-        return apptDtoBuilder.buildApptDetails(apptEntity);
+        return apptDtoBuilder.buildApptDetails(apptEntity, actor);
     }
 
 
     //#region Authorization and PatientId Resolution
 
     /**
-     * Check the user has permission to create appointment and resolve patientId based on actor type.
+     * Check the user has permission to create appointment and resolveApptStatus patientId based on actor type.
      * Code Review: COMPLETED
      */
     private void checkPermissionAndResolvePatientId(CurrentActor actor, CreateApptReq req) {
@@ -165,7 +172,7 @@ public class CreateApptService {
             return;
         }
 
-        // For patients, resolve patientId to actorId if not provided
+        // For patients, resolveApptStatus patientId to actorId if not provided
         if (actor.getType().isPatient()) {
             if (req.getPatientId() == null) {
                 req.setPatientId(actor.getActorId());
@@ -355,7 +362,7 @@ public class CreateApptService {
         appt.setSymptoms(req.getSymptoms());
 
         // Has Records to Upload
-        appt.setHasRecordsToUpload(Boolean.TRUE.equals(req.getHasRecordsToUpload()));
+        appt.setHasMedicalRecordsToUpload(Boolean.TRUE.equals(req.getHasMedicalRecordsToUpload()));
 
         // Hold Expiry
         appt.setHoldExpiresAt(bookingContext.holdExpiresAt());
@@ -403,6 +410,7 @@ public class CreateApptService {
      */
     private void handleApptCreatedEvent(ApptCreatedEventDto eventDto) {
         try {
+            sendMessageNotification(eventDto);
             log.debug("Triggering notification for apptId: {}", eventDto.apptEntity.getApptId());
         } catch (Exception e) {
             log.error("Failed to trigger notification for apptId: {}", eventDto.apptEntity.getApptId(), e);
@@ -452,6 +460,33 @@ public class CreateApptService {
                                        FacilityEntity facilityEntity, ApptEntity apptEntity,
                                        ApptPaymentEntity apptPaymentEntity, ApptMeetingDto apptMeetingDto,
                                        UserType actorType, String actorId) {
+    }
+
+   /*send notification for SMS and WhatsApp*/
+    private void sendMessageNotification(ApptCreatedEventDto eventDto) throws  Exception{
+        if (eventDto == null) {
+            return;
+        }
+        var apptEntity = eventDto.apptEntity;
+        var patient = eventDto.patientEntity;
+        var doctor = eventDto.staffEntity();
+        var payment = eventDto.apptPaymentEntity;
+
+        if (apptEntity == null || patient == null || doctor == null) {
+            return;
+        }
+
+        /*Send Notification for confirmed appointment(free appointments confirmed at creation) */
+        if (ApptStatus.CONFIRMED.equals(apptEntity.getStatus())) {
+            ApptMessageData apptMessageData = apptMessageDataMapper.bookingConfirmation(apptEntity,patient,doctor,payment);
+            notificationMessageHandler.triggerNotification(apptMessageData, NotificationUseCase.AppointmentBookingConfirmationPatient, patient.getPhone(), patient.getWhatsappNo()
+            );
+        } else {
+            // Tentative appointment - ask user to make payment
+            ApptMessageData apptMessageData = apptMessageDataMapper.paymentConfirmation(apptEntity,patient,doctor,payment);
+            notificationMessageHandler.triggerNotification(apptMessageData, NotificationUseCase.PaymentInitiate, patient.getPhone(), patient.getWhatsappNo()
+            );
+        }
     }
 
     //#endregion

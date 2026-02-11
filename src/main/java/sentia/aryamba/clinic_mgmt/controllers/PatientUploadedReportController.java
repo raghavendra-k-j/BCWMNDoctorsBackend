@@ -12,38 +12,27 @@ import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartFile;
 import sentia.aryamba.clinic_mgmt.core.pagination.PageResponse;
-import sentia.aryamba.clinic_mgmt.modules.commons.models.DeactivateEntityReq;
-import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.dto.NotificationChannelDTO;
-import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.dto.NotificationChannelResponseDto;
-import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.dto.NotificationChannelSearchRequest;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.entity.PatientUploadedReport;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.models.*;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.repository.PatientUploadedReportRepository;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.services.PatientUploadedReportService;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.services.PatientUploadedReportUpsertServices;
+import sentia.aryamba.clinic_mgmt.modules.patientreports.services.ReportMapper;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
-import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentPatient;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 
-import java.io.File;
 import java.io.IOException;
-import java.net.MalformedURLException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 @RestController
 @RequestMapping("/patient/patientuploadedreport")
@@ -54,6 +43,7 @@ public class PatientUploadedReportController {
     private final PatientUploadedReportService patientUploadedReportService;
     private final PatientUploadedReportUpsertServices patientUploadedReportUpsertServices;
     private final PatientUploadedReportRepository patientUploadedReportRepository;
+    private final ReportMapper reportMapper;
 
 
    /* @PostMapping
@@ -216,7 +206,7 @@ public class PatientUploadedReportController {
                 new PageResponse<>(
                         page.getContent()
                                 .stream()
-                                .map(PatientUploadedReportDTO::toDTO)
+                                .map(reportMapper::toDTO)
                                 .toList(),
                         page.getNumber(),
                         page.getSize(),
@@ -250,5 +240,13 @@ public class PatientUploadedReportController {
     }*/
 
 
+
+    @Operation(summary = "get patient uploaded report details by patient id and patient uploaded report id")
+    @GetMapping("/{patientId}/{patientUploadedReportId}")
+    public ResponseEntity<PatientUploadedReportDetails> getReportDetail(HttpServletRequest request, @PathVariable String patientId, @PathVariable Integer patientUploadedReportId) {
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
+        PatientUploadedReportDetails reportDetails =  patientUploadedReportService.getPatientUplodedReportId(actor,patientId,patientUploadedReportId);
+        return ResponseEntity.ok(reportDetails);
+    }
 
 }

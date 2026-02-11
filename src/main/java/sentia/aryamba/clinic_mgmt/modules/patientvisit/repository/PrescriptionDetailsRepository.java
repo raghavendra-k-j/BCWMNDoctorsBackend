@@ -4,7 +4,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
-import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.InvestigationHistoryEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.PrescriptionDetailsEntity;
 
 import java.util.List;
@@ -15,7 +14,7 @@ public interface PrescriptionDetailsRepository   extends JpaRepository<Prescript
     @Query("""
     SELECT p
     FROM PrescriptionDetailsEntity p
-    WHERE p.visitId = :visitId and p.patientId = :patientId  ORDER BY p.presscriptionId
+    WHERE p.visitId = :visitId and p.patientId = :patientId AND (p.visitType is null OR p.visitType != 'Gynae') AND ( p.isCurrentMedication is null OR p.isCurrentMedication = false) ORDER BY p.presscriptionId
 """)
     List<PrescriptionDetailsEntity> findByVisitId(String patientId, @Param("visitId") Integer visitId);
 
@@ -31,4 +30,19 @@ public interface PrescriptionDetailsRepository   extends JpaRepository<Prescript
     PrescriptionDetailsEntity findByPresscriptionId(Integer presscriptionId);
 
     List<PrescriptionDetailsEntity> findByPatientIdAndVisitIdAndVisitType(String patientId, Integer visitId, String visitType);
+
+    List<PrescriptionDetailsEntity> findByPatientIdAndVisitIdAndVisitTypeAndIsCurrentMedicationTrue(String patientId, Integer visitId, String visitType);
+
+    @Query("""
+SELECT p
+FROM PrescriptionDetailsEntity p
+WHERE p.patientId = :patientId
+  AND p.isCurrentMedication = true 
+  AND p.visitType != 'Gynae'
+""")
+    List<PrescriptionDetailsEntity> findCurrentMedications(
+            @Param("patientId") String patientId
+    );
+
+
 }

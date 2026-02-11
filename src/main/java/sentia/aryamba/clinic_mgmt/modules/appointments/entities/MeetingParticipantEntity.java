@@ -7,6 +7,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.constants.EntityConst;
 import sentia.aryamba.clinic_mgmt.modules.appointments.constants.MeetingParticipantConst;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.PresenceLocation;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.PresenceLocationConverter;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
@@ -42,6 +44,9 @@ public class MeetingParticipantEntity implements AuditTrackable<MeetingParticipa
     @Column(name = MeetingParticipantConst.COL_USER_ID)
     private String userId;
 
+    @Column(name = MeetingParticipantConst.COL_GUEST_NAME)
+    private String guestName;
+
     @Column(name = MeetingParticipantConst.COL_PASSWORD)
     private String password;
 
@@ -59,6 +64,10 @@ public class MeetingParticipantEntity implements AuditTrackable<MeetingParticipa
 
     @Column(name = MeetingParticipantConst.COL_IS_LIVE)
     private Boolean isLive;
+
+    @Column(name = MeetingParticipantConst.COL_PRESENCE_LOCATION)
+    @Convert(converter = PresenceLocationConverter.class)
+    private PresenceLocation presenceLocation;
 
     @Column(name = EntityConst.COL_CREATED_AT)
     private LocalDateTime createdAt;

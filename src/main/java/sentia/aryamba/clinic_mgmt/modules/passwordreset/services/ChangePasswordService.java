@@ -67,7 +67,7 @@ public class ChangePasswordService {
     @Transactional
     public void changePasswordForPatient(@NotNull CurrentPatient currentPatient, @Valid ChangePasswordReq req) {
         StringTrimmer.trimAllStringsToNull(req);
-        var result = patientHelperService.findActiveSelfEither(currentPatient.getFacilityId(), currentPatient.getId().toString());
+        var result = patientHelperService.findActiveSelfEither(currentPatient.getFacilityId(), currentPatient.getActorId());
         if (result.isError()) {
             throw HttpException.fromError(result.getError());
         }

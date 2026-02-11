@@ -62,6 +62,14 @@ public class ApptPaymentEntity implements AuditTrackable<ApptPaymentEntity>, Clo
     @Column(name = ApptPaymentConst.COL_NET_AMOUNT, precision = EntityConst.AMOUNT_MAX_PRECISION, scale = EntityConst.AMOUNT_MAX_SCALE)
     private BigDecimal netAmount;
 
+
+    /**
+     * Amount refunded to the patient after cancellation.
+     * Null if no refund has been processed.
+     */
+    @Column(name = ApptPaymentConst.COL_REFUNDED_AMOUNT, precision = EntityConst.AMOUNT_MAX_PRECISION, scale = EntityConst.AMOUNT_MAX_SCALE)
+    private BigDecimal refundedAmount;
+
     /**
      * Weather payment has been received for this appointment
      */
@@ -100,7 +108,7 @@ public class ApptPaymentEntity implements AuditTrackable<ApptPaymentEntity>, Clo
 
     /**
      * In case of any discrepancies or issues with the payment, this flag indicates
-     * whether human review is needed to resolve the issue.
+     * whether human review is needed to resolveApptStatus the issue.
      */
     @Column(name = ApptPaymentConst.COL_NEEDS_HUMAN_REVIEW)
     private Boolean needsHumanReview;

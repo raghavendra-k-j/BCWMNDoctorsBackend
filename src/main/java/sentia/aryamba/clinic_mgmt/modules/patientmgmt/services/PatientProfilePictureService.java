@@ -42,7 +42,7 @@ public class PatientProfilePictureService {
     private final AppMessageSource ms;
 
     @Transactional
-    public PatientDetails updateProfilePicture(@NotNull CurrentActor actor, @NotNull String patientId, MultipartFile file) {
+    public PatientDetails updateProfilePicture( CurrentActor actor, @NotNull String patientId, MultipartFile file) {
         // Check permissions
 //        staffAccessService.checkPermission(actor, Permissions.PATIENT_EDIT);
 
@@ -57,6 +57,7 @@ public class PatientProfilePictureService {
 
         // Update and save
         patient.setProfilePictureUrl(newProfilePictureUrl);
+        if(actor != null)
         patient.setUpdatedBy(actor.getId());;
         patient = patientRepo.saveAndFlush(patient);
 

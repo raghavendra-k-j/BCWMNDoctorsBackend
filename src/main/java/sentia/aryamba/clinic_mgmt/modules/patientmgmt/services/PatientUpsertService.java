@@ -119,7 +119,23 @@ public class PatientUpsertService {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
-                    userTokenNotificationService.sendToPatient(savedEntity.getPatientId(), userToken);
+                  //  userTokenNotificationService.sendToPatient(savedEntity.getPatientId(), userToken);
+                    //Trigger notification
+                    /// When its only Registration of the Patient - Send SMS/Whatsapp Notification
+                    if(!ctx.isUpdate()){
+                        String patientPhoneNumber = savedEntity.getPhone();
+                        String whatsAppPhoneNumber = savedEntity.getWhatsappNo();
+                        if(patientPhoneNumber == null || patientPhoneNumber.isEmpty()){
+                            patientPhoneNumber = savedEntity.getPhoneSecondary();
+                        }
+                        if(patientPhoneNumber == null || patientPhoneNumber.isEmpty()){
+                            log.error("Phone Number Not found for Patient {} So, Unable to Send SMS Notification", savedEntity.getPatientId());
+                        }
+                        if(whatsAppPhoneNumber == null || whatsAppPhoneNumber.isEmpty()){
+                            log.error("WhatsApp Number Not found for Patient {} So, Unable to Send WhatsApp Notification", savedEntity.getPatientId());
+                        }
+                        notificationMessageHandler.triggerNotification(savedEntity, NotificationUseCase.PatientRegistrationSuccess, patientPhoneNumber,whatsAppPhoneNumber);
+                    }
                 }
             });
         }
@@ -160,21 +176,7 @@ public class PatientUpsertService {
             auditHelperService.auditUpdates(patientEntity, oldPatientEntity, actor);
         }
 
-        /// Todo When its only Registration of the Patient - Send SMS/Whatsapp Notification
-        if(!ctx.isUpdate()){
-            String patientPhoneNumber = patientEntity.getPhone();
-            String whatsAppPhoneNumber = patientEntity.getWhatsappNo();
-            if(patientPhoneNumber == null || patientPhoneNumber.isEmpty()){
-                patientPhoneNumber = patientEntity.getPhoneSecondary();
-            }
-            if(patientPhoneNumber == null || patientPhoneNumber.isEmpty()){
-                log.error("Phone Number Not found for Patient {} So, Unable to Send SMS Notification", patientEntity.getPatientId());
-            }
-            if(whatsAppPhoneNumber == null || whatsAppPhoneNumber.isEmpty()){
-                log.error("Phone Number Not found for Patient {} So, Unable to Send WhatsApp Notification", patientEntity.getPatientId());
-            }
-            notificationMessageHandler.triggerNotification(patientEntity, NotificationUseCase.PatientRegistrationSuccess, patientPhoneNumber,whatsAppPhoneNumber);
-        }
+
 
         return ResEither.value(patientEntity);
     }
@@ -196,7 +198,7 @@ public class PatientUpsertService {
             facilityId = req.getFacilityId();
             existsByHospitalNo = patientRepo.existsByFacilityIdAndHospitalNo(facilityId, req.getHospitalNo());
         }
-        if (existsByHospitalNo) {
+        if (existsByHospitalNo && req.getHospitalNo() != null && !req.getHospitalNo().trim().isEmpty()) {
             return HttpError.conflict(ms.get(MPatientMgmt.upsert_patient_hospital_no_conflict_details));
         }
 
@@ -247,7 +249,7 @@ public class PatientUpsertService {
             entity.setPatientId(req.getPatientId());
             entity.setFacilityId(req.getFacilityId());
             // TODO: Branch Id logic is not clear, so not setting it now
-            entity.setBranchId(branchId); // TODO: Remove it once branch logic is clear
+
             if(actor !=null )
             entity.setCreatedBy(actor.getId().toString());
             else
@@ -257,6 +259,7 @@ public class PatientUpsertService {
         entity.setUpdatedBy(actor.getId());;
 
         // Basic Fields
+        entity.setBranchId(branchId); // TODO: Remove it once branch logic is clear
         entity.setHospitalNo(req.getHospitalNo());
         entity.setRegMode(req.getRegMode());
         entity.setName(req.getName());

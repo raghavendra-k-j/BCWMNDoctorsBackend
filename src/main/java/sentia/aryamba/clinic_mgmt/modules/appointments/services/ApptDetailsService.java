@@ -1,9 +1,10 @@
 package sentia.aryamba.clinic_mgmt.modules.appointments.services;
 
-import jakarta.validation.constraints.NotNull;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
+
+import jakarta.validation.constraints.NotNull;
+import lombok.RequiredArgsConstructor;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
@@ -12,7 +13,6 @@ import sentia.aryamba.clinic_mgmt.i18n.MError;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDetails;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptPaymentInfo;
-import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
@@ -29,7 +29,6 @@ public class ApptDetailsService {
 
     private final ApptRepo apptRepo;
     private final ApptDtoBuilder apptDtoBuilder;
-    private final ApptPaymentRepo apptPaymentRepo;
     private final AppMessageSource ms;
     private final ApptHelper apptHelper;
 
@@ -39,7 +38,7 @@ public class ApptDetailsService {
      */
     public ApptDetails getApptDetailsById(CurrentActor actor, @NotNull Long apptId) {
         ApptEntity appt = validateAccessAndGetAppt(actor, apptId, ms.get(MApptMgmt.get_appt_failed_title));
-        return apptDtoBuilder.buildApptDetails(appt);
+        return apptDtoBuilder.buildApptDetails(appt, actor);
     }
 
     /**

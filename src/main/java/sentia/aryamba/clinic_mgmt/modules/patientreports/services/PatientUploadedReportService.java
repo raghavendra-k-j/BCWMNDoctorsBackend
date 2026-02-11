@@ -12,17 +12,21 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import sentia.aryamba.clinic_mgmt.config.StorageProperties;
-import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.config.NotificationChannelSearchFields;
+import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
+import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
+import sentia.aryamba.clinic_mgmt.i18n.MPatientUploadedReport;
 import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.dto.NotificationChannelSearchRequest;
-import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.entity.NotificationChannel;
 import sentia.aryamba.clinic_mgmt.modules.patientlabrecords.SignedUrlUtil;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.entity.PatientUploadedReport;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.models.PatientUploadedReportDTO;
+import sentia.aryamba.clinic_mgmt.modules.patientreports.models.PatientUploadedReportDetails;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.models.PatientUploadedReportSearchFields;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.models.PatientUploadedReportSearchRequest;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.repository.PatientUploadedReportRepository;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.specification.PatientUploadedReportSpecification;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
+import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.utils.PredicateBuilder;
 
 import java.io.File;
@@ -36,7 +40,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
@@ -49,17 +52,23 @@ public class PatientUploadedReportService {
     private final PatientRepo patientRepo;
     @Autowired
     private SignedUrlService signedUrlService;
+    private final StaffAccessService staffAccessService;
+    private final AppMessageSource ms;
+    private final PatientUploadedReportDetailService patientUploadedReportDetailService;
+
+
 
     public List<PatientUploadedReportDTO> getPatientReportByAppointmentId(Long appointmentId) {
 
 //        return patientUploadedReport.findByAppointmentId(appointmentId);
 
-        List<PatientUploadedReport> reports = patientUploadedReport.findByAppointmentIdAndIsActiveTrue(appointmentId);
+        List<PatientUploadedReport> reports = patientUploadedReport.findByAppointmentIdAndIsActiveTrueOrderByCreatedAtAsc(appointmentId);
 
         return reports.stream().map(r -> {
             PatientUploadedReportDTO dto = new PatientUploadedReportDTO();
 
             dto.setId(r.getPatientUploadedReportId());
+
             dto.setFileName(r.getReportName());
 //            dto.setFileType(r.getFileType());
             dto.setUploadDate(r.getReportDoneAt());
@@ -70,6 +79,8 @@ public class PatientUploadedReportService {
             dto.setDescription(r.getDescription());
             dto.setReportOriginalName(r.getReportOriginalName());
             dto.setReportType(r.getReportType());
+            dto.setReportDoneLocation(r.getReportDoneLocation());
+            dto.setFacilityName(r.getReportDoneFacilityName());
             dto.setCreatedDate(r.getCreatedAt());
             dto.setUpdatedDate(r.getUpdatedAt());
             return dto;
@@ -226,6 +237,26 @@ public class PatientUploadedReportService {
                 PatientUploadedReportSpecification.build(patientId, request);
 
         return patientUploadedReport.findAll(spec, pageable);
+    }
+
+
+    public PatientUploadedReportDetails getPatientUplodedReportId(CurrentActor staff, String  patientId, Integer patientUploadedReportId) {
+//        staffAccessService.ensureAuthorized(staff);
+        if (patientId == null) {
+            throw HttpException.badRequest(ms.get(MPatientUploadedReport.patient_id_required));
+        }
+
+        PatientUploadedReportDetails patientUploadedReportDetails = patientUploadedReportDetailService.buildScopedPatientUploadedDetailsById(
+                patientId,patientUploadedReportId);
+
+        if (patientUploadedReportDetails == null) {
+            throw HttpException.notFound(
+                    ms.get(MPatientUploadedReport.patient_uploaded_report_not_found_title),
+                    ms.get(MPatientUploadedReport.patient_uploaded_report_not_found_details)
+            );
+        }
+
+        return patientUploadedReportDetails;
     }
 
 }

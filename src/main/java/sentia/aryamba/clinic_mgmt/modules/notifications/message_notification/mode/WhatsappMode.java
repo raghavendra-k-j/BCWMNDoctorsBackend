@@ -129,7 +129,7 @@ public class WhatsappMode extends NotificationMode {
 
 
             //Todo add WebHook and log its response.
-     //       ResponseEntity<String> response = messengerParams.restTemplate.postForEntity(url, request, String.class);
+            ResponseEntity<String> response = messengerParams.restTemplate.postForEntity(url, request, String.class);
 
       //      log.info("WhatsApp Sent Successfully: {}", response.getBody());
 

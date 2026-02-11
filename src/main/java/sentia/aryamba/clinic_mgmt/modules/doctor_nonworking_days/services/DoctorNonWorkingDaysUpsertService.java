@@ -62,9 +62,9 @@ public class DoctorNonWorkingDaysUpsertService {
 
         // ---------------- Permission ----------------
         if (isUpdate) {
-            staffAccessService.checkPermission(actor, Permissions.DOCTOR_NONWORKING_DAYS_EDIT);
+            staffAccessService.checkPermission(actor, Permissions.DOCTOR_UNAVAILABILITY_EDIT);
         } else {
-            staffAccessService.checkPermission(actor, Permissions.DOCTOR_NONWORKING_DAYS_CREATE);
+            staffAccessService.checkPermission(actor, Permissions.DOCTOR_UNAVAILABILITY_CREATE);
         }
 
         // =====================================================

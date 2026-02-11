@@ -42,6 +42,9 @@ public class StaffEntity extends MessageTemplateData implements AuditTrackable<S
     @Column(name = StaffConst.COL_USERNAME)
     private String username;
 
+    @Column(name = StaffConst.COL_SALUTATION)
+    private String salutation;
+
     @Column(name = StaffConst.COL_FIRST_NAME)
     private String firstName;
 

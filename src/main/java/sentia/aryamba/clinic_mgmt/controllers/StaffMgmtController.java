@@ -16,6 +16,8 @@ import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.*;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.*;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffPolicyService;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffUpsertPolicy;
 
 import java.util.List;
 import java.util.Map;
@@ -33,6 +35,7 @@ public class StaffMgmtController {
     private final PasswordChangeService passwordChangeService;
     private final DoctorFeeService doctorFeeService;
     private final StaffDeactivateService staffDeactivateService;
+    private final StaffPolicyService staffPolicyService;
 
     //#region Staff Queries & Details
 
@@ -63,6 +66,13 @@ public class StaffMgmtController {
         CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
         StaffDetails createdStaff = staffUpsertService.createStaff(actor, req);
         return ResponseEntity.ok(createdStaff);
+    }
+
+    @GetMapping("/upsert-policy")
+    @Operation(summary = "Get staff upsert policy")
+    public ResponseEntity<StaffUpsertPolicy> getUpsertPolicy() {
+        StaffUpsertPolicy policy = staffPolicyService.getStaffUpsertPolicy();
+        return ResponseEntity.ok(policy);
     }
 
     @PostMapping("/{staffId}/update")

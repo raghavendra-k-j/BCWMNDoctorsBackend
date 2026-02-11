@@ -5,17 +5,13 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.entity.MedicalHistoryData;
-import sentia.aryamba.clinic_mgmt.modules.patientreports.entity.PatientUploadedReport;
-import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.InvestigationHistoryEntity;
 
 import java.util.List;
 
 public interface MedicalHistoryDataRepository extends
-        JpaRepository<MedicalHistoryData, Long>,
+        JpaRepository<MedicalHistoryData, Integer>,
         JpaSpecificationExecutor<MedicalHistoryData> {
     List<MedicalHistoryData> findByPatientIdAndVisitIdAndVisitType(String patientId, Integer visitId, String visitType);
-
-    MedicalHistoryData findByMedicalHistoryDataId(Integer medicalHistoryDataId);
 
     @Query("""
     SELECT m
@@ -26,4 +22,14 @@ public interface MedicalHistoryDataRepository extends
 
     List<MedicalHistoryData> findByPatientIdAndCategory(String patientId, String category);
 
+    List<MedicalHistoryData> findByPatientIdAndVisitIdAndVisitTypeAndCategory(String patientId, Integer visitId, String visitType, String category);
+
+    @Query("""
+SELECT m
+FROM MedicalHistoryData m
+WHERE m.patientId = :patientId 
+AND m.visitType != 'Gynae'
+""")
+    List<MedicalHistoryData> findSelectedHistoryByPatient(
+            @Param("patientId") String patientId);
 }

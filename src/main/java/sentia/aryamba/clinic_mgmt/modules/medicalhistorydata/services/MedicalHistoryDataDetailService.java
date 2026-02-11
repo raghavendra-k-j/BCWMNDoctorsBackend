@@ -2,19 +2,14 @@ package sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.services;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.DoctorAvailability;
-import sentia.aryamba.clinic_mgmt.modules.doctor_availability.models.DoctorAvailabilityDetails;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.entity.MedicalHistoryData;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.models.MedicalHistoryDataDetails;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.repository.MedicalHistoryDataRepository;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.MedicalHistoryDetails;
-import sentia.aryamba.clinic_mgmt.modules.patientreports.entity.PatientUploadedReport;
-import sentia.aryamba.clinic_mgmt.modules.patientreports.models.PatientUploadedReportDetails;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffActor;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.PrescriptionDetailsEntity;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.PrescriptionDetailsDTO;
 
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -25,7 +20,7 @@ public class MedicalHistoryDataDetailService {
 
     private final MedicalHistoryDataRepository medicalHistoryDataRepository;
 
-    public MedicalHistoryDataDetails buildPatientUploadedReport(MedicalHistoryData entity) {
+    public MedicalHistoryDataDetails buildMedicalHistoryData(MedicalHistoryData entity) {
         if (entity == null) {
             return null;
         }
@@ -38,6 +33,12 @@ public class MedicalHistoryDataDetailService {
         // Basic Info
         details.setFacilityId(entity.getFacilityId());
         details.setPatientId(entity.getPatientId());
+        details.setVisitId(entity.getVisitId());
+        details.setVisitType(entity.getVisitType());
+        details.setPregnancyNumber(entity.getPregnancyNo());
+        details.setMedicalHistoryMasterId(entity.getMedicalHistoryMasterId());
+        details.setCategory(entity.getCategory());
+        details.setName(entity.getName());
         details.setMeddSelectedOption(entity.getMeddSelectedOption());
         details.setMeddSince(entity.getMeddSince());
         details.setMeddNotes(entity.getMeddNotes());
@@ -62,19 +63,19 @@ public class MedicalHistoryDataDetailService {
     }
 
 
-    public List<MedicalHistoryDataDetails> buildScopedDoctorAvailabilityDetails(String patientId,Integer visitId, String visitType ) {
+    public List<MedicalHistoryDataDetails> buildScopedMedicalHistoryDetails(String patientId, Integer visitId, String visitType, String category ) {
         if (  patientId == null) {
             return null;
         }
-        List<MedicalHistoryData> doctorAvailabilityOpt =
-                medicalHistoryDataRepository.findByPatientIdAndVisitIdAndVisitType(patientId, visitId,visitType);
-        return doctorAvailabilityOpt.stream()
-                .map(this::mapToDoctorAvailabilityDetails)
+        List<MedicalHistoryData> medicalHistoryOpt =
+                medicalHistoryDataRepository.findByPatientIdAndVisitIdAndVisitTypeAndCategory(patientId, visitId,visitType, category);
+        return medicalHistoryOpt.stream()
+                .map(this::mapToDetails)
                 .collect(Collectors.toList());
 
     }
 
-    private MedicalHistoryDataDetails mapToDoctorAvailabilityDetails(MedicalHistoryData req) {
+    private MedicalHistoryDataDetails mapToDetails(MedicalHistoryData req) {
         MedicalHistoryDataDetails entity = new MedicalHistoryDataDetails();
 
         entity.setMedicalHistoryDataId(req.getMedicalHistoryDataId());
@@ -112,6 +113,36 @@ public class MedicalHistoryDataDetailService {
 
         entity.setCreator(createdById != null ? actors.get(createdById) : null);
         entity.setUpdater(updatedById != null ? actors.get(updatedById) : null);*/
+        return entity;
+    }
+
+
+    public PrescriptionDetailsDTO buildCurrentMedication(PrescriptionDetailsEntity req) {
+        if (req == null) {
+            return null;
+        }
+        PrescriptionDetailsDTO entity = new PrescriptionDetailsDTO();
+
+
+        entity.setBranchId(req.getBranchId());
+        entity.setPatientId(req.getPatientId());
+        entity.setVisitId(req.getVisitId());
+        entity.setVisitType(req.getVisitType());
+        entity.setIsCurrentMedication(req.getIsCurrentMedication());
+        entity.setDoctorId(req.getDoctorId());
+        entity.setPresscriptionId(req.getPresscriptionId());
+            entity.setNoteId(req.getNoteId());
+            entity.setMedName(req.getMedName());
+            entity.setDose(req.getDose());
+            entity.setFrequency(req.getFrequency());
+            entity.setDuration(req.getDuration());
+            entity.setInstructions(req.getInstructions());
+            entity.setUrl(req.getUrl());
+            entity.setMeanTime(req.getMeanTime());
+
+
+
+
         return entity;
     }
 

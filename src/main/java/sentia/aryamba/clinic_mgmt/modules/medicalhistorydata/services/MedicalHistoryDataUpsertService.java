@@ -10,8 +10,6 @@ import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
-import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.BranchEntity;
-import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.BranchRepo;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.context.MedicalHistoryDataUpsertContext;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.entity.MedicalHistoryData;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.models.MedicalHistoryDataCreateReq;
@@ -20,8 +18,10 @@ import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.repository.MedicalH
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -29,11 +29,10 @@ import java.util.*;
 public class MedicalHistoryDataUpsertService {
 
     private final StaffAccessService staffAccessService;
-    private final MedicalHistoryDataHelperService patientUploadedReportHelperService;
-    private final MedicalHistoryDataDetailService patientUploadedReportDetailService;
-    private final BranchRepo branchRepo;
+    private final MedicalHistoryDataHelperService medicalHistoryDataHelperService;
+    private final MedicalHistoryDataDetailService medicalHistoryDataDetailService;
     private final AuditHelperService auditHelperService;
-    private final MedicalHistoryDataRepository patientUploadedReportRepository;
+    private final MedicalHistoryDataRepository medicalHistoryDataRepository;
 
 
     public List<MedicalHistoryDataDetails> upsertMedicalHistoryData(
@@ -52,17 +51,17 @@ public class MedicalHistoryDataUpsertService {
 
         // Permission Check
         //TODO: Add access control
-//        staffAccessService.checkPermission(
-//                actor,
-//                isUpdate ? Permissions.REPORT_EDIT : Permissions.REPORT_CREATE
-//        );
+        staffAccessService.checkPermission(
+                actor,
+                isUpdate ? Permissions.ANCPNC_MEDICAL_HISTORY_EDIT : Permissions.ANCPNC_MEDICAL_HISTORY_CREATE
+        );
 
         // Fetch old records if updating
-        Map<Long, MedicalHistoryData> oldEntities = new HashMap<>();
+        Map<Integer, MedicalHistoryData> oldEntities = new HashMap<>();
         if (isUpdate) {
             for (MedicalHistoryDataCreateReq req : reqList) {
                 if (req.getMedicalHistoryDataId() != null) {
-                    MedicalHistoryData old = patientUploadedReportHelperService
+                    MedicalHistoryData old = medicalHistoryDataHelperService
                             .findActiveByIdInScopeOrThrow(actor,req.getMedicalHistoryDataId());
                     oldEntities.put(req.getMedicalHistoryDataId(), old);
                 }
@@ -72,38 +71,80 @@ public class MedicalHistoryDataUpsertService {
 
         // Upsert
         ResEither<HttpError, List<MedicalHistoryData>> result =
-                doUpdatePatientUploadedReports(actor, reqList, ctx);
+                doUpdate(actor, reqList, ctx);
 
         if (result.isError()) {
-            throw HttpException.fromError("Failed to save reports", result.getError());
+            throw HttpException.fromError("Failed to save medical history", result.getError());
         }
+
 
         List<MedicalHistoryData> saved = result.getValue();
 
         // Build response list
         return saved.stream()
-                .map(patientUploadedReportDetailService::buildPatientUploadedReport)
+                .map(medicalHistoryDataDetailService::buildMedicalHistoryData)
                 .toList();
+
     }
 
 
 
     @Transactional
-    private ResEither<HttpError, List<MedicalHistoryData>> doUpdatePatientUploadedReports(
+    private ResEither<HttpError, List<MedicalHistoryData>> doUpdate(
             CurrentStaff actor,
             List<MedicalHistoryDataCreateReq> reqList,
             MedicalHistoryDataUpsertContext ctx) {
 
-        // Snapshot old entities for audit
-        Map<Long, MedicalHistoryData> oldEntities = ctx.isUpdate()
-                ? ctx.getExistingMedicalHistoryDataList()
+        Map<Integer, MedicalHistoryData> oldEntities = ctx.isUpdate()
+                ? ctx.getExistingMedicalHistoryDataList().entrySet().stream()
+                .collect(Collectors.toMap(
+                        Map.Entry::getKey,
+                        e -> e.getValue().clone()   // 🔥 CLONE HERE
+                ))
                 : Collections.emptyMap();
 
-        // Build new entities
-        List<MedicalHistoryData> newEntities = buildPatientUploadedReports(reqList, ctx);
 
-        // Persist all
-        List<MedicalHistoryData> savedEntities = patientUploadedReportRepository.saveAll(newEntities);
+        // 2️⃣ Split requests
+        List<MedicalHistoryDataCreateReq> deleteReqs = new ArrayList<>();
+        List<MedicalHistoryDataCreateReq> upsertReqs = new ArrayList<>();
+
+        for (MedicalHistoryDataCreateReq req : reqList) {
+            if (req.getMeddSelectedOption() !=null && !req.getMeddSelectedOption().isEmpty() && req.getMeddSelectedOption().equalsIgnoreCase("No")
+                    && req.getMedicalHistoryDataId() != null) {
+                deleteReqs.add(req);
+            } else {
+                upsertReqs.add(req);
+            }
+        }
+
+        // 3️⃣ Handle DELETE + AUDIT
+        if (!deleteReqs.isEmpty()) {
+            List<Integer> deleteIds = deleteReqs.stream()
+                    .map(MedicalHistoryDataCreateReq::getMedicalHistoryDataId)
+                    .toList();
+
+            List<MedicalHistoryData> toDelete =
+                    medicalHistoryDataRepository.findAllById(deleteIds);
+
+            for (MedicalHistoryData entity : toDelete) {
+                MedicalHistoryData old = oldEntities.get(entity.getMedicalHistoryDataId());
+                if (old != null) {
+                    auditHelperService.auditDelete(old, actor); // 🔥 delete audit
+                }
+            }
+
+            medicalHistoryDataRepository.deleteAll(toDelete);
+        }
+
+
+        // Build new entities
+        List<MedicalHistoryData> newEntities = buildMedicalHistoryData(upsertReqs, ctx);
+
+         // Persist all
+        List<MedicalHistoryData> savedEntities = medicalHistoryDataRepository.saveAll(newEntities);
+
+
+
 
         // Audit each updated record
         if (ctx.isUpdate()) {
@@ -113,22 +154,18 @@ public class MedicalHistoryDataUpsertService {
                     auditHelperService.auditUpdates(saved, old, actor);
                 }
             }
+
         }
 
         return ResEither.value(savedEntities);
     }
 
 
-    private List<MedicalHistoryData> buildPatientUploadedReports(
+    private List<MedicalHistoryData> buildMedicalHistoryData(
             List<MedicalHistoryDataCreateReq> reqList,
             MedicalHistoryDataUpsertContext ctx) {
 
         CurrentActor actor = ctx.getActor();
-
-        //TODO: Use proper branch fetching logic
-//        MedicalHistoryData branchEntity = medicalhistoryDataRepository.findFirstByFacilityId(reqList.);
-
-        BranchEntity branchEntity = branchRepo.findFirstByFacilityId(actor.getFacilityId());
 
 
         List<MedicalHistoryData> entities = new ArrayList<>();
@@ -142,8 +179,8 @@ public class MedicalHistoryDataUpsertService {
                 entity = ctx.getExistingMedicalHistoryDataList().get(req.getMedicalHistoryDataId());
             } else {
                 entity = new MedicalHistoryData();
-                //TODO: Branch Id logic is not clear, so not setting it now
-                entity.setBranchId(branchEntity.getBranchId());
+
+                entity.setBranchId(req.getBranchId());
                 entity.setCreatedBy(actor.getId());
                 entity.setPatientId(req.getPatientId());
                 entity.setVisitId(req.getVisitId());
@@ -169,7 +206,4 @@ public class MedicalHistoryDataUpsertService {
 
         return entities;
     }
-
-
-
 }

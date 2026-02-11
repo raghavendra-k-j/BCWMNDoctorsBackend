@@ -13,10 +13,11 @@ import java.util.List;
 @Builder
 public class DiagnosisDetails {
 
-    private Integer visitDiagnosisId;
+    private Long visitDiagnosisId;
     private String patientId;
     private Integer visitId;
     private String visitType;
+    private Integer diagId;
     private String diagnosisName;
     private String icdCode;
     private String diagnosisInitialStatus;

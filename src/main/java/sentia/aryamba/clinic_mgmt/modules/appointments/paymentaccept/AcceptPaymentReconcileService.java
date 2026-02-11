@@ -29,9 +29,9 @@ public class AcceptPaymentReconcileService {
     public ApptDetails acceptReconcile(@NotNull @Valid AcceptPaymentReconcileReq req) {
         try {
             acceptPaymentApi.accept(req.getApptId());
-            return apptDtoBuilder.buildApptDetails(req.getApptId());
+            return apptDtoBuilder.buildApptDetails(req.getApptId(), null);
         } catch (PaymentAlreadyAcceptedException e) {
-            return apptDtoBuilder.buildApptDetails(req.getApptId());
+            return apptDtoBuilder.buildApptDetails(req.getApptId(), null);
         } catch (NoSuccessfulPaymentException | RefundExistsBeforeAcceptException | PaymentUnknowException |
                  FreeApptException e) {
             var error = HttpError.serverError(ms.get(MApptMgmt.accept_payment_invalid_pg_payment_id_detail));

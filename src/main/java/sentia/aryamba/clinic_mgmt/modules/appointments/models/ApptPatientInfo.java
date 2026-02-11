@@ -20,6 +20,7 @@ public class ApptPatientInfo {
     @JsonSerialize(using = ToStringSerializer.class)
     private String patientId;
     private String hospitalNo;
+    private String salutation;
     private String name;
     private String profilePictureUrl;
     private String phone;

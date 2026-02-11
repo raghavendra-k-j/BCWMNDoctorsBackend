@@ -28,7 +28,7 @@ public class QueryDoctorConsultationFeeService {
     /**
      * Retrieves the fallback consultation fee.
      */
-    public ConsultationFeeInfo getFallbackConsulationFee(@NotNull Long facilityId) {
+    public ConsultationFeeInfo getFallbackConsultationFee(@NotNull Long facilityId) {
         ConsultationFeeInfo defaultFeeInfo = new ConsultationFeeInfo();
         defaultFeeInfo.setFeeAmount(feeConfigHelper.getConsultationDefaultFeeAmount(facilityId));
         defaultFeeInfo.setMinAmount(feeConfigHelper.getConsultationMinFeeAmount(facilityId));

@@ -44,9 +44,9 @@ public class MedicalHistoryMasterUpsertService {
 
         // Permission Check
         if (ctx.isUpdate()) {
-            staffAccessService.checkPermission(actor, Permissions.MEDICAL_HISTORY_MASTER_CREATE);
+            staffAccessService.checkPermission(actor, Permissions.MASTER_DATA_MEDICAL_HISTORY_EDIT);
         } else {
-            staffAccessService.checkPermission(actor, Permissions.MEDICAL_HISTORY_MASTER_EDIT);
+            staffAccessService.checkPermission(actor, Permissions.MASTER_DATA_MEDICAL_HISTORY_CREATE);
         }
 
         // Fetch Active Patient for Update

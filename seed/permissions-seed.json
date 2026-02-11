@@ -2,522 +2,655 @@
   "permissionGroups": [
     {
       "id": "patient_management",
-      "name": "Patient management",
-      "displayOrder": 10
-    },
-    {
-      "id": "online_appointments",
-      "name": "Online appointments",
-      "displayOrder": 20
-    },
-    {
-      "id": "staff_management",
-      "name": "Staff management",
-      "displayOrder": 30
-    },
-    {
-      "id": "role_management",
-      "name": "Role management",
-      "displayOrder": 40
-    },
-    {
-      "id": "facility_settings",
-      "name": "Facility settings",
-      "displayOrder": 50
-    },
-    {
-      "id": "email_settings",
-      "name": "Email settings & templates",
-      "displayOrder": 60
-    },
-    {
-      "id": "sms_settings",
-      "name": "SMS settings & templates",
-      "displayOrder": 70
-    },
-    {
-      "id": "whatsapp_settings",
-      "name": "WhatsApp settings & templates",
-      "displayOrder": 80
-    },
-    {
-      "id": "doctor_management",
-      "name": "Doctor management",
-      "displayOrder": 90
-    },
-    {
-      "id": "visit_management",
-      "name": "Visit management",
+      "name": "Patient Management",
       "displayOrder": 100
     },
     {
-      "id": "report_management",
-      "name": "Report management",
-      "displayOrder": 110
+      "id": "pregnancy_management",
+      "name": "Pregnancy Management",
+      "displayOrder": 200
     },
     {
-      "id": "notification_management",
-      "name": "Notification management",
-      "displayOrder": 120
+      "id": "report_management",
+      "name": "Report Management",
+      "displayOrder": 300
+    },
+    {
+      "id": "gynae_visit_management",
+      "name": "Gynae Visit Management",
+      "displayOrder": 400
+    },
+    {
+      "id": "ancpnc_management",
+      "name": "ANC PNC Management",
+      "displayOrder": 450
+    },
+    {
+      "id": "online_appointments",
+      "name": "Online Appointments",
+      "displayOrder": 500
+    },
+    {
+      "id": "staff_management",
+      "name": "Staff Management",
+      "displayOrder": 600
+    },
+    {
+      "id": "role_management",
+      "name": "Role Management",
+      "displayOrder": 700
+    },
+    {
+      "id": "facility_management",
+      "name": "Facility Management",
+      "displayOrder": 800
+    },
+    {
+      "id": "branch_management",
+      "name": "Branch Management",
+      "displayOrder": 900
     },
     {
       "id": "doctor_availability_management",
       "name": "Doctor Availability Management",
-      "displayOrder": 130
+      "displayOrder": 1000
     },
     {
-      "id": "doctor_unavailability_management",
-      "name": "Doctor Unavailability Management",
-      "displayOrder": 140
+      "id": "master_data_medical_history",
+      "name": "Medical History Master Data",
+      "displayOrder": 1100
     }
   ],
   "permissions": [
     {
       "id": "patient_view",
-      "name": "View patients",
-      "description": "View patient profiles and details.",
+      "name": "View All Patients",
+      "description": "Able to view the list of registered patients and their profiles.",
       "groupId": "patient_management",
       "displayOrder": 1,
       "requires": []
     },
     {
       "id": "patient_create",
-      "name": "Create patients",
-      "description": "Register new patients.",
+      "name": "Create New Patient",
+      "description": "Able to register a new patient.",
       "groupId": "patient_management",
       "displayOrder": 2,
-      "requires": ["patient_view"]
+      "requires": [
+        "patient_view"
+      ]
     },
     {
       "id": "patient_edit",
-      "name": "Edit patients",
-      "description": "Edit patient information.",
+      "name": "Edit Patient Profile",
+      "description": "Able to edit existing patient profile information.",
       "groupId": "patient_management",
       "displayOrder": 3,
-      "requires": ["patient_view"]
+      "requires": [
+        "patient_view"
+      ]
     },
     {
       "id": "patient_deactivate",
-      "name": "Deactivate patients",
-      "description": "Deactivate patient records when required.",
+      "name": "Deactivate Patient",
+      "description": "Able to deactivate a patient account.",
       "groupId": "patient_management",
       "displayOrder": 4,
-      "requires": ["patient_view"]
+      "requires": [
+        "patient_view"
+      ]
+    },
+    {
+      "id": "patient_pregnancy_view",
+      "name": "View Pregnancy",
+      "description": "Able to view pregnancy records.",
+      "groupId": "pregnancy_management",
+      "displayOrder": 1,
+      "requires": [
+        "patient_view"
+      ]
+    },
+    {
+      "id": "patient_pregnancy_create",
+      "name": "Add Pregnancy",
+      "description": "Able to add a new pregnancy record for a patient.",
+      "groupId": "pregnancy_management",
+      "displayOrder": 2,
+      "requires": [
+        "patient_pregnancy_view"
+      ]
+    },
+    {
+      "id": "patient_pregnancy_edit",
+      "name": "Edit Pregnancy",
+      "description": "Able to edit an existing pregnancy record.",
+      "groupId": "pregnancy_management",
+      "displayOrder": 3,
+      "requires": [
+        "patient_pregnancy_view"
+      ]
+    },
+    {
+      "id": "patient_medical_record_view",
+      "name": "View Reports",
+      "description": "Able to view patient reports/medical records.",
+      "groupId": "report_management",
+      "displayOrder": 1,
+      "requires": [
+        "patient_view"
+      ]
+    },
+    {
+      "id": "patient_medical_record_create",
+      "name": "Create Reports",
+      "description": "Able to create or upload a new patient medical record.",
+      "groupId": "report_management",
+      "displayOrder": 2,
+      "requires": [
+        "patient_medical_record_view"
+      ]
+    },
+    {
+      "id": "patient_medical_record_edit",
+      "name": "Edit Reports",
+      "description": "Able to edit an existing patient medical record.",
+      "groupId": "report_management",
+      "displayOrder": 3,
+      "requires": [
+        "patient_medical_record_view"
+      ]
+    },
+    {
+      "id": "patient_medical_record_delete",
+      "name": "Delete Reports",
+      "description": "Able to delete a patient medical record.",
+      "groupId": "report_management",
+      "displayOrder": 4,
+      "requires": [
+        "patient_medical_record_view"
+      ]
+    },
+    {
+      "id": "gynae_visit_view",
+      "name": "View All Gynae Visits",
+      "description": "Able to view the list of gynaecology visits.",
+      "groupId": "gynae_visit_management",
+      "displayOrder": 1,
+      "requires": []
+    },
+    {
+      "id": "gynae_visit_create",
+      "name": "Create Gynae Visit",
+      "description": "Able to create a new gynaecology visit.",
+      "groupId": "gynae_visit_management",
+      "displayOrder": 2,
+      "requires": [
+        "gynae_visit_view"
+      ]
+    },
+    {
+      "id": "gynae_visit_edit",
+      "name": "Edit Gynae Visit",
+      "description": "Able to edit an existing gynaecology visit.",
+      "groupId": "gynae_visit_management",
+      "displayOrder": 3,
+      "requires": [
+        "gynae_visit_view"
+      ]
+    },
+    {
+      "id": "gynae_visit_print",
+      "name": "Print Gynae Visits",
+      "description": "Able to print gynaecology visits.",
+      "groupId": "gynae_visit_management",
+      "displayOrder": 4,
+      "requires": [
+        "gynae_visit_view"
+      ]
+    },
+    {
+      "id": "maternal_care_view",
+      "name": "Access Maternal Care Module",
+      "description": "Able to access the maternal care domain (ANC/PNC workflows).",
+      "groupId": "ancpnc_management",
+      "displayOrder": 0,
+      "requires": []
+    },
+    {
+      "id": "ancpnc_visit_view",
+      "name": "View ANC PNC Visits",
+      "description": "Able to view the list of ANC/PNC visits.",
+      "groupId": "ancpnc_management",
+      "displayOrder": 1,
+      "requires": [
+        "maternal_care_view"
+      ]
+    },
+    {
+      "id": "ancpnc_visit_create",
+      "name": "Create ANC PNC Visit",
+      "description": "Able to create a new ANC/PNC visit.",
+      "groupId": "ancpnc_management",
+      "displayOrder": 2,
+      "requires": [
+        "ancpnc_visit_view"
+      ]
+    },
+    {
+      "id": "ancpnc_visit_edit",
+      "name": "Edit ANC PNC Visit",
+      "description": "Able to edit an existing ANC/PNC visit.",
+      "groupId": "ancpnc_management",
+      "displayOrder": 3,
+      "requires": [
+        "ancpnc_visit_view"
+      ]
+    },
+    {
+      "id": "ancpnc_visit_print",
+      "name": "Print ANC PNC Visit",
+      "description": "Able to print ANC/PNC visits.",
+      "groupId": "ancpnc_management",
+      "displayOrder": 4,
+      "requires": [
+        "ancpnc_visit_view"
+      ]
+    },
+    {
+      "id": "obstetric_summary_view",
+      "name": "View Obstetric Summary",
+      "description": "Able to view obstetric summary.",
+      "groupId": "ancpnc_management",
+      "displayOrder": 5,
+      "requires": [
+        "maternal_care_view"
+      ]
+    },
+    {
+      "id": "obstetric_summary_create",
+      "name": "Create Obstetric Summary",
+      "description": "Able to create obstetric summary.",
+      "groupId": "ancpnc_management",
+      "displayOrder": 6,
+      "requires": [
+        "obstetric_summary_view"
+      ]
+    },
+    {
+      "id": "obstetric_summary_edit",
+      "name": "Edit Obstetric Summary",
+      "description": "Able to edit obstetric summary.",
+      "groupId": "ancpnc_management",
+      "displayOrder": 7,
+      "requires": [
+        "obstetric_summary_view"
+      ]
+    },
+    {
+      "id": "obstetric_history_view",
+      "name": "View Obstetric History",
+      "description": "Ability to view history of previous pregnancies.",
+      "groupId": "ancpnc_management",
+      "displayOrder": 8,
+      "requires": [
+        "maternal_care_view"
+      ]
+    },
+    {
+      "id": "obstetric_history_create",
+      "name": "Create Obstetric History",
+      "description": "Ability to log data for past pregnancies.",
+      "groupId": "ancpnc_management",
+      "displayOrder": 9,
+      "requires": [
+        "obstetric_history_view"
+      ]
+    },
+    {
+      "id": "obstetric_history_edit",
+      "name": "Edit Obstetric History",
+      "description": "Ability to update past pregnancy records.",
+      "groupId": "ancpnc_management",
+      "displayOrder": 10,
+      "requires": [
+        "obstetric_history_view"
+      ]
+    },
+    {
+      "id": "ancpnc_medical_history_view",
+      "name": "View ANC PNC Medical History",
+      "description": "Ability to view the patient's medical history section.",
+      "groupId": "ancpnc_management",
+      "displayOrder": 11,
+      "requires": [
+        "maternal_care_view"
+      ]
+    },
+    {
+      "id": "ancpnc_medical_history_create",
+      "name": "Create ANC PNC Medical History",
+      "description": "Ability to add new medical history records.",
+      "groupId": "ancpnc_management",
+      "displayOrder": 12,
+      "requires": [
+        "ancpnc_medical_history_view"
+      ]
+    },
+    {
+      "id": "ancpnc_medical_history_edit",
+      "name": "Edit ANC PNC Medical History",
+      "description": "Ability to edit existing medical history records.",
+      "groupId": "ancpnc_management",
+      "displayOrder": 13,
+      "requires": [
+        "ancpnc_medical_history_view"
+      ]
     },
     {
       "id": "online_appointments_view",
-      "name": "View appointments",
-      "description": "View online appointments.",
+      "name": "View All Online Appointments",
+      "description": "Able to view all online appointments and details.",
       "groupId": "online_appointments",
       "displayOrder": 1,
       "requires": []
     },
     {
       "id": "online_appointments_create",
-      "name": "Create appointments",
-      "description": "Create online appointments.",
+      "name": "Create Online Appointment",
+      "description": "Able to create a new online appointment.",
       "groupId": "online_appointments",
       "displayOrder": 2,
-      "requires": ["online_appointments_view"]
-    },
-    {
-      "id": "online_appointments_edit",
-      "name": "Edit appointments",
-      "description": "Edit online appointments.",
-      "groupId": "online_appointments",
-      "displayOrder": 3,
-      "requires": ["online_appointments_view"]
+      "requires": [
+        "online_appointments_view"
+      ]
     },
     {
       "id": "online_appointments_reschedule",
-      "name": "Reschedule appointments",
-      "description": "Reschedule online appointments.",
+      "name": "Reschedule Online Appointment",
+      "description": "Able to reschedule an existing online appointment.",
       "groupId": "online_appointments",
       "displayOrder": 4,
-      "requires": ["online_appointments_view"]
+      "requires": [
+        "online_appointments_view"
+      ]
     },
     {
       "id": "online_appointments_cancel",
-      "name": "Cancel appointments",
-      "description": "Cancel online appointments.",
+      "name": "Cancel Online Appointment",
+      "description": "Able to cancel an existing online appointment.",
       "groupId": "online_appointments",
       "displayOrder": 5,
-      "requires": ["online_appointments_view"]
+      "requires": [
+        "online_appointments_view"
+      ]
+    },
+    {
+      "id": "online_appointments_complete",
+      "name": "Complete Online Appointment",
+      "description": "Able to mark an online appointment as completed.",
+      "groupId": "online_appointments",
+      "displayOrder": 6,
+      "requires": [
+        "online_appointments_view"
+      ]
     },
     {
       "id": "staff_view",
-      "name": "View staff",
-      "description": "View staff profiles.",
+      "name": "View All Staff",
+      "description": "Able to view the list of all staff members and their profiles.",
       "groupId": "staff_management",
       "displayOrder": 1,
       "requires": []
     },
     {
       "id": "staff_create",
-      "name": "Create staff",
-      "description": "Create staff profiles.",
+      "name": "Create New Staff",
+      "description": "Able to create a new staff member.",
       "groupId": "staff_management",
       "displayOrder": 2,
-      "requires": ["staff_view"]
+      "requires": [
+        "staff_view"
+      ]
     },
     {
       "id": "staff_edit",
-      "name": "Edit staff",
-      "description": "Edit staff profiles.",
+      "name": "Edit Staff",
+      "description": "Able to edit existing staff profile.",
       "groupId": "staff_management",
       "displayOrder": 3,
-      "requires": ["staff_view"]
+      "requires": [
+        "staff_view"
+      ]
     },
     {
       "id": "staff_deactivate",
-      "name": "Deactivate staff",
-      "description": "Deactivate staff profiles.",
+      "name": "Deactivate Staff",
+      "description": "Able to deactivate a staff member's account.",
       "groupId": "staff_management",
       "displayOrder": 4,
-      "requires": ["staff_view"]
+      "requires": [
+        "staff_view"
+      ]
     },
     {
       "id": "role_view",
-      "name": "View roles",
-      "description": "View roles and their permissions.",
+      "name": "View All Roles",
+      "description": "Able to view all roles and their permissions.",
       "groupId": "role_management",
       "displayOrder": 1,
       "requires": []
     },
     {
       "id": "role_create",
-      "name": "Create roles",
-      "description": "Create roles.",
+      "name": "Create Role",
+      "description": "Able to create a new role.",
       "groupId": "role_management",
       "displayOrder": 2,
-      "requires": ["role_view"]
+      "requires": [
+        "role_view"
+      ]
     },
     {
       "id": "role_edit",
-      "name": "Edit roles",
-      "description": "Edit existing roles.",
+      "name": "Edit Role",
+      "description": "Able to edit existing roles and permissions.",
       "groupId": "role_management",
       "displayOrder": 3,
-      "requires": ["role_view"]
+      "requires": [
+        "role_view"
+      ]
     },
     {
       "id": "role_deactivate",
-      "name": "Deactivate roles",
-      "description": "Deactivate roles.",
+      "name": "Deactivate Role",
+      "description": "Able to deactivate a user role.",
       "groupId": "role_management",
       "displayOrder": 4,
-      "requires": ["role_view"]
-    },
-    {
-      "id": "facility_settings_view",
-      "name": "View facility details",
-      "description": "View facility profile and core details.",
-      "groupId": "facility_settings",
-      "displayOrder": 1,
-      "requires": []
+      "requires": [
+        "role_view"
+      ]
     },
     {
       "id": "facility_settings_edit",
-      "name": "Edit facility settings",
-      "description": "Edit facility profile and settings.",
-      "groupId": "facility_settings",
-      "displayOrder": 2,
-      "requires": ["facility_settings_view"]
-    },
-    {
-      "id": "email_config_view",
-      "name": "View email configuration",
-      "description": "View email configuration settings.",
-      "groupId": "email_settings",
+      "name": "Edit Facility Details",
+      "description": "Able to edit core facility details.",
+      "groupId": "facility_management",
       "displayOrder": 1,
       "requires": []
     },
     {
-      "id": "email_config_edit",
-      "name": "Edit email configuration",
-      "description": "Edit email configuration settings.",
-      "groupId": "email_settings",
+      "id": "facility_holiday_view",
+      "name": "View All Facility Holidays",
+      "description": "Able to view the list of facility holidays.",
+      "groupId": "facility_management",
       "displayOrder": 2,
-      "requires": ["email_config_view"]
-    },
-    {
-      "id": "email_template_view",
-      "name": "View email templates",
-      "description": "View email templates.",
-      "groupId": "email_settings",
-      "displayOrder": 3,
       "requires": []
-    },
-    {
-      "id": "email_template_create",
-      "name": "Create email templates",
-      "description": "Create new email templates.",
-      "groupId": "email_settings",
-      "displayOrder": 4,
-      "requires": ["email_template_view"]
-    },
-    {
-      "id": "email_template_edit",
-      "name": "Edit email templates",
-      "description": "Edit existing email templates.",
-      "groupId": "email_settings",
-      "displayOrder": 5,
-      "requires": ["email_template_view"]
-    },
-    {
-      "id": "sms_config_view",
-      "name": "View SMS configuration",
-      "description": "View SMS configuration settings.",
-      "groupId": "sms_settings",
-      "displayOrder": 1,
-      "requires": []
-    },
-    {
-      "id": "sms_config_edit",
-      "name": "Edit SMS configuration",
-      "description": "Edit SMS configuration settings.",
-      "groupId": "sms_settings",
-      "displayOrder": 2,
-      "requires": ["sms_config_view"]
-    },
-    {
-      "id": "sms_template_view",
-      "name": "View SMS templates",
-      "description": "View SMS templates.",
-      "groupId": "sms_settings",
-      "displayOrder": 3,
-      "requires": []
-    },
-    {
-      "id": "sms_template_create",
-      "name": "Create SMS templates",
-      "description": "Create new SMS templates.",
-      "groupId": "sms_settings",
-      "displayOrder": 4,
-      "requires": ["sms_template_view"]
-    },
-    {
-      "id": "sms_template_edit",
-      "name": "Edit SMS templates",
-      "description": "Edit existing SMS templates.",
-      "groupId": "sms_settings",
-      "displayOrder": 5,
-      "requires": ["sms_template_view"]
-    },
-    {
-      "id": "whatsapp_config_view",
-      "name": "View WhatsApp configuration",
-      "description": "View WhatsApp configuration settings.",
-      "groupId": "whatsapp_settings",
-      "displayOrder": 1,
-      "requires": []
-    },
-    {
-      "id": "whatsapp_config_edit",
-      "name": "Edit WhatsApp configuration",
-      "description": "Edit WhatsApp configuration settings.",
-      "groupId": "whatsapp_settings",
-      "displayOrder": 2,
-      "requires": ["whatsapp_config_view"]
-    },
-    {
-      "id": "whatsapp_template_view",
-      "name": "View WhatsApp templates",
-      "description": "View WhatsApp templates.",
-      "groupId": "whatsapp_settings",
-      "displayOrder": 3,
-      "requires": []
-    },
-    {
-      "id": "whatsapp_template_create",
-      "name": "Create WhatsApp templates",
-      "description": "Create new WhatsApp templates.",
-      "groupId": "whatsapp_settings",
-      "displayOrder": 4,
-      "requires": ["whatsapp_template_view"]
-    },
-    {
-      "id": "whatsapp_template_edit",
-      "name": "Edit WhatsApp templates",
-      "description": "Edit existing WhatsApp templates.",
-      "groupId": "whatsapp_settings",
-      "displayOrder": 5,
-      "requires": ["whatsapp_template_view"]
-    },
-    {
-      "id": "doctor_nonworking_days_create",
-      "name": "Create doctor non-working days",
-      "description": "Create non-working days for doctors.",
-      "groupId": "doctor_management",
-      "displayOrder": 1,
-      "requires": []
-    },
-    {
-      "id": "doctor_nonworking_days_edit",
-      "name": "Edit doctor non-working days",
-      "description": "Edit non-working days for doctors.",
-      "groupId": "doctor_management",
-      "displayOrder": 2,
-      "requires": ["doctor_nonworking_days_create"]
-    },
-    {
-      "id": "doctor_nonworking_days_delete",
-      "name": "Delete doctor non-working days",
-      "description": "Delete non-working days for doctors.",
-      "groupId": "doctor_management",
-      "displayOrder": 3,
-      "requires": ["doctor_nonworking_days_create"]
     },
     {
       "id": "facility_holiday_create",
-      "name": "Create facility holiday",
-      "description": "Create facility holidays.",
-      "groupId": "facility_settings",
+      "name": "Create New Facility Holiday",
+      "description": "Able to add a new facility holiday.",
+      "groupId": "facility_management",
       "displayOrder": 3,
-      "requires": ["facility_settings_view"]
+      "requires": [
+        "facility_holiday_view"
+      ]
     },
     {
       "id": "facility_holiday_edit",
-      "name": "Edit facility holiday",
-      "description": "Edit facility holidays.",
-      "groupId": "facility_settings",
+      "name": "Edit Facility Holiday",
+      "description": "Able to edit an existing facility holiday.",
+      "groupId": "facility_management",
       "displayOrder": 4,
-      "requires": ["facility_holiday_create"]
+      "requires": [
+        "facility_holiday_view"
+      ]
     },
     {
       "id": "facility_holiday_delete",
-      "name": "Delete facility holiday",
-      "description": "Delete facility holidays.",
-      "groupId": "facility_settings",
+      "name": "Delete Facility Holiday",
+      "description": "Able to delete a facility holiday.",
+      "groupId": "facility_management",
       "displayOrder": 5,
-      "requires": ["facility_holiday_create"]
+      "requires": [
+        "facility_holiday_view"
+      ]
+    },
+    {
+      "id": "branch_view",
+      "name": "View All Branches",
+      "description": "Able to view the list of all available branches.",
+      "groupId": "branch_management",
+      "displayOrder": 1,
+      "requires": []
+    },
+    {
+      "id": "branch_create",
+      "name": "Create New Branch",
+      "description": "Able to create a new branch.",
+      "groupId": "branch_management",
+      "displayOrder": 2,
+      "requires": [
+        "branch_view"
+      ]
+    },
+    {
+      "id": "branch_edit",
+      "name": "Edit Branch Details",
+      "description": "Able to edit existing branch details.",
+      "groupId": "branch_management",
+      "displayOrder": 3,
+      "requires": [
+        "branch_view"
+      ]
+    },
+    {
+      "id": "branch_deactivate",
+      "name": "Deactivate Branch",
+      "description": "Able to deactivate a branch.",
+      "groupId": "branch_management",
+      "displayOrder": 4,
+      "requires": [
+        "branch_view"
+      ]
+    },
+    {
+      "id": "doctor_availability_view",
+      "name": "View Doctor Availability",
+      "description": "Able to view doctor availability records",
+      "groupId": "doctor_availability_management",
+      "displayOrder": 1,
+      "requires": []
     },
     {
       "id": "doctor_availability_create",
-      "name": "Create doctor availability",
-      "description": "Create availability slots for doctors.",
-      "groupId": "doctor_availability_management",
-      "displayOrder": 1,
-      "requires": []
-    },
-    {
-      "id": "doctor_availability_edit",
-      "name": "Edit doctor availability",
-      "description": "Edit availability slots for doctors.",
+      "name": "Create Doctor Availability",
+      "description": "Able to create new doctor availability.",
       "groupId": "doctor_availability_management",
       "displayOrder": 2,
-      "requires": ["doctor_availability_create"]
+      "requires": [
+        "doctor_availability_view"
+      ]
     },
     {
-      "id": "doctor_availability_delete",
-      "name": "Delete doctor availability",
-      "description": "Delete availability slots for doctors.",
+      "id": "doctor_unavailability_view",
+      "name": "View Doctor Unavailability",
+      "description": "Able to view doctor unavailability records.",
       "groupId": "doctor_availability_management",
       "displayOrder": 3,
-      "requires": ["doctor_availability_create"]
+      "requires": []
     },
     {
       "id": "doctor_unavailability_create",
-      "name": "Doctor Unavailability Create",
-      "description": "Doctor Unavailability Create",
-      "groupId": "doctor_unavailability_management",
-      "displayOrder": 1,
-      "requires": []
+      "name": "Create Doctor Unavailability",
+      "description": "Able to create new doctor unavailability records.",
+      "groupId": "doctor_availability_management",
+      "displayOrder": 4,
+      "requires": [
+        "doctor_unavailability_view"
+      ]
     },
     {
       "id": "doctor_unavailability_edit",
-      "name": "Doctor unavailability Edit",
-      "description": "Doctor Unavailability Edit",
-      "groupId": "doctor_unavailability_management",
-      "displayOrder": 2,
-      "requires": ["doctor_unavailability_create"]
+      "name": "Edit Doctor Unavailability",
+      "description": "Able to edit existing doctor unavailability records.",
+      "groupId": "doctor_availability_management",
+      "displayOrder": 5,
+      "requires": [
+        "doctor_unavailability_view"
+      ]
     },
     {
-      "id": "visit_create",
-      "name": "Create visit",
-      "description": "Create patient visits.",
-      "groupId": "visit_management",
-      "displayOrder": 1,
-      "requires": ["patient_view"]
+      "id": "doctor_unavailability_delete",
+      "name": "Delete Doctor Unavailability",
+      "description": "Able to delete doctor unavailability records.",
+      "groupId": "doctor_availability_management",
+      "displayOrder": 6,
+      "requires": [
+        "doctor_unavailability_view"
+      ]
     },
     {
-      "id": "visit_edit",
-      "name": "Edit visit",
-      "description": "Edit patient visits.",
-      "groupId": "visit_management",
-      "displayOrder": 2,
-      "requires": ["visit_create"]
-    },
-    {
-      "id": "report_create",
-      "name": "Create report",
-      "description": "Upload patient reports.",
-      "groupId": "report_management",
-      "displayOrder": 1,
-      "requires": ["patient_view"]
-    },
-    {
-      "id": "report_edit",
-      "name": "Edit report",
-      "description": "Edit patient reports.",
-      "groupId": "report_management",
-      "displayOrder": 2,
-      "requires": ["report_create"]
-    },
-    {
-      "id": "report_deactivate",
-      "name": "Deactivate report",
-      "description": "Deactivate patient reports.",
-      "groupId": "report_management",
-      "displayOrder": 3,
-      "requires": ["report_create"]
-    },
-    {
-      "id": "notification_channel_create",
-      "name": "Create notification channel",
-      "description": "Create notification channels.",
-      "groupId": "notification_management",
+      "id": "master_data_medical_history_view",
+      "name": "View Medical History Master Data",
+      "description": "Able to view medical history master data.",
+      "groupId": "master_data_medical_history",
       "displayOrder": 1,
       "requires": []
     },
     {
-      "id": "notification_channel_edit",
-      "name": "Edit notification channel",
-      "description": "Edit notification channels.",
-      "groupId": "notification_management",
+      "id": "master_data_medical_history_create",
+      "name": "Create Medical History Master Data",
+      "description": "Able to create new medical history master data.",
+      "groupId": "master_data_medical_history",
       "displayOrder": 2,
-      "requires": ["notification_channel_create"]
+      "requires": [
+        "master_data_medical_history_view"
+      ]
     },
     {
-      "id": "notification_channel_deactivate",
-      "name": "Deactivate notification channel",
-      "description": "Deactivate notification channels.",
-      "groupId": "notification_management",
+      "id": "master_data_medical_history_edit",
+      "name": "Edit Medical History Master Data",
+      "description": "Able to edit existing medical history master data.",
+      "groupId": "master_data_medical_history",
       "displayOrder": 3,
-      "requires": ["notification_channel_create"]
+      "requires": [
+        "master_data_medical_history_view"
+      ]
+    },
+    {
+      "id": "master_data_medical_history_delete",
+      "name": "Delete Medical History Master Data",
+      "description": "Able to delete medical history master data.",
+      "groupId": "master_data_medical_history",
+      "displayOrder": 4,
+      "requires": [
+        "master_data_medical_history_view"
+      ]
     }
   ],
   "roleTypePermissions": {
     "admin": "all",
-    "front_desk": "all",
-    "doctor": [
-      "patient_view",
-      "patient_create",
-      "patient_edit",
-      "patient_deactivate",
-      "online_appointments_view",
-      "online_appointments_create",
-      "online_appointments_edit",
-      "online_appointments_reschedule",
-      "online_appointments_cancel",
-      "visit_create",
-      "visit_edit",
-      "report_create",
-      "report_edit",
-      "doctor_availability_create",
-      "doctor_availability_edit",
-      "doctor_unavailability_create",
-      "doctor_unavailability_edit"
-    ]
+    "doctor": "all"
   }
 }

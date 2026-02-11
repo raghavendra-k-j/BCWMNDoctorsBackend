@@ -13,6 +13,7 @@ public final class StaffConst {
     public static final String COL_FACILITY_ID = "facility_id";
     public static final String COL_BRANCH_ID = "branch_id";
     public static final String COL_USERNAME = "fstf_user_name";
+    public static final String COL_SALUTATION = "fstf_salutation";
     public static final String COL_FIRST_NAME = "fstf_first_name";
     public static final String COL_LAST_NAME = "fstf_last_name";
     public static final String COL_EMAIL = "fstf_email";
@@ -31,8 +32,4 @@ public final class StaffConst {
     public static final String COL_PHONE_VERIFIED = "fstf_is_mobile_verified";
     public static final String COL_PHONE_VERIFIED_AT = "fstf_mobile_verified_at";
     public static final String COL_PHONE_VERIFICATION_SKIPPED_AT = "fstf_mobile_verification_skipped_at";
-
-
-    // Length Constants (only those not already in EntityConst)
-    public static final int STAFF_CODE_MAX_LEN = 32;
 }

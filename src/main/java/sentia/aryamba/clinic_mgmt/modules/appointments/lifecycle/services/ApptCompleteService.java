@@ -1,29 +1,30 @@
 package sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.services;
 
-import jakarta.transaction.Transactional;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotNull;
-import lombok.RequiredArgsConstructor;
+import java.time.LocalDateTime;
+
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
+
+import jakarta.transaction.Transactional;
+import jakarta.validation.constraints.NotNull;
+import lombok.RequiredArgsConstructor;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MApptMgmt;
-import sentia.aryamba.clinic_mgmt.modules.appointments.entities.*;
-import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.ApptCompleteReq;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ConsultationMode;
+import sentia.aryamba.clinic_mgmt.modules.appointments.meeting.ApptMeetingHelper;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDetails;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
-
+import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptVisitRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptDetailsService;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptHelper;
-import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptMeetingHelper;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
-
-import java.time.LocalDateTime;
 
 /**
  * Marks an appointment as completed.
@@ -37,6 +38,7 @@ public class ApptCompleteService {
     private final AppMessageSource ms;
     private final AuditHelperService auditHelperService;
     private final ApptRepo apptRepo;
+    private final ApptVisitRepo apptVisitRepo;
     private final ApptHelper apptHelper;
     private final ApptDetailsService apptDetailsService;
     private final ApptMeetingHelper apptMeetingHelper;
@@ -47,8 +49,7 @@ public class ApptCompleteService {
      * Code Review: COMPLETED
      */
     @Transactional
-    public ApptDetails completeAppt(@NotNull CurrentStaff actor, @NotNull @Valid ApptCompleteReq req) {
-        Long apptId = req.getApptId();
+    public ApptDetails completeAppt(@NotNull CurrentStaff actor, @NotNull Long apptId) {
 
         // Check Permission Before Locking
         boolean existsByDoctorIdAndApptId = apptRepo.existsByApptIdAndDoctorId(apptId, Long.parseLong(actor.getActorId()));
@@ -64,6 +65,11 @@ public class ApptCompleteService {
         // Fetch appointment entity
         ApptEntity apptEntity = apptHelper.fetchAndAssertApptByFacilityIdAndApptId(
                 actor.getFacilityId(), apptId, ms.get(MApptMgmt.complete_appt_failed_title));
+
+        // Check if visit exists for this appointment
+        if (!apptVisitRepo.findByApptId(apptId).isPresent()) {
+            throw failComplete(HttpError.badRequest(ms.get(MApptMgmt.complete_appt_visit_not_found_detail)));
+        }
 
         // If already completed, throw error
         if (ApptStatus.COMPLETED.equals(apptEntity.getStatus())) {
@@ -94,13 +100,20 @@ public class ApptCompleteService {
         auditHelperService.auditUpdates(apptEntity, oldApptEntity, actor.getType(), actor.getActorId());
 
         // If online consultation, handle meeting completion
-        if (ConsultationMode.ONLINE.equals(apptEntity.getConsultationMode())) {
-            apptMeetingHelper.closeMeeting(apptId, now, actor.getType(), actor.getActorId(), true);
+        if (ConsultationMode.ONLINE.equals(apptEntity.getConsultationMode()) && apptEntity.getMeetingId() != null) {
+            boolean meetingStarted = apptMeetingHelper.isMeetingStarted(apptEntity.getMeetingId());
+
+            // Always clear participant sessions
+            apptMeetingHelper.clearAllParticipantSessions(apptEntity.getMeetingId(), now, actor.getType(), actor.getActorId());
+            
+            // Only set meeting ended if it was actually started
+            if (meetingStarted) {
+                apptMeetingHelper.setMeetingEnded(apptEntity.getMeetingId(), now, actor.getType(), actor.getActorId());
+            }
         }
 
         return apptDetailsService.getApptDetailsById(actor, apptId);
     }
-
 
 
     /**

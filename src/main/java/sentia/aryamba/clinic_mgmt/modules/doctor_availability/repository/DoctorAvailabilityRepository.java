@@ -32,4 +32,13 @@ public interface DoctorAvailabilityRepository extends
             @Param("startDate") LocalDate startDate,
             @Param("endDate") LocalDate endDate
     );
+
+    @Query("""
+    SELECT distinct doctorId
+    FROM DoctorAvailability a Where a.isActive = true
+     """)
+    List<Long> findDistinctActiveDoctors();
+
+    List<DoctorAvailability> findByDoctorIdAndIsActiveTrue(Long doctorId);
+
 }

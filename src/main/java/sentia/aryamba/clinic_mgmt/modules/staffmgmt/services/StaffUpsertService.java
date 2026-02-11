@@ -108,7 +108,7 @@ public class StaffUpsertService {
             public void afterCommit() {
                 userTokenNotificationService.sendToStaff(staffEntity.getStaffId(), userToken);
 
-         notificationMessageHandler.triggerNotification(staffEntity, NotificationUseCase.DoctorStaffRegistrationSuccess, staffEntity.getPhone(),"");
+         notificationMessageHandler.triggerNotification(staffEntity, NotificationUseCase.DoctorStaffRegistrationSuccess, staffEntity.getPhone(),staffEntity.getPhone()); // todo staff whatsapp no to be captured
 
             }
         });

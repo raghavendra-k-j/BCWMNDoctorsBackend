@@ -50,9 +50,9 @@ public class SMSMode extends NotificationMode {
                 }
             }
             body.put("custom", custom);
-            body.put("shortlink", 1);
             String deepLinkUrl = messengerParams.getDeeplinkUrl();
             if (deepLinkUrl!=null) {
+                body.put("shortlink", 1);
                 body.put("originalurl", messengerParams.getDeeplinkUrl());
             }
 
@@ -70,7 +70,7 @@ public class SMSMode extends NotificationMode {
             log.info("SMS CURL Payload:\n{}", curl);
 
 
-      //      ResponseEntity<String> response = restTemplate.postForEntity(url, request, String.class);
+            ResponseEntity<String> response = restTemplate.postForEntity(url, request, String.class);
 //            if (response.getStatusCode()==HttpStatusCode.valueOf(200)) {
 //                log.info("SMS sent successfully: {}", response.getBody());
 //            } else {

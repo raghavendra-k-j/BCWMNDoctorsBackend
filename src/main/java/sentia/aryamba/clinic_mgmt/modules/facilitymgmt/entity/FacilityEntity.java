@@ -1,10 +1,11 @@
 package sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.constants.EntityConst;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
@@ -14,12 +15,15 @@ import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.constants.FacilityConst;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * Code Review: COMPLETED
+ */
 @Entity
 @Table(name = FacilityConst.TBL_FACILITY)
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
 public class FacilityEntity implements AuditTrackable<FacilityEntity>, Cloneable {
 
     @Id
@@ -27,46 +31,53 @@ public class FacilityEntity implements AuditTrackable<FacilityEntity>, Cloneable
     @Column(name = FacilityConst.COL_FACILITY_ID)
     private Long facilityId;
 
-    @Column(name = FacilityConst.COL_FACILITY_CODE, length = FacilityConst.FACILITY_CODE_MAX_LEN)
-    private String facilityCode;
-
-    @Column(name = FacilityConst.COL_NAME, length = FacilityConst.NAME_MAX_LEN)
+    @Column(name = FacilityConst.COL_NAME)
     private String name;
 
-    @Column(name = FacilityConst.COL_TYPE, length = FacilityConst.TYPE_MAX_LEN)
-    private String type;
+    @Column(name = FacilityConst.COL_BRAND_NAME)
+    private String brandName;
 
-    @Column(name = FacilityConst.COL_LOGO_URL, length = EntityConst.IMAGE_URL_MAX_LEN)
-    private String logoUrl;
+    @Column(name = FacilityConst.COL_TYPE)
+    @Convert(converter = FacilityTypeConverter.class)
+    private FacilityType type;
 
-    @Column(name = FacilityConst.COL_ADDRESS_LINE1, length = EntityConst.ADDRESS_LINE_MAX_LEN)
+    @Column(name = FacilityConst.COL_LOGO)
+    private String logo;
+
+    @Column(name = FacilityConst.COL_ADDRESS_LINE1)
     private String addressLine1;
 
-    @Column(name = FacilityConst.COL_ADDRESS_LANDMARK, length = EntityConst.ADDRESS_LANDMARK_MAX_LEN)
+    @Column(name = FacilityConst.COL_ADDRESS_LANDMARK)
     private String addressLandmark;
 
-    @Column(name = FacilityConst.COL_CITY, length = EntityConst.CITY_NAME_MAX_LEN)
+    @Column(name = FacilityConst.COL_CITY)
     private String city;
 
-    @Column(name = FacilityConst.COL_STATE, length = EntityConst.STATE_NAME_MAX_LEN)
+    @Column(name = FacilityConst.COL_STATE)
     private String state;
 
-    @Column(name = FacilityConst.COL_PINCODE, length = EntityConst.PINCODE_LEN)
+    @Column(name = FacilityConst.COL_PINCODE)
     private String pincode;
 
-    @Column(name = FacilityConst.COL_COUNTRY, length = EntityConst.COUNTRY_NAME_MAX_LEN)
+    @Column(name = FacilityConst.COL_COUNTRY)
     private String country;
 
-    @Column(name = FacilityConst.COL_CONTACT_NUMBER, length = EntityConst.PHONE_MAX_LEN)
-    private String phone;
+    @Column(name = FacilityConst.COL_CONTACT_NUMBER)
+    private String contactNumber;
 
-    @Column(name = FacilityConst.COL_EMAIL, length = EntityConst.EMAIL_MAX_LEN)
-    private String email;
-
-    @Column(name = FacilityConst.COL_WEBSITE, length = EntityConst.WEBSITE_MAX_LEN)
+    @Column(name = FacilityConst.COL_WEBSITE)
     private String website;
 
-    @Column(name = FacilityConst.COL_TELECONSULTATION_PHONE, length = EntityConst.PHONE_MAX_LEN)
+    @Column(name = FacilityConst.COL_EMAIL)
+    private String email;
+
+    @Column(name = FacilityConst.COL_ABBREVATION)
+    private String abbrevation;
+
+    @Column(name = FacilityConst.COL_PRINTABLE_NAME)
+    private String printableName;
+
+    @Column(name = FacilityConst.COL_TELECONSULTATION_PHONE)
     private String teleconsultationPhone;
 
     @Column(name = EntityConst.COL_IS_ACTIVE)
@@ -78,9 +89,10 @@ public class FacilityEntity implements AuditTrackable<FacilityEntity>, Cloneable
     @Column(name = EntityConst.COL_INACTIVATED_AT)
     private LocalDateTime inactivatedAt;
 
-    @Column(name = EntityConst.COL_INACTIVATED_REASON, length = EntityConst.INACTIVE_REASON_MAX_LEN)
+    @Column(name = EntityConst.COL_INACTIVATED_REASON)
     private String inactivatedReason;
 
+    //#region Audit Fields
     @Column(name = EntityConst.COL_CREATED_BY)
     private Long createdBy;
 
@@ -92,14 +104,14 @@ public class FacilityEntity implements AuditTrackable<FacilityEntity>, Cloneable
 
     @Column(name = EntityConst.COL_UPDATED_AT)
     private LocalDateTime updatedAt;
+    //#endregion
 
     @PrePersist
     protected void onCreate() {
-        LocalDateTime now = LocalDateTime.now();
-        if (createdAt == null) createdAt = now;
-        if (updatedAt == null) updatedAt = now;
-        if (isActive == null) isActive = Boolean.TRUE;
-        if (activatedAt == null && isActive) activatedAt = now;
+        if (createdAt == null) createdAt = LocalDateTime.now();
+        if (updatedAt == null) updatedAt = LocalDateTime.now();
+        if (isActive == null) isActive = true;
+        if (activatedAt == null) activatedAt = LocalDateTime.now();
     }
 
     @PreUpdate
@@ -108,21 +120,25 @@ public class FacilityEntity implements AuditTrackable<FacilityEntity>, Cloneable
     }
 
     @Override
+    @JsonIgnore
     public List<AuditValue> getAuditData(FacilityEntity oldEntity) {
         return AuditUtils.compareEntities(oldEntity, this);
     }
 
     @Override
+    @JsonIgnore
     public List<AuditValue> getDeleteAuditData() {
         return AuditUtils.getDeleteAuditData(this);
     }
 
     @Override
+    @JsonIgnore
     public String getAuditRecordId() {
         return facilityId.toString();
     }
 
     @Override
+    @JsonIgnore
     public String getTableName() {
         return FacilityConst.TBL_FACILITY;
     }

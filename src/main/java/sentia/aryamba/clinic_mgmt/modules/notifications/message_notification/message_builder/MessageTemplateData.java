@@ -12,10 +12,12 @@ public abstract class MessageTemplateData {
     protected String appName;
     protected String appUrl;
     protected String supportPhoneNo;
+    protected String apptBookingNo;
 
     protected MessageTemplateData() {
         this.appName = "WMN Doctors";
         this.appUrl = "wmnhealthcareservices.com";
-        this.supportPhoneNo = "+918069207100, +919741992186";
+        this.supportPhoneNo = "+919787877777";
+        this.apptBookingNo = "+918069207100, +919741992186";
     }
 }

@@ -18,6 +18,7 @@ import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.DoctorNonWo
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.FacilityHoliday;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.service.TimeSlotGenerationService;
 import sentia.aryamba.clinic_mgmt.modules.doctor_nonworking_days.models.DoctorNonWorkingDaysUpsertReq;
+import sentia.aryamba.clinic_mgmt.modules.doctor_nonworking_days.models.DoctorNonworkingDaysDetails;
 import sentia.aryamba.clinic_mgmt.modules.facility_holiday.context.FacilityHolidayUpsertContext;
 import sentia.aryamba.clinic_mgmt.modules.facility_holiday.models.FacilityHolidayDetails;
 import sentia.aryamba.clinic_mgmt.modules.facility_holiday.models.FacilityHolidayUpsertReq;
@@ -28,10 +29,7 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -54,14 +52,21 @@ public class FacilityHolidayUpsertService {
         // Trim All String Fields
         StringTrimmer.trimAllStringsToNull(req);
 
-        List<FacilityHolidayDetails> doctorNonworkingDaysDetailsList = new ArrayList<>();
+        boolean isUpdate = req.getTransId() != null && req.getTransId() > 0;
+        boolean isDateRangeUpdate =
+                req.getFromDate() != null && req.getToDate() != null;
+
+        FacilityHolidayUpsertContext ctx = new FacilityHolidayUpsertContext();
+
+
+       /* List<FacilityHolidayDetails> doctorNonworkingDaysDetailsList = new ArrayList<>();
 
 
         // Prepare Context
-        FacilityHolidayUpsertContext ctx = new FacilityHolidayUpsertContext();
+
         ctx.setActor(actor);
         ctx.setUpdate(req.getTransId() != null && req.getTransId() != 0);// transid id used instead of holiday id bcz if i use holiday id then only one row gets updated
-
+*/
         // Permission Check
         if (ctx.isUpdate()) {
             staffAccessService.checkPermission(actor, Permissions.FACILITY_HOLIDAY_EDIT);
@@ -69,7 +74,90 @@ public class FacilityHolidayUpsertService {
             staffAccessService.checkPermission(actor, Permissions.FACILITY_HOLIDAY_CREATE);
         }
 
-        // Fetch Active Patient for Update
+        if (isUpdate && !isDateRangeUpdate) {
+            return updateMetadataOnly(actor, req);
+        }
+
+        if (!isUpdate) {
+            req.setTransId(generateBatchId(req.getFacilityId()));
+        }
+
+        List<LocalDate> newDates =
+                DateFns.getDatesBetween(req.getFromDate(), req.getToDate());
+
+        // Existing active dates (only for update)
+        List<FacilityHoliday> existing =
+                isUpdate
+                        ? facilityHolidayRepository
+                        .findByFacilityIdAndTransIdAndIsActiveTrue(
+                                req.getFacilityId(), req.getTransId())
+                        : List.of();
+
+        Set<LocalDate> existingDates =
+                existing.stream()
+                        .map(FacilityHoliday::getHolidayDate)
+                        .collect(Collectors.toSet());
+
+        // =====================================================
+        // 2A️⃣ INACTIVATE REMOVED DATES (UPDATE ONLY)
+        // =====================================================
+        if (isUpdate) {
+            existing.stream()
+                    .filter(d -> !newDates.contains(d.getHolidayDate()))
+                    .forEach(d -> {
+                        d.setIsActive(false);
+                        d.setUpdatedBy(actor.getId());
+                        facilityHolidayRepository.save(d);
+                    });
+        }
+
+        // =====================================================
+        // 2B️⃣ INSERT / UPDATE DATES
+        // =====================================================
+        List<FacilityHolidayDetails> response = new ArrayList<>();
+
+        for (LocalDate date : newDates) {
+
+            // Duplicate check (skip same-batch existing dates)
+            if (!existingDates.contains(date)) {
+                boolean duplicate =
+                        facilityHolidayRepository
+                                .existsByFacilityIdAndHolidayDateAndIsActiveTrue(
+                                        req.getFacilityId(), date);
+
+                if (duplicate) {
+                    throw HttpException.notFound(
+                            ms.get(MDoctorNonWorkingDays
+                                    .doctorunavailability_exists_for_selecteddates_details)
+                    );
+                }
+            }
+
+            FacilityHoliday entity =
+                    existing.stream()
+                            .filter(e -> e.getHolidayDate().equals(date))
+                            .findFirst()
+                            .orElseGet(FacilityHoliday::new);
+
+            FacilityHoliday oldEntity =
+                    entity.getHolidayDate() != null ? entity.clone() : null;
+
+            buildEntity(entity, req, actor, date);
+
+            entity = facilityHolidayRepository.save(entity);
+
+            if (oldEntity != null) {
+                auditHelperService.auditUpdates(entity, oldEntity, actor);
+            }
+
+            response.add(
+                    facilityHolidayDetailHelper
+                            .buildFacilityHolidayEntity(entity)
+            );
+
+        }
+
+       /* // Fetch Active Patient for Update
         if (ctx.isUpdate()) {
             List<FacilityHoliday> existingPatient = facilityHolidayHelperService.findActiveByIdInScopeOrThrow(actor, req.getFacilityId(),req.getTransId());
             ctx.setExistingFacilityHolidayList(existingPatient);
@@ -105,18 +193,19 @@ public class FacilityHolidayUpsertService {
         for(LocalDate date : leaveDateList) {
             // Do Update
             req.setHolidayDate(date);
-            /*if (ctx.isUpdate()) {
+            *//*if (ctx.isUpdate()) {
                 FacilityHoliday existingHoliday = facilityHolidayHelperService.findActiveByIdInScopeOrThrow(actor, req.getFacilityId(),req.getTransId(),date);
 //                ctx.setExistingHolidayByDate(date,existingPatient);
                 ctx.setExistingFacilityHoliday(existingHoliday);
-            }*/
+            }*//*
             ResEither<HttpError, FacilityHoliday> upsertEither = doUpdateFacilityHoliday(actor, req, ctx);
             if (upsertEither.isError()) {
                 String title = ctx.isUpdate() ? ms.get(MFacilityHoliday.create_facility_holiday_failed_title) : ms.get(MFacilityHoliday.update_facility_holiday_failed_title);
                 throw HttpException.fromError(title, upsertEither.getError());
             }
             savedEntity = upsertEither.getValue();
-            doctorNonworkingDaysDetailsList.add(facilityHolidayDetailHelper.buildFacilityHolidayEntity(savedEntity));
+            doctorNonworkingDaysDetailsList.add(facilityHolidayDetailHelper.buildFacilityHolidayEntity(savedEntity));*/
+        return response;
         }
 
         // Do Update
@@ -131,8 +220,7 @@ public class FacilityHolidayUpsertService {
         // Build and Return patient Detail
         FacilityHoliday savedEntity = upsertEither.getValue();*/
 
-        return doctorNonworkingDaysDetailsList;
-    }
+
 
     @Transactional
     private ResEither<HttpError, FacilityHoliday> doUpdateFacilityHoliday(CurrentStaff actor, FacilityHolidayUpsertReq req, FacilityHolidayUpsertContext ctx) {
@@ -337,8 +425,8 @@ public class FacilityHolidayUpsertService {
     }
 */
 
-    private Long generateBatchId(Long facilityId,Long branchId) {
-        Long maxPregNo = facilityHolidayRepository.findMaxTransId(facilityId,branchId);
+    private Long generateBatchId(Long facilityId) {
+        Long maxPregNo = facilityHolidayRepository.findMaxTransId(facilityId);
 
         return maxPregNo+1;
     }
@@ -354,6 +442,70 @@ public class FacilityHolidayUpsertService {
                 || !Objects.equals(existing.getToTime(), req.getToTime())
                 || !Objects.equals(existing.getReason(), req.getReason())
                 || !Objects.equals(existing.getDescription(), req.getDescription());
+    }
+
+    // =====================================================
+    // METADATA ONLY UPDATE
+    // =====================================================
+    private List<FacilityHolidayDetails> updateMetadataOnly(
+            CurrentStaff actor,
+            FacilityHolidayUpsertReq req) {
+
+        List<FacilityHoliday> existing =
+                facilityHolidayRepository
+                        .findByFacilityIdAndTransIdAndIsActiveTrue(
+                                req.getFacilityId(), req.getTransId());
+
+        if (existing.isEmpty()) {
+            throw HttpException.notFound("Facility Holiday not found");
+        }
+
+        List<FacilityHolidayDetails> response = new ArrayList<>();
+
+        for (FacilityHoliday entity : existing) {
+
+            FacilityHoliday old = entity.clone();
+
+            entity.setReason(req.getReason());
+            entity.setDescription(req.getDescription());
+            entity.setUpdatedBy(actor.getId());
+
+            entity = facilityHolidayRepository.save(entity);
+
+            auditHelperService.auditUpdates(entity, old, actor);
+
+            response.add(
+                    facilityHolidayDetailHelper
+                            .buildFacilityHolidayEntity(entity)
+            );
+        }
+        return response;
+    }
+
+    // =====================================================
+    // HELPERS
+    // =====================================================
+
+    private void buildEntity(
+            FacilityHoliday entity,
+            FacilityHolidayUpsertReq req,
+            CurrentStaff actor,
+            LocalDate date
+    ) {
+        if (entity.getHolidayDate() == null) {
+            entity.setFacilityId(req.getFacilityId());
+            entity.setTransId(req.getTransId());
+            entity.setBranchId(req.getBranchId());
+            entity.setCreatedBy(actor.getId());
+            entity.setIsActive(true);
+        }
+
+        entity.setHolidayDate(date);
+        entity.setFromTime(req.getFromTime());
+        entity.setToTime(req.getToTime());
+        entity.setReason(req.getReason());
+        entity.setDescription(req.getDescription());
+        entity.setUpdatedBy(actor.getId());
     }
 
 }

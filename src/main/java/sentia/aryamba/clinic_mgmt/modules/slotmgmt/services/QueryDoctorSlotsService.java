@@ -146,6 +146,7 @@ public class QueryDoctorSlotsService {
 
         DoctorInfo doctorInfo = new DoctorInfo();
         doctorInfo.setDoctorId(proj.getDoctorId());
+        doctorInfo.setSalutation(proj.getSalutation());
         doctorInfo.setFirstName(proj.getFirstName());
         doctorInfo.setLastName(proj.getLastName());
         doctorInfo.setProfilePictureUrl(proj.getProfilePictureUrl());

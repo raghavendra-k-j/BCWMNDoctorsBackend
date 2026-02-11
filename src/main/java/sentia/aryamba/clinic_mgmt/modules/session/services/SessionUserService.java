@@ -11,9 +11,9 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RoleEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RolePermissionEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RoleType;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.DoctorRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.RoleBase;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.DoctorRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.RolePermissionRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.RoleRepo;
 
@@ -58,7 +58,7 @@ public class SessionUserService {
         List<String> permIds = perms.stream().map(RolePermissionEntity::getPermissionId).collect(Collectors.toList());
 
         // Build session user
-        StaffSessionRole staffSessionRole = new StaffSessionRole(roleBase, permIds);
+        StaffSessionRole staffSessionRole = new StaffSessionRole(roleBase, permIds, role.getIsSuperAdmin());
         StaffSessionUser user = new StaffSessionUser();
         user.setStaffId(staff.getStaffId());
         user.setUserType(UserType.STAFF);
@@ -75,7 +75,7 @@ public class SessionUserService {
         // Update Password Change Requirement
         PasswordChangeRequirement passwordChangeRequirement = passwordChangeRequirementService.getPasswordChangeRequirementForStaff(staff.getStaffId());
         user.setPasswordChangeRequirement(passwordChangeRequirement);
-        
+
         // Check if doctor and set doctor profile completion status
         if (RoleType.DOCTOR.equals(role.getType())) {
             Boolean doctorProfileCompleted = doctorRepo.findByStaffId(staff.getStaffId())
@@ -130,8 +130,9 @@ public class SessionUserService {
 
     /**
      * Builds the {@link CurrentStaff} actor for the current request.
+     * Code Review: COMPLETED
      */
-    public CurrentStaff buildCurrentStaff(StaffEntity staff) {
+    public CurrentStaff buildCurrentStaff(StaffEntity staff, RoleEntity role) {
         CurrentStaff cs = new CurrentStaff();
         cs.setType(UserType.STAFF);
         cs.setFacilityId(staff.getFacilityId());
@@ -142,6 +143,7 @@ public class SessionUserService {
         cs.setLastName(staff.getLastName());
         cs.setPhone(staff.getPhone());
         cs.setRoleId(staff.getRoleId());
+        cs.setSuperAdmin(role.getIsSuperAdmin());
         return cs;
     }
 

@@ -18,6 +18,7 @@ public class HttpError {
     private Severity severity;
     private Throwable cause;
     private Object data;
+    private boolean canRetry;
 
     public HttpError(String title, String detail) {
         this.title = title;

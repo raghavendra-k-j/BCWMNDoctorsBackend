@@ -7,6 +7,7 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffActor;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 
 @Setter
 @Getter
@@ -31,6 +32,9 @@ public class VisitHistoryDetails {
     private Double paymentAmount;
 
     private LocalDate visitDate;
+    private LocalTime visitTime;
+    private String visitCategory;
+    private String visitType;
 
     private String complaints;
 

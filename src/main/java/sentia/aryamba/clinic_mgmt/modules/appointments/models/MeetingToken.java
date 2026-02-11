@@ -12,10 +12,10 @@ import lombok.Setter;
 @Getter
 @Setter
 public class MeetingToken {
-    private String sessionId;
-    private String token;           // Zoom JWT
-    private String sessionToken;    // Our session token
     @JsonSerialize(using = ToStringSerializer.class)
     private Long meetingParticipantId;
+    private String sessionId;
+    private String sessionToken;
+    private String videoProviderToken;
 }
 

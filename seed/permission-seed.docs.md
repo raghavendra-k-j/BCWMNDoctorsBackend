@@ -5,7 +5,7 @@ This document explains how to add, modify, or remove permissions using the `perm
 ---
 
 ## Overview
-
+https://gemini.google.com/share/2536910231f9
 The `permissions-seed.json` file is the single source of truth for all permissions in the system. Changes to this file are automatically synced to the database using **intelligent sync logic**:
 
 | Action | Behavior |

@@ -8,6 +8,10 @@ public enum MMedicalHistory  implements Msg{
     get_patientmedicalhistory_details_failed_title("Patient Medical History Not Found"),
     get_patientmedicalhistory_details_failed_details("The patient  Medical History details you are looking for could not be found."),
 
+    get_patientcurrentmedication_details_failed_title("Patient Current Medication Not Found"),
+    get_patientcurrentmedication_details_failed_details("The patient  Current Medication details you are looking for could not be found."),
+
+
     create_patientmedicalhistory_failed_title("Create Patient  Medical History Failed"),
     update_patientmedicalhistory_failed_title("Update Patient  Medical History Failed"),
 

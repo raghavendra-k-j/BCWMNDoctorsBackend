@@ -57,7 +57,7 @@ public class PatientMgmtController {
     @Operation(summary = "Update Profile Picture", description = "Update a patient's profile picture")
     public ResponseEntity<PatientDetails> updateProfilePicture(HttpServletRequest request, @PathVariable String patientId, @RequestParam(value = "file", required = false) MultipartFile file) {
 //        CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
-        CurrentActor actor = currentActorService.requireActorFromRequest(request);
+        CurrentActor actor = currentActorService.actorFromRequest(request);
         PatientDetails updated = patientProfilePictureService.updateProfilePicture(actor, patientId, file);
         return ResponseEntity.ok(updated);
     }
