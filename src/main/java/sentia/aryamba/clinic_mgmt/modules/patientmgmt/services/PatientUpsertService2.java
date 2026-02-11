@@ -291,10 +291,15 @@ public class PatientUpsertService2 {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                // userTokenNotificationService.sendToPatient(patientEntity.getPatientId(), userToken);
+                // Send email with login token
+                try {
+                    userTokenNotificationService.sendToPatient(patientEntity.getPatientId(), userToken);
+                    log.info("Account setup email sent to patient: {}", patientEntity.getPatientId());
+                } catch (Exception e) {
+                    log.error("Failed to send account setup email to patient {}: {}", patientEntity.getPatientId(), e.getMessage(), e);
+                }
 
-                // Trigger notification
-                // When it's only Registration of the Patient - Send SMS/WhatsApp Notification
+                // Trigger SMS/WhatsApp notification for registration success
                 String patientPhoneNumber = patientEntity.getPhone();
                 String whatsAppPhoneNumber = patientEntity.getWhatsappNo();
 
@@ -318,6 +323,7 @@ public class PatientUpsertService2 {
     /**
      * Creates a new patient via self-registration/signup.
      * Returns patient details along with the account setup URL.
+     * Also sends email notification with login token.
      */
     @Transactional
     public PatientSignUpResponse signUpPatient(CurrentActor actor, @Valid PatientUpsertReq req) {
@@ -343,6 +349,21 @@ public class PatientUpsertService2 {
 
         // Get full account setup URL from AppLinkService
         String accountSetupUrl = appLinkService.getTokenLoginUrl(patientEntity.getFacilityId(), userToken.getToken());
+
+        // Send email notification with login token after transaction commits
+        final String patientId = patientEntity.getPatientId();
+        final UserTokenEntity token = userToken;
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                try {
+                    userTokenNotificationService.sendToPatient(patientId, token);
+                    log.info("Account setup email sent to patient: {}", patientId);
+                } catch (Exception e) {
+                    log.error("Failed to send account setup email to patient {}: {}", patientId, e.getMessage(), e);
+                }
+            }
+        });
 
         // Build and return response with URL
         PatientDetails patientDetails = patientDetailHelper.buildPatientDetailsFromEntity(patientEntity);
