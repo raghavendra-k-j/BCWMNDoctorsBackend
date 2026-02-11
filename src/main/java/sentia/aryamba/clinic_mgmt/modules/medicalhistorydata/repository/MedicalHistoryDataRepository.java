@@ -28,7 +28,7 @@ public interface MedicalHistoryDataRepository extends
 SELECT m
 FROM MedicalHistoryData m
 WHERE m.patientId = :patientId 
-AND m.visitType != :visitType
+AND m.visitType = :visitType
 """)
     List<MedicalHistoryData> findSelectedHistoryByPatient(
             @Param("patientId") String patientId, @Param("visitType") String visitType);

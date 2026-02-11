@@ -38,7 +38,7 @@ SELECT p
 FROM PrescriptionDetailsEntity p
 WHERE p.patientId = :patientId
   AND p.isCurrentMedication = true 
-  AND p.visitType != : visitType
+  AND p.visitType = :visitType
 """)
     List<PrescriptionDetailsEntity> findCurrentMedications(
             @Param("patientId") String patientId , @Param("visitType") String visitType);
