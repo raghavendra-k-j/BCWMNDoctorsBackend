@@ -25,6 +25,7 @@ import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.han
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.use_case.NotificationUseCase;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientDetails;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientSignUpResponse;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientUpsertContext;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
@@ -41,7 +42,7 @@ import sentia.aryamba.clinic_mgmt.modules.usertoken.UserTokenService;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
+import java.util.Optional;
 
 /**
  * Handles Patient Create, Update and Deactivate operations.
@@ -127,6 +128,27 @@ public class PatientUpsertService {
         return patientDetailHelper.buildPatientDetailsFromEntity(savedEntity);
     }
 
+    /**
+     * Handles Patient Sign Up - creates patient and returns account setup token.
+     * This is a wrapper around upsertPatient that also returns the token.
+     */
+    @SneakyThrows
+    @Transactional
+    public PatientSignUpResponse patientSignUp(CurrentActor actor, @Valid PatientUpsertReq req) {
+        // 1. Create patient using existing logic
+        PatientDetails patientDetails = upsertPatient(actor, req);
+
+        // 2. Fetch the created token for this patient
+        Optional<UserTokenEntity> tokenOpt = userTokenService.findActiveTokenForPatient(
+            patientDetails.getPatientId());
+
+        // 3. Build and return response
+        PatientSignUpResponse response = new PatientSignUpResponse();
+        response.setPatientDetails(patientDetails);
+        response.setTokenLoginUrl(tokenOpt.map(UserTokenEntity::getToken).orElse(null));
+        return response;
+    }
+
     @Transactional
     private ResEither<HttpError, PatientEntity> doUpdatePatient(CurrentActor actor, PatientUpsertReq req, PatientUpsertContext ctx) {
 //        BranchEntity branchEntity  = null;
@@ -160,7 +182,7 @@ public class PatientUpsertService {
             if(patientPhoneNumber == null || patientPhoneNumber.isEmpty()){
                 log.error("Phone Number Not found for Patient {} So, Unable to Send Notification", patientEntity.getPatientId());
             }
-//            notificationMessageHandler.triggerNotification(patientEntity, NotificationUseCase.PatientRegistration, patientPhoneNumber);
+            notificationMessageHandler.triggerNotification(patientEntity, NotificationUseCase.PatientRegistration, patientPhoneNumber);
         }
         // Persist Patient Entity
         patientEntity = patientRepo.save(patientEntity);
@@ -248,7 +270,7 @@ public class PatientUpsertService {
                 entity.setCreatedBy(req.getPatientId());
         }
         if(actor !=null )
-        entity.setUpdatedBy(actor.getId());;
+        entity.setUpdatedBy(actor.getActorId());;
 
         // Basic Fields
         entity.setBranchId(branchId); // TODO: Remove it once branch logic is clear
@@ -335,7 +357,7 @@ public class PatientUpsertService {
         patientEntity.setIsActive(false);
         patientEntity.setInactivatedAt(now);
         patientEntity.setInactivatedReason(reason);
-        patientEntity.setUpdatedBy(actor.getId());;
+        patientEntity.setUpdatedBy(actor.getActorId());;
 
         // Persist Patient
         patientEntity = patientRepo.save(patientEntity);

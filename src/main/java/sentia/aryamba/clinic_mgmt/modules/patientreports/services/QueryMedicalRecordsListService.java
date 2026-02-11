@@ -5,6 +5,8 @@ import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
+import sentia.aryamba.clinic_mgmt.config.StorageProperties;
+import sentia.aryamba.clinic_mgmt.core.utils.URLPathConverter;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.models.MedicalRecordListItem;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.models.QueryMedicalRecordsListReq;
@@ -23,6 +25,7 @@ public class QueryMedicalRecordsListService {
 
     private final QueryMedicalRecordsListRepo queryMedicalRecordsListRepo;
     private final StaffAccessService staffAccessService;
+    private final StorageProperties storageProperties;
 
     public PagedRes<MedicalRecordListItem> queryMedicalRecordsList(
             @NotNull CurrentActor actor,
@@ -71,6 +74,13 @@ public class QueryMedicalRecordsListService {
         dto.setReportType(proj.getReportType());
         dto.setReportOriginalName(proj.getReportOriginalName());
         dto.setCreatedAt(proj.getCreatedAt());
+
+        // Convert full path to relative URL with /files/ prefix for direct access
+        if (proj.getReportUrl() != null && storageProperties.getUploadPath() != null) {
+            String relativePath = URLPathConverter.getRelativeURL(storageProperties.getUploadPath(), proj.getReportUrl());
+            dto.setRelativeUrl("/files/" + relativePath);
+        }
+
         return dto;
     }
 }

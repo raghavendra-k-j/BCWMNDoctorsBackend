@@ -369,7 +369,7 @@ public class StaffUpsertService {
             staffEntity.setIsActive(true);
             staffEntity.setCreatedBy(actor.getId());
         }
-        staffEntity.setUpdatedBy(actor.getId());;
+        staffEntity.setUpdatedBy(actor.getActorId());;
 
         // Update basic staff information
         staffEntity.setFirstName(req.getFirstName());

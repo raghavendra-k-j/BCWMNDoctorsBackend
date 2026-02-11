@@ -128,7 +128,7 @@ public class PasswordChangeService {
         if (userType.isStaff()) {
             assert userEntity instanceof StaffEntity;
             StaffEntity staff = (StaffEntity) userEntity;
-            staff.setUpdatedBy(actor.getId());;
+            staff.setUpdatedBy(actor.getActorId());;
             staff.setUpdatedAt(LocalDateTime.now());
             staffRepo.saveAndFlush(staff);
             auditHelperService.auditUpdates(staff, (StaffEntity) oldEntity, actor);
@@ -224,7 +224,7 @@ public class PasswordChangeService {
         if (userType.isStaff()) {
             assert userEntity instanceof StaffEntity;
             StaffEntity staff = (StaffEntity) userEntity;
-            staff.setUpdatedBy(actor.getId());;
+            staff.setUpdatedBy(actor.getActorId());;
             staff.setUpdatedAt(LocalDateTime.now());
             staffRepo.saveAndFlush(staff);
             auditHelperService.auditUpdates(staff, (StaffEntity) oldEntity, actor);

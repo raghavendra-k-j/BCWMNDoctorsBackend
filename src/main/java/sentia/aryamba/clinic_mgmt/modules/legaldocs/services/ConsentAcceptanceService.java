@@ -93,7 +93,7 @@ public class ConsentAcceptanceService {
         // Update consent fields
         staffEntity.setConsentAcceptedAt(LocalDateTime.now());
         staffEntity.setConsentAcceptedVersion(currentVersion);
-        staffEntity.setUpdatedBy(actor.getId());;
+        staffEntity.setUpdatedBy(actor.getActorId());;
         staffEntity.setUpdatedAt(LocalDateTime.now());
 
         // Save and audit

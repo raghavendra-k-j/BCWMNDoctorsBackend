@@ -8,12 +8,15 @@ import org.apache.commons.text.StringSubstitutor;
 import org.springframework.stereotype.Repository;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptPaymentStatus;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.MedicalRecordsStatus;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDerivedPaymentStatus;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDerivedStatus;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.QueryApptListReq;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.QueryApptListRes.ApptDerivedStatusCount;
 import sentia.aryamba.clinic_mgmt.modules.appointments.projs.ApptListItemProj;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedDbRes;
+import sentia.aryamba.clinic_mgmt.modules.commons.models.SortCriteria;
+import sentia.aryamba.clinic_mgmt.modules.commons.models.SortDirection;
 
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -22,6 +25,7 @@ import java.util.Map;
 
 /**
  * Repository implementation for querying appointments with advanced filtering.
+ * Code Review: COMPLETED
  */
 @Repository
 @Slf4j
@@ -37,7 +41,10 @@ public class QueryApptListRepoImpl implements QueryApptListRepo {
                 a.doctorId, s.salutation, s.firstName, s.lastName, s.profilePictureUrl, d.speciality,
                 ds.startsAt, ds.endsAt,
                 pay.status, a.isFreeAppointment, pay.refundedAmount,
-                a.hasMedicalRecordsToUpload, a.isMedicalRecordsUploaded,
+                a.hasMedicalRecordsToUpload,
+                (EXISTS (SELECT 1 FROM PatientUploadedReport pur WHERE pur.appointmentId = a.apptId AND pur.isActive = true)),
+                a.clinicalCategoryId, cc.name,
+                a.apptTypeId, at.name,
                 a.createdAt
             )
             FROM ApptEntity a
@@ -46,6 +53,8 @@ public class QueryApptListRepoImpl implements QueryApptListRepo {
             LEFT JOIN StaffEntity s ON d.staffId = s.staffId
             LEFT JOIN DoctorSlotEntity ds ON a.slotId = ds.slotId
             LEFT JOIN ApptPaymentEntity pay ON a.apptPaymentId = pay.apptPaymentId
+            LEFT JOIN ClinicalCategoryEntity cc ON a.clinicalCategoryId = cc.clinicalCategoryId
+            LEFT JOIN AppointmentTypeMasterEntity at ON a.apptTypeId = at.id
             WHERE a.facilityId = :facilityId
             ${additionalWhere}
             ORDER BY ${orderBy}
@@ -59,6 +68,8 @@ public class QueryApptListRepoImpl implements QueryApptListRepo {
             LEFT JOIN StaffEntity s ON d.staffId = s.staffId
             LEFT JOIN DoctorSlotEntity ds ON a.slotId = ds.slotId
             LEFT JOIN ApptPaymentEntity pay ON a.apptPaymentId = pay.apptPaymentId
+            LEFT JOIN ClinicalCategoryEntity cc ON a.clinicalCategoryId = cc.clinicalCategoryId
+            LEFT JOIN AppointmentTypeMasterEntity at ON a.apptTypeId = at.id
             WHERE a.facilityId = :facilityId
             ${additionalWhere}
             """;
@@ -66,19 +77,24 @@ public class QueryApptListRepoImpl implements QueryApptListRepo {
     private static final String DEFAULT_ORDER_BY = "a.createdAt DESC, a.apptId DESC";
 
     //#region Query Fragments
-    private static final String PATIENT_ID_FRAGMENT = " AND a.patientId = :patientId";
-    private static final String DOCTOR_ID_FRAGMENT = " AND a.doctorId = :doctorId";
-    private static final String CREATED_BY_ID_FRAGMENT = " AND a.createdBy = :createdById";
-    private static final String STARTS_AT_FRAGMENT = " AND ds.startsAt >= :startsAt";
-    private static final String ENDS_AT_FRAGMENT = " AND ds.endsAt < :endsAt";
     private static final String CREATED_FROM_FRAGMENT = " AND a.createdAt >= :createdFrom";
     private static final String CREATED_TO_FRAGMENT = " AND a.createdAt < :createdTo";
+
+    // ID List filter fragments
+    private static final String PATIENT_IDS_FRAGMENT = " AND a.patientId IN :patientIds";
+    private static final String DOCTOR_IDS_FRAGMENT = " AND a.doctorId IN :doctorIds";
+    private static final String CREATED_BY_IDS_FRAGMENT = " AND a.createdBy IN :createdByIds";
+    private static final String CLINICAL_CATEGORY_IDS_FRAGMENT = " AND a.clinicalCategoryId IN :clinicalCategoryIds";
+    private static final String APPT_TYPE_IDS_FRAGMENT = " AND a.apptTypeId IN :apptTypeIds";
+    private static final String APPT_DATE_FROM_FRAGMENT = " AND a.apptDate >= :apptDateFrom";
+    private static final String APPT_DATE_TO_FRAGMENT = " AND a.apptDate <= :apptDateTo";
+    private static final String APPT_DATETIME_OVERLAP_FRAGMENT = " AND a.startsAt < :apptDateTimeTo AND a.endsAt > :apptDateTimeFrom";
     //#endregion
 
     @Override
-    public PagedDbRes<ApptListItemProj> queryApptList(Long facilityId, QueryApptListReq req, boolean includeDoctorSearch) {
-        Map<String, String> placeholders = buildPlaceholders(req, includeDoctorSearch);
-        Map<String, Object> queryParams = buildQueryParams(facilityId, req, includeDoctorSearch);
+    public PagedDbRes<ApptListItemProj> queryApptList(boolean isActorPatient, boolean isActorDoctor, Long facilityId, QueryApptListReq req) {
+        Map<String, String> placeholders = buildPlaceholders(isActorPatient, isActorDoctor, req);
+        Map<String, Object> queryParams = buildQueryParams(isActorPatient, isActorDoctor, facilityId, req);
 
         String dataQuery = StringSubstitutor.replace(DATA_QUERY_TEMPLATE, placeholders);
         String countQuery = StringSubstitutor.replace(COUNT_QUERY_TEMPLATE, placeholders);
@@ -89,28 +105,36 @@ public class QueryApptListRepoImpl implements QueryApptListRepo {
         return new PagedDbRes<>(results, total);
     }
 
-    private Map<String, String> buildPlaceholders(QueryApptListReq req, boolean includeDoctorSearch) {
+    // Sort columns whitelist
+    private static final Map<String, String> SORT_COLUMNS = Map.ofEntries(
+        Map.entry("patientName", "p.name"),
+        Map.entry("doctorName", "s.firstName, s.lastName"),
+        Map.entry("apptId", "a.apptId"),
+        Map.entry("createdAt", "a.createdAt"),
+        Map.entry("apptStartsAt", "ds.startsAt"),
+        Map.entry("apptEndsAt", "ds.endsAt"),
+        Map.entry("clinicalCategoryName", "cc.name"),
+        Map.entry("apptTypeName", "at.name")
+    );
+
+    private Map<String, String> buildPlaceholders(boolean isActorPatient, boolean isActorDoctor, QueryApptListReq req) {
         Map<String, String> placeholders = new HashMap<>();
-        placeholders.put("orderBy", DEFAULT_ORDER_BY);
+
+        // Handle sorting with multiple criteria
+        if (req.getSortCriteria() != null && !req.getSortCriteria().isEmpty()) {
+            String orderBy = buildOrderByClause(req.getSortCriteria());
+            if (orderBy != null) {
+                placeholders.put("orderBy", orderBy);
+            } else {
+                placeholders.put("orderBy", DEFAULT_ORDER_BY);
+            }
+        } else {
+            placeholders.put("orderBy", DEFAULT_ORDER_BY);
+        }
 
         StringBuilder additionalWhere = new StringBuilder();
 
         // Basic filters
-        if (req.getPatientId() != null) {
-            additionalWhere.append(PATIENT_ID_FRAGMENT);
-        }
-        if (req.getDoctorId() != null) {
-            additionalWhere.append(DOCTOR_ID_FRAGMENT);
-        }
-        if (req.getCreatedById() != null) {
-            additionalWhere.append(CREATED_BY_ID_FRAGMENT);
-        }
-        if (req.getStartsAt() != null) {
-            additionalWhere.append(STARTS_AT_FRAGMENT);
-        }
-        if (req.getEndsAt() != null) {
-            additionalWhere.append(ENDS_AT_FRAGMENT);
-        }
         if (req.getCreatedFrom() != null) {
             additionalWhere.append(CREATED_FROM_FRAGMENT);
         }
@@ -118,20 +142,55 @@ public class QueryApptListRepoImpl implements QueryApptListRepo {
             additionalWhere.append(CREATED_TO_FRAGMENT);
         }
 
-        // Search query
+        // ID List filters
+        if (req.getPatientIds() != null && !req.getPatientIds().isEmpty()) {
+            additionalWhere.append(PATIENT_IDS_FRAGMENT);
+        }
+        if (req.getDoctorIds() != null && !req.getDoctorIds().isEmpty()) {
+            additionalWhere.append(DOCTOR_IDS_FRAGMENT);
+        }
+        if (req.getCreatedByIds() != null && !req.getCreatedByIds().isEmpty()) {
+            additionalWhere.append(CREATED_BY_IDS_FRAGMENT);
+        }
+        if (req.getClinicalCategoryIds() != null && !req.getClinicalCategoryIds().isEmpty()) {
+            additionalWhere.append(CLINICAL_CATEGORY_IDS_FRAGMENT);
+        }
+        if (req.getApptTypeIds() != null && !req.getApptTypeIds().isEmpty()) {
+            additionalWhere.append(APPT_TYPE_IDS_FRAGMENT);
+        }
+        if (req.getApptDateFrom() != null) {
+            additionalWhere.append(APPT_DATE_FROM_FRAGMENT);
+        }
+        if (req.getApptDateTo() != null) {
+            additionalWhere.append(APPT_DATE_TO_FRAGMENT);
+        }
+        if (req.getApptDateTimeFrom() != null && req.getApptDateTimeTo() != null) {
+            additionalWhere.append(APPT_DATETIME_OVERLAP_FRAGMENT);
+        }
+
+        // Search query (role-based)
         if (req.getQuery() != null && !req.getQuery().trim().isEmpty()) {
             String query = req.getQuery().trim();
             StringBuilder searchClause = new StringBuilder();
             searchClause.append(" AND (");
-            searchClause.append("LOWER(p.name) LIKE :queryPattern");
 
-            if (includeDoctorSearch) {
+            // Always search by apptId
+            searchClause.append("a.apptId = :queryId");
+
+            // Patient Actor: search in doctor name
+            if (isActorPatient) {
                 searchClause.append(" OR LOWER(s.firstName) LIKE :queryPattern");
                 searchClause.append(" OR LOWER(s.lastName) LIKE :queryPattern");
             }
-
-            if (query.matches("\\d+")) {
-                searchClause.append(" OR p.patientId = :queryId");
+            // Doctor Actor: search in patient name only (not their own name)
+            else if (isActorDoctor) {
+                searchClause.append(" OR LOWER(p.name) LIKE :queryPattern");
+            }
+            // Other Staff (not doctors): search in both patient and doctor name
+            else {
+                searchClause.append(" OR LOWER(p.name) LIKE :queryPattern");
+                searchClause.append(" OR LOWER(s.firstName) LIKE :queryPattern");
+                searchClause.append(" OR LOWER(s.lastName) LIKE :queryPattern");
             }
 
             searchClause.append(")");
@@ -148,6 +207,12 @@ public class QueryApptListRepoImpl implements QueryApptListRepo {
         String paymentFilter = buildDerivedPaymentStatusFilter(req.getDerivedPaymentStatuses());
         if (paymentFilter != null) {
             additionalWhere.append(paymentFilter);
+        }
+
+        // Medical Records Status filter
+        String medicalRecordsFilter = buildMedicalRecordsStatusFilter(req.getMedicalRecordsStatuses());
+        if (medicalRecordsFilter != null) {
+            additionalWhere.append(medicalRecordsFilter);
         }
 
         placeholders.put("additionalWhere", additionalWhere.toString());
@@ -204,31 +269,96 @@ public class QueryApptListRepoImpl implements QueryApptListRepo {
         return sb.toString();
     }
 
-    private Map<String, Object> buildQueryParams(Long facilityId, QueryApptListReq req, boolean includeDoctorSearch) {
+    private String buildMedicalRecordsStatusFilter(List<MedicalRecordsStatus> filters) {
+        if (filters == null || filters.isEmpty()) {
+            return null;
+        }
+
+        StringBuilder sb = new StringBuilder(" AND (");
+        boolean first = true;
+
+        for (MedicalRecordsStatus filter : filters) {
+            if (!first) sb.append(" OR ");
+            first = false;
+            switch (filter) {
+                case NO -> sb.append("a.hasMedicalRecordsToUpload = false");
+                case UPLOADED -> sb.append("(a.hasMedicalRecordsToUpload = true AND EXISTS (SELECT 1 FROM PatientUploadedReport pur WHERE pur.appointmentId = a.apptId AND pur.isActive = true))");
+                case PENDING -> sb.append("(a.hasMedicalRecordsToUpload = true AND NOT EXISTS (SELECT 1 FROM PatientUploadedReport pur WHERE pur.appointmentId = a.apptId AND pur.isActive = true))");
+            }
+        }
+        sb.append(")");
+        return sb.toString();
+    }
+
+    private String buildOrderByClause(List<SortCriteria> sortCriteriaList) {
+        if (sortCriteriaList == null || sortCriteriaList.isEmpty()) {
+            return null;
+        }
+
+        StringBuilder orderBy = new StringBuilder();
+        boolean first = true;
+
+        for (SortCriteria sortCriteria : sortCriteriaList) {
+            if (sortCriteria.getField() == null || sortCriteria.getField().trim().isEmpty()) {
+                continue;
+            }
+
+            String columnMapping = SORT_COLUMNS.get(sortCriteria.getField());
+            if (columnMapping == null) {
+                // Skip invalid sort fields (security)
+                continue;
+            }
+
+            if (!first) {
+                orderBy.append(", ");
+            }
+            first = false;
+
+            orderBy.append(columnMapping);
+            orderBy.append(" ");
+            orderBy.append(sortCriteria.getDirection() != null ? sortCriteria.getDirection().name() : SortDirection.ASC.name());
+        }
+
+        return !orderBy.isEmpty() ? orderBy.toString() : null;
+    }
+
+    private Map<String, Object> buildQueryParams(boolean isActorPatient, boolean isActorDoctor, Long facilityId, QueryApptListReq req) {
         Map<String, Object> params = new HashMap<>();
         params.put("facilityId", facilityId);
 
         // Basic filter params
-        if (req.getPatientId() != null) {
-            params.put("patientId", req.getPatientId());
-        }
-        if (req.getDoctorId() != null) {
-            params.put("doctorId", req.getDoctorId());
-        }
-        if (req.getCreatedById() != null) {
-            params.put("createdById", req.getCreatedById().toString());
-        }
-        if (req.getStartsAt() != null) {
-            params.put("startsAt", req.getStartsAt());
-        }
-        if (req.getEndsAt() != null) {
-            params.put("endsAt", req.getEndsAt());
-        }
         if (req.getCreatedFrom() != null) {
             params.put("createdFrom", req.getCreatedFrom());
         }
         if (req.getCreatedTo() != null) {
             params.put("createdTo", req.getCreatedTo());
+        }
+
+        // ID List filter params
+        if (req.getPatientIds() != null && !req.getPatientIds().isEmpty()) {
+            params.put("patientIds", req.getPatientIds());
+        }
+        if (req.getDoctorIds() != null && !req.getDoctorIds().isEmpty()) {
+            params.put("doctorIds", req.getDoctorIds());
+        }
+        if (req.getCreatedByIds() != null && !req.getCreatedByIds().isEmpty()) {
+            params.put("createdByIds", req.getCreatedByIds());
+        }
+        if (req.getClinicalCategoryIds() != null && !req.getClinicalCategoryIds().isEmpty()) {
+            params.put("clinicalCategoryIds", req.getClinicalCategoryIds());
+        }
+        if (req.getApptTypeIds() != null && !req.getApptTypeIds().isEmpty()) {
+            params.put("apptTypeIds", req.getApptTypeIds());
+        }
+        if (req.getApptDateFrom() != null) {
+            params.put("apptDateFrom", req.getApptDateFrom());
+        }
+        if (req.getApptDateTo() != null) {
+            params.put("apptDateTo", req.getApptDateTo());
+        }
+        if (req.getApptDateTimeFrom() != null && req.getApptDateTimeTo() != null) {
+            params.put("apptDateTimeFrom", req.getApptDateTimeFrom());
+            params.put("apptDateTimeTo", req.getApptDateTimeTo());
         }
 
         if (req.getQuery() != null && !req.getQuery().trim().isEmpty()) {
@@ -295,16 +425,18 @@ public class QueryApptListRepoImpl implements QueryApptListRepo {
             LEFT JOIN DoctorEntity d ON a.doctorId = d.staffId
             LEFT JOIN StaffEntity s ON d.staffId = s.staffId
             LEFT JOIN DoctorSlotEntity ds ON a.slotId = ds.slotId
+            LEFT JOIN ClinicalCategoryEntity cc ON a.clinicalCategoryId = cc.clinicalCategoryId
+            LEFT JOIN AppointmentTypeMasterEntity at ON a.apptTypeId = at.id
             WHERE a.facilityId = :facilityId
             ${additionalWhere}
             ${statusCondition}
             """;
 
     @Override
-    public ApptDerivedStatusCount getStatusCounts(Long facilityId, QueryApptListReq req, boolean includeDoctorSearch) {
+    public ApptDerivedStatusCount getStatusCounts(boolean isActorPatient, boolean isActorDoctor, Long facilityId, QueryApptListReq req) {
         // Build base filters (excluding derived status and payment status filters)
-        Map<String, String> basePlaceholders = buildBaseCountPlaceholders(req, includeDoctorSearch);
-        Map<String, Object> baseParams = buildBaseCountParams(facilityId, req, includeDoctorSearch);
+        Map<String, String> basePlaceholders = buildBaseCountPlaceholders(isActorPatient, isActorDoctor, req);
+        Map<String, Object> baseParams = buildBaseCountParams(isActorPatient, isActorDoctor, facilityId, req);
 
         LocalDateTime now = LocalDateTime.now();
 
@@ -338,27 +470,12 @@ public class QueryApptListRepoImpl implements QueryApptListRepo {
         );
     }
 
-    private Map<String, String> buildBaseCountPlaceholders(QueryApptListReq req, boolean includeDoctorSearch) {
+    private Map<String, String> buildBaseCountPlaceholders(boolean isActorPatient, boolean isActorDoctor, QueryApptListReq req) {
         Map<String, String> placeholders = new HashMap<>();
 
         StringBuilder additionalWhere = new StringBuilder();
 
         // Basic filters only (no derived status/payment status filters)
-        if (req.getPatientId() != null) {
-            additionalWhere.append(PATIENT_ID_FRAGMENT);
-        }
-        if (req.getDoctorId() != null) {
-            additionalWhere.append(DOCTOR_ID_FRAGMENT);
-        }
-        if (req.getCreatedById() != null) {
-            additionalWhere.append(CREATED_BY_ID_FRAGMENT);
-        }
-        if (req.getStartsAt() != null) {
-            additionalWhere.append(STARTS_AT_FRAGMENT);
-        }
-        if (req.getEndsAt() != null) {
-            additionalWhere.append(ENDS_AT_FRAGMENT);
-        }
         if (req.getCreatedFrom() != null) {
             additionalWhere.append(CREATED_FROM_FRAGMENT);
         }
@@ -366,20 +483,55 @@ public class QueryApptListRepoImpl implements QueryApptListRepo {
             additionalWhere.append(CREATED_TO_FRAGMENT);
         }
 
-        // Search query
+        // ID List filters
+        if (req.getPatientIds() != null && !req.getPatientIds().isEmpty()) {
+            additionalWhere.append(PATIENT_IDS_FRAGMENT);
+        }
+        if (req.getDoctorIds() != null && !req.getDoctorIds().isEmpty()) {
+            additionalWhere.append(DOCTOR_IDS_FRAGMENT);
+        }
+        if (req.getCreatedByIds() != null && !req.getCreatedByIds().isEmpty()) {
+            additionalWhere.append(CREATED_BY_IDS_FRAGMENT);
+        }
+        if (req.getClinicalCategoryIds() != null && !req.getClinicalCategoryIds().isEmpty()) {
+            additionalWhere.append(CLINICAL_CATEGORY_IDS_FRAGMENT);
+        }
+        if (req.getApptTypeIds() != null && !req.getApptTypeIds().isEmpty()) {
+            additionalWhere.append(APPT_TYPE_IDS_FRAGMENT);
+        }
+        if (req.getApptDateFrom() != null) {
+            additionalWhere.append(APPT_DATE_FROM_FRAGMENT);
+        }
+        if (req.getApptDateTo() != null) {
+            additionalWhere.append(APPT_DATE_TO_FRAGMENT);
+        }
+        if (req.getApptDateTimeFrom() != null && req.getApptDateTimeTo() != null) {
+            additionalWhere.append(APPT_DATETIME_OVERLAP_FRAGMENT);
+        }
+
+        // Search query (role-based)
         if (req.getQuery() != null && !req.getQuery().trim().isEmpty()) {
             String query = req.getQuery().trim();
             StringBuilder searchClause = new StringBuilder();
             searchClause.append(" AND (");
-            searchClause.append("LOWER(p.name) LIKE :queryPattern");
 
-            if (includeDoctorSearch) {
+            // Always search by apptId
+            searchClause.append("a.apptId = :queryId");
+
+            // Patient Actor: search in doctor name
+            if (isActorPatient) {
                 searchClause.append(" OR LOWER(s.firstName) LIKE :queryPattern");
                 searchClause.append(" OR LOWER(s.lastName) LIKE :queryPattern");
             }
-
-            if (query.matches("\\d+")) {
-                searchClause.append(" OR p.patientId = :queryId");
+            // Doctor Actor: search in patient name only (not their own name)
+            else if (isActorDoctor) {
+                searchClause.append(" OR LOWER(p.name) LIKE :queryPattern");
+            }
+            // Other Staff (not doctors): search in both patient and doctor name
+            else {
+                searchClause.append(" OR LOWER(p.name) LIKE :queryPattern");
+                searchClause.append(" OR LOWER(s.firstName) LIKE :queryPattern");
+                searchClause.append(" OR LOWER(s.lastName) LIKE :queryPattern");
             }
 
             searchClause.append(")");
@@ -390,31 +542,43 @@ public class QueryApptListRepoImpl implements QueryApptListRepo {
         return placeholders;
     }
 
-    private Map<String, Object> buildBaseCountParams(Long facilityId, QueryApptListReq req, boolean includeDoctorSearch) {
+    private Map<String, Object> buildBaseCountParams(boolean isActorPatient, boolean isActorDoctor, Long facilityId, QueryApptListReq req) {
         Map<String, Object> params = new HashMap<>();
         params.put("facilityId", facilityId);
 
         // Basic filter params only
-        if (req.getPatientId() != null) {
-            params.put("patientId", req.getPatientId());
-        }
-        if (req.getDoctorId() != null) {
-            params.put("doctorId", req.getDoctorId());
-        }
-        if (req.getCreatedById() != null) {
-            params.put("createdById", req.getCreatedById().toString());
-        }
-        if (req.getStartsAt() != null) {
-            params.put("startsAt", req.getStartsAt());
-        }
-        if (req.getEndsAt() != null) {
-            params.put("endsAt", req.getEndsAt());
-        }
         if (req.getCreatedFrom() != null) {
             params.put("createdFrom", req.getCreatedFrom());
         }
         if (req.getCreatedTo() != null) {
             params.put("createdTo", req.getCreatedTo());
+        }
+
+        // ID List filter params
+        if (req.getPatientIds() != null && !req.getPatientIds().isEmpty()) {
+            params.put("patientIds", req.getPatientIds());
+        }
+        if (req.getDoctorIds() != null && !req.getDoctorIds().isEmpty()) {
+            params.put("doctorIds", req.getDoctorIds());
+        }
+        if (req.getCreatedByIds() != null && !req.getCreatedByIds().isEmpty()) {
+            params.put("createdByIds", req.getCreatedByIds());
+        }
+        if (req.getClinicalCategoryIds() != null && !req.getClinicalCategoryIds().isEmpty()) {
+            params.put("clinicalCategoryIds", req.getClinicalCategoryIds());
+        }
+        if (req.getApptTypeIds() != null && !req.getApptTypeIds().isEmpty()) {
+            params.put("apptTypeIds", req.getApptTypeIds());
+        }
+        if (req.getApptDateFrom() != null) {
+            params.put("apptDateFrom", req.getApptDateFrom());
+        }
+        if (req.getApptDateTo() != null) {
+            params.put("apptDateTo", req.getApptDateTo());
+        }
+        if (req.getApptDateTimeFrom() != null && req.getApptDateTimeTo() != null) {
+            params.put("apptDateTimeFrom", req.getApptDateTimeFrom());
+            params.put("apptDateTimeTo", req.getApptDateTimeTo());
         }
 
         if (req.getQuery() != null && !req.getQuery().trim().isEmpty()) {

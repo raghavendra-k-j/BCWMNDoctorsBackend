@@ -4,6 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RoleType;
 
 /**
  * Represents the currently authenticated Staff actor.
@@ -22,6 +23,7 @@ public class CurrentStaff extends CurrentActor {
     private String lastName;
     private String phone;
     private Long roleId;
+    private RoleType roleType;
     private boolean isSuperAdmin;
 
     @Override

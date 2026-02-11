@@ -14,8 +14,7 @@ import java.time.LocalDateTime;
 
 /**
  * Projection DTO for Appointment List query results.
- * Used by JPQL constructor expression in QueryApptListRepoImpl.
- * Derived statuses are computed in service layer using ApptStatusResolver.
+ * Code Review: COMPLETED
  */
 @AllArgsConstructor
 @NoArgsConstructor
@@ -55,6 +54,14 @@ public class ApptListItemProj {
     // Medical Records Info
     private Boolean hasMedicalRecordsToUpload;
     private Boolean isMedicalRecordsUploaded;
+
+    // Clinical Category Info
+    private Long clinicalCategoryId;
+    private String clinicalCategoryName;
+
+    // Appt Type Info
+    private Long apptTypeId;
+    private String apptTypeName;
 
     private LocalDateTime createdAt;
 }

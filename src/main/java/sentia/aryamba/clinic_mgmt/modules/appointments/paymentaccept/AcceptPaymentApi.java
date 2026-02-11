@@ -192,6 +192,7 @@ public class AcceptPaymentApi {
                     @Override
                     public void afterCommit() {
                         apptConfirmedEventExecutor.submit(() -> {
+                            //TODO: Send Notification
                             log.debug("Appointment confirmed for appointment ID: {}", apptEntity.getApptId());
                         });
                     }

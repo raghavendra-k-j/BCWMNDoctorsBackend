@@ -5,7 +5,11 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.models.QueryApptListRes.A
 import sentia.aryamba.clinic_mgmt.modules.appointments.projs.ApptListItemProj;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedDbRes;
 
+/**
+ * Code Review: COMPLETED
+ */
 public interface QueryApptListRepo {
-    PagedDbRes<ApptListItemProj> queryApptList(Long facilityId, QueryApptListReq req, boolean includeDoctorSearch);
-    ApptDerivedStatusCount getStatusCounts(Long facilityId, QueryApptListReq req, boolean includeDoctorSearch);
+    PagedDbRes<ApptListItemProj> queryApptList(boolean isActorPatient, boolean isActorDoctor, Long facilityId, QueryApptListReq req);
+
+    ApptDerivedStatusCount getStatusCounts(boolean isActorPatient, boolean isActorDoctor, Long facilityId, QueryApptListReq req);
 }

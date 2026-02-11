@@ -106,6 +106,8 @@ public class ChangePasswordService {
         if (!Boolean.TRUE.equals(user.getInitPasswordChanged())) {
             user.setInitPasswordChanged(Boolean.TRUE);
         }
+
+        //TODO: Send Notification about password change
     }
 
     private HttpException failChange(HttpError error) {
