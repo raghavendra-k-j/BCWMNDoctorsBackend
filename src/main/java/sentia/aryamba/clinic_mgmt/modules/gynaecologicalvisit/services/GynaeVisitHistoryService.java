@@ -298,6 +298,7 @@ public class GynaeVisitHistoryService {
     public VisitSummaryForPrint getVisitSummaryForPrint(String patientId, Integer visitId) {
 
         String doctorRegistrationNo = "", doctorQualification = "", doctorSignature = "";
+        String scans ="", labs = "";
         VisitHeaderEntity visit = visitHeaderRepository.findGynaeVisitDetails(patientId, visitId);
         if (visit == null)
             throw new RuntimeException("Visit not found");
@@ -340,10 +341,18 @@ public class GynaeVisitHistoryService {
 
         Optional<PatientEntity> patientEntity = patientRepo.findByPatientId(patientId);
 
+        if(investigations !=null && investigations.size() > 0 )
+        {
+            labs = investigations.get(0).getTest();
+            scans = investigations.get(0).getScans();
+        }
+
 
         return new VisitSummaryForPrint(visit.getVisitDate(),visit.getVisitTime(),visit.getConsultationMode(),gynaecologyEntity.getPresentComplaints(),
-                investigations.get(0).getScans(),investigations.get(0).getTest(),investigations.get(0).getScans(),visit.getFollowUpDate(),visit.getFollowUpMode(),
+                scans,labs,scans,visit.getFollowUpDate(),visit.getFollowUpMode(),
                 visit.getFollowUpInstruction(),patientId,patientEntity.get().getName(),patientEntity.get().getAge(),patientEntity.get().getPhone(),
                 visit.getDoctorName(),doctorSignature,doctorQualification,doctorRegistrationNo,diagnosisEntityList,prescriptions);
     }
 }
+
+

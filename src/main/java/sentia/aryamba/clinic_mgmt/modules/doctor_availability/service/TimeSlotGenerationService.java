@@ -59,7 +59,7 @@ public class TimeSlotGenerationService {
             for (Long doctorId : doctorIds) {
 
 
-                TimeslotsMetadataEntity meta = timeSlotMetaDataRepository.findByDoctorId(doctorId);
+                TimeslotsMetadataEntity meta = timeSlotMetaDataRepository.findTopByDoctorIdOrderByCreatedAtDesc(doctorId);
                                /* .orElseGet(() -> timeSlotMetaDataRepository.save(
                                         TimeslotsMetadataEntity.builder()
                                                 .doctorId(doctorId)
@@ -85,8 +85,38 @@ public class TimeSlotGenerationService {
 
                 for (DoctorAvailability availability : availabilityList) {
 
+                    LocalDate availabilityStart = availability.getEffectiveFrom();
+                    LocalDate availabilityEnd = availability.getEffectiveTo();
+
+                    // If effectiveTo is null → treat as open-ended
+                    if (availabilityEnd == null) {
+                        availabilityEnd = generationEnd;
+                    }
+
+
+                    // 🔹 Check overlap with next 3 months
+                    boolean overlaps =
+                            !availabilityStart.isAfter(generationEnd) &&
+                                    !availabilityEnd.isBefore(generationStart);
+
+                    if (!overlaps) {
+                        continue; // Skip this availability
+                    }
+
+                    // 🔹 Calculate actual generation window
+                    LocalDate actualStart =
+                            availabilityStart.isAfter(generationStart)
+                                    ? availabilityStart
+                                    : generationStart;
+
+                    LocalDate actualEnd =
+                            availabilityEnd.isBefore(generationEnd)
+                                    ? availabilityEnd
+                                    : generationEnd;
+
+
                     generateSlotsForDate(
-                            availability, actor.getId(),generationStart, generationEnd);
+                            availability, actor.getId(),actualStart, actualEnd);
                 }
 
                 TimeslotsMetadataEntity newMeta = new TimeslotsMetadataEntity();
@@ -251,6 +281,12 @@ public class TimeSlotGenerationService {
                 // ---- Move to Next Slot = End + Buffer
                 dateTime = slotEnd.plusMinutes(availability.getBufferTime());
             }
+
+
+        }
+
+        if (!batch.isEmpty()) {
+            timeslotRepo.saveAll(batch);
         }
     }
 
