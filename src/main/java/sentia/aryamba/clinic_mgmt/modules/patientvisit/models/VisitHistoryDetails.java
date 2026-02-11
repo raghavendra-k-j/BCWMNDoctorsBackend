@@ -45,6 +45,10 @@ public class VisitHistoryDetails {
     private String planOfManagement;
     private String doctorPrivateNotes;
     private LocalDate followUpDate;
+    private String followUpInstructions;
+    private String followUpMode;
+    private String followUpUnit;
+    private Integer followUpValue;
 
     // Audit
     private LocalDateTime createdAt;

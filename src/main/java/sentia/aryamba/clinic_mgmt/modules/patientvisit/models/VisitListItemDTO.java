@@ -3,15 +3,15 @@ package sentia.aryamba.clinic_mgmt.modules.patientvisit.models;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import sentia.aryamba.clinic_mgmt.modules.patientreports.entity.PatientUploadedReport;
-import sentia.aryamba.clinic_mgmt.modules.patientreports.models.PatientUploadedReportDTO;
+import lombok.RequiredArgsConstructor;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.InvestigationHistoryEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.VisitHistoryEntity;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.List;
 
 @Data
-@AllArgsConstructor
 @NoArgsConstructor
 public class VisitListItemDTO {
 
@@ -22,14 +22,17 @@ public class VisitListItemDTO {
     private String visitCategory;
     private String visitType;
     private LocalTime visitTime;
+    private String patientStatus;
     private String complaints;
     private String diagnosis;
     private LocalDate followUpDate;
     private LocalDate visitDate;
     private String risks;
+    private String test;
+    private String scans;
 
     // Entity → DTO
-    public static VisitListItemDTO toDTO(VisitHistoryEntity entity) {
+    public static VisitListItemDTO toDTO(VisitHistoryEntity entity, List<InvestigationHistoryEntity> orDefault) {
         if (entity == null) return null;
 
         VisitListItemDTO dto = new VisitListItemDTO();
@@ -44,8 +47,41 @@ public class VisitListItemDTO {
         dto.setVisitType(entity.getVisitType());
         dto.setConsultationMode(entity.getConsultationMode());
         dto.setFollowUpDate(entity.getFollowupDate());
+        dto.setPatientStatus(entity.getVisitPatientStatus());
+        if(orDefault!=null && orDefault.size()>0) {
+            dto.setScans(orDefault.get(0).getScans());
+            dto.setTest(orDefault.get(0).getTest());
+        }
+
+
         return dto;
     }
 
+
+    public VisitListItemDTO(
+            Integer visitId,
+            String consultationMode,
+            String doctorName,
+            String visitCategory,
+            String visitType,
+            LocalTime visitTime,
+            String complaints,
+            String diagnosis,
+            LocalDate followUpDate,
+            LocalDate visitDate,
+            String risks
+    ) {
+        this.visitId = visitId;
+        this.consultationMode = consultationMode;
+        this.doctorName = doctorName;
+        this.visitCategory = visitCategory;
+        this.visitType = visitType;
+        this.visitTime = visitTime;
+        this.complaints = complaints;
+        this.diagnosis = diagnosis;
+        this.followUpDate = followUpDate;
+        this.visitDate = visitDate;
+        this.risks = risks;
+    }
 
 }

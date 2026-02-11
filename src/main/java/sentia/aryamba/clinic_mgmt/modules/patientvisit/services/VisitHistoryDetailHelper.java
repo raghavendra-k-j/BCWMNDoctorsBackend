@@ -152,6 +152,10 @@ public class VisitHistoryDetailHelper {
         entity.setPaymentAmount(req.getPaymentAmount());
         entity.setPaymentStatus(req.getPaymentStatus());
         entity.setFollowUpDate(req.getFollowupDate());
+        entity.setFollowUpMode(req.getFollowupMode());
+        entity.setFollowUpInstructions(req.getFollowupInstruction());
+        entity.setFollowUpUnit(req.getFollowupUnit());
+        entity.setFollowUpValue(req.getFollowupValue());
         entity.setDiagnosis(req.getDiagnosis());
         entity.setDoctorId(req.getDoctorId());
 

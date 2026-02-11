@@ -45,6 +45,9 @@ public class CurrentPregnancyEntity extends AuditableEntity implements AuditTrac
     @Column(name = CurrentPregnancyConstants.COL_CPRG_SCAN_EDD_DATE)
     private LocalDate scanEDD;
 
+    @Column(name = CurrentPregnancyConstants.COL_CPRG_GEATATION_AGE)
+    private String getstaionAge;
+
 
     @Column(name = CurrentPregnancyConstants.COL_CPRG_PREGNANCY_END_DATE)
     private LocalDate endDate;
