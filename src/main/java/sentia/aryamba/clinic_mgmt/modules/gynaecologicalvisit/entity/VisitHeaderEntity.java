@@ -80,6 +80,12 @@ public class VisitHeaderEntity extends AuditableEntity
     @Column(name = VisitHeaderConstants.COL_FOLLOWUP_INSTRUCTION)
     private String followUpInstruction;
 
+    @Column(name = VisitHeaderConstants.COL_FOLLOWUP_UNIT)
+    private String followUpUnit;
+
+    @Column(name = VisitHeaderConstants.COL_FOLLOWUP_VALUE)
+    private Integer followUpValue;
+
     @Column(name = VisitHeaderConstants.COL_ADVICE)
     private String advice;
 

@@ -30,4 +30,6 @@ public class VisitHeaderReq {
     private String doctorPrivateNotes;
     private String followUpMode;
     private String followUpInstructions;
+    private String followUpUnit;
+    private Integer followUpValue;
 }
