@@ -36,6 +36,8 @@ import sentia.aryamba.clinic_mgmt.modules.userpassword.UserPasswordRepo;
 import sentia.aryamba.clinic_mgmt.modules.usertoken.UserTokenEntity;
 import sentia.aryamba.clinic_mgmt.modules.usertoken.UserTokenNotificationService;
 import sentia.aryamba.clinic_mgmt.modules.usertoken.UserTokenService;
+import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.handler.NotificationMessageHandler;
+import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.use_case.NotificationUseCase;
 
 /**
  * Handles Patient Create, Update and Deactivate operations.
@@ -58,6 +60,7 @@ public class PatientUpsertService2 {
     private final UserTokenService userTokenService;
     private final UserTokenNotificationService userTokenNotificationService;
     private final IDAConfigHelper idaConfigHelper;
+    private final NotificationMessageHandler notificationMessageHandler;
 
     //#region Error Handlers
     private HttpException failCreatePatient(HttpError error) {
@@ -288,7 +291,26 @@ public class PatientUpsertService2 {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                userTokenNotificationService.sendToPatient(patientEntity.getPatientId(), userToken);
+                // userTokenNotificationService.sendToPatient(patientEntity.getPatientId(), userToken);
+
+                // Trigger notification
+                // When it's only Registration of the Patient - Send SMS/WhatsApp Notification
+                String patientPhoneNumber = patientEntity.getPhone();
+                String whatsAppPhoneNumber = patientEntity.getWhatsappNo();
+
+                if (patientPhoneNumber == null || patientPhoneNumber.isEmpty()) {
+                    patientPhoneNumber = patientEntity.getPhoneSecondary();
+                }
+
+                if (patientPhoneNumber == null || patientPhoneNumber.isEmpty()) {
+                    log.error("Phone Number Not found for Patient {} So, Unable to Send SMS Notification", patientEntity.getPatientId());
+                }
+
+                if (whatsAppPhoneNumber == null || whatsAppPhoneNumber.isEmpty()) {
+                    log.error("WhatsApp Number Not found for Patient {} So, Unable to Send WhatsApp Notification", patientEntity.getPatientId());
+                }
+
+                notificationMessageHandler.triggerNotification(patientEntity, NotificationUseCase.PatientRegistrationSuccess, patientPhoneNumber, whatsAppPhoneNumber);
             }
         });
     }

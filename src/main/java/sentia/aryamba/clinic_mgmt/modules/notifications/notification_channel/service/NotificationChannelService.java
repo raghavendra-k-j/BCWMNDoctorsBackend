@@ -5,7 +5,7 @@ import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.dto
 import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.dto.NotificationChannelSearchRequest;
 import sentia.aryamba.clinic_mgmt.modules.notifications.notification_channel.entity.NotificationChannel;
 
-import java.util.Map;
+import java.util.List;
 
 public interface NotificationChannelService {
     NotificationChannelDTO createNotificationChannel(NotificationChannelDTO dto);
@@ -20,4 +20,5 @@ public interface NotificationChannelService {
 
     NotificationChannelDTO getNotificationChannelByName(String ntcm_name);
 
+    List<NotificationChannelDTO> fetchAllUseCase();
 }

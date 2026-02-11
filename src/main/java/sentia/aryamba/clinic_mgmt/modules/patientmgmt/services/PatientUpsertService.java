@@ -1,17 +1,21 @@
 package sentia.aryamba.clinic_mgmt.modules.patientmgmt.services;
 
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import lombok.RequiredArgsConstructor;
-import lombok.SneakyThrows;
-import lombok.extern.slf4j.Slf4j;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.validation.annotation.Validated;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import lombok.RequiredArgsConstructor;
+import lombok.SneakyThrows;
+import lombok.extern.slf4j.Slf4j;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
@@ -25,7 +29,6 @@ import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.han
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.use_case.NotificationUseCase;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientDetails;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientSignUpResponse;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientUpsertContext;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
@@ -39,10 +42,6 @@ import sentia.aryamba.clinic_mgmt.modules.userpassword.UserPasswordRepo;
 import sentia.aryamba.clinic_mgmt.modules.usertoken.UserTokenEntity;
 import sentia.aryamba.clinic_mgmt.modules.usertoken.UserTokenNotificationService;
 import sentia.aryamba.clinic_mgmt.modules.usertoken.UserTokenService;
-
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.util.Optional;
 
 /**
  * Handles Patient Create, Update and Deactivate operations.
@@ -120,33 +119,28 @@ public class PatientUpsertService {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
-                    userTokenNotificationService.sendToPatient(savedEntity.getPatientId(), userToken);
+                  //  userTokenNotificationService.sendToPatient(savedEntity.getPatientId(), userToken);
+                    //Trigger notification
+                    /// When its only Registration of the Patient - Send SMS/Whatsapp Notification
+                    if(!ctx.isUpdate()){
+                        String patientPhoneNumber = savedEntity.getPhone();
+                        String whatsAppPhoneNumber = savedEntity.getWhatsappNo();
+                        if(patientPhoneNumber == null || patientPhoneNumber.isEmpty()){
+                            patientPhoneNumber = savedEntity.getPhoneSecondary();
+                        }
+                        if(patientPhoneNumber == null || patientPhoneNumber.isEmpty()){
+                            log.error("Phone Number Not found for Patient {} So, Unable to Send SMS Notification", savedEntity.getPatientId());
+                        }
+                        if(whatsAppPhoneNumber == null || whatsAppPhoneNumber.isEmpty()){
+                            log.error("WhatsApp Number Not found for Patient {} So, Unable to Send WhatsApp Notification", savedEntity.getPatientId());
+                        }
+                        notificationMessageHandler.triggerNotification(savedEntity, NotificationUseCase.PatientRegistrationSuccess, patientPhoneNumber,whatsAppPhoneNumber);
+                    }
                 }
             });
         }
 
         return patientDetailHelper.buildPatientDetailsFromEntity(savedEntity);
-    }
-
-    /**
-     * Handles Patient Sign Up - creates patient and returns account setup token.
-     * This is a wrapper around upsertPatient that also returns the token.
-     */
-    @SneakyThrows
-    @Transactional
-    public PatientSignUpResponse patientSignUp(CurrentActor actor, @Valid PatientUpsertReq req) {
-        // 1. Create patient using existing logic
-        PatientDetails patientDetails = upsertPatient(actor, req);
-
-        // 2. Fetch the created token for this patient
-        Optional<UserTokenEntity> tokenOpt = userTokenService.findActiveTokenForPatient(
-            patientDetails.getPatientId());
-
-        // 3. Build and return response
-        PatientSignUpResponse response = new PatientSignUpResponse();
-        response.setPatientDetails(patientDetails);
-        response.setTokenLoginUrl(tokenOpt.map(UserTokenEntity::getToken).orElse(null));
-        return response;
     }
 
     @Transactional
@@ -173,24 +167,16 @@ public class PatientUpsertService {
 
         PatientEntity patientEntity = buildPatientEntity(req, ctx,req.getBranchId());
 
-        if(!ctx.isUpdate()){
-            /// Todo When its only Registration of the Patient - Send Whatsapp Notification
-            String patientPhoneNumber = patientEntity.getPhone();
-            if(patientPhoneNumber == null || patientPhoneNumber.isEmpty()){
-                patientPhoneNumber = patientEntity.getPhoneSecondary();
-            }
-            if(patientPhoneNumber == null || patientPhoneNumber.isEmpty()){
-                log.error("Phone Number Not found for Patient {} So, Unable to Send Notification", patientEntity.getPatientId());
-            }
-            notificationMessageHandler.triggerNotification(patientEntity, NotificationUseCase.PatientRegistration, patientPhoneNumber);
-        }
+
         // Persist Patient Entity
-        patientEntity = patientRepo.save(patientEntity);
+//        patientEntity = patientRepo.save(patientEntity);
 
         // Audit Changes
         if (ctx.isUpdate()) {
             auditHelperService.auditUpdates(patientEntity, oldPatientEntity, actor);
         }
+
+
 
         return ResEither.value(patientEntity);
     }
@@ -357,7 +343,7 @@ public class PatientUpsertService {
         patientEntity.setIsActive(false);
         patientEntity.setInactivatedAt(now);
         patientEntity.setInactivatedReason(reason);
-        patientEntity.setUpdatedBy(actor.getActorId());;
+        patientEntity.setUpdatedBy(actor.getActorId());
 
         // Persist Patient
         patientEntity = patientRepo.save(patientEntity);

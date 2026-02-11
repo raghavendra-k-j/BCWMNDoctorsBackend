@@ -1,0 +1,68 @@
+{
+  "templateCode": "PAYMENT_PENDING",
+  "templateName": "PaymentPending",
+  "contentWa": "Hi, your payment of {{1}} for the appointment with {{2}} is pending. Please complete the payment using {{3}} in next {{4}} mins to avoid cancellation of your booking",
+  "contentSms": "Payment of {#alphanumeric#} for your appointment with {#alphanumeric#} is pending. Complete here: {#url#} in next {#numeric#} mins. -WMN Healthcare Services Pvt Ltd",
+  "notificationMode": {
+    "whatsapp": [
+      {
+        "varId": 1,
+        "varDesc": "Payment amount pending",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "amount"
+      },
+      {
+        "varId": 2,
+        "varDesc": "Doctor name for the appointment",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "doctorName"
+      },
+      {
+        "varId": 3,
+        "varDesc": "Payment URL to complete transaction",
+        "varType": "URL",
+        "varRef": "STATIC_URL",
+        "varValue": "paymentUrl"
+      },
+      {
+        "varId": 4,
+        "varDesc": "Time in minutes before payment link expires",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "expiryMinutes"
+      }
+    ],
+    "sms": [
+      {
+        "varId": 1,
+        "varDesc": "Payment amount pending",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "amount"
+      },
+      {
+        "varId": 2,
+        "varDesc": "Doctor name for the appointment",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "doctorName"
+      },
+      {
+        "varId": 3,
+        "varDesc": "Payment URL to complete transaction",
+        "varType": "URL",
+        "varRef": "STATIC_URL",
+        "varValue": "paymentUrl"
+      },
+      {
+        "varId": 4,
+        "varDesc": "Time in minutes before payment link expires",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "expiryMinutes"
+      }
+    ]
+  }
+}

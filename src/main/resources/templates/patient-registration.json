@@ -1,47 +1,74 @@
 {
   "templateCode": "PATIENT_REGISTRATION",
   "templateName": "PatientRegistration",
+  "contentWa": "Hi {{1}} ! Your registration at {{2}} is successful. Your Patient ID is {{3}}. For appointments call {{4}} or access {{5}} to manage your health records",
+  "contentSms": "Dear {#var#} , your registration at {#var#} is successful. Your patient ID is {#var#} .",
   "notificationMode": {
     "whatsapp": [
       {
-        "variable": 1,
-        "description": "The Patient name value will be fetched from the PatientEntity ",
-        "type": "ENTITY_COLUMN_NAME",
-        "value": "name"
+        "varId": 1,
+        "varDesc": "The Patient name value will be fetched from the PatientEntity ",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "name"
       },
       {
-        "type": "STATIC_TEXT",
-        "value": "WMN Doctors"
+        "varId": 2,
+        "varDesc": "The Patient name value will be fetched from the PatientEntity ",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "appName"
       },
       {
-        "type": "ENTITY_COLUMN_NAME",
-        "value": "patientId"
+        "varId": 3,
+        "varDesc": "The Patient name value will be fetched from the PatientEntity ",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "patientId"
       },
       {
-        "type": "STATIC_TEXT",
-        "value": "9876543210"
+        "varId": 4,
+        "varDesc": "The Patient name value will be fetched from the PatientEntity ",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "supportPhoneNo"
       },
       {
-        "type": "STATIC_TEXT",
-        "value": "wmnhealthcareservices.com"
+        "varId": 5,
+        "varDesc": "The Patient name value will be fetched from the PatientEntity ",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "appUrl"
       }
     ],
     "sms": [
       {
-        "type": "ENTITY_COLUMN_NAME",
-        "value": "name"
+        "varId": 1,
+        "varDesc": "The Patient name fetched from the PatientEntity ",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "name"
       },
       {
-        "type": "STATIC_TEXT",
-        "value": "WMN Doctors"
+        "varId": 2,
+        "varDesc": "Facility Name ",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "appName"
       },
       {
-        "type": "ENTITY_COLUMN_NAME",
-        "value": "patientId"
+        "varId": 3,
+        "varDesc": "The Patient ID  fetched from the PatientEntity ",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "patientId"
       },
       {
-        "type": "STATIC_URL",
-        "value": "wmnhealthcareservices.com"
+        "varId": 4,
+        "varDesc": "Website URL",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "appUrl"
       }
     ]
   }

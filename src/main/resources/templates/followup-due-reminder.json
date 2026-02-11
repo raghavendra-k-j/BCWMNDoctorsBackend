@@ -1,0 +1,43 @@
+{
+  "templateCode": "FOLLOWUP_DUE",
+  "templateName": "FollowupDueReminder",
+  "contentWa": "Hi {{1}} , your follow-up consultation with {{2}} is due. To schedule, call {{3}} or book from your portal",
+  "contentSms": "Your follow-up visit with {#alphanumeric#} is due. To schedule or reschedule call {#alphanumeric#} -WMN Healthcare Services Pvt Ltd",
+  "notificationMode": {
+    "whatsapp": [
+      {
+        "varId": 1,
+        "varDesc": "Patient name",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "name"
+      },
+      {
+        "variable": 2,
+        "description": "Doctor name for whom follow-up is due",
+        "type": "ENTITY_COLUMN_NAME",
+        "value": "doctorName"
+      },
+      {
+        "variable": 3,
+        "description": "Hospital contact number for scheduling follow-up",
+        "type": "ENTITY_COLUMN_NAME",
+        "value": "supportNumber"
+      }
+    ],
+    "sms": [
+      {
+        "variable": 1,
+        "description": "Doctor name for whom follow-up is due",
+        "type": "ENTITY_COLUMN_NAME",
+        "value": "doctorName"
+      },
+      {
+        "variable": 2,
+        "description": "Hospital contact number for scheduling follow-up",
+        "type": "ENTITY_COLUMN_NAME",
+        "value": "supportNumber"
+      }
+    ]
+  }
+}

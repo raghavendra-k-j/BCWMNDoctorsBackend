@@ -1,0 +1,46 @@
+{
+  "templateCode": "OTP_FIRST_TIME",
+  "templateName": "FirstTimeOTPAuthentication",
+  "notificationMode": {
+    "whatsapp": [
+      {
+        "variable": 1,
+        "description": "Application or platform name for which first-time login is initiated",
+        "type": "ENTITY_COLUMN_NAME",
+        "value": "platformName"
+      },
+      {
+        "variable": 2,
+        "description": "One-time password generated for first-time authentication",
+        "type": "ENTITY_COLUMN_NAME",
+        "value": "otp"
+      },
+      {
+        "variable": 3,
+        "description": "OTP validity duration in minutes",
+        "type": "ENTITY_COLUMN_NAME",
+        "value": "otpValidityMinutes"
+      }
+    ],
+    "sms": [
+      {
+        "variable": 1,
+        "description": "Application or platform name for which first-time login is initiated",
+        "type": "ENTITY_COLUMN_NAME",
+        "value": "platformName"
+      },
+      {
+        "variable": 2,
+        "description": "One-time password generated for first-time authentication",
+        "type": "ENTITY_COLUMN_NAME",
+        "value": "otp"
+      },
+      {
+        "variable": 3,
+        "description": "OTP validity duration in minutes",
+        "type": "ENTITY_COLUMN_NAME",
+        "value": "otpValidityMinutes"
+      }
+    ]
+  }
+}

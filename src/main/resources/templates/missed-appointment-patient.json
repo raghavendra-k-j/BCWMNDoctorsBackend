@@ -1,0 +1,55 @@
+{
+  "templateCode": "APPT_MISSED_PATIENT",
+  "templateName": "MissedAppointmentAlertPatient",
+  "contentWa": "Hi {{1}}, you missed your appointment with {{2}} on {{3}}.\nPlease reschedule at your convenience. Call {{4}} to book the appointment",
+  "contentSms": "You missed your appointment with {#alphanumeric#} on {#alphanumeric#}. For rescheduling call {#alphanumeric#} -WMN Healthcare Services Pvt Ltd",
+  "notificationMode": {
+    "whatsapp": [
+      {
+        "varId": 1,
+        "varDesc": "Patient name",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "name"
+      },
+      {
+        "variable": 2,
+        "description": "Doctor name",
+        "type": "ENTITY_COLUMN_NAME",
+        "value": "doctorName"
+      },
+      {
+        "variable": 3,
+        "description": "Appointment date",
+        "type": "ENTITY_COLUMN_NAME",
+        "value": "appointmentDate"
+      },
+      {
+        "variable": 4,
+        "description": "Hospital contact number",
+        "type": "ENTITY_COLUMN_NAME",
+        "value": "supportNumber"
+      }
+    ],
+    "sms": [
+      {
+        "variable": 1,
+        "description": "Doctor name",
+        "type": "ENTITY_COLUMN_NAME",
+        "value": "doctorName"
+      },
+      {
+        "variable": 2,
+        "description": "Appointment date",
+        "type": "ENTITY_COLUMN_NAME",
+        "value": "appointmentDate"
+      },
+      {
+        "variable": 3,
+        "description": "Hospital contact number",
+        "type": "ENTITY_COLUMN_NAME",
+        "value": "supportNumber"
+      }
+    ]
+  }
+}

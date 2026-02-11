@@ -16,6 +16,7 @@ import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
 import sentia.aryamba.clinic_mgmt.core.exception.Severity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.config.ApptThreadConfig;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptMessageData;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptPaymentEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptConfirmResultDto;
@@ -30,6 +31,8 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.AppSlotBookingHelper;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptConfirmationHelper;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptHelper;
+import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.handler.NotificationMessageHandler;
+import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.use_case.NotificationUseCase;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.PatientHelperService;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.PgOrderDetails;
@@ -71,6 +74,8 @@ public class AcceptPaymentApi {
     private final ExecutorService apptRefundExecutor;
 
     private final ApptRefundExecutorService apptRefundExecutorService;
+
+    private final NotificationMessageHandler notificationMessageHandler;
 
 
     @Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.READ_COMMITTED)
@@ -192,7 +197,25 @@ public class AcceptPaymentApi {
                     @Override
                     public void afterCommit() {
                         apptConfirmedEventExecutor.submit(() -> {
-                            //TODO: Send Notification
+
+                            StaffEntity staff = staffHelperService.getByFacilityIdAndStaffId(facilityId, apptEntity.getDoctorId());
+                            PatientEntity patient = patientHelperService.getByFacilityIdAndPatientId(facilityId, apptEntity.getPatientId());
+
+                            //todo check for not null/empty - create one mtd
+                            ApptMessageData apptMessageData = new ApptMessageData();
+                            apptMessageData.setPatientName(patient.getName());
+                            apptMessageData.setPatientPhone(patient.getPhone());
+                            apptMessageData.setPatientWhatsappPhoneno(patient.getWhatsappNo());
+                            apptMessageData.setDoctorName(staff.getFirstName()); //recheck full or firstname
+                            apptMessageData.setApptDate(apptEntity.getApptDate());
+                            apptMessageData.setApptTime("");// todo
+
+
+                            if (apptEntity.getStatus().equals(ApptStatus.CONFIRMED)) {
+                                //sendEmail(eventDto);
+                                notificationMessageHandler.triggerNotification(apptMessageData, NotificationUseCase.AppointmentBookingConfirmationPatient, patient.getPhone(), patient.getWhatsappNo());
+                            }
+
                             log.debug("Appointment confirmed for appointment ID: {}", apptEntity.getApptId());
                         });
                     }

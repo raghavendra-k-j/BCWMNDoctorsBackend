@@ -12,11 +12,9 @@ import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PhoneOtpChannel;
+import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.message_builder.MessageTemplateData;
 import sentia.aryamba.clinic_mgmt.modules.verification.constants.VerificationConst;
 import sentia.aryamba.clinic_mgmt.modules.verification.models.VerificationIntent;
 import sentia.aryamba.clinic_mgmt.modules.verification.models.VerificationStatus;
@@ -32,7 +30,7 @@ import sentia.aryamba.clinic_mgmt.modules.verification.models.VerificationStatus
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-public class VerificationEntity {
+public class VerificationEntity  {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -115,4 +113,3 @@ public class VerificationEntity {
         return LocalDateTime.now().isAfter(expiresAt);
     }
 }
-
