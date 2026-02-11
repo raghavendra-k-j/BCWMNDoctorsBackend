@@ -136,7 +136,7 @@ public class VisitHistoryUpsertService {
         }
 
         // Save prescriptions
-        List<PrescriptionDetailsEntity> presList = buildPrescriptionEntities(req.getPrescriptions(), visit);
+        List<PrescriptionDetailsEntity> presList = buildPrescriptionEntities(req.getPrescriptions(), visit,ctx);
 
         // Save investigations
         List<InvestigationHistoryEntity> invList = buildInvestigationEntities(req.getInvestigations(), visit);
@@ -227,11 +227,14 @@ public class VisitHistoryUpsertService {
 
     private List<PrescriptionDetailsEntity> buildPrescriptionEntities(
             List<PrescriptionReq> list,
-            VisitHistoryEntity visit) {
+            VisitHistoryEntity visit, VisitUpsertContext ctx ) {
         if (list == null) return List.of();
 
         return list.stream().map(req -> {
             PrescriptionDetailsEntity p = new PrescriptionDetailsEntity();
+            if(ctx.isUpdate() && (req.getId()!=null || req.getId()!=0))
+                p.setPresscriptionId(req.getId());
+
             p.setVisitId(visit.getVisitId());
             p.setPatientId(visit.getPatientId());
             p.setDoctorId(visit.getDoctorId());
