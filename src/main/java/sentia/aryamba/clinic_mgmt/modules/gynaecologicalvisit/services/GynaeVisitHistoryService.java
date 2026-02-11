@@ -350,7 +350,7 @@ public class GynaeVisitHistoryService {
 
         return new VisitSummaryForPrint(visit.getVisitDate(),visit.getVisitTime(),visit.getConsultationMode(),gynaecologyEntity.getPresentComplaints(),
                 scans,labs,visit.getAdvice(),visit.getFollowUpDate(),visit.getFollowUpMode(),
-                visit.getFollowUpInstruction(),patientId,patientEntity.get().getName(),patientEntity.get().getAge(),patientEntity.get().getPhone(),
+                visit.getFollowUpInstruction(),visit.getFollowUpUnit(),visit.getFollowUpValue(),patientId,patientEntity.get().getName(),patientEntity.get().getAge(),patientEntity.get().getPhone(),
                 visit.getDoctorName(),doctorSignature,doctorQualification,doctorRegistrationNo,diagnosisEntityList,prescriptions);
     }
 }

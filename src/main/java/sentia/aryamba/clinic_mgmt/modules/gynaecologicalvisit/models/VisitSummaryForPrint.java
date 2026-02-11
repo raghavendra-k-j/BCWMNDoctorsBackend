@@ -35,6 +35,8 @@ public class VisitSummaryForPrint {
     private LocalDate followUpDate;
     private String followUpMode;
     private String followUpInstruction;
+    private String followUpUnit;
+    private Integer followUpValue;
 
 
 
