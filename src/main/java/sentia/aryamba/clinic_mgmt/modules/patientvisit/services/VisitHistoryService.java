@@ -337,6 +337,7 @@ public class VisitHistoryService {
                                 InvestigationHistoryEntity::getVisitId
                         ));
 
+
         List<VisitListItemDTO> items = page.getContent()
                 .stream()
                 .map(visit -> VisitListItemDTO.toDTO(
