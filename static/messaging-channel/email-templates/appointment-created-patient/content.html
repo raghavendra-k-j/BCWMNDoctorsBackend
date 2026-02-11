@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            color: #343A40;
+            margin: 0;
+            padding: 0;
+            background-color: #E9ECEF;
+        }
+        .wrapper {
+            padding: 20px;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background-color: #FFFFFF;
+            border: 1px solid #DEE2E6;
+            border-radius: 0px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.07);
+            overflow: hidden;
+        }
+        .header {
+            background-color: #3B82F6;
+            padding: 12px 20px;
+            min-height: 48px;
+        }
+        .header h1 {
+            margin: 0;
+            color: #FFFFFF;
+            font-size: 22px;
+            font-weight: 700;
+        }
+        .content {
+            padding: 24px 28px;
+        }
+        .greeting {
+            margin: 0 0 8px 0;
+            font-size: 14px;
+            color: #343A40;
+        }
+        .purpose {
+            margin: 0 0 16px 0;
+            font-size: 14px;
+            color: #343A40;
+        }
+        .alert-box {
+            background-color: #FFFBEB;
+            border-left: 4px solid #F59E0B;
+            border-radius: 0px;
+            padding: 12px 16px;
+            margin: 16px 0;
+        }
+        .alert-title {
+            color: #B45309;
+            font-weight: 600;
+            font-size: 14px;
+            margin: 0 0 6px 0;
+        }
+        .alert-text {
+            color: #1A1D23;
+            font-size: 14px;
+            margin: 0;
+        }
+        .appointment-box {
+            background-color: #3B82F6;
+            padding: 16px 20px;
+            border-radius: 0px;
+            margin: 16px 0;
+            color: #FFFFFF;
+        }
+        .appointment-date {
+            font-size: 16px;
+            font-weight: 600;
+            margin: 0 0 4px 0;
+        }
+        .appointment-time {
+            font-size: 14px;
+            opacity: 0.9;
+            margin: 0 0 10px 0;
+        }
+        .appointment-info {
+            font-size: 13px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(255,255,255,0.3);
+            margin: 0;
+        }
+        .info-box {
+            background-color: #F0F9FF;
+            border-left: 4px solid #0EA5E9;
+            border-radius: 0px;
+            padding: 12px 16px;
+            margin: 16px 0;
+        }
+        .info-title {
+            color: #0369A1;
+            font-weight: 600;
+            font-size: 14px;
+            margin: 0 0 8px 0;
+        }
+        .info-text {
+            color: #0369A1;
+            font-size: 14px;
+            margin: 0;
+            line-height: 1.5;
+        }
+        .button-section {
+            margin: 12px 0;
+            text-align: center;
+        }
+        .button {
+            display: inline-block;
+            min-width: 120px;
+            padding: 8px 20px;
+            background-color: #3B82F6;
+            color: #FFFFFF;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 14px;
+            border-radius: 0px;
+            margin: 0 8px;
+        }
+        .button-secondary {
+            background-color: #FFFFFF;
+            border: 2px solid #3B82F6;
+            color: #3B82F6;
+        }
+        .button-pay {
+            background-color: #F59E0B;
+        }
+        .divider {
+            border: none;
+            border-top: 1px solid #E9ECEF;
+            margin: 16px 0;
+        }
+        .support-note {
+            font-size: 14px;
+            color: #6C757D;
+            margin: 0 0 8px 0;
+        }
+        .note {
+            font-size: 12px;
+            color: #9CA3AF;
+            margin: 0;
+        }
+        .footer {
+            background-color: #334155;
+            padding: 12px 20px;
+        }
+        .footer-text {
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.7);
+            margin: 0 0 4px 0;
+        }
+        .footer a {
+            color: #FFFFFF;
+            text-decoration: underline;
+        }
+        .footer-name {
+            color: #FFFFFF;
+            font-weight: 600;
+        }
+
+        @media (max-width: 480px) {
+            .content, .footer {
+                padding: 12px 14px;
+            }
+            .button {
+                display: block;
+                width: 100%;
+                margin: 8px 0;
+            }
+            .detail-row {
+                display: block;
+            }
+            .detail-label, .detail-value {
+                display: block;
+                width: 100%;
+            }
+            .detail-label {
+                margin-bottom: 4px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="wrapper">
+        <div class="container">
+            <div class="header">
+                <h1>Appointment Booked</h1>
+            </div>
+
+            <div class="content">
+                <p class="greeting">Dear <span th:text="${patientName}">Patient</span>,</p>
+                <p class="purpose">Your appointment has been reserved. Please complete the payment to confirm your booking.</p>
+
+                <div class="alert-box">
+                    <p class="alert-title">Action Required</p>
+                    <p class="alert-text" th:text="${holdExpiryNote}">Complete payment before the hold expires to secure your appointment.</p>
+                </div>
+
+                <div class="appointment-box">
+                    <p class="appointment-date" th:text="${appointmentDate}">Thursday, 16 January 2026</p>
+                    <p class="appointment-time" th:text="${startTime} + ' - ' + ${endTime}">10:30 AM - 11:00 AM</p>
+                    <p class="appointment-info">
+                        Doctor: Dr. <span th:text="${doctorName}">Doctor Name</span><br>
+                        Amount: <span th:text="${totalAmount}">Rs. 500</span>
+                    </p>
+                </div>
+
+                <div th:if="${isOnline}" class="info-box">
+                    <p class="info-title">Online Consultation</p>
+                    <p class="info-text">The meeting link will be sent to your email once payment is completed.</p>
+                </div>
+
+                <div th:if="${!isOnline}" class="info-box">
+                    <p class="info-title">Visit Location</p>
+                    <p class="info-text">
+                        <span th:text="${branchName}">Branch</span><br>
+                        <span th:text="${branchAddress}">Address</span>
+                    </p>
+                </div>
+
+                <div class="button-section">
+                    <a th:href="${paymentLink}" class="button button-pay">Pay Now</a>
+                    <a th:href="${appointmentLink}" class="button button-secondary">View Appointment</a>
+                </div>
+
+                <p class="note">If you need to reschedule or cancel, please do so before completing payment.</p>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="footer">
+                <p class="footer-text">For questions, contact us at <a th:href="'mailto:' + ${facilityEmail}" th:text="${facilityEmail}">support@clinic.com</a> or call <span th:text="${facilityPhone}">+91 98765 43210</span>.</p>
+                <p class="footer-text">Regards,<br><span class="footer-name" th:text="${facilityName}">Clinic</span></p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
