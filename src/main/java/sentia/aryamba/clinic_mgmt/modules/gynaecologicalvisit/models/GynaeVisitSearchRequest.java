@@ -25,5 +25,5 @@ public class GynaeVisitSearchRequest {
 
     // sorting
     private String sortBy = "visitHeaderId";
-    private String sortDirection = "ASC";
+    private String sortDirection = "DESC";
 }

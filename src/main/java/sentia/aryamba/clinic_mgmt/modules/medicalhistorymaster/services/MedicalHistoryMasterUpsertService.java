@@ -8,10 +8,7 @@ import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
-import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
-import sentia.aryamba.clinic_mgmt.i18n.MDoctorAvailability;
-import sentia.aryamba.clinic_mgmt.i18n.MMedicalHistory;
-import sentia.aryamba.clinic_mgmt.i18n.MPatientMgmt;
+import sentia.aryamba.clinic_mgmt.i18n.*;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorymaster.MedicalHistoryMasterUpsertContext;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorymaster.entity.MedicalHistoryMaster;
@@ -128,7 +125,7 @@ public class MedicalHistoryMasterUpsertService {
                     .existsByCategoryAndName(req.getCategory(), req.getName());
 
             if (exists) {
-                return HttpError.conflict(ms.get(MDoctorAvailability.doctoravailability_exists_for_selecteddates_details));
+                return HttpError.conflict(ms.get(MMedicalHistoryMaster.medicalhistorymaster_data_exists));
 
             }
         }
