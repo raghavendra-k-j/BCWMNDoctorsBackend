@@ -1,17 +1,21 @@
 package sentia.aryamba.clinic_mgmt.modules.patientmgmt.services;
 
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import lombok.RequiredArgsConstructor;
-import lombok.SneakyThrows;
-import lombok.extern.slf4j.Slf4j;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.validation.annotation.Validated;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import lombok.RequiredArgsConstructor;
+import lombok.SneakyThrows;
+import lombok.extern.slf4j.Slf4j;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
@@ -38,10 +42,6 @@ import sentia.aryamba.clinic_mgmt.modules.userpassword.UserPasswordRepo;
 import sentia.aryamba.clinic_mgmt.modules.usertoken.UserTokenEntity;
 import sentia.aryamba.clinic_mgmt.modules.usertoken.UserTokenNotificationService;
 import sentia.aryamba.clinic_mgmt.modules.usertoken.UserTokenService;
-
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 
 /**
  * Handles Patient Create, Update and Deactivate operations.
@@ -256,7 +256,7 @@ public class PatientUpsertService {
                 entity.setCreatedBy(req.getPatientId());
         }
         if(actor !=null )
-        entity.setUpdatedBy(actor.getId());;
+        entity.setUpdatedBy(actor.getActorId());;
 
         // Basic Fields
         entity.setBranchId(branchId); // TODO: Remove it once branch logic is clear
@@ -343,7 +343,7 @@ public class PatientUpsertService {
         patientEntity.setIsActive(false);
         patientEntity.setInactivatedAt(now);
         patientEntity.setInactivatedReason(reason);
-        patientEntity.setUpdatedBy(actor.getId());;
+        patientEntity.setUpdatedBy(actor.getActorId());
 
         // Persist Patient
         patientEntity = patientRepo.save(patientEntity);

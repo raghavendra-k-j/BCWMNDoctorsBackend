@@ -65,7 +65,6 @@ public class CancelApptApi {
     @Qualifier(ApptThreadConfig.APPT_REFUND_EXECUTOR)
     private final ExecutorService apptRefundExecutor;
 
-    private final StaffHelperService staffHelperService;
     private final NotificationMessageHandler notificationMessageHandler;
     private final ApptMessageDataMapper apptMessageDataMapper;
 
