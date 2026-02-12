@@ -31,6 +31,7 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.AppSlotBookingHelper;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptConfirmationHelper;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptHelper;
+import sentia.aryamba.clinic_mgmt.modules.commons.services.DateTimeUtils;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.handler.NotificationMessageHandler;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.use_case.NotificationUseCase;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
@@ -76,6 +77,7 @@ public class AcceptPaymentApi {
     private final ApptRefundExecutorService apptRefundExecutorService;
 
     private final NotificationMessageHandler notificationMessageHandler;
+    private final DateTimeUtils dateTimeUtils;
 
 
     @Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.READ_COMMITTED)
@@ -207,8 +209,8 @@ public class AcceptPaymentApi {
                             apptMessageData.setPatientPhone(patient.getPhone());
                             apptMessageData.setPatientWhatsappPhoneno(patient.getWhatsappNo());
                             apptMessageData.setDoctorName(staff.getFirstName()); //recheck full or firstname
-                            apptMessageData.setApptDate(apptEntity.getApptDate());
-                            apptMessageData.setApptTime("");// todo
+                            apptMessageData.setApptDate(dateTimeUtils.fmtDate(apptEntity.getApptDate()));
+                            apptMessageData.setApptTime(dateTimeUtils.fmtTime(slot.getStartsAt()));
 
 
                             if (apptEntity.getStatus().equals(ApptStatus.CONFIRMED)) {

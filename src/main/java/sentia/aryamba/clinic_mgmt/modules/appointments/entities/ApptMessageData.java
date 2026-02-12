@@ -15,7 +15,7 @@ import java.time.LocalDate;
 public class ApptMessageData extends MessageTemplateData {
     public String patientName;
     public String doctorName;
-    public LocalDate apptDate;
+    public String apptDate;
     public String apptTime;
     public String meetingLink;
     public String patientPhone;
