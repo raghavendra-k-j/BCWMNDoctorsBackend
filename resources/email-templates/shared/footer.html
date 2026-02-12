@@ -1,0 +1,48 @@
+<div th:fragment="footer" th:if="${footerType == null or footerType == 'standard'}">
+    <p class="note" th:if="${note != null}" th:text="${note}">
+        This link is valid for a limited period of time. If you did not expect this email, please contact us.
+    </p>
+    <p style="margin: 8px 0 0 0;">
+        <span th:text="${supportText}">Need help?</span> Call
+        <a th:href="${supportPhone1Link}" href="tel:+919876543210" class="support-link" th:text="${supportPhone1}">+91 98765 43210</a>
+        or email <a th:href="${supportEmailLink}" href="mailto:support@wmnhealthcare.com" class="support-link" th:text="${supportEmail}">support@wmnhealthcare.com</a>
+    </p>
+    <p style="margin: 8px 0 0 0; font-size: 12px; color: #64748B;">
+        &copy; <span th:text="${currentYear}">2026</span>
+        <a th:href="${facilityWebsiteUrl}" href="#" class="facility-link" th:text="${facilityName}">WMN Healthcare</a>.
+        All rights reserved.
+    </p>
+</div>
+
+<div th:fragment="footer-with-regards" th:if="${footerType == 'withRegards'}">
+    <p class="note" th:if="${note != null}" th:text="${note}">
+        This link is valid for a limited period of time. If you did not expect this email, please contact us.
+    </p>
+    <p style="margin: 8px 0 0 0;">
+        Regards,<br>
+        <a th:href="${facilityWebsiteUrl}" href="#" class="facility-link" th:text="${facilityName}">WMN Healthcare</a>
+    </p>
+    <p class="note">
+        <span th:text="${supportText}">Need help?</span> Call
+        <a th:href="${supportPhone1Link}" href="tel:+919876543210" class="support-link" th:text="${supportPhone1}">+91 98765 43210</a>
+        or email <a th:href="${supportEmailLink}" href="mailto:support@wmnhealthcare.com" class="support-link" th:text="${supportEmail}">support@wmnhealthcare.com</a>
+    </p>
+    <p style="margin: 8px 0 0 0; font-size: 12px; color: #64748B;">
+        &copy; <span th:text="${currentYear}">2026</span>
+        <a th:href="${facilityWebsiteUrl}" href="#" class="facility-link" th:text="${facilityName}">WMN Healthcare</a>.
+        All rights reserved.
+    </p>
+</div>
+
+<div th:fragment="footer-minimal" th:if="${footerType == 'minimal'}">
+    <p style="margin: 8px 0 0 0;">
+        <span th:text="${supportText}">Need help?</span> Call
+        <a th:href="${supportPhone1Link}" href="tel:+919876543210" class="support-link" th:text="${supportPhone1}">+91 98765 43210</a>
+        or email <a th:href="${supportEmailLink}" href="mailto:support@wmnhealthcare.com" class="support-link" th:text="${supportEmail}">support@wmnhealthcare.com</a>
+    </p>
+    <p style="margin: 8px 0 0 0; font-size: 12px; color: #64748B;">
+        &copy; <span th:text="${currentYear}">2026</span>
+        <a th:href="${facilityWebsiteUrl}" href="#" class="facility-link" th:text="${facilityName}">WMN Healthcare</a>.
+        All rights reserved.
+    </p>
+</div>

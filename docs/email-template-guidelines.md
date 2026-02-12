@@ -13,81 +13,90 @@
 
 ### 1.1 Primary Colors
 Used in headers, primary CTA buttons, links, and key brand elements.
-Tailwind reference: `blue-500 / blue-600 / blue-50`
+Tailwind reference: `blue-600 / blue-700 / blue-50`
 
 | Token | Name | Hex | Tailwind Ref | Foreground Color | Foreground Hex | Usage |
 |---|---|---|---|---|---|---|
-| `--color-primary` | Blue | `#3B82F6` | `blue-500` | White | `#FFFFFF` | Header background, primary CTA button background |
-| `--color-primary-soft` | Soft Blue | `#EFF6FF` | `blue-50` | Primary Dark | `#1D4ED8` | OTP block background, highlight bands, info sections |
-| `--color-primary-dark` | Medium Blue | `#2563EB` | `blue-600` | White | `#FFFFFF` | Button hover state background, strong emphasis areas |
+| `--color-primary` | Royal Blue | `#2563EB` | `blue-600` | White | `#FFFFFF` | Header background, primary CTA button background |
+| `--color-primary-soft` | Soft Blue | `#EFF6FF` | `blue-50` | Royal Blue | `#2563EB` | OTP block background, highlight bands, info sections |
+| `--color-primary-dark` | Deep Blue | `#1D4ED8` | `blue-700` | White | `#FFFFFF` | Button hover state background, strong emphasis areas |
 
 ---
 
 ### 1.2 Secondary Colors
-Used for subheadings, secondary actions, structural blocks, and the footer.
-Tailwind reference: `slate-500 / slate-700 / slate-50`
+Used for subheadings, secondary actions, structural blocks, and supporting elements.
+Tailwind reference: `indigo-500 / indigo-600 / indigo-50`
 
 | Token | Name | Hex | Tailwind Ref | Foreground Color | Foreground Hex | Usage |
 |---|---|---|---|---|---|---|
-| `--color-secondary` | Slate | `#64748B` | `slate-500` | White | `#FFFFFF` | Secondary button background, subheading text on light backgrounds |
-| `--color-secondary-soft` | Soft Slate | `#F8FAFC` | `slate-50` | Slate Dark | `#334155` | Card backgrounds, sidebar blocks |
-| `--color-secondary-dark` | Slate Dark | `#334155` | `slate-700` | White | `#FFFFFF` | Footer background |
+| `--color-secondary` | Indigo | `#6366F1` | `indigo-500` | White | `#FFFFFF` | Secondary button background, accent links |
+| `--color-secondary-soft` | Soft Indigo | `#EEF2FF` | `indigo-50` | Indigo Dark | `#4338CA` | Card backgrounds, sidebar blocks |
+| `--color-secondary-dark` | Indigo Dark | `#4338CA` | `indigo-600` | White | `#FFFFFF` | Supporting dark areas, badges |
 
 ---
 
-### 1.3 Neutral / Tonal Colors
-Used for the email body, text hierarchy, dividers, and table backgrounds.
+### 1.3 Surface & Panel Colors
+Clean, modern surfaces with subtle warmth instead of pure grays.
+Tailwind reference: `blue-gray` / `warm-gray` palette
 
 | Token | Name | Hex | Foreground Color | Foreground Hex | Usage |
 |---|---|---|---|---|---|
-| `--color-neutral-100` | White | `#FFFFFF` | Near Black | `#1A1D23` | Main email body background |
-| `--color-neutral-200` | Off White | `#F8F9FA` | Dark Gray | `#343A40` | Table/card backgrounds, action item block background |
-| `--color-neutral-300` | Light Gray | `#E9ECEF` | Dark Gray | `#343A40` | Outer email wrapper background, dividers |
-| `--color-neutral-400` | Mid Gray | `#CED4DA` | Dark Gray | `#343A40` | Borders, input outlines — not used as a text background |
-| `--color-neutral-600` | Body Gray | `#6C757D` | White | `#FFFFFF` | Used as text color on white/light backgrounds only, not as a background |
-| `--color-neutral-800` | Dark Gray | `#343A40` | White | `#FFFFFF` | Primary body text color, action item left border, dark badge backgrounds |
-| `--color-neutral-900` | Near Black | `#1A1D23` | White | `#FFFFFF` | Heading text color — not used as a background in emails |
-
-> **Note on neutrals:** `--color-neutral-600`, `--color-neutral-800`, and `--color-neutral-900` are primarily used as **text colors on light backgrounds**, not as backgrounds themselves. If ever used as a background (e.g. a dark badge), the foreground must be `#FFFFFF`.
+| `--color-surface-primary` | White | `#FFFFFF` | Near Black | `#0F172A` | Main email body background |
+| `--color-surface-secondary` | Cool White | `#F8FAFC` | Slate Dark | `#334155` | Table/card backgrounds, elevated panels |
+| `--color-surface-tertiary` | Light Slate | `#F1F5F9` | Slate | `#475569` | Action item blocks, alternate backgrounds |
+| `--color-border-light` | Border Gray | `#E2E8F0` | Slate | `#475569` | Dividers, card borders |
+| `--color-border-medium` | Border Slate | `#CBD5E1` | Slate | `#475569` | Input borders, stronger dividers |
 
 ---
 
-### 1.4 Accent Colors
-Used sparingly for badges, pills, and callout icons only — never for large areas.
-Tailwind reference: `amber-500 / amber-50 / violet-500 / violet-50`
+### 1.4 Text Hierarchy Colors
+Rich, readable text colors with proper contrast.
+
+| Token | Name | Hex | Usage |
+|---|---|---|---|
+| `--color-text-primary` | Near Black | `#0F172A` | Primary body text, headings on white |
+| `--color-text-secondary` | Slate | `#475569` | Secondary text, captions, labels |
+| `--color-text-tertiary` | Light Slate | `#64748B` | Tertiary text, footnotes, timestamps |
+| `--color-text-inverse` | White | `#FFFFFF` | Text on dark backgrounds |
+
+---
+
+### 1.5 Accent Colors
+Used sparingly for badges, pills, and callout icons — never for large areas.
+Tailwind reference: `emerald-500 / violet-500`
 
 | Token | Name | Hex | Tailwind Ref | Foreground Color | Foreground Hex | Usage |
 |---|---|---|---|---|---|---|
-| `--color-accent-amber` | Amber | `#F59E0B` | `amber-500` | Near Black | `#1A1D23` | Badge background, icon color — amber is mid-tone, requires dark text |
-| `--color-accent-amber-soft` | Soft Amber | `#FFFBEB` | `amber-50` | Amber Dark | `#B45309` | Accent pill/badge background |
-| `--color-accent-violet` | Violet | `#8B5CF6` | `violet-500` | White | `#FFFFFF` | Special notice background, footer accent links |
-| `--color-accent-violet-soft` | Soft Violet | `#F5F3FF` | `violet-50` | Violet Dark | `#5B21B6` | Special notice block background |
+| `--color-accent-emerald` | Emerald | `#10B981` | `emerald-500` | White | `#FFFFFF` | Medical/health accent badges, "Verified" badges |
+| `--color-accent-emerald-soft` | Soft Emerald | `#ECFDF5` | `emerald-50` | Emerald Dark | `#047857` | Emerald accent pill background |
+| `--color-accent-violet` | Violet | `#8B5CF6` | `violet-500` | White | `#FFFFFF` | Premium badges, special notices |
+| `--color-accent-violet-soft` | Soft Violet | `#F5F3FF` | `violet-50` | Violet Dark | `#6D28D9` | Violet accent block background |
 
 ---
 
-### 1.5 Semantic Colors
+### 1.6 Semantic Colors
 Used to communicate status, outcomes, and urgency across all template types.
-Tailwind reference: `green-500 / amber-500 / red-500 / sky-500` with their `-50` soft backgrounds.
+Tailwind reference: `emerald-500 / amber-500 / rose-500 / sky-500` with their `-50` soft backgrounds.
 
 Each semantic color has two states — **solid** (used for left border, icon, and badge) and **soft** (used as the block background fill). Each state has its own foreground.
 
 #### Success
 | State | Token | Hex | Tailwind Ref | Foreground | Foreground Hex |
 |---|---|---|---|---|---|
-| Solid | `--color-success` | `#22C55E` | `green-500` | White | `#FFFFFF` |
-| Soft | `--color-success-soft` | `#F0FDF4` | `green-50` | Green Dark | `#15803D` |
+| Solid | `--color-success` | `#10B981` | `emerald-500` | White | `#FFFFFF` |
+| Soft | `--color-success-soft` | `#ECFDF5` | `emerald-50` | Emerald Dark | `#047857` |
 
 #### Warning
 | State | Token | Hex | Tailwind Ref | Foreground | Foreground Hex |
 |---|---|---|---|---|---|
-| Solid | `--color-warning` | `#F59E0B` | `amber-500` | Near Black | `#1A1D23` |
-| Soft | `--color-warning-soft` | `#FFFBEB` | `amber-50` | Amber Dark | `#B45309` |
+| Solid | `--color-warning` | `#F59E0B` | `amber-500` | Near Black | `#0F172A` |
+| Soft | `--color-warning-soft` | `#FFFBEB` | `amber-50` | Amber Dark | `#D97706` |
 
 #### Danger
 | State | Token | Hex | Tailwind Ref | Foreground | Foreground Hex |
 |---|---|---|---|---|---|
-| Solid | `--color-danger` | `#EF4444` | `red-500` | White | `#FFFFFF` |
-| Soft | `--color-danger-soft` | `#FEF2F2` | `red-50` | Red Dark | `#B91C1C` |
+| Solid | `--color-danger` | `#F43F5E` | `rose-500` | White | `#FFFFFF` |
+| Soft | `--color-danger-soft` | `#FFF1F2` | `rose-50` | Rose Dark | `#BE123C` |
 
 #### Info
 | State | Token | Hex | Tailwind Ref | Foreground | Foreground Hex |
@@ -95,39 +104,39 @@ Each semantic color has two states — **solid** (used for left border, icon, an
 | Solid | `--color-info` | `#0EA5E9` | `sky-500` | White | `#FFFFFF` |
 | Soft | `--color-info-soft` | `#F0F9FF` | `sky-50` | Sky Dark | `#0369A1` |
 
-> **Note:** Info uses `sky-500` instead of `blue-500` to remain visually distinct from the primary brand blue. Warning uses `amber-500` which is a mid-brightness color — it requires dark `#1A1D23` text, not white.
+> **Note:** Success uses `emerald-500` instead of plain green for a more modern, fresh medical aesthetic. Danger uses `rose-500` instead of pure red for a softer, less aggressive appearance. Info uses `sky-500` to remain visually distinct from the primary blue.
 
 **Rule:** Semantic solid colors are used only as left borders and icons. Semantic soft colors are the block background fill. Text inside the block always uses the soft foreground color, not the solid color.
 
 ---
 
-### 1.6 Color Pairing Quick Reference
+### 1.7 Color Pairing Quick Reference
 
 This table is the single reference an AI model or developer must consult before placing any text on any background.
 
 | Background Token | Background Hex | Text / Icon Color | Text Hex |
 |---|---|---|---|
-| `--color-primary` | `#3B82F6` | White | `#FFFFFF` |
-| `--color-primary-soft` | `#EFF6FF` | `--color-primary-dark` | `#1D4ED8` |
-| `--color-primary-dark` | `#2563EB` | White | `#FFFFFF` |
-| `--color-secondary` | `#64748B` | White | `#FFFFFF` |
-| `--color-secondary-soft` | `#F8FAFC` | `--color-secondary-dark` | `#334155` |
-| `--color-secondary-dark` | `#334155` | White | `#FFFFFF` |
-| `--color-neutral-100` | `#FFFFFF` | `--color-neutral-900` | `#1A1D23` |
-| `--color-neutral-200` | `#F8F9FA` | `--color-neutral-800` | `#343A40` |
-| `--color-neutral-300` | `#E9ECEF` | `--color-neutral-800` | `#343A40` |
-| `--color-success` (solid) | `#22C55E` | White | `#FFFFFF` |
-| `--color-success-soft` | `#F0FDF4` | Green Dark | `#15803D` |
-| `--color-warning` (solid) | `#F59E0B` | Near Black | `#1A1D23` |
-| `--color-warning-soft` | `#FFFBEB` | Amber Dark | `#B45309` |
-| `--color-danger` (solid) | `#EF4444` | White | `#FFFFFF` |
-| `--color-danger-soft` | `#FEF2F2` | Red Dark | `#B91C1C` |
+| `--color-primary` | `#2563EB` | White | `#FFFFFF` |
+| `--color-primary-soft` | `#EFF6FF` | `--color-primary` | `#2563EB` |
+| `--color-primary-dark` | `#1D4ED8` | White | `#FFFFFF` |
+| `--color-secondary` | `#6366F1` | White | `#FFFFFF` |
+| `--color-secondary-soft` | `#EEF2FF` | `--color-secondary-dark` | `#4338CA` |
+| `--color-secondary-dark` | `#4338CA` | White | `#FFFFFF` |
+| `--color-surface-primary` | `#FFFFFF` | `--color-text-primary` | `#0F172A` |
+| `--color-surface-secondary` | `#F8FAFC` | `--color-text-primary` | `#334155` |
+| `--color-surface-tertiary` | `#F1F5F9` | `--color-text-secondary` | `#475569` |
+| `--color-success` (solid) | `#10B981` | White | `#FFFFFF` |
+| `--color-success-soft` | `#ECFDF5` | Emerald Dark | `#047857` |
+| `--color-warning` (solid) | `#F59E0B` | Near Black | `#0F172A` |
+| `--color-warning-soft` | `#FFFBEB` | Amber Dark | `#D97706` |
+| `--color-danger` (solid) | `#F43F5E` | White | `#FFFFFF` |
+| `--color-danger-soft` | `#FFF1F2` | Rose Dark | `#BE123C` |
 | `--color-info` (solid) | `#0EA5E9` | White | `#FFFFFF` |
 | `--color-info-soft` | `#F0F9FF` | Sky Dark | `#0369A1` |
-| `--color-accent-amber` | `#F59E0B` | Near Black | `#1A1D23` |
-| `--color-accent-amber-soft` | `#FFFBEB` | Amber Dark | `#B45309` |
+| `--color-accent-emerald` | `#10B981` | White | `#FFFFFF` |
+| `--color-accent-emerald-soft` | `#ECFDF5` | Emerald Dark | `#047857` |
 | `--color-accent-violet` | `#8B5CF6` | White | `#FFFFFF` |
-| `--color-accent-violet-soft` | `#F5F3FF` | Violet Dark | `#5B21B6` |
+| `--color-accent-violet-soft` | `#F5F3FF` | Violet Dark | `#6D28D9` |
 
 
 
@@ -135,121 +144,223 @@ This table is the single reference an AI model or developer must consult before 
 
 ## 2. Typography
 
-| Role | Font | Weight | Size | Color Token |
-|---|---|---|---|---|
-| Email Title / H1 | Arial, sans-serif | 700 | 22px | `--color-neutral-900` |
-| Section Heading / H2 | Arial, sans-serif | 600 | 18px | `--color-neutral-900` |
-| Sub Heading / H3 | Arial, sans-serif | 600 | 15px | `--color-secondary` |
-| Body Text | Arial, sans-serif | 400 | 14px | `--color-neutral-800` |
-| Secondary Text / Caption | Arial, sans-serif | 400 | 12px | `--color-neutral-600` |
-| CTA Button — Primary / Danger | Arial, sans-serif | 700 | 14px | `#FFFFFF` (white — on dark solid background) |
-| CTA Button — Secondary / Ghost | Arial, sans-serif | 700 | 14px | `--color-primary` or `--color-neutral-800` (matches border color) |
-| Footer Text | Arial, sans-serif | 400 | 11px | `--color-neutral-600` |
+| Role | Font | Weight | Size | Color Token | Notes |
+|---|---|---|---|---|---|
+| Header Title (H2) | Arial, sans-serif | 600 | 20px | `--color-text-primary` (`#0F172A`) | Used in email header |
+| Section Heading (H3) | Arial, sans-serif | 600 | 16px | `--color-text-primary` (`#0F172A`) | Rarely needed in emails |
+| Body Text / Message | Arial, sans-serif | 400 | 14px | `--color-text-secondary` (`#475569`) | Main message paragraphs |
+| Highlight Box — Date/Title | Arial, sans-serif | 600 | 16px | `#FFFFFF` | Inside colored content boxes |
+| Highlight Box — Time/Subtitle | Arial, sans-serif | 400 | 14px | `#FFFFFF` (opacity 0.9) | Inside colored content boxes |
+| Highlight Box — Info Text | Arial, sans-serif | 400 | 13px | `#FFFFFF` | Tertiary info in colored boxes |
+| Detail Row — Label | Arial, sans-serif | 400 | 13px | `--color-text-secondary` | Data table labels |
+| Detail Row — Value | Arial, sans-serif | 500 | 13px | `--color-text-primary` | Data table values |
+| Alert Title | Arial, sans-serif | 600 | 14px | Semantic dark color | Title in alert/info boxes |
+| Alert Body | Arial, sans-serif | 400 | 13px | Semantic dark color | Body text in alert/info boxes |
+| Button Label | Arial, sans-serif | 600 | 14px | Determined by button background | See Section 4.9 |
+| Status Badge | Arial, sans-serif | 600 | 12px | Determined by badge background | See Section 4.4 |
+| Note / Help Text | Arial, sans-serif | 400 | 12px | `--color-text-tertiary` (`#64748B`) | Disclaimers, small print |
+| Footer Text | Arial, sans-serif | 400 | 13px | `--color-text-secondary` (`#475569`) | Body footer text |
+| Facility Name (Footer) | Arial, sans-serif | 600 | 13px | `--color-text-primary` (`#0F172A`) | Emphasized name in footer |
 
-**Rule:** Use Arial as the primary font stack to guarantee rendering across all email clients. Do not use web fonts or Google Fonts.
+**Font Stack Rule:** Use Arial as the primary font. For maximum compatibility across email clients, use the following fallback stack:
+```
+font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+```
+
+**Line Height:** Always use `1.5` for body text and `1.2` for headings.
 
 ---
 
 ## 3. Shape & Corner Rule
 
-> **All elements must use sharp, square corners. Border radius is `0px` everywhere — no exceptions. This includes the email card, header, buttons, alert boxes, tables, OTP blocks, badges, and the footer. This gives the template a formal, clinical, and structured appearance consistent with a hospital management system.**
+> **Use subtle corner radius for a modern, approachable aesthetic. Most elements have no radius (sharp corners), but key interactive and content blocks use small 4px radius for visual softness. Never use large rounded corners.**
+
+**Border Radius Rules:**
+- Email card wrapper: `0px` (sharp)
+- Header: `0px` (sharp)
+- Footer: `0px` (sharp)
+- Alert boxes, info boxes, location boxes: `0px` (sharp — the left border is the visual indicator)
+- CTA buttons: `0px` (sharp and formal)
+- Content highlight boxes (appointment box, data cards): `0px` (sharp)
+- Status badges: `0px` (sharp)
+- Detail/data tables: `0px` (sharp)
 
 ---
 
 ## 4. Layout & Structural Specifications
 
 ### 4.1 Email Wrapper
-- Outer wrapper background: `--color-neutral-300` (`#E9ECEF`)
+- Outer wrapper background: `--color-border-light` (`#E2E8F0`)
 - The email card must be horizontally centered within the wrapper
-- Max width: `600px`
-- Border: `1px solid #DEE2E6`
-- Border radius: `0px` — sharp corners
-- Box shadow: `0 2px 10px rgba(0, 0, 0, 0.07)`
-- Background: `--color-neutral-100` (`#FFFFFF`)
+- Max width: `560px` (optimized for readability)
+- Margin: `16px auto`
+- Padding: `24px`
+- Border: `1px solid --color-border-medium` (`#CBD5E1`)
+- Border radius: `0px`
+- Background: `--color-surface-primary` (`#FFFFFF`)
 
 ### 4.2 Header Block
-- Background: `--color-primary` (`#3B82F6`)
-- Height: Minimum `48px`
-- Padding: `12px 20px`
-- Contains: Logo (left-aligned) + optional tagline (right-aligned) OR logo centered
-- Logo must be white/inverted version on the primary blue header background
-- Do not place any body content in the header block
+- Background: transparent (no colored header block)
+- Border-bottom: `2px solid --color-primary` (`#2563EB`)
+- Padding-bottom: `12px`
+- Margin-bottom: `16px`
+- Contains: Title (H2) + inline status badge if applicable
+- **No full-width colored header** — keep the email body clean and minimal
+
+**Title styling:**
+- Font size: `20px`
+- Font weight: `600`
+- Color: `--color-text-primary` (`#0F172A`)
+- Margin: `0`
+
+**Status Badge (inline next to or below title):**
+- Display: `inline-block`
+- Background: depends on status (see section 4.4)
+- Padding: `4px 10px`
+- Font size: `12px`
+- Font weight: `600`
+- Border-radius: `0px`
+- Margin-top: `8px` (if placed below title)
 
 ### 4.3 Content Area
-- Background: `#FFFFFF`
-- Padding: `24px 28px`
+- Background: `--color-surface-primary` (`#FFFFFF`)
+- Padding: included in email wrapper (24px)
 - All text left-aligned
-- Greeting line (`Dear [Name],`) must always be the first text element after the header
-- Spacing between sections: `16px` margin — do not add excessive whitespace
+- Greeting line (`Dear [Name],`) immediately follows the header
+- Body messages use `--color-text-secondary` (`#475569`), font-size `14px`
+- Spacing between sections: `12px` to `16px` margin
 
-### 4.4 Semantic Alert Box (for status notifications)
-- Border radius: `0px`
-- **Left border: `4px solid [semantic color — solid variant]`** — this is the primary visual signal of the alert type
-- Background fill: soft version of the semantic color
-- Padding: `12px 16px`
-- Icon (optional): 14px icon matching the solid semantic color, placed left of the text
-- This block must be used for every status message — confirmed, cancelled, warning, info
+### 4.4 Status Badges
 
-### 4.5 Action Item Block
-Used whenever the email requires the user to take an action (e.g. verify OTP, confirm appointment, reset password, pay a bill).
-- Border radius: `0px`
-- **Left border: `4px solid --color-neutral-800`** — a strong dark neutral border signals that user action is required
-- Background: `--color-neutral-200` (`#F8F9FA`)
-- Padding: `12px 16px`
-- Label: 12px, `--color-neutral-600`, uppercase, letter-spacing `0.5px` — e.g. `ACTION REQUIRED`
-- Body text: 14px, `--color-neutral-800`
+Status badges appear inline in the header, NOT as full-width alert boxes.
 
-> **Left Border Rule — Summary:** Every block that communicates a status or requires attention must have a left border. The border color maps as follows:
-> - Success action or confirmation → `--color-success` (`#22C55E`)
-> - Warning or pending → `--color-warning` (`#F59E0B`)
-> - Danger or cancellation → `--color-danger` (`#EF4444`)
-> - Information or reminder → `--color-info` (`#0EA5E9`)
-> - Neutral action required → `--color-neutral-800` (`#343A40`)
+| Status | Background | Text Color | Use Case |
+|---|---|---|---|
+| Confirmed | `#ECFDF5` (emerald-50) | `#047857` (emerald-700) | Appointment confirmed, payment complete |
+| Pending Payment | `#FFFBEB` (amber-50) | `#92400E` (amber-800) | Payment required, action needed |
+| Cancelled | `#FFF1F2` (rose-50) | `#BE123C` (rose-700) | Appointment cancelled |
+| Rescheduled | `#EFF6FF` (blue-50) | `#1E40AF` (blue-800) | Appointment rescheduled |
 
-### 4.6 Detail / Data Table (for appointment info, booking details)
-- Background: `--color-neutral-200` (`#F8F9FA`)
-- Border: `1px solid --color-neutral-300`
-- Border radius: `0px`
-- Cell padding: `8px 14px`
-- Label column: 11px, `--color-neutral-600`, uppercase, letter-spacing `0.5px`
-- Value column: 14px, `--color-neutral-800`, font-weight `600`
-- Row divider: `1px solid --color-neutral-300`
+### 4.5 Content Highlight Box (Primary Emphasis Block)
 
-### 4.7 CTA Button
-- Primary CTA: Background `--color-primary` (`#3B82F6`), text `#FFFFFF`, border-radius `0px`, padding `8px 20px`
-- Secondary CTA: Background `#FFFFFF`, border `2px solid --color-primary` (`#3B82F6`), text `--color-primary` (`#3B82F6`), border-radius `0px`, padding `7px 20px`
-- Danger CTA (e.g. Cancel Appointment): Background `--color-danger` (`#EF4444`), text `#FFFFFF`, border-radius `0px`, padding `8px 20px`
-- Ghost / Neutral CTA (e.g. View Details): Background `--color-neutral-200` (`#F8F9FA`), border `1px solid --color-neutral-400` (`#CED4DA`), text `--color-neutral-800` (`#343A40`), border-radius `0px`, padding `8px 20px`
-- Minimum width: `120px`
+Used for the most important information — appointment details, booking summary, OTP code display.
 
-> **Button Text Color Rule:** Button text color is always determined by the button background — never by the brand color alone.
-> - Dark/solid background (primary blue, danger red) → always use `#FFFFFF` white text
-> - Light/outline background (secondary, ghost) → always use the border color or a dark neutral as text color
-> - Never place blue text on a blue background or red text on a red background
-- Centered, placed on its own row with `12px` margin above and below
-- Never use more than 2 buttons in one email
-- OTP and PIN codes must be displayed in a styled block — not as a button
-
-### 4.8 OTP / Code Block
-- Background: `--color-primary-soft` (`#EFF6FF`)
-- Border: `1px solid --color-primary`
-- **Left border: `4px solid --color-primary`** — consistent with the left border treatment
-- Border radius: `0px`
-- Padding: `14px 16px`
-- Code font size: `30px`, font-weight `700`, color `--color-primary-dark`, letter-spacing `8px`, centered
-- Expiry note below the code: 12px, `--color-neutral-600`
-
-### 4.9 Divider
-- `1px solid --color-neutral-300`
+**Appointment Box Variant** (colored background):
+- Background: `--color-primary` (`#2563EB`) OR `--color-secondary` (`#6366F1`)
+- Text color: `#FFFFFF`
+- Padding: `16px`
 - Margin: `16px 0`
+- Border-radius: `0px`
+
+**Content structure inside:**
+- Date/Title: `16px`, font-weight `600`, margin-bottom `4px`
+- Time/Subtitle: `14px`, opacity `0.9`
+- Additional info: `13px`, margin-top `10px`, padding-top `10px`, border-top `1px solid rgba(255,255,255,0.3)`
+
+**OTP Code Block Variant** (soft background):
+- Background: `--color-primary-soft` (`#EFF6FF`)
+- Border-left: `4px solid --color-primary` (`#2563EB`)
+- Padding: `16px`
+- Border-radius: `0px`
+- Code font size: `32px`, font-weight `700`, color `--color-primary-dark` (`#1D4ED8`), letter-spacing `8px`, centered
+- Expiry note: `12px`, color `--color-text-secondary`, centered, margin-top `8px`
+
+### 4.6 Alert / Action Required Box
+
+Used when the user must take immediate action or be aware of important information.
+
+- Background: semantic soft color (see section 1.6)
+- Border-left: `4px solid [semantic solid color]`
+- Padding: `12px`
+- Margin: `16px 0`
+- Border-radius: `0px`
+
+**Title (optional):** `14px`, font-weight `600`, color matches semantic dark shade, margin-bottom `6px`
+**Body text:** `13px`, color matches semantic dark shade
+
+**Nested detail box** (e.g., payment amount inside alert):
+- Background: `--color-surface-secondary` (`#F8FAFC`)
+- Padding: `12px`
+- Margin-top: `8px`
+- Use the detail row format (label/value pairs)
+
+### 4.7 Info / Location Box
+
+Used for supplementary information like visit locations, instructions, or notes.
+
+- Background: `--color-info-soft` (`#F0F9FF`) or other semantic soft
+- Border-left: `4px solid --color-info` (`#0EA5E9`)
+- Padding: `12px`
+- Margin: `12px 0`
+- Border-radius: `0px`
+
+**Title:** `13px`, font-weight `600`, color `--color-info` dark shade (`#0369A1`), margin-bottom `4px`
+**Body text:** `13px`, color matches semantic dark shade, margin `0`
+
+### 4.8 Detail / Data Section (Light Background)
+
+Used for displaying structured data like appointment details, patient info, invoice breakdowns.
+
+- Background: `--color-surface-secondary` (`#F8FAFC`)
+- Padding: `12px`
+- Margin: `12px 0`
+- Border: none OR `1px solid --color-border-light`
+- Border-radius: `0px`
+
+**Detail Row Format:**
+```
+Display: flex
+Justify-content: space-between
+Padding: 6px 0
+Font-size: 13px
+```
+- Label: `--color-text-secondary` (`#475569`)
+- Value: `--color-text-primary` (`#0F172A`), font-weight `500`
+
+### 4.9 CTA Buttons
+
+Buttons appear in a button section with `margin: 20px 0`. Multiple buttons can appear side-by-side with `margin-right: 8px` between them.
+
+**Button variants:**
+
+| Type | Background | Text | Border | Use Case |
+|---|---|---|---|---|
+| Primary | `--color-primary` (`#2563EB`) | `#FFFFFF` | none | Main action (View Appointment) |
+| Secondary / Pay | `--color-warning` (`#F59E0B`) | `#FFFFFF` | none | Payment, confirm payment |
+| Danger | `--color-danger` (`#F43F5E`) | `#FFFFFF` | none | Cancel appointment |
+| Ghost | `--color-surface-secondary` (`#F8FAFC`) | `--color-text-primary` | `1px solid --color-border-medium` | Reschedule, secondary actions |
+
+**Button styling:**
+- Display: `inline-block`
+- Padding: `10px 24px`
+- Font-size: `14px`
+- Font-weight: `600`
+- Border-radius: `0px`
+- Text-decoration: `none`
+- Margin-right: `8px` (for side-by-side buttons)
+- Margin-bottom: `8px` (allows wrapping on mobile)
 
 ### 4.10 Footer Block
-- Background: `--color-secondary-dark` (`#334155`)
-- Padding: `12px 20px`
-- Text color: `#FFFFFF` at 70% opacity for body, 100% for links
-- Contains: Hospital/Clinic name, contact info, unsubscribe link, legal disclaimer
-- Font size: `11px`
-- All footer links must be underlined
+
+- Margin-top: `20px`
+- Padding-top: `12px`
+- Border-top: `1px solid --color-border-light` (`#E2E8F0`)
+- Font-size: `13px`
+- Color: `--color-text-secondary` (`#475569`)
+
+**Facility name:** font-weight `600`, color `--color-text-primary` (`#0F172A`)
+
+**Note text** (disclaimers, help text):
+- Font-size: `12px`
+- Color: `--color-text-tertiary` (`#64748B`)
+- Margin-top: `12px`
+
+**No heavy footer background** — keep it minimal with just a top border separator.
+
+### 4.11 Divider
+- `1px solid --color-border-light` (`#E2E8F0`)
+- Margin: `16px 0` (use sparingly — section spacing is usually enough)
+
 
 ---
 
@@ -273,26 +384,109 @@ Used whenever the email requires the user to take an action (e.g. verify OTP, co
 
 ## 6. Content Structure Rules
 
-Every email must follow this exact block order:
+Every email must follow this structure, but not all blocks are required in every template — use only what's needed:
 
 ```
-1.  Header Block        — Logo, brand identity
-2.  Greeting            — "Dear [Patient/User Name],"
-3.  Purpose Statement   — One short paragraph: what this email is about
-4.  Semantic Alert Box  — Status summary (success / warning / danger / info)
-5.  Action Item Block   — Only if the user must take an action (left dark border)
-6.  Detail Table        — Appointment/booking/account details (if applicable)
-7.  OTP Block           — Only for OTP emails (replaces detail table)
-8.  Body Copy           — Additional instructions, notes, or context
-9.  CTA Button          — Primary action button (if applicable)
-10. Divider
-11. Support Note        — "If you have questions, contact us at [email/phone]"
-12. Footer Block        — Branding, legal, links
+1.  Header                     — Title + inline status badge (if applicable)
+2.  Greeting                   — "Dear [Patient/User Name],"
+3.  Opening Message            — 1-2 sentences: what this email is about
+4.  Content Highlight Box      — Main content (appointment details, OTP code, etc.)
+5.  Info / Location Box        — Supplementary info (if applicable)
+6.  Alert / Action Box         — Payment due, action required (if applicable)
+7.  Detail Section             — Structured data table (if applicable)
+8.  Button Section             — Primary action buttons (1-2 max)
+9.  Note / Help Text           — Small gray text with instructions or disclaimers
+10. Footer                     — Facility name, signature
 ```
+
+**Key differences from previous structure:**
+- No full-width colored header block — use minimal header with bottom border
+- Status is shown as an inline badge, not a full-width alert
+- Main content goes in a colored highlight box (like the purple appointment box)
+- Alert boxes are only used when action is truly required (payment, verification, etc.)
+- Footer is minimal — no dark background, just a top border separator
+
 
 ---
 
-## 7. Tone & Writing Guidelines
+## 7. Template Pattern Examples
+
+These patterns show how to structure common email types using the building blocks defined above.
+
+### 7.1 Appointment Booking (Payment Pending)
+```
+1. Header with "Appointment Booked" title + "PAYMENT PENDING" badge (amber)
+2. Greeting + opening message explaining reservation
+3. Content Highlight Box (primary blue) — appointment date, time, doctor, mode
+4. Location Box (if in-person) — blue left border, soft blue background
+5. Alert Box (amber) — payment due, expiry time, amount breakdown in nested detail section
+6. Button Section — "View Appointment" (primary) + "Pay Now" (amber)
+7. Note text — reschedule/cancel instructions
+8. Footer — facility name
+```
+
+### 7.2 Appointment Confirmed
+```
+1. Header with "Appointment Confirmed" title + "CONFIRMED" badge (emerald)
+2. Greeting + confirmation message
+3. Content Highlight Box (indigo/primary) — appointment details
+4. Location Box (if in-person)
+5. Detail Section — booking reference, patient info
+6. Button Section — "View Details" (primary) OR "Add to Calendar" (primary)
+7. Note text — "Need to reschedule? Contact us or visit your dashboard"
+8. Footer
+```
+
+### 7.3 OTP Verification
+```
+1. Header with "Verify Your Account" title (no badge)
+2. Greeting + explanation
+3. OTP Code Block — large code with expiry note
+4. Note text — "Don't share this code" + "Didn't request? Contact us"
+5. Footer
+```
+
+### 7.4 Appointment Reminder
+```
+1. Header with "Appointment Reminder" title + "UPCOMING" badge (blue)
+2. Greeting + reminder message
+3. Content Highlight Box (indigo) — appointment details
+4. Location Box (if in-person)
+5. Button Section — "View Details" (primary) + "Reschedule" (ghost)
+6. Note text — cancellation policy
+7. Footer
+```
+
+### 7.5 Payment Confirmation
+```
+1. Header with "Payment Received" title + "PAID" badge (emerald)
+2. Greeting + thank you message
+3. Detail Section — invoice breakdown, payment method, transaction ID
+4. Button Section — "Download Receipt" (primary)
+5. Note text — refund policy reference
+6. Footer
+```
+
+### 7.6 Appointment Cancelled
+```
+1. Header with "Appointment Cancelled" title + "CANCELLED" badge (rose)
+2. Greeting + cancellation acknowledgment
+3. Detail Section — cancelled appointment details, cancellation time
+4. Info Box (blue) — refund status or next steps
+5. Button Section — "Book New Appointment" (primary)
+6. Footer
+```
+
+**Pattern Principles:**
+- Status badges replace full-width alert boxes for simple status display
+- Content highlight boxes use solid colors (primary/secondary) for emphasis
+- Alert boxes with left borders are only used when action is required
+- Buttons appear after all content, never before
+- Note text provides additional context without adding visual weight
+
+---
+
+## 8. Tone & Writing Guidelines
 
 - **Formal and clinical.** Avoid casual language, slang, or emojis.
 - **Short and scannable.** No paragraph should exceed 3 sentences.
@@ -302,33 +496,36 @@ Every email must follow this exact block order:
 
 ---
 
-## 8. Strict Do's and Don'ts
+## 9. Strict Do's and Don'ts
 
 ### Do's
 - Always use white email body background
-- Always use the semantic alert box to communicate status
-- Always use the left border treatment on every alert, action, and OTP block
-- Always include the hospital/clinic name and contact in the footer
-- Always state OTP expiry time clearly
-- Always keep the email between 400–600 words maximum
-- Always refer to Section 1.6 Color Pairing Quick Reference before assigning any text or icon color
+- Always use inline status badges in the header, not full-width alert boxes for status
+- Always use colored content highlight boxes for the most important information
+- Always use left borders on alert/info boxes (4px solid, semantic color)
+- Always keep the footer minimal — no dark background, just a top border
+- Always keep button text contrasting against button background
+- Always refer to Section 1.7 Color Pairing Quick Reference before assigning text colors
+- Always allow multiple buttons side-by-side when both actions are equally important
 
 ### Don'ts
-- Do not use rounded corners anywhere — `border-radius` must always be `0px`
-- Do not use gradients anywhere in the template
+- Do not use rounded corners — `border-radius` must always be `0px`
+- Do not use a full-width colored header block — keep header minimal with title + border
+- Do not use gradients anywhere
+- Do not use semantic alert boxes for simple status display — use inline badges instead
+- Do not use alert boxes unless an action is truly required
 - Do not add excessive padding or whitespace — keep spacing compact and purposeful
-- Do not use more than 2 font sizes in the body content area
+- Do not use more than 2 font sizes in body content
 - Do not use color fills other than the defined color tokens
-- Do not include more than one primary CTA button per email
-- Do not embed images other than the logo — use icon fonts or Unicode symbols if needed
-- Do not use red color in any context other than the danger/cancel semantic
-- Do not use all-caps for body text (only permitted for table labels and action item labels)
-- Do not use the same text color across all button types — text color must always contrast against the button's own background
-- Do not place any text on a background without consulting the Color Pairing Quick Reference in Section 1.6 — every background has one correct foreground, never guess
+- Do not embed images other than logos
+- Do not use rose/red color except for danger/cancel semantic
+- Do not use the same text color across all button types
+- Do not place any text on a background without consulting Section 1.7
+- Do not use a heavy footer with dark background — keep it light and minimal
 
 ---
 
-## 9. Responsive Behavior Notes
+## 10. Responsive Behavior Notes
 
 - All templates must be designed at `600px` max width
 - On screens below `480px`, padding reduces to `12px 14px`
@@ -339,4 +536,4 @@ Every email must follow this exact block order:
 
 ---
 
-*Version 1.3 — This style guide governs all email communications for the hospital and clinic management platform. Any new template must be validated against this guide before deployment.*
+*Version 3.0 — Major redesign based on proven template patterns. Cleaner structure with inline status badges, colored content highlight boxes, and minimal header/footer. This style guide governs all email communications for the hospital and clinic management platform. Any new template must be validated against this guide before deployment.*
