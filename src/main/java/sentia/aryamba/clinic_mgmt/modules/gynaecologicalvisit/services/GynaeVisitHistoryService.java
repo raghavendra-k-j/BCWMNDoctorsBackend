@@ -59,10 +59,11 @@ public class GynaeVisitHistoryService {
 
             }
             var docEntity = doctorRepo.findById(visit.getSeenBy());
-            if (docEntity != null && !docEntity.isEmpty())
-            visit.setDoctorSignature(docEntity.get().getDigitalSignatureUrl());
-            doctorQualification = docEntity.get().getQualification();
-            doctorRegistrationNo = docEntity.get().getRegistrationNo();
+            if (docEntity != null && !docEntity.isEmpty()) {
+                visit.setDoctorSignature(docEntity.get().getDigitalSignatureUrl());
+                doctorQualification = docEntity.get().getQualification();
+                doctorRegistrationNo = docEntity.get().getRegistrationNo();
+            }
         }
 
         if(visit.getBranchId() !=null ) {
@@ -310,11 +311,12 @@ public class GynaeVisitHistoryService {
 
             }
             var docEntity = doctorRepo.findById(visit.getSeenBy());
-            if (docEntity != null && !docEntity.isEmpty())
+            if (docEntity != null && !docEntity.isEmpty()) {
                 visit.setDoctorSignature(docEntity.get().getDigitalSignatureUrl());
-            doctorQualification = docEntity.get().getQualification();
-            doctorRegistrationNo = docEntity.get().getRegistrationNo();
-            doctorSignature = docEntity.get().getDigitalSignatureUrl();
+                doctorQualification = docEntity.get().getQualification();
+                doctorRegistrationNo = docEntity.get().getRegistrationNo();
+                doctorSignature = docEntity.get().getDigitalSignatureUrl();
+            }
         }
 
        /* if(visit.getBranchId() !=null ) {
