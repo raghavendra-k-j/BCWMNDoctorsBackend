@@ -36,6 +36,10 @@ public class AppLinkService {
         return URLUtils.buildUrl(getBaseUrl(facilityId), "/meeting", null);
     }
 
+    public String getAppointmentMeetingUrl(String meetingId, Long participantId, String password) {
+        return URLUtils.buildUrl(getBaseUrl(null), "/meeting/" + meetingId, Map.of("participantId", String.valueOf(participantId), "password", password));
+    }
+
     // Deprecated - Use getPatientApptUrl instead
     public String getAppointmentUrl(Long facilityId) {
         return URLUtils.buildUrl(getBaseUrl(facilityId), "/appointments", null);
