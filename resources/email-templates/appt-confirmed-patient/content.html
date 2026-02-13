@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+            line-height: 1.5;
+            color: #475569;
+            margin: 0;
+            padding: 0;
+            background-color: #E2E8F0;
+        }
+        .container {
+            max-width: 560px;
+            margin: 16px auto;
+            padding: 24px;
+            background-color: #FFFFFF;
+            border: 1px solid #CBD5E1;
+            border-top: 4px solid #059669; 
+            border-radius: 4px;
+        }
+        .header {
+            margin-bottom: 16px; 
+        }
+        .header h2 {
+            margin: 0 0 4px 0;
+            color: #0F172A;
+            font-size: 20px;
+            font-weight: 600;
+            line-height: 1.2;
+        }
+        .appointment-id {
+            margin: 0 0 8px 0;
+            color: #64748B;
+            font-size: 12px;
+        }
+        .greeting {
+            margin: 0 0 12px 0;
+            color: #475569;
+            font-size: 14px;
+        }
+        .message {
+            color: #475569;
+            font-size: 14px;
+            margin: 0 0 16px 0;
+        }
+        .appointment-box {
+            background-color: #2563EB;
+            padding: 0;
+            margin: 16px 0;
+            color: white;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .appt-row {
+            padding: 12px 24px; 
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            margin: 0;
+        }
+        .appt-row:last-child {
+            border-bottom: none;
+        }
+        .appt-label {
+            display: block;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #BFDBFE;
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+        .appt-value {
+            font-size: 16px;
+            font-weight: 600;
+            color: #FFFFFF;
+            display: block;
+        }
+        .appt-value-large {
+            font-size: 20px;
+            font-weight: 700;
+            color: #FFFFFF;
+        }
+        .appt-spec {
+            font-weight: 400;
+            opacity: 0.9;
+            font-size: 14px;
+        }
+        .success-box {
+            background-color: #ECFDF5;
+            border-left: 4px solid #10B981;
+            padding: 12px 16px; 
+            margin: 16px 0;
+        }
+        .success-text {
+            color: #065F46;
+            font-size: 14px;
+            font-weight: 400;
+            margin: 0;
+            line-height: 1.5;
+        }
+        .txn-id {
+            font-family: monospace;
+            background-color: rgba(0,0,0,0.05);
+            padding: 2px 4px;
+            border-radius: 3px;
+        }
+        .action-section {
+            margin: 20px 0;
+        }
+        .action-buttons {
+            display: flex;
+            gap: 12px;
+        }
+        .action-button {
+            display: inline-block;
+            padding: 12px 24px;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+            text-align: center;
+            border-radius: 4px;
+        }
+        .button-primary {
+            background-color: #2563EB;
+            color: #FFFFFF;
+        }
+        .button-ghost {
+            background-color: #FFFFFF;
+            border: 1px solid #CBD5E1;
+            color: #0F172A;
+        }
+        .footer {
+            margin-top: 20px;
+            padding-top: 12px;
+            border-top: 1px solid #E2E8F0;
+            font-size: 13px;
+            color: #475569;
+        }
+        .facility-link {
+            color: #0F172A;
+            font-weight: 600;
+            text-decoration: underline;
+        }
+        .support-link {
+            color: #2563EB;
+            text-decoration: underline;
+        }
+        .note {
+            font-size: 12px;
+            color: #64748B;
+            margin-top: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h2 th:text="${isPaymentRequired} ? 'Payment Successful & Confirmed' : 'Appointment Confirmed'">Appointment Confirmed</h2>
+            <p class="appointment-id">Appointment ID: #<span th:text="${apptId}">202310121245</span></p>
+        </div>
+
+        <p class="greeting">Hello <span th:text="${patientFullName}">Patient Name</span>,</p>
+
+        <div th:if="${isPaymentRequired}">
+            <p class="message">
+                Your appointment has been <strong>successfully confirmed</strong> for the 
+                <strong>online consultation</strong> with 
+                <strong th:text="${doctorFullName}">Dr. Name</strong>.
+            </p>
+        </div>
+
+        <div th:unless="${isPaymentRequired}">
+            <p class="message">
+                Your appointment is <strong>confirmed</strong>! We have secured your slot for the 
+                <strong>online consultation</strong> with 
+                <strong th:text="${doctorFullName}">Dr. Name</strong>.
+            </p>
+        </div>
+
+        <div class="appointment-box">
+            <div class="appt-row">
+                <span class="appt-label">Appointment Date & Time</span>
+                <span class="appt-value">
+                    <span th:text="${apptDate}">15 Feb 2026</span>, 
+                    <span th:text="${apptTime}">3:15 PM</span>
+                </span>
+            </div>
+            
+            <div class="appt-row">
+                <span class="appt-label">Doctor</span>
+                <span class="appt-value">
+                    <span th:text="${doctorFullName}">Dr. Doctor Name</span> 
+                    <span class="appt-spec">(<span th:text="${doctorSpecialization}">General Physician</span>)</span>
+                </span>
+            </div>
+
+            <div class="appt-row">
+                <div th:if="${isPaymentRequired}">
+                    <span class="appt-label">Amount Paid</span>
+                    <span class="appt-value-large" th:text="${consultationFee}">₹500</span>
+                </div>
+                <div th:unless="${isPaymentRequired}">
+                    <span class="appt-label">Consultation Fee</span>
+                    <span class="appt-value-large">Free</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="success-box">
+            <div th:if="${isPaymentRequired}">
+                <p class="success-text">
+                    <strong>Payment processed successfully.</strong><br>
+                    Transaction ID: <span class="txn-id" th:text="${paymentTransactionId}">TXN_123456789</span>
+                </p>
+            </div>
+            
+            <div th:unless="${isPaymentRequired}">
+                <p class="success-text">
+                    <strong>Confirmed.</strong><br>
+                    Please join the consultation link 5 minutes before the scheduled time.
+                </p>
+            </div>
+        </div>
+
+        <div class="action-section">
+            <div class="action-buttons">
+                <a th:href="${joinMeetingLink}" href="#" class="action-button button-primary">
+                    Join Meeting
+                </a>
+                <a th:href="${apptLink}" href="#" class="action-button button-ghost">
+                    View Appointment
+                </a>
+            </div>
+        </div>
+
+        <div th:replace="~{shared/footer :: footer-with-regards}"></div>
+    </div>
+</body>
+</html>

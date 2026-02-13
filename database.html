@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MySQL Truncate Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Custom scrollbar for better aesthetics */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9; 
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+    </style>
+</head>
+<body class="bg-gray-100 font-sans h-screen flex flex-col overflow-hidden text-slate-800">
+
+    <!-- Header -->
+    <div class="bg-slate-800 p-6 text-white flex-none flex justify-between items-center shadow-md z-10">
+        <div>
+            <h1 class="text-2xl font-bold flex items-center gap-2">
+                <i data-lucide="database" class="w-6 h-6"></i>
+                MySQL Truncate Generator
+            </h1>
+            <p class="text-slate-400 mt-1 text-sm">Select tables to generate a safe cleanup script.</p>
+        </div>
+        <div class="bg-slate-700 px-4 py-2 rounded-lg flex items-center gap-2 text-yellow-400 text-sm font-medium border border-slate-600">
+            <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Always backup before running!</span>
+            <span class="sm:hidden">Backup first!</span>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="flex flex-col lg:flex-row flex-1 overflow-hidden max-w-7xl mx-auto w-full shadow-xl bg-white lg:my-4 lg:rounded-xl lg:h-[calc(100vh-8rem)]">
+        
+        <!-- Left Panel: Table Selection -->
+        <div class="flex-1 overflow-y-auto custom-scrollbar p-6 border-r border-gray-200 bg-white" id="tableListContainer">
+            <!-- Dynamic Content Will Be Injected Here -->
+        </div>
+
+        <!-- Right Panel: Output -->
+        <div class="w-full lg:w-[450px] bg-slate-50 flex flex-col border-l border-gray-200 shadow-inner">
+            
+            <!-- Controls -->
+            <div class="p-4 border-b border-gray-200 bg-white shadow-sm z-10">
+                <h3 class="font-bold text-gray-700 mb-4 text-sm uppercase tracking-wider">Output Format</h3>
+                <div class="flex gap-2">
+                    <button id="btnSql" onclick="setMode('sql')" class="flex-1 py-2 px-4 rounded-md flex items-center justify-center gap-2 text-sm font-medium transition-colors bg-slate-800 text-white shadow hover:bg-slate-700">
+                        <i data-lucide="terminal" class="w-4 h-4"></i> SQL Script
+                    </button>
+                    <button id="btnJson" onclick="setMode('json')" class="flex-1 py-2 px-4 rounded-md flex items-center justify-center gap-2 text-sm font-medium transition-colors bg-gray-200 text-gray-600 hover:bg-gray-300">
+                        <i data-lucide="file-json" class="w-4 h-4"></i> JSON List
+                    </button>
+                </div>
+            </div>
+
+            <!-- Output Area -->
+            <div class="flex-1 p-4 overflow-hidden flex flex-col relative bg-slate-900">
+                <div class="flex justify-between items-center mb-2 px-1">
+                    <span id="outputLabel" class="text-xs font-bold text-slate-400 uppercase tracking-wider">Generated Query</span>
+                    <span id="selectionCount" class="text-xs text-slate-500">0 tables selected</span>
+                </div>
+                
+                <div class="relative flex-1 group">
+                    <textarea id="outputArea" readonly class="w-full h-full p-4 font-mono text-sm bg-slate-800/50 text-green-400 rounded-lg resize-none focus:outline-none border border-slate-700 custom-scrollbar shadow-inner"></textarea>
+                    
+                    <!-- Floating Copy Button inside textarea area -->
+                    <button onclick="copyOutput()" class="absolute top-4 right-4 bg-white/10 hover:bg-white/20 text-white p-2 rounded-md backdrop-blur-sm transition-all opacity-0 group-hover:opacity-100 border border-white/10" title="Copy to Clipboard">
+                        <i data-lucide="copy" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Main Copy Button -->
+            <div class="p-4 bg-white border-t border-gray-200">
+                <button onclick="copyOutput()" id="mainCopyBtn" class="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold shadow-lg flex items-center justify-center gap-2 transition-transform active:scale-[0.98]">
+                    <i data-lucide="copy" class="w-5 h-5"></i> 
+                    <span>Copy SQL</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Data ---
+        const tableData = [
+            // Transactional (Safe to Truncate)
+            { name: 'appointment', category: 'transactional', checked: true },
+            { name: 'appointment_cancellation', category: 'transactional', checked: true },
+            { name: 'appointment_meeting', category: 'transactional', checked: true },
+            { name: 'appointment_meeting_participant', category: 'transactional', checked: true },
+            { name: 'appointment_notifications', category: 'transactional', checked: true },
+            { name: 'appointment_payment', category: 'transactional', checked: true },
+            { name: 'appointment_refund', category: 'transactional', checked: true },
+            { name: 'appointment_reschedule', category: 'transactional', checked: true },
+            { name: 'appointment_visit', category: 'transactional', checked: true },
+            { name: 'audit_log', category: 'transactional', checked: true },
+            { name: 'account_setup', category: 'transactional', checked: true },
+            { name: 'login_session', category: 'transactional', checked: true },
+            { name: 'medical_history', category: 'transactional', checked: true },
+            { name: 'medical_history_data', category: 'transactional', checked: true },
+            { name: 'obstetric_history', category: 'transactional', checked: true },
+            { name: 'obstetric_summary', category: 'transactional', checked: true },
+            { name: 'patient', category: 'transactional', checked: true },
+            { name: 'patient_uploaded_report', category: 'transactional', checked: true },
+            { name: 'pregnancy_episode', category: 'transactional', checked: true },
+            { name: 'prescription_details', category: 'transactional', checked: true },
+            { name: 'transcription_log', category: 'transactional', checked: true },
+            { name: 'user_token', category: 'transactional', checked: true },
+            { name: 'verification', category: 'transactional', checked: true },
+            { name: 'verification_code', category: 'transactional', checked: true },
+            { name: 'verification_otp', category: 'transactional', checked: true },
+            { name: 'visit_diagnosis', category: 'transactional', checked: true },
+            { name: 'visit_diagnosis_followup', category: 'transactional', checked: true },
+            { name: 'visit_examination', category: 'transactional', checked: true },
+            { name: 'visit_gynaecology', category: 'transactional', checked: true },
+            { name: 'visit_header', category: 'transactional', checked: true },
+            { name: 'visit_history', category: 'transactional', checked: true },
+            { name: 'visit_management', category: 'transactional', checked: true },
+            { name: 'legal_document_acceptance', category: 'transactional', checked: true },
+            { name: 'named_lock', category: 'transactional', checked: true },
+
+            // Staff/Auth (Use Caution)
+            { name: 'facility_staff', category: 'auth', checked: false },
+            { name: 'user_password', category: 'auth', checked: false },
+            { name: 'doctor_details', category: 'auth', checked: false },
+            { name: 'doctor_availability', category: 'auth', checked: false },
+            { name: 'doctor_consultation_fee', category: 'auth', checked: false },
+            { name: 'doctor_nonworking_days', category: 'auth', checked: false },
+            { name: 'doctor_timeslots', category: 'auth', checked: false },
+            { name: 'staff_role', category: 'auth', checked: false },
+            { name: 'staff_role_permission', category: 'auth', checked: false },
+
+            // Master Data (Preserve)
+            { name: 'appointment_type_master', category: 'master', checked: false },
+            { name: 'clinical_category_master', category: 'master', checked: false },
+            { name: 'conditions', category: 'master', checked: false },
+            { name: 'config', category: 'master', checked: false },
+            { name: 'email_configuration', category: 'master', checked: false },
+            { name: 'email_templates', category: 'master', checked: false },
+            { name: 'facility', category: 'master', checked: false },
+            { name: 'facility_branch', category: 'master', checked: false },
+            { name: 'facility_holiday', category: 'master', checked: false },
+            { name: 'icd_code', category: 'master', checked: false },
+            { name: 'icd_code_master', category: 'master', checked: false },
+            { name: 'investigation_header', category: 'master', checked: false },
+            { name: 'legal_document', category: 'master', checked: false },
+            { name: 'medical_history_master', category: 'master', checked: false },
+            { name: 'messaging_channel_master', category: 'master', checked: false },
+            { name: 'messaging_template', category: 'master', checked: false },
+            { name: 'notification_channel_master', category: 'master', checked: false },
+            { name: 'permission', category: 'master', checked: false },
+            { name: 'permission_group', category: 'master', checked: false },
+            { name: 'role_type_permission', category: 'master', checked: false },
+            { name: 'sms_template', category: 'master', checked: false },
+            { name: 'webpage', category: 'master', checked: false },
+            { name: 'whatsapp_template', category: 'master', checked: false },
+        ];
+
+        // --- State ---
+        let currentMode = 'sql'; // 'sql' or 'json'
+        
+        // --- Helper Functions ---
+        const getCategoryInfo = (cat) => {
+            switch(cat) {
+                case 'transactional': return { 
+                    title: 'Transactional Data (Safe to Wipe)', 
+                    colorClass: 'bg-green-50 border-green-200 text-green-800' 
+                };
+                case 'auth': return { 
+                    title: 'Staff & Authentication (Wipe with Caution)', 
+                    colorClass: 'bg-amber-50 border-amber-200 text-amber-800' 
+                };
+                case 'master': return { 
+                    title: 'Master Configuration (Usually Preserve)', 
+                    colorClass: 'bg-blue-50 border-blue-200 text-blue-800' 
+                };
+                default: return { title: 'Other', colorClass: 'bg-gray-50' };
+            }
+        };
+
+        // --- Render Logic ---
+        function renderTables() {
+            const container = document.getElementById('tableListContainer');
+            container.innerHTML = '';
+            
+            const categories = ['transactional', 'auth', 'master'];
+
+            categories.forEach(cat => {
+                const tablesInCat = tableData.filter(t => t.category === cat);
+                if (tablesInCat.length === 0) return;
+
+                const { title, colorClass } = getCategoryInfo(cat);
+
+                // Create Section Header
+                const section = document.createElement('div');
+                section.className = 'mb-8';
+                section.innerHTML = `
+                    <h2 class="text-lg font-bold px-4 py-2 rounded-md border mb-4 ${colorClass}">
+                        ${title}
+                    </h2>
+                `;
+
+                // Grid for tables
+                const grid = document.createElement('div');
+                grid.className = 'grid grid-cols-1 md:grid-cols-2 gap-3';
+
+                tablesInCat.forEach((table, index) => {
+                    const label = document.createElement('label');
+                    // Find actual index in global array to toggle correctly
+                    const globalIndex = tableData.findIndex(t => t.name === table.name);
+                    
+                    label.className = `flex items-center space-x-3 p-3 rounded-lg border cursor-pointer transition-all ${table.checked ? 'bg-blue-50 border-blue-500 shadow-sm' : 'bg-white border-gray-200 hover:bg-gray-50'}`;
+                    label.innerHTML = `
+                        <input type="checkbox" onchange="toggleTable(${globalIndex})" ${table.checked ? 'checked' : ''} class="w-5 h-5 text-blue-600 rounded focus:ring-blue-500 border-gray-300">
+                        <span class="text-sm font-medium ${table.checked ? 'text-blue-900' : 'text-gray-600'} select-none">${table.name}</span>
+                    `;
+                    grid.appendChild(label);
+                });
+
+                section.appendChild(grid);
+                container.appendChild(section);
+            });
+            
+            updateOutput();
+        }
+
+        function toggleTable(index) {
+            tableData[index].checked = !tableData[index].checked;
+            renderTables(); // Re-render to update classes and output
+        }
+
+        // --- Output Generation ---
+        function setMode(mode) {
+            currentMode = mode;
+            
+            // Update Buttons
+            const btnSql = document.getElementById('btnSql');
+            const btnJson = document.getElementById('btnJson');
+            const mainCopyBtn = document.getElementById('mainCopyBtn');
+            const outputLabel = document.getElementById('outputLabel');
+
+            if (mode === 'sql') {
+                btnSql.className = "flex-1 py-2 px-4 rounded-md flex items-center justify-center gap-2 text-sm font-medium transition-colors bg-slate-800 text-white shadow hover:bg-slate-700";
+                btnJson.className = "flex-1 py-2 px-4 rounded-md flex items-center justify-center gap-2 text-sm font-medium transition-colors bg-gray-200 text-gray-600 hover:bg-gray-300";
+                mainCopyBtn.querySelector('span').innerText = 'Copy SQL';
+                outputLabel.innerText = 'Generated Query';
+            } else {
+                btnSql.className = "flex-1 py-2 px-4 rounded-md flex items-center justify-center gap-2 text-sm font-medium transition-colors bg-gray-200 text-gray-600 hover:bg-gray-300";
+                btnJson.className = "flex-1 py-2 px-4 rounded-md flex items-center justify-center gap-2 text-sm font-medium transition-colors bg-slate-800 text-white shadow hover:bg-slate-700";
+                mainCopyBtn.querySelector('span').innerText = 'Copy JSON';
+                outputLabel.innerText = 'Selected Table List';
+            }
+            
+            updateOutput();
+        }
+
+        function updateOutput() {
+            const selected = tableData.filter(t => t.checked).map(t => t.name);
+            document.getElementById('selectionCount').innerText = `${selected.length} tables selected`;
+
+            let output = "";
+
+            if (currentMode === 'sql') {
+                if (selected.length === 0) {
+                    output = "-- No tables selected";
+                } else {
+                    output = `SET FOREIGN_KEY_CHECKS = 0;\n\n` + 
+                             selected.map(name => `TRUNCATE TABLE \`${name}\`;`).join('\n') + 
+                             `\n\nSET FOREIGN_KEY_CHECKS = 1;`;
+                }
+            } else {
+                output = JSON.stringify(selected, null, 2);
+            }
+
+            document.getElementById('outputArea').value = output;
+        }
+
+        function copyOutput() {
+            const textArea = document.getElementById('outputArea');
+            textArea.select();
+            textArea.setSelectionRange(0, 99999); // Mobile support
+            navigator.clipboard.writeText(textArea.value).then(() => {
+                const btn = document.getElementById('mainCopyBtn');
+                const originalText = btn.querySelector('span').innerText;
+                btn.querySelector('span').innerText = 'Copied!';
+                btn.classList.add('bg-green-600', 'hover:bg-green-700');
+                btn.classList.remove('bg-blue-600', 'hover:bg-blue-700');
+                
+                setTimeout(() => {
+                    btn.querySelector('span').innerText = originalText;
+                    btn.classList.remove('bg-green-600', 'hover:bg-green-700');
+                    btn.classList.add('bg-blue-600', 'hover:bg-blue-700');
+                }, 2000);
+            });
+        }
+
+        // --- Init ---
+        // Initialize Lucide icons
+        lucide.createIcons();
+        // Render initial state
+        renderTables();
+
+    </script>
+</body>
+</html>

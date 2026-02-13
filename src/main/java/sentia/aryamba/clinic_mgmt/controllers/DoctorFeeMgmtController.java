@@ -32,12 +32,8 @@ public class DoctorFeeMgmtController {
     @GetMapping("/{doctorId}/appt-type/{apptTypeId}")
     @Operation(summary = "Get Doctor Consultation Fee by Doctor ID and Appointment Type ID")
     public ResponseEntity<ConsultationFeeInfo> getDoctorFeeByApptType(HttpServletRequest servletRequest, @PathVariable Long doctorId, @PathVariable Long apptTypeId) {
-        currentActorService.requireActorFromRequest(servletRequest);
-        var feeInfo = queryDoctorConsultationFeeService.getDoctorConsultationFeeByDoctorAndApptType(doctorId,apptTypeId);
-        if (feeInfo == null) {
-            HttpError httpError = HttpError.notFound(ms.get(MError.resource_not_found_title), ms.get(MError.resource_not_found_details, "Doctor Consultation Fee", "Doctor ID: " + doctorId + " and Appointment Type ID: " + apptTypeId));
-            throw HttpException.fromError(httpError);
-        }
+        CurrentActor currentActor = currentActorService.requireActorFromRequest(servletRequest);
+        var feeInfo = queryDoctorConsultationFeeService.getDoctorConsultationFeeByDoctorAndApptType(doctorId, apptTypeId, currentActor.getFacilityId());
         return ResponseEntity.ok(feeInfo);
     }
 
