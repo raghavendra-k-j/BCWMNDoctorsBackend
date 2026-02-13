@@ -163,7 +163,7 @@ public class VisitHistoryUpsertService {
                 // 🔥 User cleared all
                 if (invList.isEmpty()) {
                     invRepo.clearInvestigationFields(
-                            visit.getVisitId()
+                            visit.getVisitId(),visit.getVisitType(),visit.getPatientId()
                     );
                 }
             }
