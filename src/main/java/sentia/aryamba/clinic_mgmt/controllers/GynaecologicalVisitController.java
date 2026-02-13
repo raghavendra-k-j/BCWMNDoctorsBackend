@@ -107,12 +107,13 @@ public class GynaecologicalVisitController {
     }
 
 
-    @PostMapping("/history/{patientId}")
+    @PostMapping("/history/{patientId}/{visitType}")
     public Page<VisitSummaryResponse> getVisitHistory(
             @PathVariable String patientId,
+            @PathVariable String visitType,
             @RequestBody GynaeVisitSearchRequest request) {
 
-        return gynaeVisitHistoryService.getVisitHistory(patientId, request);
+        return gynaeVisitHistoryService.getVisitHistory(patientId, request,visitType);
     }
 
     @GetMapping("/menarche-height/{patientId}/{visitId}")

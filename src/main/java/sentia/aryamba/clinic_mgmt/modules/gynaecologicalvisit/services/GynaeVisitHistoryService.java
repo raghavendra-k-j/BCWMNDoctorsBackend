@@ -59,10 +59,11 @@ public class GynaeVisitHistoryService {
 
             }
             var docEntity = doctorRepo.findById(visit.getSeenBy());
-            if (docEntity != null && !docEntity.isEmpty())
-            visit.setDoctorSignature(docEntity.get().getDigitalSignatureUrl());
-            doctorQualification = docEntity.get().getQualification();
-            doctorRegistrationNo = docEntity.get().getRegistrationNo();
+            if (docEntity != null && !docEntity.isEmpty()) {
+                visit.setDoctorSignature(docEntity.get().getDigitalSignatureUrl());
+                doctorQualification = docEntity.get().getQualification();
+                doctorRegistrationNo = docEntity.get().getRegistrationNo();
+            }
         }
 
         if(visit.getBranchId() !=null ) {
@@ -76,7 +77,7 @@ public class GynaeVisitHistoryService {
 
 
         List<PrescriptionDetailsEntity> prescriptions = prescriptionDetailsRepository.findByVisitId(patientId,visitId);
-        List<InvestigationHistoryEntity> investigations = investigationHistoryRepository.findByVisitId(patientId,visitId);
+        List<InvestigationHistoryEntity> investigations = investigationHistoryRepository.findByVisitId(patientId,visitId,visit.getVisitType());
         List<MedicalHistoryData> medicalHistoryDataList = medicalHistoryDataRepository.findByVisitId(patientId,visitId);
         List<DiagnosisEntity> diagnosisEntityList = diagnosisRepository.findByVisitId(patientId,visitId);
         List<DiagnosisFollowupEntity> diagnosisFollowupEntityList = diagnosisFollowUpReposistory.findByVisitId(patientId,visitId);
@@ -188,7 +189,7 @@ public class GynaeVisitHistoryService {
 
     public Page<VisitSummaryResponse> getVisitHistory(
             String patientId,
-            GynaeVisitSearchRequest req) {
+            GynaeVisitSearchRequest req,String  visitType) {
 
         Pageable pageable = PageRequest.of(
                 req.getPage(),
@@ -227,7 +228,7 @@ public class GynaeVisitHistoryService {
         List<InvestigationHistoryEntity> investigations =
                 investigationHistoryRepository.findByVisitIds(
                         visitIds,
-                        req.getSearch()
+                        req.getSearch(),visitType
                 );
 
         // STEP 4: Prepare response map
@@ -244,7 +245,7 @@ public class GynaeVisitHistoryService {
                             .consultationMode(vh.getConsultationMode())
                             .visitDate(vh.getVisitDate())
                             .followUpDate(vh.getFollowUpDate())
-                            .seenBy(staffEntity.get().getFullName())
+                            .seenBy(staffEntity != null && !staffEntity.isEmpty() ? staffEntity.get().getFullName() : "" )
                             .labs(new ArrayList<>())
                             .scans(new ArrayList<>())
                             /*.patientId(patient.getPatientId())
@@ -310,11 +311,12 @@ public class GynaeVisitHistoryService {
 
             }
             var docEntity = doctorRepo.findById(visit.getSeenBy());
-            if (docEntity != null && !docEntity.isEmpty())
+            if (docEntity != null && !docEntity.isEmpty()) {
                 visit.setDoctorSignature(docEntity.get().getDigitalSignatureUrl());
-            doctorQualification = docEntity.get().getQualification();
-            doctorRegistrationNo = docEntity.get().getRegistrationNo();
-            doctorSignature = docEntity.get().getDigitalSignatureUrl();
+                doctorQualification = docEntity.get().getQualification();
+                doctorRegistrationNo = docEntity.get().getRegistrationNo();
+                doctorSignature = docEntity.get().getDigitalSignatureUrl();
+            }
         }
 
        /* if(visit.getBranchId() !=null ) {
@@ -327,7 +329,7 @@ public class GynaeVisitHistoryService {
 
 
         List<PrescriptionDetailsEntity> prescriptions = prescriptionDetailsRepository.findByVisitId(patientId, visitId);
-        List<InvestigationHistoryEntity> investigations = investigationHistoryRepository.findByVisitId(patientId, visitId);
+        List<InvestigationHistoryEntity> investigations = investigationHistoryRepository.findByVisitId(patientId, visitId,visit.getVisitType());
        /* List<MedicalHistoryData> medicalHistoryDataList = medicalHistoryDataRepository.findByVisitId(patientId,visitId);
         List<DiagnosisEntity> diagnosisEntityList = diagnosisRepository.findByVisitId(patientId,visitId);
         List<DiagnosisFollowupEntity> diagnosisFollowupEntityList = diagnosisFollowUpReposistory.findByVisitId(patientId,visitId);
