@@ -19,7 +19,7 @@ public interface InvestigationHistoryRepository    extends JpaRepository<Investi
     FROM InvestigationHistoryEntity i
     WHERE i.visitId = :visitId and i.patientId = :patientId and i.visitType = :visitType  ORDER BY i.investigationId
 """)
-    List<InvestigationHistoryEntity> findByVisitId(String patientId, @Param("visitId") Integer visitId, @Param("visitType") String visitType);
+    List<InvestigationHistoryEntity> findByVisitId(@Param("patientId")String patientId, @Param("visitId") Integer visitId, @Param("visitType") String visitType);
 
     @Query("""
     SELECT i
@@ -38,7 +38,7 @@ public interface InvestigationHistoryRepository    extends JpaRepository<Investi
         i.scans = ''
     WHERE i.visitId = :visitId and i.visitType = :visitType and i.patientId = :patientId
 """)
-    void clearInvestigationFields(@Param("visitId") Integer visitId,@Param("visitType") String visitType,@Param("patietnId") String patientId);
+    void clearInvestigationFields(@Param("visitId") Integer visitId,@Param("visitType") String visitType,@Param("patientId") String patientId);
 
 
     List<InvestigationHistoryEntity> findByPatientIdAndVisitIdAndVisitType(String patientId, Integer visitId, String visitType);
