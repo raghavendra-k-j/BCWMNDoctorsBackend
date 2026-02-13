@@ -7,7 +7,7 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import java.util.concurrent.Executor;
 
 @Configuration
-public class ApptThreadConfig {
+public class ApptThreadConfiguration {
 
     public static final String APPT_NOTIFICATION_EXECUTOR = "appt-notification-executor";
 
