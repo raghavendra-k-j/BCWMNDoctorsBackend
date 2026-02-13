@@ -202,6 +202,9 @@ public class VisitHistoryUpsertService {
 
         return list.stream().map(req -> {
             InvestigationHistoryEntity inv = new InvestigationHistoryEntity();
+
+            if(req.getId() !=null || req.getId()!=0)
+                inv.setInvestigationId(req.getId());
             inv.setVisitId(visit.getVisitId());
             inv.setPatientId(visit.getPatientId());
             inv.setDoctorId(visit.getDoctorId());

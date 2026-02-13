@@ -276,6 +276,7 @@ public class GynaeHelperService {
                 inv.setPatientId(visit.getPatientId());
                 inv.setBranchId(visit.getBranchId());
                 inv.setCreatedBy(actor.getId());
+                inv.setVisitType(visit.getVisitType());
             }
 
             inv.setDoctorId(visit.getSeenBy());
