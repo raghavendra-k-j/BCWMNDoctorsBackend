@@ -5,7 +5,7 @@ import org.springframework.stereotype.Component;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.MessengerUtils;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.constants.MessengerConstants;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.manager.NotificationManager;
-import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.message_builder.MessageTemplateData;
+import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.message_builder.AbstractNotifiableData;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.message_builder.ParamAndType;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.message_builder.TemplateParamsData;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.mode.NotificationMode;
@@ -43,7 +43,7 @@ public class NotificationMessageHandler {
      * @param notificationUseCase Enum representing the notification use case defined in NotificationChannelMaster table
      * @param phoneNumber         Recipient phone number (10 or 12 digits)
      */
-    public void triggerNotification(MessageTemplateData entity, NotificationUseCase notificationUseCase, String phoneNumber, String whatsAppPhoneNumber) {
+    public void triggerNotification(AbstractNotifiableData entity, NotificationUseCase notificationUseCase, String phoneNumber, String whatsAppPhoneNumber) {
 
         try {
             /// Get record from NTCM table using the useCase Name
@@ -95,7 +95,7 @@ public class NotificationMessageHandler {
      * @param notificationModeList   List where the constructed notification mode will be added
      * @param modeConstructor        Function to create the specific NotificationMode instance
      */
-    private void addNotificationModeIfEnabled(boolean isEnabled, String modeKey, String templateIdentifier, String phoneNumber, MessageTemplateData entity, Map<String, List<ParamAndType>> notificationModeParams, List<NotificationMode> notificationModeList, Function<MessengerParams, NotificationMode> modeConstructor, NotificationUseCase notificationUseCase) {
+    private void addNotificationModeIfEnabled(boolean isEnabled, String modeKey, String templateIdentifier, String phoneNumber, AbstractNotifiableData entity, Map<String, List<ParamAndType>> notificationModeParams, List<NotificationMode> notificationModeList, Function<MessengerParams, NotificationMode> modeConstructor, NotificationUseCase notificationUseCase) {
 
         if (!isEnabled) return;
 

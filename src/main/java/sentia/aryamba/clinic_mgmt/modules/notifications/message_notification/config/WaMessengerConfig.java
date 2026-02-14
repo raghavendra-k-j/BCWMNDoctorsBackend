@@ -19,6 +19,7 @@ public class WaMessengerConfig {
     private String baseUrl;
     private String subUrl;
     private String senderId;
+    private boolean whatsAppEnabled;
 
     @PostConstruct
     public void debug() {

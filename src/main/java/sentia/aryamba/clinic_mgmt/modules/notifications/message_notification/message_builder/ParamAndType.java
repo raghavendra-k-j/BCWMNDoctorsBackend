@@ -16,7 +16,7 @@ import lombok.NoArgsConstructor;
 public class ParamAndType {
     private Integer varId;
     private String varDesc;
-    private String varType;
+    private ParamContentType varType;
     private ParamType varRef;
     private String varValue;
 }

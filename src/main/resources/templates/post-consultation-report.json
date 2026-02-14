@@ -1,0 +1,75 @@
+{
+  "templateCode": "POST_CONSULTATION_REPORT",
+  "templateName": "PostConsultationReport",
+  "contentWa": "Hello {{1}}, your consultation with {{2}} is completed at {{3}}.\n{{4}} Please find the Attached Consultation Summary",
+  "contentSms": "To be Added",
+  "notificationMode": {
+    "whatsapp": [
+      {
+        "varId": 1,
+        "varDesc": "Patient name",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "patientName"
+      },
+      {
+        "varId": 2,
+        "varDesc": "Doctor name",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "doctorName"
+      },
+      {
+        "varId": 3,
+        "varDesc": "Consultation Date and Time",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "dateTime"
+      },
+      {
+        "varId": 4,
+        "varDesc": "PDF Document of the consultation summary report",
+        "varType": "MEDIA_DOCUMENT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "reportLink"
+      }
+    ],
+    "sms": [
+      {
+        "varId": 1,
+        "varDesc": "Doctor name",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "doctorName"
+      },
+      {
+        "varId": 2,
+        "varDesc": "Appointment date",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "apptDate"
+      },
+      {
+        "varId": 3,
+        "varDesc": "Appointment time",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "apptTime"
+      },
+      {
+        "varId": 4,
+        "varDesc": "Online meeting link",
+        "varType": "URL",
+        "varRef": "STATIC_URL",
+        "varValue": "meetingLink"
+      },
+      {
+        "varId": 5,
+        "varDesc": "Hospital support contact number",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "supportPhoneNo"
+      }
+    ]
+  }
+}

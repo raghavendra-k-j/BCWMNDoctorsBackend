@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class NotificationMessengerWebhookController {
     @PostMapping("/whatsapp")
     public ResponseEntity<String> webhook(@RequestBody JsonNode payload) {
-
+        //Todo to implement the Handling part once got confirmation from the MTalkZ
         String messageId = payload.path("message_id").asText(null);
         String status = payload.path("status").asText(null);
 
