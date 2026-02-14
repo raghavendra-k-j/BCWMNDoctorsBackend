@@ -15,5 +15,5 @@ public interface TimeSlotMetaDataRepository  extends JpaRepository<TimeslotsMeta
     """)
     Long findMaxLastGeneratedAvailabilityId();
 
-     TimeslotsMetadataEntity findByDoctorId(Long doctorId);
+     TimeslotsMetadataEntity findTopByDoctorIdOrderByCreatedAtDesc(Long doctorId);
 }

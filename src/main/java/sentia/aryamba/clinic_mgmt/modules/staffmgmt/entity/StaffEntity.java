@@ -196,4 +196,8 @@ public class StaffEntity extends MessageTemplateData implements AuditTrackable<S
         return staffId.toString();
     }
 
+    @Override
+    public void setUpdatedBy(String updatedBy) {
+        this.updatedBy = Long.parseLong(updatedBy);
+    }
 }

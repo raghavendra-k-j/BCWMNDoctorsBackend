@@ -143,6 +143,7 @@ public class SessionUserService {
         cs.setLastName(staff.getLastName());
         cs.setPhone(staff.getPhone());
         cs.setRoleId(staff.getRoleId());
+        cs.setRoleType(role.getType());
         cs.setSuperAdmin(role.getIsSuperAdmin());
         return cs;
     }

@@ -34,4 +34,9 @@ public interface UserTokenRepo extends JpaRepository<UserTokenEntity, Long> {
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE UserTokenEntity t SET t.isActive = false WHERE t.patientId = :patientId AND t.isActive = true")
     int deactivateAllTokensForPatient(@Param("patientId") String patientId);
+
+    /**
+     * Find the latest active token for a patient by patient ID.
+     */
+    Optional<UserTokenEntity> findFirstByPatientIdAndIsActiveTrueOrderByCreatedAtDesc(String patientId);
 }

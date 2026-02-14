@@ -224,8 +224,8 @@ public class AppSlotBookingHelper {
             @NotNull DoctorSlotEntity slotEntity,
             @NotNull Long expectedApptId,
             @NotNull LocalDateTime now,
-            @NotNull UserType actorType,
-            @NotNull String actorId
+            UserType actorType,
+            String actorId
     ) {
         if (slotEntity.getApptId() != null && !slotEntity.getApptId().equals(expectedApptId)) {
             throw new IllegalStateException(String.format(

@@ -12,6 +12,7 @@ public class CurrentPregnancyConstants {
     public static final String COL_CPRG_LMP_DATE = "prge_lmp_date";
     public static final String COL_CPRG_EDD_DATE = "prge_edd_date";
     public static final String COL_CPRG_SCAN_EDD_DATE = "prge_scan_edd_date";
+    public static final String COL_CPRG_GEATATION_AGE = "prge_gestation_age";
     public static final String COL_CPRG_PREGNANCY_END_DATE = "prge_pregnancy_end_date";
     public static final String COL_CPRG_PREGNANCY_OUTCOME = "prge_pregnancy_outcome";
     public static final String COL_PRGE_CONTRACEPTION_MODE = "prge_conception_mode";

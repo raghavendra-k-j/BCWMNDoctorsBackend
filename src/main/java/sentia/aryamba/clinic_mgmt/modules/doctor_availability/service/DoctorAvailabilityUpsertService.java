@@ -1,6 +1,7 @@
 package sentia.aryamba.clinic_mgmt.modules.doctor_availability.service;
 
 import jakarta.validation.Valid;
+import jakarta.validation.ValidationException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +21,8 @@ import sentia.aryamba.clinic_mgmt.modules.doctor_availability.repository.DoctorA
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
+
+import java.util.List;
 
 
 @Service
@@ -143,14 +146,26 @@ public class DoctorAvailabilityUpsertService {
 
     private HttpError performUniquenessValidation(DoctorAvailabilityUpsertReq req) {
 
-        boolean exists = patientRepo
-                .existsOverlappingDoctorAvailability(req.getDoctorId(), req.getEffectiveFrom(), req.getEffectiveTo());
+        List<DoctorAvailability> existingAvailability = patientRepo
+                .findOverlappingAvailabilities(req.getDoctorId(), req.getEffectiveFrom(), req.getEffectiveTo(),req.getStartTime(),req.getEndTime());
 
-        if (exists) {
+        if(existingAvailability!=null && existingAvailability.size()>0) {
+            boolean dayConflict = existingAvailability.stream().anyMatch(existing ->
+                    existing.getDayOfWeek()
+                            .stream()
+                            .anyMatch(req.getDayOfWeek()::contains)
+            );
+
+            if (dayConflict) {
+                throw new ValidationException("Availability overlaps with existing schedule");
+            }
+        }
+
+        /*if (exists) {
             return HttpError.conflict(ms.get(MDoctorAvailability.doctoravailability_exists_for_selecteddates_details));
 
         }
-
+*/
         return null;
     }
 }

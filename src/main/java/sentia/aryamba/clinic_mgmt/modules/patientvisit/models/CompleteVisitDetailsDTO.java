@@ -58,4 +58,20 @@ public class CompleteVisitDetailsDTO {
 
     // Investigation summary
     private List<InvestigationHistoryDTO> investigations;
+
+    private String patientId;
+    private String name;
+    private Integer age;
+    private String phone;
+
+    private String docName;
+    private String docSignature;
+    private String docQualification;
+    private String docRegistrationNo;
+
+    private LocalDate lmp;
+    private LocalDate scanEdd;
+
+
+
 }

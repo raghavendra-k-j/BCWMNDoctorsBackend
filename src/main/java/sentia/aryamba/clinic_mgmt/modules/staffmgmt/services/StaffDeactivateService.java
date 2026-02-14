@@ -51,7 +51,7 @@ public class StaffDeactivateService {
         staffEntity.setIsActive(false);
         staffEntity.setInactivatedReason(req.getReason());
         staffEntity.setInactivatedAt(LocalDateTime.now());
-        staffEntity.setUpdatedBy(actor.getId());;
+        staffEntity.setUpdatedBy(actor.getActorId());
 
         // Save
         staffEntity = staffRepo.save(staffEntity);

@@ -103,15 +103,15 @@ public class MedicalHistoryDataService {
     }
 
 
-    public MedicalHistoryOverviewResponse getOverview(CurrentStaff actor , String patientId) {
+    public MedicalHistoryOverviewResponse getOverview(CurrentStaff actor , String patientId, String visitType) {
 
         staffAccessService.ensureAuthorized(actor);
 
         List<MedicalHistoryData> history =
-                medicalHistoryDataRepository.findSelectedHistoryByPatient(patientId);
+                medicalHistoryDataRepository.findSelectedHistoryByPatient(patientId,visitType);
 
         List<PrescriptionDetailsEntity> meds =
-                prescriptionDetailsRepository.findCurrentMedications(patientId);
+                prescriptionDetailsRepository.findCurrentMedications(patientId,visitType);
 
         return MedicalHistoryOverviewResponse.builder()
                 .pastHistory(build(history, "Past Medical History"))
@@ -124,6 +124,7 @@ public class MedicalHistoryDataService {
     }
 
 
+/*
     private CategorySummary build(List<MedicalHistoryData> list, String category) {
 
         List<MedicalHistoryData> filtered =
@@ -147,15 +148,58 @@ public class MedicalHistoryDataService {
                 )
                 .build();
     }
+*/
 
 
     private CategorySummary buildMedications(List<PrescriptionDetailsEntity> meds) {
 
-        return CategorySummary.builder()
+        /*return CategorySummary.builder()
                 .count(meds.size())
-                .items(
+                .item(
                         meds.stream()
                                 .map(PrescriptionDetailsEntity::getMedName)
+                                .toList()
+                )
+                .build();*/
+
+        return CategorySummary.builder()
+                .count(meds.size())
+                .currentMedication(
+                        meds.stream()
+                                .map(PrescriptionDetailsDTO::toDTO)
+                                .toList()
+                )
+                .build();
+
+    }
+
+    private CategorySummary build(List<MedicalHistoryData> list, String category) {
+
+        List<MedicalHistoryData> filtered =
+                list.stream()
+                        .filter(m -> category.equals(m.getCategory()))
+                        .toList();
+
+        return CategorySummary.builder()
+                .count(filtered.size())
+                .isRisk(filtered.stream()
+                        .anyMatch(MedicalHistoryData::getMeddIsRisk))
+                .lastUpdated(
+                        filtered.stream()
+                                .map(MedicalHistoryData::getUpdatedAt)
+                                .max(LocalDateTime::compareTo)
+                                .orElse(null)
+                )
+                .items(
+                        filtered.stream()
+                                .map(m -> CategoryItem.builder()
+                                        .name(m.getName())
+                                        .selectedOption(m.getMeddSelectedOption())
+                                        .planOfManagement(m.getMeddPlanOfManagement())
+                                        .hasRisk(m.getMeddIsRisk())
+                                        .notes(m.getMeddNotes())
+                                        .since(m.getMeddSince())
+                                        .build())
                                 .toList()
                 )
                 .build();

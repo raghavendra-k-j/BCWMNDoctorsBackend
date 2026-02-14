@@ -301,7 +301,7 @@ public class GynaecologyVisitUpsertService {
                 // 🔥 User cleared all
                 if (invList.isEmpty()) {
                     investigationHistoryRepository.clearInvestigationFields(
-                            visit.getVisitId()
+                            visit.getVisitId(),visit.getVisitType(),visit.getPatientId()
                     );
                 }
             }

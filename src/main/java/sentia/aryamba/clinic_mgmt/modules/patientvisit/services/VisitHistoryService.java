@@ -9,8 +9,11 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
+import sentia.aryamba.clinic_mgmt.core.pagination.PageResponse;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MVisitHistory;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.CurrentPregnancyRepo;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.InvestigationHistoryEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.PrescriptionDetailsEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.VisitHistoryEntity;
@@ -22,9 +25,11 @@ import sentia.aryamba.clinic_mgmt.modules.patientvisit.specs.VisitsSpecification
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffActor;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.DoctorRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffActorService;
 
+import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -40,6 +45,9 @@ public class VisitHistoryService {
     private final PrescriptionDetailsRepository prescriptionDetailsRepository;
     private final InvestigationHistoryRepository investigationHistoryRepository;
     private final StaffRepo staffRepo;
+    private final PatientRepo patientRepo;
+    private final DoctorRepo doctorRepo;
+    private final CurrentPregnancyRepo currentPregnancyRepo;
 
 
 
@@ -118,6 +126,12 @@ public class VisitHistoryService {
         entity.setPaymentAmount(req.getPaymentAmount());
         entity.setPaymentStatus(req.getPaymentStatus());
         entity.setFollowUpDate(req.getFollowupDate());
+
+        entity.setFollowUpMode(req.getFollowupMode());
+        entity.setFollowUpInstructions(req.getFollowupInstruction());
+        entity.setFollowUpUnit(req.getFollowupUnit());
+        entity.setFollowUpValue(req.getFollowupValue());
+
         entity.setDiagnosis(req.getDiagnosis());
         entity.setDoctorId(req.getDoctorId());
 
@@ -148,6 +162,9 @@ public class VisitHistoryService {
 
     public CompleteVisitDetailsDTO getCompleteVisit(String patientId,Integer visitId) {
 
+        String doctorRegistrationNo = "", doctorQualification = "", doctorSignature = "";
+        LocalDate lmp = null, scanEdd = null;
+
         VisitHistoryDTO visitHistoryDTO = new VisitHistoryDTO();
         List<PrescriptionDetailsDTO> prescriptionDetailsDTOS = new ArrayList<>();
         List<InvestigationHistoryDTO> investigationsDetailsDTOS = new ArrayList<>();
@@ -167,7 +184,7 @@ public class VisitHistoryService {
 
 
         List<PrescriptionDetailsEntity> prescriptions = prescriptionDetailsRepository.findByVisitId(patientId,visitId);
-        List<InvestigationHistoryEntity> investigations = investigationHistoryRepository.findByVisitId(patientId,visitId);
+        List<InvestigationHistoryEntity> investigations = investigationHistoryRepository.findByVisitId(patientId,visitId,visit.getVisitType());
 
         prescriptionDetailsDTOS =
                 prescriptions.stream()
@@ -179,7 +196,38 @@ public class VisitHistoryService {
                         .map(InvestigationHistoryDTO::toDTO)
                         .collect(Collectors.toList());
 
-        return new CompleteVisitDetailsDTO(visitHistoryDTO.toDTO(visit),prescriptionDetailsDTOS.stream().toList(),investigationsDetailsDTOS);
+        var patient = patientRepo.findByPatientId(patientId);
+
+        if (visit.getDoctorId() != null) {
+            var staffEntity = staffRepo.findById(visit.getDoctorId());
+            if (staffEntity != null && !staffEntity.isEmpty()) {
+                visit.setDoctorName(staffEntity.get().getFullName());
+
+            }
+            var docEntity = doctorRepo.findById(visit.getDoctorId());
+            if (docEntity != null && !docEntity.isEmpty()) {
+
+                doctorQualification = docEntity.get().getQualification();
+                doctorRegistrationNo = docEntity.get().getRegistrationNo();
+                doctorSignature = docEntity.get().getDigitalSignatureUrl();
+            }
+        }
+
+
+        Integer currentPreg = currentPregnancyRepo.findPatientCurrentPregId(patientId);
+        var curPregnancy = currentPregnancyRepo.findByPatientIdAndPatientPregId(patientId,currentPreg);
+
+        if(curPregnancy != null && !curPregnancy.isEmpty())
+        {
+            lmp = curPregnancy.get().getLmpDate();
+            scanEdd = curPregnancy.get().getScanEDD();
+        }
+
+
+
+
+        return new CompleteVisitDetailsDTO(visitHistoryDTO.toDTO(visit),prescriptionDetailsDTOS.stream().toList(),investigationsDetailsDTOS,
+                patient.get().getPatientId(),patient.get().getName(),patient.get().getAge(),patient.get().getPhone(),visit.getDoctorName(),doctorSignature,doctorQualification,doctorRegistrationNo,lmp, scanEdd);
     }
 
 /*
@@ -245,8 +293,7 @@ public class VisitHistoryService {
 
     public Page<VisitHistoryEntity> searchReports(
             String patientId,
-            VisitSearchRequest request
-    ) {
+            VisitSearchRequest request) {
 
         Sort sort = Sort.by(
                 request.getSortDirection().equalsIgnoreCase("ASC")
@@ -266,4 +313,50 @@ public class VisitHistoryService {
 
         return visitHistoryRepository.findAll(spec, pageable);
     }
+
+
+
+    public PageResponse<VisitListItemDTO> getVisitHistory(
+            String patientId, String visitType,
+            VisitSearchRequest request
+    ) {
+
+        Page<VisitHistoryEntity> page =
+                searchReports(patientId, request);
+
+        List<Integer> visitIds = page.getContent()
+                .stream()
+                .map(VisitHistoryEntity::getVisitId)
+                .toList();
+
+        Map<Integer, List<InvestigationHistoryEntity>> investigationsByVisit =
+                investigationHistoryRepository
+                        .findByPatientIdAndVisitTypeAndVisitIdIn(patientId, visitType, visitIds)
+                        .stream()
+                        .collect(Collectors.groupingBy(
+                                InvestigationHistoryEntity::getVisitId
+                        ));
+
+
+        List<VisitListItemDTO> items = page.getContent()
+                .stream()
+                .map(visit -> VisitListItemDTO.toDTO(
+                        visit,
+                        investigationsByVisit.getOrDefault(
+                                visit.getVisitId(),
+                                List.of()
+                        )
+                ))
+                .toList();
+
+        return new PageResponse<>(
+                items,
+                page.getNumber(),
+                page.getSize(),
+                page.getTotalElements(),
+                page.getTotalPages(),
+                page.isLast()
+        );
+    }
+
 }

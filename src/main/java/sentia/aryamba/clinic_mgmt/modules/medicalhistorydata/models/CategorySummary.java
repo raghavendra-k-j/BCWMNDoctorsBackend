@@ -3,6 +3,8 @@ package sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.models;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
+import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.entity.MedicalHistoryData;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.PrescriptionDetailsDTO;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -35,5 +37,10 @@ public class CategorySummary {
      * - Medical history → condition names
      * - Medications → medicine names
      */
-    private List<String> items;
+    private List<CategoryItem> items;
+
+    private List<String> item;
+
+    private List<PrescriptionDetailsDTO> currentMedication;
+
 }

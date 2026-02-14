@@ -8,6 +8,7 @@ import org.springframework.stereotype.Repository;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.DoctorAvailability;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 
 @Repository
@@ -30,8 +31,27 @@ public interface DoctorAvailabilityRepository extends
     boolean existsOverlappingDoctorAvailability(
             @Param("doctorId") Long doctorId,
             @Param("startDate") LocalDate startDate,
-            @Param("endDate") LocalDate endDate
+            @Param("endDate") LocalDate endDate,
+            List<DoctorAvailability.DayOfWeek> dayOfWeek);
+
+    @Query("""
+SELECT a
+FROM DoctorAvailability a
+WHERE a.doctorId = :doctorId
+  AND a.isActive = true
+  AND :startDate <= a.effectiveTo
+  AND :endDate >= a.effectiveFrom
+  AND :startTime < a.endTime
+  AND :endTime > a.startTime
+""")
+    List<DoctorAvailability> findOverlappingAvailabilities(
+            @Param("doctorId") Long doctorId,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate,
+            @Param("startTime") LocalTime startTime,
+            @Param("endTime") LocalTime endTime
     );
+
 
     @Query("""
     SELECT distinct doctorId
@@ -40,5 +60,9 @@ public interface DoctorAvailabilityRepository extends
     List<Long> findDistinctActiveDoctors();
 
     List<DoctorAvailability> findByDoctorIdAndIsActiveTrue(Long doctorId);
+
+
+    List<DoctorAvailability> findByAvailabilityIdGreaterThanAndDoctorId(Long availabilityId, Long doctorId);
+
 
 }

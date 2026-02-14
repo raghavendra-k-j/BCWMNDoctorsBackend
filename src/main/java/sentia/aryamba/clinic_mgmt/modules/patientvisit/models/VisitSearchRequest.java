@@ -24,7 +24,7 @@ public class VisitSearchRequest {
 
     // sorting
     private String sortBy = "visitHistoryId";
-    private String sortDirection = "ASC";
+    private String sortDirection = "DESC";
 }
 
 

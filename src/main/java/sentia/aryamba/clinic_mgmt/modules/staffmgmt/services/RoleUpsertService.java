@@ -86,7 +86,7 @@ public class RoleUpsertService {
         roleEntity.setType(req.getType());
         roleEntity.setName(req.getName());
         roleEntity.setDescription(req.getDescription());
-        roleEntity.setIsSuperAdmin(true);
+        roleEntity.setIsSuperAdmin(false);
         roleEntity.setCreatedBy(staff.getId());
         roleEntity.setUpdatedBy(staff.getId());
 

@@ -108,6 +108,7 @@ public enum MIdentityAccess implements Msg {
     email_must_match_be_same_as_current_email_detail("The email address must match the current one on record."),
     email_verification_account_must_have_email_detail("Your account does not have an email address associated with it. Please contact support for assistance."),
     email_verification_already_verified_detail("This email address has already been verified."),
+    email_verification_email_already_exists_detail("This email address is already associated with another account. Please use a different email address."),
     //#endregion
 
 

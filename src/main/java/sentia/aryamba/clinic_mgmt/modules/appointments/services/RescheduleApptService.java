@@ -22,7 +22,9 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.config.ApptThreadConfig;
 import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptKeys;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.*;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDetails;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptRescheduledNotificationDto;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.RescheduleApptReq;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.UserContactInfo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptMeetingRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRescheduleRepo;
@@ -85,6 +87,7 @@ public class RescheduleApptService {
 
     private final NotificationMessageHandler notificationMessageHandler;
     private final ApptMessageDataMapper apptMessageDataMapper;
+    private final ApptNotificationSender notificationSender;
 
 
     /**
@@ -422,25 +425,106 @@ public class RescheduleApptService {
 
     /**
      * Handles post-commit tasks for rescheduled appointments.
-     * Logs event details for notification processing.
+     * Sends email notifications to patient and doctors.
      * Code Review: COMPLETED
      */
     private void handleApptRescheduledEvent(ApptRescheduledEventDto eventDto) {
-        var apptEntity = eventDto.apptEntity;
-        StaffEntity doctor = staffHelperService.getByFacilityIdAndStaffId(apptEntity.getFacilityId(), apptEntity.getDoctorId());
-        PatientEntity patient = patientHelperService.getByFacilityIdAndPatientId(apptEntity.getFacilityId(), apptEntity.getPatientId());
+        try {
+            var apptEntity = eventDto.apptEntity();
+            var patient = eventDto.patient();
+            var newStaff = eventDto.newStaff();
+            var oldStaff = eventDto.oldStaff();
+            var oldSlot = eventDto.oldSlot();
+            var newSlot = eventDto.newSlot();
+            var facility = eventDto.facility();
+            var branch = eventDto.branch();
 
-        var oldStaff = eventDto.oldStaff;
-        var newStaff = eventDto.newStaff;
-        var oldslot = eventDto.oldSlot;
-        var newslot = eventDto.newSlot;
+            // Build notification DTO and send email notifications
+            ApptRescheduledNotificationDto notificationDto = buildRescheduledNotificationDto(
+                    apptEntity, patient, newStaff, oldStaff, oldSlot, newSlot, facility, branch
+            );
+            if (notificationDto != null) {
+                notificationSender.sendRescheduledNotification(notificationDto);
+            }
 
-        if (apptEntity.getStatus().equals(ApptStatus.CONFIRMED)) {
-            ApptMessageData apptMessageData = apptMessageDataMapper.reScheduleAppointment(apptEntity,patient,oldStaff,newStaff,oldslot,newslot);
+            // Send SMS/WhatsApp notification (legacy) - only for confirmed appointments
+            if (ApptStatus.CONFIRMED.equals(apptEntity.getStatus())) {
+                ApptMessageData apptMessageData = apptMessageDataMapper.reScheduleAppointment(
+                        apptEntity, patient, oldStaff, newStaff, oldSlot, newSlot
+                );
+                notificationMessageHandler.triggerNotification(
+                        apptMessageData, NotificationUseCase.AppointmentReschedule,
+                        patient.getPhone(), patient.getWhatsappNo()
+                );
+            }
 
-            notificationMessageHandler.triggerNotification(apptMessageData, NotificationUseCase.AppointmentReschedule, patient.getPhone(), patient.getWhatsappNo());
+            log.debug("Handled appointment rescheduled event for apptId: {}", apptEntity.getApptId());
+        } catch (Exception e) {
+            log.error("Failed to handle appointment rescheduled event for apptId: {}",
+                    eventDto.apptEntity().getApptId(), e);
         }
-        log.debug("Handling appointment rescheduled event for apptId: {}", eventDto.apptEntity().getApptId());
+    }
+
+    /**
+     * Builds ApptRescheduledNotificationDto from the event data.
+     */
+    private ApptRescheduledNotificationDto buildRescheduledNotificationDto(
+            ApptEntity appt,
+            PatientEntity patient,
+            StaffEntity newStaff,
+            StaffEntity oldStaff,
+            DoctorSlotEntity oldSlot,
+            DoctorSlotEntity newSlot,
+            FacilityEntity facility,
+            BranchEntity branch
+    ) {
+        if (appt == null || patient == null || newStaff == null || oldStaff == null || facility == null) {
+            return null;
+        }
+
+        UserContactInfo patientContactInfo = new UserContactInfo(
+                patient.getEmail(),
+                patient.getPhone(),
+                patient.getResolvedWhatsappNo()
+        );
+
+        String branchAddress = null;
+        if (branch != null) {
+            branchAddress = String.format("%s, %s - %s",
+                    branch.getAddressLine1(),
+                    branch.getCity(),
+                    branch.getPincode());
+        }
+
+        return new ApptRescheduledNotificationDto(
+                appt.getApptId(),
+                newSlot.getStartsAt(),
+                newSlot.getEndsAt(),
+                appt.getHoldExpiresAt(),
+                appt.getIsFreeAppointment(),
+                appt.getTotalAmount(),
+                appt.getConsultationMode(),
+                facility.getFacilityId(),
+                facility.getName(),
+                facility.getContactNumber(),
+                facility.getEmail(),
+                branch != null ? branch.getBranchId() : null,
+                branch != null ? branch.getName() : null,
+                branchAddress,
+                branch != null ? branch.getContactNumber() : null,
+                newStaff.getStaffId(),
+                newStaff.getFullName(),
+                newStaff.getEmail(),
+                patient.getPatientId(),
+                patient.getName(),
+                patientContactInfo,
+                null, // paymentId - not needed for reschedule notification
+                oldSlot.getStartsAt(),
+                oldSlot.getEndsAt(),
+                oldStaff.getFullName(),
+                oldStaff.getEmail(),
+                null // rescheduleReason - can be added if needed
+        );
     }
 
     //#endregion

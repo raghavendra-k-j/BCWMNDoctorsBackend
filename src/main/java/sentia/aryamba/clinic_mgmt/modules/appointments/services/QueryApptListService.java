@@ -21,10 +21,10 @@ import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedDbRes;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.DoctorRepo;
 
 /**
  * Service for querying appointments with advanced filtering.
+ * Code Review: COMPLETED
  */
 @Service
 @RequiredArgsConstructor
@@ -34,7 +34,6 @@ public class QueryApptListService {
     private final QueryApptListRepo queryApptListRepo;
     private final ApptStatusResolver apptStatusResolver;
     private final StaffAccessService staffAccessService;
-    private final DoctorRepo doctorRepo;
 
     public QueryApptListRes queryApptList(
             @NotNull CurrentActor actor,
@@ -43,15 +42,15 @@ public class QueryApptListService {
         checkPermissions(actor, req);
         req.normalizePageParams();
 
-        boolean includeDoctorSearch = true;
-        if (actor.getType().isStaff() && doctorRepo.existsById(actor.asStaff().getId())) {
-             includeDoctorSearch = false;
-        }
+        // Extract actor type info for repository layer
+        boolean isActorPatient = actor.getType().isPatient();
+        boolean isActorDoctor = actor.getType().isStaff() && actor.asStaff().getRoleType().isDoctor();
 
         PagedDbRes<ApptListItemProj> dbRes = queryApptListRepo.queryApptList(
+                isActorPatient,
+                isActorDoctor,
                 actor.getFacilityId(),
-                req,
-                includeDoctorSearch
+                req
         );
 
         LocalDateTime now = LocalDateTime.now();
@@ -61,9 +60,10 @@ public class QueryApptListService {
 
         // Get status counts (uses same base filters, excluding derived status/payment status filters)
         ApptDerivedStatusCount statusCounts = queryApptListRepo.getStatusCounts(
+                isActorPatient,
+                isActorDoctor,
                 actor.getFacilityId(),
-                req,
-                includeDoctorSearch
+                req
         );
 
         return new QueryApptListRes(
@@ -80,10 +80,18 @@ public class QueryApptListService {
         if (actor.getType().isStaff()) {
             staffAccessService.checkPermission(actor.asStaff(), Permissions.ONLINE_APPOINTMENTS_VIEW);
         } else if (actor.getType().isPatient()) {
-            if (req.getPatientId() != null && !req.getPatientId().equals(actor.getActorId())) {
-                throw new IllegalArgumentException("Patients can only view their own appointments");
+            // For patients: enforce that patientIds contains only their own ID
+            String patientActorId = actor.getActorId();
+
+            // If patientIds is provided, validate it contains only their own ID
+            if (req.getPatientIds() != null && !req.getPatientIds().isEmpty()) {
+                if (req.getPatientIds().size() > 1 || !req.getPatientIds().get(0).equals(patientActorId)) {
+                    throw new IllegalArgumentException("Patients can only view their own appointments");
+                }
+            } else {
+                // If patientIds is not provided, automatically set it to their own ID
+                req.setPatientIds(List.of(patientActorId));
             }
-            req.setPatientId(actor.getActorId());
         }
     }
 
@@ -139,10 +147,17 @@ public class QueryApptListService {
         dto.setHasMedicalRecordsToUpload(proj.getHasMedicalRecordsToUpload());
         dto.setIsMedicalRecordsUploaded(proj.getIsMedicalRecordsUploaded());
 
+        // Clinical Category Info
+        dto.setClinicalCategoryId(proj.getClinicalCategoryId());
+        dto.setClinicalCategoryName(proj.getClinicalCategoryName());
+
+        // Appt Type Info
+        dto.setApptTypeId(proj.getApptTypeId());
+        dto.setApptTypeName(proj.getApptTypeName());
+
         // Audit Info
         dto.setCreatedAt(proj.getCreatedAt());
 
         return dto;
     }
 }
-

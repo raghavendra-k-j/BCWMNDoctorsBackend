@@ -36,6 +36,12 @@ public class VisitHistoryConstants {
     public static final String COL_VHIS_DOCTOR_PRIVATE_NOTES = "vhis_doctor_private_notes";
 
     public static final String COL_VHIS_FOLLOWUP_DATE = "vhis_followup_date";
+    public static final String COL_VHEA_FOLLOWUP_MODE = "vhis_followup_mode";
+    public static final String COL_VHEA_FOLLOWUP_INSTRUCTION = "vhis_followup_instructions";
+    public static final String COL_VHEA_FOLLOWUP_UNIT = "vhis_followup_unit";
+    public static final String COL_VHEA_FOLLOWUP_VALUE = "vhis_followup_value";
+
+
 
     public static final String COL_VHIS_PAYMENT_AMOUNT = "vhis_payment_amount";
     public static final String COL_VHIS_PAYMENT_STATUS = "vhis_payment_status";

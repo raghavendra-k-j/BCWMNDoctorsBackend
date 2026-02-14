@@ -27,10 +27,14 @@ public class CompleteGynaecologyVisitDetails {
     List<PrescriptionDetailsEntity> prescriptionDetailsEntities;
     List<InvestigationHistoryEntity> investigationHistoryEntity;
 
-    private String patientId;
+   /* private String patientId;
     private String name;
     private Integer age;
     private String  phoneNumber;
     private LocalDate dob;
+//    private String gender;
+
+    private String doctorQualification;
+    private String doctorRegistrationNo;*/
 
 }

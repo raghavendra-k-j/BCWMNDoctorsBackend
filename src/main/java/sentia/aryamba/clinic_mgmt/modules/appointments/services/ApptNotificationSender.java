@@ -1,5 +1,6 @@
 package sentia.aryamba.clinic_mgmt.modules.appointments.services;
 
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -12,9 +13,13 @@ import lombok.extern.slf4j.Slf4j;
 import sentia.aryamba.clinic_mgmt.modules.appointments.config.ApptThreadConfig;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptPaymentEntity;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ConsultationMode;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptCancelledNotificationDto;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptCompletedNotificationDto;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptNotificationContext;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptNotificationDto;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptRescheduledNotificationDto;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.UserContactInfo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
@@ -37,6 +42,7 @@ import sentia.aryamba.clinic_mgmt.modules.messaging.templates.MessagingTemplateS
 import sentia.aryamba.clinic_mgmt.modules.messaging.templates.TemplateFormatUtils;
 import sentia.aryamba.clinic_mgmt.modules.messaging.whatsapp.WhatsAppSender;
 import sentia.aryamba.clinic_mgmt.modules.messaging.whatsapp.WhatsAppSenderReq;
+import sentia.aryamba.clinic_mgmt.modules.messagingchannel.senders.EmailChannelSender;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
@@ -69,6 +75,8 @@ public class ApptNotificationSender {
     private final MessagingTemplateService templateService;
     private final SpringTemplateEngine templateEngine;
     private final TemplateFormatUtils templateFormatUtils;
+    private final EmailChannelSender emailChannelSender;
+    private final ApptEmailNotificationMapper emailMapper;
 
     @Async(ApptThreadConfig.APPT_CREATE_NOTIFICATION_EXECUTOR)
     public void sendCreatedNotification(@NotNull Long apptId) {
@@ -96,16 +104,45 @@ public class ApptNotificationSender {
         UserContactInfo contact = dto.patientContactInfo();
         ApptNotificationContext ctx = buildContextFromDto(dto);
 
-        if (enabledChannels.contains(Channel.EMAIL) && contact.email() != null) {
-            sendEmail(contact.email(), dto.facilityId(), MessageTemplateKeys.EMAIL_APPT_CREATED_PATIENT, ctx);
-        }
-
+        // Send to Patient via SMS/WhatsApp (legacy)
         if (enabledChannels.contains(Channel.SMS) && contact.phone() != null) {
             sendSms(contact.phone(), dto.facilityId(), MessageTemplateKeys.SMS_APPT_CREATED_PATIENT, ctx);
         }
 
         if (enabledChannels.contains(Channel.WHATSAPP) && contact.whatsAppNo() != null) {
             sendWhatsApp(contact.whatsAppNo(), dto.facilityId(), MessageTemplateKeys.WHATSAPP_APPT_CREATED_PATIENT, ctx);
+        }
+
+        // Send Email to Patient and Doctor using new email sender
+        sendCreatedEmails(dto, ApptStatus.TENTATIVE);
+    }
+
+    /**
+     * Sends appointment created emails to both patient and doctor.
+     */
+    private void sendCreatedEmails(ApptNotificationDto dto, ApptStatus status) {
+        // Send to Patient
+        if (dto.patientContactInfo() != null && StringUtils.isNotBlank(dto.patientContactInfo().email())) {
+            String patientTemplatePath = emailMapper.getPatientTemplatePath(dto, status);
+            Context patientContext = emailMapper.buildPatientContext(dto, status);
+            boolean sent = emailChannelSender.sendWithThymeleaf(dto.patientContactInfo().email(), patientTemplatePath, patientContext);
+            if (sent) {
+                log.info("Appointment created email sent to patient: {}", dto.patientContactInfo().email());
+            } else {
+                log.warn("Failed to send appointment created email to patient: {}", dto.patientContactInfo().email());
+            }
+        }
+
+        // Send to Doctor
+        if (StringUtils.isNotBlank(dto.doctorEmail())) {
+            String doctorTemplatePath = emailMapper.getDoctorTemplatePath(dto, status);
+            Context doctorContext = emailMapper.buildDoctorContext(dto, status);
+            boolean sent = emailChannelSender.sendWithThymeleaf(dto.doctorEmail(), doctorTemplatePath, doctorContext);
+            if (sent) {
+                log.info("Appointment created email sent to doctor: {}", dto.doctorEmail());
+            } else {
+                log.warn("Failed to send appointment created email to doctor: {}", dto.doctorEmail());
+            }
         }
     }
 
@@ -136,10 +173,7 @@ public class ApptNotificationSender {
         ApptNotificationContext ctx = buildContextFromDto(dto);
         ctx.setMeetingLink(appLinkService.getAppointmentMeetingUrl(dto.facilityId()) + "/" + dto.apptId());
 
-        if (enabledChannels.contains(Channel.EMAIL) && contact.email() != null) {
-            sendEmail(contact.email(), dto.facilityId(), MessageTemplateKeys.EMAIL_APPT_CONFIRMED_PATIENT, ctx);
-        }
-
+        // Send to Patient via SMS/WhatsApp (legacy)
         if (enabledChannels.contains(Channel.SMS) && contact.phone() != null) {
             sendSms(contact.phone(), dto.facilityId(), MessageTemplateKeys.SMS_APPT_CONFIRMED_PATIENT, ctx);
         }
@@ -147,21 +181,179 @@ public class ApptNotificationSender {
         if (enabledChannels.contains(Channel.WHATSAPP) && contact.whatsAppNo() != null) {
             sendWhatsApp(contact.whatsAppNo(), dto.facilityId(), MessageTemplateKeys.WHATSAPP_APPT_CONFIRMED_PATIENT, ctx);
         }
+
+        // Send Email to Patient and Doctor using new email sender
+        sendCreatedEmails(dto, ApptStatus.CONFIRMED);
     }
 
     @Async(ApptThreadConfig.APPT_RESCHEDULE_NOTIFICATION_EXECUTOR)
     public void sendRescheduledNotification(@NotNull Long apptId) {
-        // Implementation pending
+        // Use this only if you need to fetch from DB; prefer DTO method
+        log.warn("sendRescheduledNotification(Long apptId) not fully implemented. Use DTO method instead.");
+    }
+
+    @Async(ApptThreadConfig.APPT_RESCHEDULE_NOTIFICATION_EXECUTOR)
+    public void sendRescheduledNotification(@NotNull ApptRescheduledNotificationDto dto) {
+        try {
+            sendRescheduledNotificationInternal(dto);
+        } catch (Exception e) {
+            log.error("Failed to send rescheduled notification for apptId: {}", dto.apptId(), e);
+        }
+    }
+
+    private void sendRescheduledNotificationInternal(ApptRescheduledNotificationDto dto) {
+        boolean doctorChanged = !dto.doctorName().equals(dto.oldDoctorName());
+
+        // Send to Patient
+        if (dto.patientContactInfo() != null && StringUtils.isNotBlank(dto.patientContactInfo().email())) {
+            Context patientContext = emailMapper.buildRescheduledPatientContext(dto);
+            boolean sent = emailChannelSender.sendWithThymeleaf(
+                    dto.patientContactInfo().email(),
+                    ApptEmailNotificationMapper.TEMPLATE_APPT_RESCHEDULED_PATIENT,
+                    patientContext
+            );
+            if (sent) {
+                log.info("Appointment rescheduled email sent to patient: {}", dto.patientContactInfo().email());
+            } else {
+                log.warn("Failed to send appointment rescheduled email to patient: {}", dto.patientContactInfo().email());
+            }
+        }
+
+        // Send to New Doctor
+        if (StringUtils.isNotBlank(dto.doctorEmail())) {
+            Context newDoctorContext = emailMapper.buildRescheduledNewDoctorContext(dto);
+            boolean sent = emailChannelSender.sendWithThymeleaf(
+                    dto.doctorEmail(),
+                    ApptEmailNotificationMapper.TEMPLATE_APPT_RESCHEDULED_NEW_DOCTOR,
+                    newDoctorContext
+            );
+            if (sent) {
+                log.info("Appointment rescheduled email sent to new doctor: {}", dto.doctorEmail());
+            } else {
+                log.warn("Failed to send appointment rescheduled email to new doctor: {}", dto.doctorEmail());
+            }
+        }
+
+        // Send to Old Doctor (only if doctor changed and old doctor email exists)
+        if (doctorChanged && StringUtils.isNotBlank(dto.oldDoctorEmail())) {
+            Context oldDoctorContext = emailMapper.buildRescheduledOldDoctorContext(dto);
+            boolean sent = emailChannelSender.sendWithThymeleaf(
+                    dto.oldDoctorEmail(),
+                    ApptEmailNotificationMapper.TEMPLATE_APPT_RESCHEDULED_OLD_DOCTOR,
+                    oldDoctorContext
+            );
+            if (sent) {
+                log.info("Appointment cancelled email sent to old doctor: {}", dto.oldDoctorEmail());
+            } else {
+                log.warn("Failed to send appointment cancelled email to old doctor: {}", dto.oldDoctorEmail());
+            }
+        }
     }
 
     @Async(ApptThreadConfig.APPT_CANCEL_NOTIFICATION_EXECUTOR)
     public void sendCancelledNotification(@NotNull Long apptId) {
-        // Implementation pending
+        try {
+            ApptCancelledNotificationDto dto = fetchAndBuildCancelledDto(apptId);
+            if (dto != null) {
+                sendCancelledNotificationInternal(dto);
+            }
+        } catch (Exception e) {
+            log.error("Failed to send cancelled notification for apptId: {}", apptId, e);
+        }
+    }
+
+    @Async(ApptThreadConfig.APPT_CANCEL_NOTIFICATION_EXECUTOR)
+    public void sendCancelledNotification(@NotNull ApptCancelledNotificationDto dto) {
+        try {
+            sendCancelledNotificationInternal(dto);
+        } catch (Exception e) {
+            log.error("Failed to send cancelled notification for apptId: {}", dto.apptId(), e);
+        }
+    }
+
+    private void sendCancelledNotificationInternal(ApptCancelledNotificationDto dto) {
+        // Send to Patient
+        if (dto.patientContactInfo() != null && StringUtils.isNotBlank(dto.patientContactInfo().email())) {
+            Context patientContext = emailMapper.buildCancelledPatientContext(dto);
+            boolean sent = emailChannelSender.sendWithThymeleaf(
+                    dto.patientContactInfo().email(),
+                    ApptEmailNotificationMapper.TEMPLATE_APPT_CANCELLED_PATIENT,
+                    patientContext
+            );
+            if (sent) {
+                log.info("Appointment cancelled email sent to patient: {}", dto.patientContactInfo().email());
+            } else {
+                log.warn("Failed to send appointment cancelled email to patient: {}", dto.patientContactInfo().email());
+            }
+        }
+
+        // Send to Doctor
+        if (StringUtils.isNotBlank(dto.doctorEmail())) {
+            Context doctorContext = emailMapper.buildCancelledDoctorContext(dto);
+            boolean sent = emailChannelSender.sendWithThymeleaf(
+                    dto.doctorEmail(),
+                    ApptEmailNotificationMapper.TEMPLATE_APPT_CANCELLED_DOCTOR,
+                    doctorContext
+            );
+            if (sent) {
+                log.info("Appointment cancelled email sent to doctor: {}", dto.doctorEmail());
+            } else {
+                log.warn("Failed to send appointment cancelled email to doctor: {}", dto.doctorEmail());
+            }
+        }
     }
 
     @Async(ApptThreadConfig.APPT_COMPLETED_NOTIFICATION_EXECUTOR)
     public void sendCompletedNotification(@NotNull Long apptId) {
-        // Implementation pending
+        try {
+            ApptCompletedNotificationDto dto = fetchAndBuildCompletedDto(apptId);
+            if (dto != null) {
+                sendCompletedNotificationInternal(dto);
+            }
+        } catch (Exception e) {
+            log.error("Failed to send completed notification for apptId: {}", apptId, e);
+        }
+    }
+
+    @Async(ApptThreadConfig.APPT_COMPLETED_NOTIFICATION_EXECUTOR)
+    public void sendCompletedNotification(@NotNull ApptCompletedNotificationDto dto) {
+        try {
+            sendCompletedNotificationInternal(dto);
+        } catch (Exception e) {
+            log.error("Failed to send completed notification for apptId: {}", dto.apptId(), e);
+        }
+    }
+
+    private void sendCompletedNotificationInternal(ApptCompletedNotificationDto dto) {
+        // Send to Patient
+        if (dto.patientContactInfo() != null && StringUtils.isNotBlank(dto.patientContactInfo().email())) {
+            Context patientContext = emailMapper.buildCompletedPatientContext(dto);
+            boolean sent = emailChannelSender.sendWithThymeleaf(
+                    dto.patientContactInfo().email(),
+                    ApptEmailNotificationMapper.TEMPLATE_APPT_COMPLETED_PATIENT,
+                    patientContext
+            );
+            if (sent) {
+                log.info("Appointment completed email sent to patient: {}", dto.patientContactInfo().email());
+            } else {
+                log.warn("Failed to send appointment completed email to patient: {}", dto.patientContactInfo().email());
+            }
+        }
+
+        // Send to Doctor
+        if (StringUtils.isNotBlank(dto.doctorEmail())) {
+            Context doctorContext = emailMapper.buildCompletedDoctorContext(dto);
+            boolean sent = emailChannelSender.sendWithThymeleaf(
+                    dto.doctorEmail(),
+                    ApptEmailNotificationMapper.TEMPLATE_APPT_COMPLETED_DOCTOR,
+                    doctorContext
+            );
+            if (sent) {
+                log.info("Appointment completed email sent to doctor: {}", dto.doctorEmail());
+            } else {
+                log.warn("Failed to send appointment completed email to doctor: {}", dto.doctorEmail());
+            }
+        }
     }
 
     private ApptNotificationDto fetchAndBuildDto(Long apptId) {
@@ -223,6 +415,154 @@ public class ApptNotificationSender {
             branch != null ? branch.getName() : null,
             branchAddress,
             branch != null ? branch.getContactNumber() : null,
+            doctor.getStaffId(),
+            doctor.getFirstName() + " " + doctor.getLastName(),
+            doctor.getEmail(),
+            patient.getPatientId(),
+            patient.getName(),
+            patientContact,
+            payment != null ? payment.getApptPaymentId() : null
+        );
+    }
+
+    private ApptCancelledNotificationDto fetchAndBuildCancelledDto(Long apptId) {
+        ApptEntity appt = apptRepo.findById(apptId).orElse(null);
+        if (appt == null) {
+            log.warn("Cannot build cancelled notification DTO: appointment {} not found", apptId);
+            return null;
+        }
+
+        FacilityEntity facility = facilityRepo.findById(appt.getFacilityId()).orElse(null);
+        if (facility == null) {
+            log.warn("Cannot build cancelled notification DTO: facility {} not found", appt.getFacilityId());
+            return null;
+        }
+
+        BranchEntity branch = appt.getBranchId() != null ? branchRepo.findById(appt.getBranchId()).orElse(null) : null;
+
+        StaffEntity doctor = staffRepo.findById(appt.getDoctorId()).orElse(null);
+        if (doctor == null) {
+            log.warn("Cannot build cancelled notification DTO: doctor {} not found", appt.getDoctorId());
+            return null;
+        }
+
+        PatientEntity patient = patientRepo.findById(appt.getPatientId()).orElse(null);
+        if (patient == null) {
+            log.warn("Cannot build cancelled notification DTO: patient {} not found", appt.getPatientId());
+            return null;
+        }
+
+        ApptPaymentEntity payment = apptPaymentRepo.findByApptId(apptId).orElse(null);
+
+        UserContactInfo patientContact = new UserContactInfo(
+            patient.getEmail(),
+            patient.getPhone(),
+            patient.getResolvedWhatsappNo()
+        );
+
+        String branchAddress = null;
+        String branchPhone = null;
+        if (branch != null) {
+            branchAddress = String.format("%s, %s - %s",
+                branch.getAddressLine1(),
+                branch.getCity(),
+                branch.getPincode());
+            branchPhone = branch.getContactNumber();
+        }
+
+        // Get cancellation reason from ApptCancellationEntity
+        String cancellationReason = null;
+        // Note: You may need to inject ApptCancellationRepo to fetch the cancellation reason
+        // For now, setting it to null, can be enhanced later
+
+        return new ApptCancelledNotificationDto(
+            appt.getApptId(),
+            appt.getStartsAt(),
+            appt.getEndsAt(),
+            appt.getHoldExpiresAt(),
+            appt.getIsFreeAppointment(),
+            appt.getTotalAmount(),
+            appt.getConsultationMode(),
+            facility.getFacilityId(),
+            facility.getName(),
+            facility.getContactNumber(),
+            facility.getEmail(),
+            branch != null ? branch.getBranchId() : null,
+            branch != null ? branch.getName() : null,
+            branchAddress,
+            branchPhone,
+            doctor.getStaffId(),
+            doctor.getFirstName() + " " + doctor.getLastName(),
+            doctor.getEmail(),
+            patient.getPatientId(),
+            patient.getName(),
+            patientContact,
+            payment != null ? payment.getApptPaymentId() : null,
+            cancellationReason
+        );
+    }
+
+    private ApptCompletedNotificationDto fetchAndBuildCompletedDto(Long apptId) {
+        ApptEntity appt = apptRepo.findById(apptId).orElse(null);
+        if (appt == null) {
+            log.warn("Cannot build completed notification DTO: appointment {} not found", apptId);
+            return null;
+        }
+
+        FacilityEntity facility = facilityRepo.findById(appt.getFacilityId()).orElse(null);
+        if (facility == null) {
+            log.warn("Cannot build completed notification DTO: facility {} not found", appt.getFacilityId());
+            return null;
+        }
+
+        BranchEntity branch = appt.getBranchId() != null ? branchRepo.findById(appt.getBranchId()).orElse(null) : null;
+
+        StaffEntity doctor = staffRepo.findById(appt.getDoctorId()).orElse(null);
+        if (doctor == null) {
+            log.warn("Cannot build completed notification DTO: doctor {} not found", appt.getDoctorId());
+            return null;
+        }
+
+        PatientEntity patient = patientRepo.findById(appt.getPatientId()).orElse(null);
+        if (patient == null) {
+            log.warn("Cannot build completed notification DTO: patient {} not found", appt.getPatientId());
+            return null;
+        }
+
+        ApptPaymentEntity payment = apptPaymentRepo.findByApptId(apptId).orElse(null);
+
+        UserContactInfo patientContact = new UserContactInfo(
+            patient.getEmail(),
+            patient.getPhone(),
+            patient.getResolvedWhatsappNo()
+        );
+
+        String branchAddress = null;
+        String branchPhone = null;
+        if (branch != null) {
+            branchAddress = String.format("%s, %s - %s",
+                branch.getAddressLine1(),
+                branch.getCity(),
+                branch.getPincode());
+            branchPhone = branch.getContactNumber();
+        }
+
+        return new ApptCompletedNotificationDto(
+            appt.getApptId(),
+            appt.getStartsAt(),
+            appt.getEndsAt(),
+            appt.getCompletedAt(),
+            appt.getIsFreeAppointment(),
+            appt.getTotalAmount(),
+            appt.getConsultationMode(),
+            facility.getFacilityId(),
+            facility.getName(),
+            facility.getContactNumber(),
+            facility.getEmail(),
+            branch != null ? branch.getBranchId() : null,
+            branch != null ? branch.getName() : null,
+            branchAddress,
+            branchPhone,
             doctor.getStaffId(),
             doctor.getFirstName() + " " + doctor.getLastName(),
             doctor.getEmail(),

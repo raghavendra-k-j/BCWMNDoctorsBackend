@@ -21,14 +21,10 @@ import sentia.aryamba.clinic_mgmt.i18n.MError;
 import sentia.aryamba.clinic_mgmt.modules.appointments.config.ApptThreadConfig;
 import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptKeys;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.*;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptConfirmResultDto;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDetails;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptMeetingDto;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.CreateApptReq;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.*;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AppAmtUtils;
-import sentia.aryamba.clinic_mgmt.modules.commons.services.AppLinkService;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.DateTimeUtils;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.NamedLockService;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.BranchEntity;
@@ -84,12 +80,12 @@ public class CreateApptService {
     private final FacilityHelper facilityHelper;
     private final ApptIdGenerator apptIdGenerator;
     private final NamedLockService namedLockService;
+    private final ApptNotificationSender notificationSender;
 
     @Qualifier(ApptThreadConfig.APPT_CREATED_EVENT_EXECUTOR)
     private final Executor apptCreatedEventExecutor;
 
     private final NotificationMessageHandler notificationMessageHandler;
-    private final AppLinkService appLinkService;
     private final ApptMessageDataMapper apptMessageDataMapper;
 
 
@@ -410,12 +406,77 @@ public class CreateApptService {
      */
     private void handleApptCreatedEvent(ApptCreatedEventDto eventDto) {
         try {
+            // Build notification DTO and send all notifications via ApptNotificationSender
+            ApptNotificationDto notificationDto = buildNotificationDto(eventDto);
+            if (notificationDto != null) {
+                notificationSender.sendCreatedNotification(notificationDto);
+            }
+
+            // Send SMS/WhatsApp notification (legacy)
             sendMessageNotification(eventDto);
+
             log.debug("Triggering notification for apptId: {}", eventDto.apptEntity.getApptId());
         } catch (Exception e) {
             log.error("Failed to trigger notification for apptId: {}", eventDto.apptEntity.getApptId(), e);
         }
     }
+
+    /**
+     * Builds ApptNotificationDto from the event DTO.
+     */
+    private ApptNotificationDto buildNotificationDto(ApptCreatedEventDto eventDto) {
+        if (eventDto == null) return null;
+
+        var appt = eventDto.apptEntity;
+        var patient = eventDto.patientEntity;
+        var doctor = eventDto.staffEntity;
+        var facility = eventDto.facilityEntity;
+        var branch = eventDto.branchEntity;
+
+        if (appt == null || patient == null || doctor == null || facility == null) {
+            return null;
+        }
+
+        UserContactInfo patientContactInfo = new UserContactInfo(
+                patient.getEmail(),
+                patient.getPhone(),
+                patient.getResolvedWhatsappNo()
+        );
+
+        String branchAddress = null;
+        if (branch != null) {
+            branchAddress = String.format("%s, %s - %s",
+                    branch.getAddressLine1(),
+                    branch.getCity(),
+                    branch.getPincode());
+        }
+
+        return new ApptNotificationDto(
+                appt.getApptId(),
+                appt.getStartsAt(),
+                appt.getEndsAt(),
+                appt.getHoldExpiresAt(),
+                appt.getIsFreeAppointment(),
+                appt.getTotalAmount(),
+                appt.getConsultationMode(),
+                facility.getFacilityId(),
+                facility.getName(),
+                facility.getContactNumber(),
+                facility.getEmail(),
+                branch != null ? branch.getBranchId() : null,
+                branch != null ? branch.getName() : null,
+                branchAddress,
+                branch != null ? branch.getContactNumber() : null,
+                doctor.getStaffId(),
+                doctor.getFullName(),
+                doctor.getEmail(),
+                patient.getPatientId(),
+                patient.getName(),
+                patientContactInfo,
+                eventDto.apptPaymentEntity() != null ? eventDto.apptPaymentEntity().getApptPaymentId() : null
+        );
+    }
+
     //#endregion
 
 
@@ -462,8 +523,11 @@ public class CreateApptService {
                                        UserType actorType, String actorId) {
     }
 
-   /*send notification for SMS and WhatsApp*/
-    private void sendMessageNotification(ApptCreatedEventDto eventDto) throws  Exception{
+    //#endregion
+
+    //#region SMS/WhatsApp Notification (Legacy)
+
+    private void sendMessageNotification(ApptCreatedEventDto eventDto) throws Exception {
         if (eventDto == null) {
             return;
         }
@@ -478,14 +542,12 @@ public class CreateApptService {
 
         /*Send Notification for confirmed appointment(free appointments confirmed at creation) */
         if (ApptStatus.CONFIRMED.equals(apptEntity.getStatus())) {
-            ApptMessageData apptMessageData = apptMessageDataMapper.bookingConfirmation(apptEntity,patient,doctor,payment);
-            notificationMessageHandler.triggerNotification(apptMessageData, NotificationUseCase.AppointmentBookingConfirmationPatient, patient.getPhone(), patient.getWhatsappNo()
-            );
+            ApptMessageData apptMessageData = apptMessageDataMapper.bookingConfirmation(apptEntity, patient, doctor, payment);
+            notificationMessageHandler.triggerNotification(apptMessageData, NotificationUseCase.AppointmentBookingConfirmationPatient, patient.getPhone(), patient.getWhatsappNo());
         } else {
             // Tentative appointment - ask user to make payment
-            ApptMessageData apptMessageData = apptMessageDataMapper.paymentConfirmation(apptEntity,patient,doctor,payment);
-            notificationMessageHandler.triggerNotification(apptMessageData, NotificationUseCase.PaymentInitiate, patient.getPhone(), patient.getWhatsappNo()
-            );
+            ApptMessageData apptMessageData = apptMessageDataMapper.paymentConfirmation(apptEntity, patient, doctor, payment);
+            notificationMessageHandler.triggerNotification(apptMessageData, NotificationUseCase.PaymentInitiate, patient.getPhone(), patient.getWhatsappNo());
         }
     }
 

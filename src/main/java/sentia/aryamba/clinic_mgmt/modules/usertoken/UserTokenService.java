@@ -89,6 +89,17 @@ public class UserTokenService {
     }
 
     /**
+     * Find the latest active token for a patient.
+     *
+     * @param patientId The patient ID
+     * @return Optional containing the active token entity, or empty if none found
+     */
+    public Optional<UserTokenEntity> findActiveTokenForPatient(String patientId) {
+        return userTokenRepo.findFirstByPatientIdAndIsActiveTrueOrderByCreatedAtDesc(patientId)
+            .filter(UserTokenEntity::isValid);
+    }
+
+    /**
      * Deactivates all active tokens for a user.
      *
      * @param userType The type of user

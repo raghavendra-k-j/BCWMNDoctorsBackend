@@ -2,6 +2,7 @@ package sentia.aryamba.clinic_mgmt.modules.appointments.entities;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import sentia.aryamba.clinic_mgmt.modules.appointments.repos.MeetingParticipantRepo;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AppLinkService;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.DateTimeUtils;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
@@ -14,10 +15,25 @@ public class ApptMessageDataMapper {
 
     private final DateTimeUtils dateTimeUtils;
     private final AppLinkService appLinkService;
+    private final MeetingParticipantRepo participantRepo;
+
+
+    private String getPatientMeetingLink(ApptEntity appointment) {
+        if (appointment.getMeetingId() != null) {
+            var participants = participantRepo.findAllByApptMeetingId(appointment.getMeetingId());
+            var patientParticipantOpt = participants.stream().filter(p -> p.getUserType() != null && p.getUserType().isPatient()).findFirst();
+            if (patientParticipantOpt.isPresent()) {
+                var patientParticipant = patientParticipantOpt.get();
+                return appLinkService.getAppointmentMeetingUrl(patientParticipant.getApptMeetingId(), patientParticipant.getMeetingParticipantId(), patientParticipant.getPassword());
+            }
+        }
+        return null;
+    }
 
     public ApptMessageData bookingConfirmation(ApptEntity appointment, PatientEntity patient, StaffEntity doctor, ApptPaymentEntity payment) {
         ApptMessageData apptMessageData = commonData(patient, doctor, appointment);
-        apptMessageData.setMeetingLink(appLinkService.getAppointmentMeetingUrl(appointment.getFacilityId())); // todo recheck meeting url
+        String meetingLink = getPatientMeetingLink(appointment);
+        apptMessageData.setMeetingLink(meetingLink);
         return apptMessageData;
     }
 
@@ -28,20 +44,23 @@ public class ApptMessageDataMapper {
         ApptMessageData apptMessageData = commonData(patient, doctor, appointment);
         apptMessageData.setPaymentAmount(payment.getTotalAmount());
         apptMessageData.setPaymentUrl(appLinkService.getAppointmentPaymentUrl(appointment.getFacilityId(), String.valueOf(appointment.getApptId()))); // todo recheck which url
-        apptMessageData.setMeetingLink(appLinkService.getAppointmentMeetingUrl(appointment.getFacilityId())); // todo recheck meeting url
-
+        String meetingLink = getPatientMeetingLink(appointment);
+        apptMessageData.setMeetingLink(meetingLink);
         return apptMessageData;
     }
 
     public ApptMessageData reScheduleAppointment(ApptEntity appointment, PatientEntity patient, StaffEntity oldStaff, StaffEntity newStaff, DoctorSlotEntity oldslot, DoctorSlotEntity newslot) {
         ApptMessageData apptMessageData = commonData(patient, oldStaff, appointment);
-        apptMessageData.setOldApptDateTime(String.valueOf(oldslot.getStartsAt()));
-        apptMessageData.setRescheduledDateTime(String.valueOf(newslot.getStartsAt()));
-        if(!oldStaff.getFirstName().equalsIgnoreCase(newStaff.getFirstName()))
+        apptMessageData.setOldApptDateTime(dateTimeUtils.fmtDateTime(oldslot.getStartsAt()));
+        apptMessageData.setRescheduledDateTime(dateTimeUtils.fmtDateTime(newslot.getStartsAt()));
+        if(!oldStaff.getFirstName().equalsIgnoreCase(newStaff.getFirstName())) {
             apptMessageData.setDoctorName(newStaff.getFirstName());
-        apptMessageData.setMeetingLink(appLinkService.getAppointmentMeetingUrl(appointment.getFacilityId())); // todo recheck meeting url
+        }
+        String meetingLink = getPatientMeetingLink(appointment);
+        apptMessageData.setMeetingLink(meetingLink);
         return apptMessageData;
     }
+
     private ApptMessageData commonData(PatientEntity patient, StaffEntity doctor, ApptEntity appointment) {
         ApptMessageData data = new ApptMessageData();
 
@@ -54,7 +73,7 @@ public class ApptMessageDataMapper {
         data.setDoctorName(doctor.getFirstName());
 
         // Appointment Details
-        data.setApptDate(appointment.getApptDate());
+        data.setApptDate(dateTimeUtils.fmtDate(appointment.getApptDate()));
         data.setApptTime(dateTimeUtils.fmtTime(appointment.getStartsAt()));
         return data;
     }

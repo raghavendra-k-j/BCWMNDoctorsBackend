@@ -136,7 +136,7 @@ public class VisitHistoryUpsertService {
         }
 
         // Save prescriptions
-        List<PrescriptionDetailsEntity> presList = buildPrescriptionEntities(req.getPrescriptions(), visit);
+        List<PrescriptionDetailsEntity> presList = buildPrescriptionEntities(req.getPrescriptions(), visit,ctx);
 
         // Save investigations
         List<InvestigationHistoryEntity> invList = buildInvestigationEntities(req.getInvestigations(), visit);
@@ -163,7 +163,7 @@ public class VisitHistoryUpsertService {
                 // 🔥 User cleared all
                 if (invList.isEmpty()) {
                     invRepo.clearInvestigationFields(
-                            visit.getVisitId()
+                            visit.getVisitId(),visit.getVisitType(),visit.getPatientId()
                     );
                 }
             }
@@ -202,10 +202,14 @@ public class VisitHistoryUpsertService {
 
         return list.stream().map(req -> {
             InvestigationHistoryEntity inv = new InvestigationHistoryEntity();
+
+            if(req.getId() !=null && ( req.getId()!=null && req.getId()!=0))
+                inv.setInvestigationId(req.getId());
             inv.setVisitId(visit.getVisitId());
             inv.setPatientId(visit.getPatientId());
             inv.setDoctorId(visit.getDoctorId());
             inv.setBranchId(visit.getBranchId());
+            inv.setVisitType(visit.getVisitType());
 
             inv.setTest(req.getTest());
             inv.setScans(req.getScans());
@@ -226,11 +230,14 @@ public class VisitHistoryUpsertService {
 
     private List<PrescriptionDetailsEntity> buildPrescriptionEntities(
             List<PrescriptionReq> list,
-            VisitHistoryEntity visit) {
+            VisitHistoryEntity visit, VisitUpsertContext ctx ) {
         if (list == null) return List.of();
 
         return list.stream().map(req -> {
             PrescriptionDetailsEntity p = new PrescriptionDetailsEntity();
+            if(ctx.isUpdate() && (req.getId()!=null || req.getId()!=0))
+                p.setPresscriptionId(req.getId());
+
             p.setVisitId(visit.getVisitId());
             p.setPatientId(visit.getPatientId());
             p.setDoctorId(visit.getDoctorId());
@@ -291,8 +298,13 @@ public class VisitHistoryUpsertService {
         entity.setPlanOfManagement(req.getPlanOfManagement());
         entity.setDoctorPrivateNotes(req.getDoctorPrivateNotes());
         entity.setFollowupDate(req.getFollowUpDate());
+        entity.setFollowupMode(req.getFollowUpMode());
+        entity.setFollowupInstruction(req.getFollowUpInstructions());
+        entity.setFollowupUnit(req.getFollowUpUnit());
+        entity.setFollowupValue(req.getFollowUpValue());
         entity.setRisks(req.getRisks());
         entity.setVisitCategory(req.getVisitCategory());
+        entity.setVisitPatientStatus(req.getPatientStatus());
         entity.setVisitDate(req.getVisitDate());
         entity.setVisitTime(req.getVisitTime());
         entity.setVisitType(req.getVisitType());

@@ -56,6 +56,14 @@ public class ApptListItem {
     private Boolean hasMedicalRecordsToUpload;
     private Boolean isMedicalRecordsUploaded;
 
+    // Clinical Category Info
+    private Long clinicalCategoryId;
+    private String clinicalCategoryName;
+
+    // Appt Type Info
+    private Long apptTypeId;
+    private String apptTypeName;
+
     // Audit Info
     private LocalDateTime createdAt;
 }

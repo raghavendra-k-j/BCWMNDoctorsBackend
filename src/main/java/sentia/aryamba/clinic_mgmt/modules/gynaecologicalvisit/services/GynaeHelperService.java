@@ -58,8 +58,8 @@ public class GynaeHelperService {
         entity.setFollowUpInstruction(req.getFollowUpInstructions());
         entity.setAdvice(req.getAdvice());
         entity.setDoctorPrivateNotes(req.getDoctorPrivateNotes());
-        entity.setFollowUpMode(req.getFollowUpMode());
-        entity.setFollowUpInstruction(req.getFollowUpInstructions());
+        entity.setFollowUpUnit(req.getFollowUpUnit());
+        entity.setFollowUpValue(req.getFollowUpValue());
 
 
         return entity;
@@ -276,6 +276,7 @@ public class GynaeHelperService {
                 inv.setPatientId(visit.getPatientId());
                 inv.setBranchId(visit.getBranchId());
                 inv.setCreatedBy(actor.getId());
+                inv.setVisitType(visit.getVisitType());
             }
 
             inv.setDoctorId(visit.getSeenBy());

@@ -30,7 +30,8 @@ public class QueryMedicalRecordsListRepoImpl implements QueryMedicalRecordsListR
                 r.reportDoneFacilityName,
                 r.reportType,
                 r.reportOriginalName,
-                r.createdAt
+                r.createdAt,
+                r.reportUrl
             )
             FROM PatientUploadedReport r
             WHERE r.branchId = :facilityId
