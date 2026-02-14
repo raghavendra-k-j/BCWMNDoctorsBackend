@@ -50,6 +50,7 @@ public class TimeSlotGenerationService {
 
 
             LocalDate generationStart;
+            Long availabilityId = 0L;
 
             List<Long> doctorIds = doctorAvailabilityRepository.findDistinctActiveDoctors();
 
@@ -58,6 +59,8 @@ public class TimeSlotGenerationService {
 
 
                 TimeslotsMetadataEntity meta = timeSlotMetaDataRepository.findTopByDoctorIdOrderByCreatedAtDesc(doctorId);
+
+                Long maxAvailabilityId = timeSlotMetaDataRepository.findMaxLastGeneratedAvailabilityId();
 
                 if (meta == null) {
                     generationStart = LocalDate.now();
@@ -70,12 +73,14 @@ public class TimeSlotGenerationService {
 
 
                 List<DoctorAvailability> availabilityList =
-                        doctorAvailabilityRepository.findByDoctorIdAndIsActiveTrue(doctorId);
+                        doctorAvailabilityRepository.findByAvailabilityIdGreaterThanAndDoctorId(maxAvailabilityId,doctorId);
 
                 if (availabilityList.isEmpty())
                     continue;
 
                 for (DoctorAvailability availability : availabilityList) {
+
+                    availabilityId = availability.getAvailabilityId();
 
                     LocalDate availabilityStart = availability.getEffectiveFrom();
                     LocalDate availabilityEnd = availability.getEffectiveTo();
@@ -86,17 +91,17 @@ public class TimeSlotGenerationService {
                     }
 
 
-                    // 🔹 Check overlap with next 3 months
+                  /*  // 🔹 Check overlap with next 3 months
                     boolean overlaps =
                             !availabilityStart.isAfter(generationEnd) &&
                                     !availabilityEnd.isBefore(generationStart);
 
                     if (!overlaps) {
                         continue; // Skip this availability
-                    }
+                    }*/
 
                     // 🔹 Calculate actual generation window
-                    LocalDate actualStart =
+                   /* LocalDate actualStart =
                             availabilityStart.isAfter(generationStart)
                                     ? availabilityStart
                                     : generationStart;
@@ -104,16 +109,18 @@ public class TimeSlotGenerationService {
                     LocalDate actualEnd =
                             availabilityEnd.isBefore(generationEnd)
                                     ? availabilityEnd
-                                    : generationEnd;
+                                    : generationEnd;*/
 
 
                     generateSlotsForDate(
-                            availability, actor.getId(), actualStart, actualEnd);
+                            availability, actor.getId(), availability.getEffectiveFrom(), availability.getEffectiveTo());
                 }
 
                 TimeslotsMetadataEntity newMeta = new TimeslotsMetadataEntity();
                 newMeta.setLastGeneratedDate(LocalDate.now());
                 newMeta.setDoctorId(doctorId);
+                
+                newMeta.setLastGeneratedAvailabilityId(availabilityId);
                 newMeta.setStartDate(generationStart);
                 newMeta.setEndDate(generationEnd);
                 timeSlotMetaDataRepository.save(newMeta);
