@@ -1,18 +1,12 @@
 package sentia.aryamba.clinic_mgmt.modules.patientvisit.models;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-import jakarta.persistence.Column;
-import jakarta.persistence.Lob;
 import lombok.Getter;
 import lombok.Setter;
-import sentia.aryamba.clinic_mgmt.modules.patientvisit.constants.PrescriptionNotesConstants;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.PrescriptionDetailsEntity;
-import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.VisitHistoryEntity;
 
 @Getter
 @Setter
 public class PrescriptionDetailsDTO {
-
 
     private Integer presscriptionId;
     private Long branchId;
@@ -36,33 +30,28 @@ public class PrescriptionDetailsDTO {
 
     private String duration;
 
-   private String instructions;
+    private String instructions;
     private String url;
     private String meanTime;
 
     public static PrescriptionDetailsDTO toDTO(PrescriptionDetailsEntity entity) {
-        if (entity == null)
-            return null;
-
+        if (entity == null) return null;
         PrescriptionDetailsDTO dto = new PrescriptionDetailsDTO();
         dto.setPresscriptionId(entity.getPresscriptionId());
-        dto.setDose(entity.getDose());
-        dto.setIsCurrentMedication(entity.getIsCurrentMedication());
         dto.setBranchId(entity.getBranchId());
-        dto.setDuration(entity.getDuration());
-        dto.setFrequency(entity.getFrequency());
-        dto.setInstructions(entity.getInstructions());
+        dto.setDoctorId(entity.getDoctorId());
         dto.setPatientId(entity.getPatientId());
         dto.setVisitId(entity.getVisitId());
-        dto.setUrl(entity.getUrl());
-//        dto.setDoctorId(entity.getdo());
-        dto.setMeanTime(entity.getMeanTime());
-        dto.setMedName(entity.getMedName());
-        dto.setIsCurrentMedication(entity.getIsCurrentMedication());
+        dto.setVisitType(entity.getVisitType());
         dto.setNoteId(entity.getNoteId());
-        dto.setVisitId(entity.getVisitId());
-
-
-        return  dto;
+        dto.setIsCurrentMedication(entity.getIsCurrentMedication());
+        dto.setMedName(entity.getMedName());
+        dto.setDose(entity.getDose());
+        dto.setFrequency(entity.getFrequency());
+        dto.setDuration(entity.getDuration());
+        dto.setInstructions(entity.getInstructions());
+        dto.setUrl(entity.getUrl());
+        dto.setMeanTime(entity.getMeanTime());
+        return dto;
     }
 }
