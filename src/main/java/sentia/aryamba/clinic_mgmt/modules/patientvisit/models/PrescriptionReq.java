@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Data
@@ -26,7 +27,7 @@ public class PrescriptionReq {
     private Boolean isCurrentMedication;
 
 
-    private LocalDateTime visitDate;
+    private LocalDate visitDate;
 
     private String medName;
     private String dose;
