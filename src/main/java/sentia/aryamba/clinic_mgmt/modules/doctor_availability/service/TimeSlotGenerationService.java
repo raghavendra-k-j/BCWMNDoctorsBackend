@@ -62,6 +62,9 @@ public class TimeSlotGenerationService {
 
                 Long maxAvailabilityId = timeSlotMetaDataRepository.findMaxLastGeneratedAvailabilityId();
 
+                if(maxAvailabilityId == null)
+                    maxAvailabilityId = 0L;
+
                 if (meta == null) {
                     generationStart = LocalDate.now();
                 } else
