@@ -77,7 +77,7 @@ public class PatientVisitController {
     getVisitHistoryId(
             HttpServletRequest httpRequest,
             @PathVariable String patientId,
-            @PathVariable String visitType,
+            @PathVariable String[] visitType,
             @RequestBody VisitSearchRequest request) {
 
         CurrentActor actor = currentActorService.requireActorFromRequest(httpRequest);

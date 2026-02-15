@@ -317,7 +317,7 @@ public class VisitHistoryService {
 
 
     public PageResponse<VisitListItemDTO> getVisitHistory(
-            String patientId, String visitType,
+            String patientId, String[] visitType,
             VisitSearchRequest request
     ) {
 
@@ -331,7 +331,7 @@ public class VisitHistoryService {
 
         Map<Integer, List<InvestigationHistoryEntity>> investigationsByVisit =
                 investigationHistoryRepository
-                        .findByPatientIdAndVisitTypeAndVisitIdIn(patientId, visitType, visitIds)
+                        .findByPatientIdAndVisitTypeInAndVisitIdIn(patientId, visitType, visitIds)
                         .stream()
                         .collect(Collectors.groupingBy(
                                 InvestigationHistoryEntity::getVisitId

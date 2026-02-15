@@ -59,6 +59,6 @@ public interface InvestigationHistoryRepository    extends JpaRepository<Investi
             @Param("search") String search, @Param("visitType") String visitType
     );
 
-    List<InvestigationHistoryEntity> findByPatientIdAndVisitTypeAndVisitIdIn(String patientId, String visitType, List<Integer> visitIds);
+    List<InvestigationHistoryEntity> findByPatientIdAndVisitTypeInAndVisitIdIn(String patientId, String[] visitType, List<Integer> visitIds);
 }
 
