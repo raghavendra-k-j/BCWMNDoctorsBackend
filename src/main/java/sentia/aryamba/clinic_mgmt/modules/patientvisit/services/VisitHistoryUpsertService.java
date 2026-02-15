@@ -235,7 +235,7 @@ public class VisitHistoryUpsertService {
 
         return list.stream().map(req -> {
             PrescriptionDetailsEntity p = new PrescriptionDetailsEntity();
-            if(ctx.isUpdate() && (req.getId()!=null || req.getId()!=0))
+            if(ctx.isUpdate() && (req.getId()!=null && (req.getId()!=null &&  req.getId()!=0)))
                 p.setPresscriptionId(req.getId());
 
             p.setVisitId(visit.getVisitId());
