@@ -63,12 +63,16 @@ public class MedicalHistoryDataDetailService {
     }
 
 
-    public List<MedicalHistoryDataDetails> buildScopedMedicalHistoryDetails(String patientId, Integer visitId, String visitType, String category ) {
-        if (  patientId == null) {
+    public List<MedicalHistoryDataDetails> buildScopedMedicalHistoryDetails(String patientId, Integer visitId, String visitType, String category) {
+        if (patientId == null) {
             return null;
         }
-        List<MedicalHistoryData> medicalHistoryOpt =
-                medicalHistoryDataRepository.findByPatientIdAndVisitIdAndVisitTypeAndCategory(patientId, visitId,visitType, category);
+        List<MedicalHistoryData> medicalHistoryOpt;
+        if (visitId == 0)
+            medicalHistoryOpt = medicalHistoryDataRepository.findByPatientIdAndVisitTypeAndCategory(patientId, visitType, category);
+        else
+            medicalHistoryOpt = medicalHistoryDataRepository.findByPatientIdAndVisitIdAndVisitTypeAndCategory(patientId, visitId, visitType, category);
+
         return medicalHistoryOpt.stream()
                 .map(this::mapToDetails)
                 .collect(Collectors.toList());
@@ -131,16 +135,14 @@ public class MedicalHistoryDataDetailService {
         entity.setIsCurrentMedication(req.getIsCurrentMedication());
         entity.setDoctorId(req.getDoctorId());
         entity.setPresscriptionId(req.getPresscriptionId());
-            entity.setNoteId(req.getNoteId());
-            entity.setMedName(req.getMedName());
-            entity.setDose(req.getDose());
-            entity.setFrequency(req.getFrequency());
-            entity.setDuration(req.getDuration());
-            entity.setInstructions(req.getInstructions());
-            entity.setUrl(req.getUrl());
-            entity.setMeanTime(req.getMeanTime());
-
-
+        entity.setNoteId(req.getNoteId());
+        entity.setMedName(req.getMedName());
+        entity.setDose(req.getDose());
+        entity.setFrequency(req.getFrequency());
+        entity.setDuration(req.getDuration());
+        entity.setInstructions(req.getInstructions());
+        entity.setUrl(req.getUrl());
+        entity.setMeanTime(req.getMeanTime());
 
 
         return entity;
