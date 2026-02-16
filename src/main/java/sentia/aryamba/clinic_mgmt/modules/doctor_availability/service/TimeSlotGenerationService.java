@@ -355,6 +355,7 @@ public class TimeSlotGenerationService {
 
             // 3. Apply update
             slot.setIsActive(false);
+            slot.setStatus("Unavailable");
             slot.setInactivatedAt(LocalDateTime.now());
             slot.setInactivatedReason("Doctor Leave");
             slot.setUpdatedBy(actor.getId());
@@ -382,5 +383,85 @@ public class TimeSlotGenerationService {
             return false;
     }
 
+
+
+    @Async("asyncExecutor")
+    public void reActivatateDoctorTimeslots(CurrentStaff actor, Long doctorId, LocalDate leaveDate, LocalDateTime fromTime, LocalDateTime toTime) {
+
+        staffAccessService.ensureAuthorized(actor);
+
+        if (doctorId == null) {
+            throw HttpException.badRequest(ms.get(MError.field_required, "doctorId"));
+        }
+        if (leaveDate == null) {
+            throw HttpException.badRequest(ms.get(MError.field_required, "leaveDate"));
+        }
+
+
+        // Perform update
+        ResEither<HttpError, List<DoctorTimeslot>> result =
+                doReactivateDoctorTimeslots(actor, doctorId, leaveDate, fromTime, toTime);
+
+        if (result.isError()) {
+            throw HttpException.fromError(
+                    "Failed to reactivate doctor timeslots -" + result.getError(),
+                    result.getError()
+            );
+        }
+
+    }
+
+    @Transactional
+    private ResEither<HttpError, List<DoctorTimeslot>> doReactivateDoctorTimeslots(
+            CurrentStaff actor, Long doctorId, LocalDate leaveDate, LocalDateTime fromTime, LocalDateTime toTime) {
+
+        // 1. fetch slots for given date & doctor
+        List<DoctorTimeslot> slots = timeslotRepo
+                .findDoctorTimeslots(doctorId, false, leaveDate, fromTime, toTime, fromTime, toTime);
+
+        if (slots.isEmpty()) {
+            return ResEither.error(
+                    HttpError.notFound("No timeslots found for doctor on the given date")
+            );
+        }
+
+        List<DoctorTimeslot> updatedSlots = new ArrayList<>();
+
+        for (DoctorTimeslot slot : slots) {
+
+            // 2. Clone for audit BEFORE changes
+            DoctorTimeslot oldSlot = slot.clone();
+
+            // 3. Apply update
+            slot.setIsActive(true);
+            slot.setStatus("Available");
+            slot.setInactivatedAt(null);
+            slot.setInactivatedReason(null);
+            slot.setUpdatedBy(actor.getId());
+            ;
+            slot.setUpdatedAt(LocalDateTime.now());
+
+            // 4. Save slot
+            DoctorTimeslot saved = timeslotRepo.save(slot);
+
+            // 5. Audit changes
+            auditHelperService.auditUpdates(saved, oldSlot, actor);
+
+            updatedSlots.add(saved);
+        }
+
+        return ResEither.value(updatedSlots);
+    }
+
+
+
+    public boolean inActivatedTimeSlotsAvailable(LocalDate date) {
+
+        List<DoctorTimeslot> doctorTimeslotList = timeslotRepo.findBySlotDateAndIsActiveFalse(date);
+        if (doctorTimeslotList != null && doctorTimeslotList.size() > 0)
+            return true;
+        else
+            return false;
+    }
 
 }
