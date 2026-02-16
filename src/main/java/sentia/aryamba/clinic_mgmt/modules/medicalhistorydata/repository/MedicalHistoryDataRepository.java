@@ -32,4 +32,6 @@ AND m.visitType = :visitType
 """)
     List<MedicalHistoryData> findSelectedHistoryByPatient(
             @Param("patientId") String patientId, @Param("visitType") String visitType);
+
+    List<MedicalHistoryData> findByPatientIdAndVisitTypeAndCategory(String patientId, String visitType, String category);
 }
