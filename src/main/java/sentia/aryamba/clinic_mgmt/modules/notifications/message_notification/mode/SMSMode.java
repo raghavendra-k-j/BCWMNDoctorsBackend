@@ -74,7 +74,7 @@ public class SMSMode extends NotificationMode {
             log.info("SMS CURL Payload:\n{}", curl);
 
 
-       //     ResponseEntity<String> response = restTemplate.postForEntity(url, request, String.class);
+            ResponseEntity<String> response = restTemplate.postForEntity(url, request, String.class);
 //            if (response.getStatusCode()==HttpStatusCode.valueOf(200)) {
 //                log.info("SMS sent successfully: {}", response.getBody());
 //            } else {
