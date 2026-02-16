@@ -53,7 +53,7 @@ public class NotificationMessageHandler {
                 return;
             }
 
-            if (phoneNumber.isEmpty() && whatsAppPhoneNumber.isEmpty()) {
+            if ((phoneNumber == null || phoneNumber.isEmpty()) && (whatsAppPhoneNumber == null || whatsAppPhoneNumber.isEmpty())) {
                 log.info("PhoneNumber was not available to send Notification");
                 return;
             }
@@ -64,7 +64,7 @@ public class NotificationMessageHandler {
             TemplateParamsData templateParamsData = messengerUtils.loadTemplateParams(notificationChannelDto.getTemplateParamsPath());
             Map<String, List<ParamAndType>> notificationModeParams = templateParamsData.getNotificationMode();
             // WhatsApp
-            if (!whatsAppPhoneNumber.isEmpty()) {
+            if (whatsAppPhoneNumber != null && !whatsAppPhoneNumber.isEmpty()) {
                 addNotificationModeIfEnabled(notificationChannelDto.getNotifWhatsappEnabled(), MessengerConstants.whatsApp, notificationChannelDto.getWaTemplateName(), whatsAppPhoneNumber, entity, notificationModeParams, notificationModeList, notificationModeFactory::createWhatsapp, notificationUseCase);
             }
 

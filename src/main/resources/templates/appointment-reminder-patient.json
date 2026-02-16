@@ -30,7 +30,7 @@
         "varId": 4,
         "varDesc": "Online meeting link",
         "varType": "URL",
-        "varRef": "ENTITY_COLUMN_NAME",
+        "varRef": "ENTITY_COLUMN_URL",
         "varValue": "meetingLink"
       },
       {
@@ -74,7 +74,7 @@
         "varId": 4,
         "varDesc": "Online meeting link",
         "varType": "URL",
-        "varRef": "STATIC_URL",
+        "varRef": "ENTITY_COLUMN_URL",
         "varValue": "meetingLink"
       },
       {

@@ -542,7 +542,7 @@ public class CreateApptService {
 
         /*Send Notification for confirmed appointment(free appointments confirmed at creation) */
         if (ApptStatus.CONFIRMED.equals(apptEntity.getStatus())) {
-            ApptMessageData apptMessageData = apptMessageDataMapper.bookingConfirmation(apptEntity, patient, doctor, payment);
+            ApptMessageData apptMessageData = apptMessageDataMapper.bookingConfirmation(apptEntity, patient, doctor);
             notificationMessageHandler.triggerNotification(apptMessageData, NotificationUseCase.AppointmentBookingConfirmationPatient, patient.getPhone(), patient.getWhatsappNo());
         } else {
             // Tentative appointment - ask user to make payment

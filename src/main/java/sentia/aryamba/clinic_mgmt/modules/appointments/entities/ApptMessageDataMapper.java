@@ -30,7 +30,7 @@ public class ApptMessageDataMapper {
         return null;
     }
 
-    public ApptMessageData bookingConfirmation(ApptEntity appointment, PatientEntity patient, StaffEntity doctor, ApptPaymentEntity payment) {
+    public ApptMessageData bookingConfirmation(ApptEntity appointment, PatientEntity patient, StaffEntity doctor) {
         ApptMessageData apptMessageData = commonData(patient, doctor, appointment);
         String meetingLink = getPatientMeetingLink(appointment);
         apptMessageData.setMeetingLink(meetingLink);
