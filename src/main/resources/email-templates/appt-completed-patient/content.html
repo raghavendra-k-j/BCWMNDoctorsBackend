@@ -60,7 +60,7 @@
             color: #FFFFFF;
         }
         .footer {
-            margin-top: 24px;
+            margin-top: 20px;
             padding-top: 12px;
             border-top: 1px solid #E2E8F0;
             font-size: 13px;
@@ -74,6 +74,11 @@
         .support-link {
             color: #2563EB;
             text-decoration: underline;
+        }
+        .note {
+            font-size: 12px;
+            color: #64748B;
+            margin-top: 12px;
         }
     </style>
 </head>
@@ -96,12 +101,27 @@
         </p>
 
         <div class="action-section">
-            <a th:href="${apptLink}" href="#" class="action-button">
+            <a th:href="${patientApptLink}" href="#" class="action-button">
                 View Visit Information
             </a>
         </div>
 
-        <div th:replace="~{shared/footer :: footer-with-regards}"></div>
+        <div class="footer">
+            <p style="margin: 8px 0 0 0;">
+                Regards,<br>
+                <a th:href="${facilityWebsiteLink}" href="#" class="facility-link" th:text="${facilityName}">WMN Healthcare</a>
+            </p>
+            <p style="margin: 8px 0 0 0;">
+                For any queries, call
+                <a th:href="${supportPhoneLink}" href="tel:+919876543210" class="support-link" th:text="${supportPhoneLabel}">+91 98765 43210</a>
+                or email <a th:href="${supportEmailLink}" href="mailto:support@wmnhealthcare.com" class="support-link" th:text="${supportEmailLabel}">support@wmnhealthcare.com</a>
+            </p>
+            <p style="margin: 8px 0 0 0; font-size: 12px; color: #64748B;">
+                &copy; <span th:text="${currentYear}">2026</span>
+                <a th:href="${facilityWebsiteLink}" href="#" class="facility-link" th:text="${facilityName}">WMN Healthcare</a>.
+                All rights reserved.
+            </p>
+        </div>
     </div>
 </body>
 </html>

@@ -130,7 +130,7 @@
     <div class="container">
         <div class="header">
             <h2>Appointment Rescheduled</h2>
-            <p class="appointment-id">Appointment ID: #<span th:text="${apptId}">202310121245</span></p>
+            <p class="appointment-id">Appointment ID: <span th:text="${apptId}">#202310121245</span></p>
         </div>
 
         <p class="greeting">Hello <span th:text="${patientFullName}">Patient Name</span>,</p>
@@ -148,10 +148,10 @@
 
         <div class="appointment-box">
             <div class="appt-row">
-                <span class="appt-label">New Appointment Date & Time</span>
+                <span class="appt-label">New Appointment Date &amp; Time</span>
                 <span class="appt-value">
-                    <span th:text="${newApptDate}">18 Feb 2026</span>, 
-                    <span th:text="${newApptTime}">4:30 PM</span>
+                    <span th:text="${apptDate}">18 Feb 2026</span>,
+                    <span th:text="${apptTime}">4:30 PM</span>
                 </span>
             </div>
 
@@ -175,17 +175,32 @@
 
         <div class="action-section">
             <div class="action-buttons">
-                <a th:if="${joinMeetingLink != null}" th:href="${joinMeetingLink}" href="#" class="action-button button-primary">
+                <a th:if="${patientJoinMeetingLink != null}" th:href="${patientJoinMeetingLink}" href="#" class="action-button button-primary">
                     Join Meeting
                 </a>
                 
-                <a th:href="${apptLink}" href="#" class="action-button button-ghost">
+                <a th:href="${patientApptLink}" href="#" class="action-button button-ghost">
                     View Details
                 </a>
             </div>
         </div>
 
-        <div th:replace="~{shared/footer :: footer-with-regards}"></div>
+        <div class="footer">
+            <p style="margin: 8px 0 0 0;">
+                Regards,<br>
+                <a th:href="${facilityWebsiteLink}" href="#" class="facility-link" th:text="${facilityName}">WMN Healthcare</a>
+            </p>
+            <p style="margin: 8px 0 0 0;">
+                For any queries, call
+                <a th:href="${supportPhoneLink}" href="tel:+919876543210" class="support-link" th:text="${supportPhoneLabel}">+91 98765 43210</a>
+                or email <a th:href="${supportEmailLink}" href="mailto:support@wmnhealthcare.com" class="support-link" th:text="${supportEmailLabel}">support@wmnhealthcare.com</a>
+            </p>
+            <p style="margin: 8px 0 0 0; font-size: 12px; color: #64748B;">
+                &copy; <span th:text="${currentYear}">2026</span>
+                <a th:href="${facilityWebsiteLink}" href="#" class="facility-link" th:text="${facilityName}">WMN Healthcare</a>.
+                All rights reserved.
+            </p>
+        </div>
     </div>
 </body>
 </html>

@@ -21,7 +21,7 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.ApptCanc
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.RefundCalculation;
 import sentia.aryamba.clinic_mgmt.modules.appointments.meeting.ApptMeetingHelper;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDetails;
-import sentia.aryamba.clinic_mgmt.modules.appointments.notification.models.ApptCancelledPatientDto;
+import sentia.aryamba.clinic_mgmt.modules.appointments.notification.config.ApptThreadConfiguration;
 import sentia.aryamba.clinic_mgmt.modules.appointments.notification.services.ApptNotificationDtoMapper;
 import sentia.aryamba.clinic_mgmt.modules.appointments.refund.services.ApptRefundExecutorService;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptCancellationRepo;
@@ -71,6 +71,9 @@ public class CancelApptApi {
 
     @Qualifier(ApptThreadConfig.APPT_REFUND_EXECUTOR)
     private final ExecutorService apptRefundExecutor;
+
+    @Qualifier(ApptThreadConfiguration.APPT_NOTIFICATION_EXECUTOR)
+    private final ExecutorService notificationExecutor;
 
     private final NotificationMessageHandler notificationMessageHandler;
     private final ApptMessageDataMapper apptMessageDataMapper;
@@ -258,26 +261,11 @@ public class CancelApptApi {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
+                PatientEntity patient = patientHelperService.getByFacilityIdAndPatientId(appt.getFacilityId(), appt.getPatientId());
+                StaffEntity staff = staffHelperService.fetchAndAssertDoctor(appt.getFacilityId(), appt.getDoctorId(), "Failed to fetch doctor for notification after cancellation");
+                DoctorEntity doctorEntity = staffHelperService.requireDoctorEntityDoctor(staff);
+                sendNotification(appt, patient, staff, doctorEntity, isSystemInitiated, actorType, reason, finalIsPaymentReceived);
                 try {
-                    // Fetch related entities for notification
-                    PatientEntity patient = patientHelperService.getByFacilityIdAndPatientId(appt.getFacilityId(), appt.getPatientId());
-                    StaffEntity staff = staffHelperService.fetchAndAssertDoctor(appt.getFacilityId(), appt.getDoctorId(), "Failed to fetch doctor for notification after cancellation");
-                    DoctorEntity doctorEntity = staffHelperService.requireDoctorEntityDoctor(staff);
-
-                    // Determine cancelledByUserType for template
-                    String cancelledByUserTypeStr = actorType != null ? actorType.name() : "SYSTEM";
-
-                    // Send patient email notification if applicable
-                    var channels = apptConfigHelper.getCancelNotificationChannels(appt.getFacilityId());
-                    if (channels.contains(Channel.EMAIL) && StringUtils.isNotBlank(patient.getEmail())) {
-                        ApptCancelledPatientDto cancelledDto = notificationDtoMapper.buildCancelledPatientDto(
-                                appt, patient, staff, doctorEntity,
-                                isSystemInitiated, cancelledByUserTypeStr,
-                                reason, finalIsPaymentReceived
-                        );
-                        emailSender.sendEmailFromTemplate(patient.getEmail(), ApptTemplateKeys.EMAIL_APPT_CANCELLED_PATIENT, cancelledDto);
-                    }
-
                     // Send SMS/WhatsApp notification to patient
                     ApptMessageData apptMessageData = apptMessageDataMapper.cancelAppointment(appt, patient, staff);
                     notificationMessageHandler.triggerNotification(apptMessageData, NotificationUseCase.AppointmentCancelledPatient, patient.getPhone(), patient.getWhatsappNo());
@@ -412,6 +400,30 @@ public class CancelApptApi {
 
             // Audit
             auditHelperService.auditUpdates(apptPayment, oldPayment, actorType, actorId);
+        }
+    }
+
+
+    private void sendNotification(
+            ApptEntity appt,
+            PatientEntity patient,
+            StaffEntity staff,
+            DoctorEntity doctor,
+            boolean isSystemInitiated,
+            UserType cancelledByUserType,
+            String cancellationReason,
+            boolean isPaymentReceived
+    ) {
+        var channels = apptConfigHelper.getCancelNotificationChannels(appt.getFacilityId());
+
+        // Build cancellation DTO for notification rendering
+        var cancellationDto = notificationDtoMapper.buildCancelledPatientDto(
+                appt, patient, staff, doctor,
+                isSystemInitiated, cancelledByUserType, cancellationReason, isPaymentReceived);
+
+        // If enabled and patient has email, send cancellation email
+        if (channels.contains(Channel.EMAIL) && StringUtils.isNotBlank(patient.getEmail())) {
+            emailSender.sendEmailFromTemplate(patient.getEmail(), ApptTemplateKeys.EMAIL_APPT_CANCELLED_PATIENT, cancellationDto);
         }
     }
 }
