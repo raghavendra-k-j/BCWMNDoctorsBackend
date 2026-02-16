@@ -87,7 +87,6 @@ public class RescheduleApptService {
 
     private final NotificationMessageHandler notificationMessageHandler;
     private final ApptMessageDataMapper apptMessageDataMapper;
-    private final ApptNotificationSender notificationSender;
 
 
     /**
@@ -444,7 +443,7 @@ public class RescheduleApptService {
                     apptEntity, patient, newStaff, oldStaff, oldSlot, newSlot, facility, branch
             );
             if (notificationDto != null) {
-                notificationSender.sendRescheduledNotification(notificationDto);
+
             }
 
             // Send SMS/WhatsApp notification (legacy) - only for confirmed appointments

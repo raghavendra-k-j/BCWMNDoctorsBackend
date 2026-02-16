@@ -2,6 +2,8 @@ package sentia.aryamba.clinic_mgmt.modules.appointments.notification.models;
 
 import lombok.Getter;
 import lombok.Setter;
+import sentia.aryamba.clinic_mgmt.modules.notification.aop.EmailParam;
+import sentia.aryamba.clinic_mgmt.modules.notification.aop.NestedNotificationObject;
 
 /**
  * DTO for appointment cancelled notification for patients.
@@ -11,13 +13,18 @@ import lombok.Setter;
 @Getter
 public class ApptCancelledPatientDto {
 
-    private ApptNotificationDtoBase appt;
+    @NestedNotificationObject
+    private ApptBaseNotificationDto baseNotificationDto;
+
+    @EmailParam
     private Boolean isAutoCancelled;
-    private Integer holdExpiresMinutes;
+
+    @EmailParam
     private String cancelledByUserType;
+
+    @EmailParam
     private String cancellationReason;
-    private Boolean isFreeAppointment;
+
+    @EmailParam
     private Boolean isPaymentReceived;
-    private String refundPolicyUrl;
-    private String bookNewLink;
 }

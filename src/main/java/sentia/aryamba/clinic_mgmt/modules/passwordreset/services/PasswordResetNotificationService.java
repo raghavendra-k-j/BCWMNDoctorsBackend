@@ -4,17 +4,11 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PhoneOtpChannel;
-import sentia.aryamba.clinic_mgmt.modules.messaging.email.EmailSender;
-import sentia.aryamba.clinic_mgmt.modules.messaging.email.EmailSenderReq;
-import sentia.aryamba.clinic_mgmt.modules.messaging.email.EmailType;
-import sentia.aryamba.clinic_mgmt.modules.messaging.sms.SmsSender;
-import sentia.aryamba.clinic_mgmt.modules.messaging.sms.SmsSenderReq;
-import sentia.aryamba.clinic_mgmt.modules.messaging.templates.MessagingTemplateEntity;
-import sentia.aryamba.clinic_mgmt.modules.messaging.templates.MessagingTemplateService;
-import sentia.aryamba.clinic_mgmt.modules.messaging.whatsapp.WhatsAppSender;
-import sentia.aryamba.clinic_mgmt.modules.messaging.whatsapp.WhatsAppSenderReq;
+import sentia.aryamba.clinic_mgmt.modules.notification.config.MessageTemplateKeys;
+import sentia.aryamba.clinic_mgmt.modules.notification.entities.MessagingTemplateEntity;
+import sentia.aryamba.clinic_mgmt.modules.notification.senders.EmailSender;
+import sentia.aryamba.clinic_mgmt.modules.notification.services.MessagingTemplateService;
 import sentia.aryamba.clinic_mgmt.modules.passwordreset.entities.PasswordResetEntity;
-import sentia.aryamba.clinic_mgmt.modules.messaging.templates.MessageTemplateKeys;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -27,10 +21,8 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class PasswordResetNotificationService {
 
-    private final EmailSender emailSender;
-    private final SmsSender smsSender;
-    private final WhatsAppSender whatsAppSender;
     private final MessagingTemplateService messagingTemplateService;
+    private final EmailSender emailSender;
 
     // #region Public API
 
@@ -70,39 +62,17 @@ public class PasswordResetNotificationService {
 
     private void sendEmail(Long facilityId, String toEmail, Map<String, Object> context) {
         MessagingTemplateEntity template = messagingTemplateService.requireTemplateByKey(facilityId, MessageTemplateKeys.EMAIL_PASSWORD_RESET);
-
         String subject = renderTemplate(template.getSubject(), context);
         String body = renderTemplate(template.getContent(), context);
-
-        EmailSenderReq req = new EmailSenderReq();
-        req.setTo(toEmail);
-        req.setSubject(subject);
-        req.setBody(body);
-        req.setType(EmailType.HTML);
-
-        emailSender.sendEmail(req);
+        emailSender.sendEmail(toEmail, subject, body);
     }
 
     private void sendSms(Long facilityId, String toPhone, Map<String, Object> context) {
-        MessagingTemplateEntity template = messagingTemplateService.requireTemplateByKey(facilityId, MessageTemplateKeys.SMS_PASSWORD_RESET);
-        String message = renderTemplate(template.getContent(), context);
 
-        SmsSenderReq req = new SmsSenderReq();
-        req.setTo(toPhone);
-        req.setMessage(message);
-
-        smsSender.sendSms(req);
     }
 
     private void sendWhatsApp(Long facilityId, String toPhone, Map<String, Object> context) {
-        MessagingTemplateEntity template = messagingTemplateService.requireTemplateByKey(facilityId, MessageTemplateKeys.WHATSAPP_PASSWORD_RESET);
-        String message = renderTemplate(template.getContent(), context);
 
-        WhatsAppSenderReq req = new WhatsAppSenderReq();
-        req.setTo(toPhone);
-        req.setMessage(message);
-
-        whatsAppSender.sendWhatsApp(req);
     }
 
     private String renderTemplate(String templateContent, Map<String, Object> context) {

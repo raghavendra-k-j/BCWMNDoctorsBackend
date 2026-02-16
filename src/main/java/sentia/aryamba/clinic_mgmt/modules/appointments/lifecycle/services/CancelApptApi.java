@@ -13,32 +13,33 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.modules.appointments.config.ApptThreadConfig;
+import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptTemplateKeys;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.*;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.CancelNotAllowedInThisStatusException;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.CancelWindowExpiredException;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.ApptCancellationWindow;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.RefundCalculation;
 import sentia.aryamba.clinic_mgmt.modules.appointments.meeting.ApptMeetingHelper;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptCancelledNotificationDto;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDetails;
+import sentia.aryamba.clinic_mgmt.modules.appointments.notification.models.ApptCancelledPatientDto;
+import sentia.aryamba.clinic_mgmt.modules.appointments.notification.services.ApptNotificationDtoMapper;
 import sentia.aryamba.clinic_mgmt.modules.appointments.refund.services.ApptRefundExecutorService;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptCancellationRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRefundRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
-import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptNotificationSender;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.AppSlotBookingHelper;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptConfigHelper;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptHelper;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
-import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.BranchEntity;
-import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.FacilityEntity;
-import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.BranchRepo;
-import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.FacilityRepo;
+import sentia.aryamba.clinic_mgmt.modules.notification.models.Channel;
+import sentia.aryamba.clinic_mgmt.modules.notification.senders.EmailSender;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.handler.NotificationMessageHandler;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.use_case.NotificationUseCase;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.PatientHelperService;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.entity.DoctorSlotEntity;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.DoctorEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffHelperService;
@@ -67,17 +68,16 @@ public class CancelApptApi {
     private final ApptRefundRepo apptRefundRepo;
     private final ApptRefundExecutorService apptRefundExecutorService;
     private final StaffHelperService staffHelperService;
-    private final FacilityRepo facilityRepo;
-    private final BranchRepo branchRepo;
-    private final ApptNotificationSender notificationSender;
 
     @Qualifier(ApptThreadConfig.APPT_REFUND_EXECUTOR)
     private final ExecutorService apptRefundExecutor;
 
     private final NotificationMessageHandler notificationMessageHandler;
     private final ApptMessageDataMapper apptMessageDataMapper;
-
     private final PatientHelperService patientHelperService;
+    private final EmailSender emailSender;
+    private final ApptNotificationDtoMapper notificationDtoMapper;
+    private final ApptConfigHelper apptConfigHelper;
 
     /**
      * Cancel the appointment
@@ -253,69 +253,34 @@ public class CancelApptApi {
             scheduleRefundExecution(refundIdForAsyncExecution);
         }
 
-        // Another Transaction Commit Listener
+        // Post-commit: Send cancellation notification to patient
+        final boolean finalIsPaymentReceived = isPaymentReceived;
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
                 try {
                     // Fetch related entities for notification
-                    FacilityEntity facility = facilityRepo.findById(appt.getFacilityId()).orElse(null);
-                    BranchEntity branch = appt.getBranchId() != null ? branchRepo.findById(appt.getBranchId()).orElse(null) : null;
                     PatientEntity patient = patientHelperService.getByFacilityIdAndPatientId(appt.getFacilityId(), appt.getPatientId());
-                    StaffEntity doctor = staffHelperService.fetchAndAssertDoctor(appt.getFacilityId(), appt.getDoctorId(), "Failed to fetch doctor for notification after cancellation");
+                    StaffEntity staff = staffHelperService.fetchAndAssertDoctor(appt.getFacilityId(), appt.getDoctorId(), "Failed to fetch doctor for notification after cancellation");
+                    DoctorEntity doctorEntity = staffHelperService.requireDoctorEntityDoctor(staff);
 
-                    // Build notification DTO
-                    if (facility != null && patient != null && doctor != null) {
-                        sentia.aryamba.clinic_mgmt.modules.appointments.models.UserContactInfo patientContactInfo =
-                            new sentia.aryamba.clinic_mgmt.modules.appointments.models.UserContactInfo(
-                                patient.getEmail(),
-                                patient.getPhone(),
-                                patient.getResolvedWhatsappNo()
-                            );
+                    // Determine cancelledByUserType for template
+                    String cancelledByUserTypeStr = actorType != null ? actorType.name() : "SYSTEM";
 
-                        String branchAddress = null;
-                        String branchPhone = null;
-                        if (branch != null) {
-                            branchAddress = String.format("%s, %s - %s",
-                                branch.getAddressLine1(),
-                                branch.getCity(),
-                                branch.getPincode());
-                            branchPhone = branch.getContactNumber();
-                        }
-
-                        ApptCancelledNotificationDto notificationDto = new ApptCancelledNotificationDto(
-                            appt.getApptId(),
-                            appt.getStartsAt(),
-                            appt.getEndsAt(),
-                            appt.getHoldExpiresAt(),
-                            appt.getIsFreeAppointment(),
-                            appt.getTotalAmount(),
-                            appt.getConsultationMode(),
-                            facility.getFacilityId(),
-                            facility.getName(),
-                            facility.getContactNumber(),
-                            facility.getEmail(),
-                            branch != null ? branch.getBranchId() : null,
-                            branch != null ? branch.getName() : null,
-                            branchAddress,
-                            branchPhone,
-                            doctor.getStaffId(),
-                            doctor.getFirstName() + " " + doctor.getLastName(),
-                            doctor.getEmail(),
-                            patient.getPatientId(),
-                            patient.getName(),
-                            patientContactInfo,
-                            null, // paymentId - not needed for cancellation notification
-                            reason // cancellationReason
+                    // Send patient email notification if applicable
+                    var channels = apptConfigHelper.getCancelNotificationChannels(appt.getFacilityId());
+                    if (channels.contains(Channel.EMAIL) && StringUtils.isNotBlank(patient.getEmail())) {
+                        ApptCancelledPatientDto cancelledDto = notificationDtoMapper.buildCancelledPatientDto(
+                                appt, patient, staff, doctorEntity,
+                                isSystemInitiated, cancelledByUserTypeStr,
+                                reason, finalIsPaymentReceived
                         );
-
-                        // Send email notification
-                        notificationSender.sendCancelledNotification(notificationDto);
+                        emailSender.sendEmailFromTemplate(patient.getEmail(), ApptTemplateKeys.EMAIL_APPT_CANCELLED_PATIENT, cancelledDto);
                     }
 
-                    // Send SMS/WhatsApp notification (legacy)
-                    ApptMessageData apptMessageData = apptMessageDataMapper.cancelAppointment(appt, patient, doctor);
-                    notificationMessageHandler.triggerNotification(apptMessageData, NotificationUseCase.AppointmentCancelledDoctor, patient.getPhone(), patient.getWhatsappNo());
+                    // Send SMS/WhatsApp notification to patient
+                    ApptMessageData apptMessageData = apptMessageDataMapper.cancelAppointment(appt, patient, staff);
+                    notificationMessageHandler.triggerNotification(apptMessageData, NotificationUseCase.AppointmentCancelledPatient, patient.getPhone(), patient.getWhatsappNo());
                 } catch (Exception e) {
                     log.error("Failed to send cancellation notification for apptId: {}", appt.getApptId(), e);
                 }

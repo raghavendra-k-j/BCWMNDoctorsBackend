@@ -5,15 +5,14 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.thymeleaf.context.Context;
 import org.thymeleaf.spring6.SpringTemplateEngine;
-import sentia.aryamba.clinic_mgmt.modules.messaging.templates.MessagingTemplateMissingException;
+import sentia.aryamba.clinic_mgmt.modules.notification.exceptions.MessagingTemplateMissingException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.FacilityRepo;
-import sentia.aryamba.clinic_mgmt.modules.messaging.templates.MessageTemplateKeys;
-import sentia.aryamba.clinic_mgmt.modules.messaging.email.EmailSender;
-import sentia.aryamba.clinic_mgmt.modules.messaging.email.EmailSenderReq;
-import sentia.aryamba.clinic_mgmt.modules.messaging.email.EmailType;
-import sentia.aryamba.clinic_mgmt.modules.messaging.templates.MessagingTemplateEntity;
-import sentia.aryamba.clinic_mgmt.modules.messaging.templates.MessagingTemplateService;
+import sentia.aryamba.clinic_mgmt.modules.notification.config.MessageTemplateKeys;
+import sentia.aryamba.clinic_mgmt.modules.notification.models.EmailType;
+import sentia.aryamba.clinic_mgmt.modules.notification.entities.MessagingTemplateEntity;
+import sentia.aryamba.clinic_mgmt.modules.notification.senders.EmailSender;
+import sentia.aryamba.clinic_mgmt.modules.notification.services.MessagingTemplateService;
 import sentia.aryamba.clinic_mgmt.modules.verification.repo.OtpRepo;
 
 /**
@@ -87,15 +86,7 @@ public class EmailOtpDeliveryService extends AbstractOtpDeliveryService {
                 );
             }
 
-            // Send Email
-            EmailSenderReq req = new EmailSenderReq(
-                email,
-                subject,
-                content,
-                EmailType.HTML
-            );
-
-            emailSender.sendEmail(req);
+            emailSender.sendEmail(email, subject, content);
         });
     }
 

@@ -7,7 +7,7 @@ import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptKeys;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.RefundTier;
 import sentia.aryamba.clinic_mgmt.modules.configmgmt.services.ConfigService;
-import sentia.aryamba.clinic_mgmt.modules.messaging.core.Channel;
+import sentia.aryamba.clinic_mgmt.modules.notification.models.Channel;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 
 import java.time.LocalDate;
@@ -190,31 +190,7 @@ public class ApptConfigHelper {
         return getNotificationChannels(facilityId, ApptKeys.APPOINTMENT_COMPLETED_CHANNELS);
     }
 
-
-    //#endregion
-
-    public String getSystemCancellationReasonPaymentTimeout(@NotNull Long facilityId) {
-        return configService.getStringValue(facilityId, ApptKeys.SYSTEM_CANCELLATION_REASON_PAYMENT_TIMEOUT)
-                .orElse("Payment timeout - auto-cancelled");
-    }
-
-    //#endregion
-
-    //#region Payment Gateway
-
-    /**
-     * Gets the minimum interval in seconds between successive payment gateway sync attempts.
-     * Default: 30 seconds
-     * Code Review: COMPLETED
-     */
-    public int getPgSyncMinIntervalSeconds(@NotNull Long facilityId) {
-        return configService.getIntegerValue(facilityId, ApptKeys.PG_SYNC_MIN_INTERVAL_SECONDS).orElse(30);
-    }
-
-    //#endregion
-
     //#region Helpers
-
     private List<Channel> getNotificationChannels(Long facilityId, String configKey) {
         var channelsStr = configService.getList(facilityId, configKey);
         if (channelsStr.isEmpty()) {
@@ -223,6 +199,5 @@ public class ApptConfigHelper {
         List<String> strList = channelsStr.stream().map(Object::toString).toList();
         return Channel.fromStrings(strList);
     }
-
     //#endregion
 }

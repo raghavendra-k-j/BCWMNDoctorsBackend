@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -18,10 +19,16 @@ import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MApptMgmt;
 import sentia.aryamba.clinic_mgmt.i18n.MError;
-import sentia.aryamba.clinic_mgmt.modules.appointments.config.ApptThreadConfig;
 import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptKeys;
+import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptTemplateKeys;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.*;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.*;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptConfirmResultDto;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDetails;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptMeetingDto;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.CreateApptReq;
+import sentia.aryamba.clinic_mgmt.modules.appointments.notification.config.ApptThreadConfiguration;
+import sentia.aryamba.clinic_mgmt.modules.appointments.notification.models.ApptBaseNotificationDto;
+import sentia.aryamba.clinic_mgmt.modules.appointments.notification.services.ApptNotificationDtoMapper;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AppAmtUtils;
@@ -31,6 +38,8 @@ import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.BranchEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.FacilityEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.BranchHelperService;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.FacilityHelper;
+import sentia.aryamba.clinic_mgmt.modules.notification.models.Channel;
+import sentia.aryamba.clinic_mgmt.modules.notification.senders.EmailSender;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.handler.NotificationMessageHandler;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.use_case.NotificationUseCase;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
@@ -42,6 +51,7 @@ import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.entity.DoctorSlotEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.DoctorEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffHelperService;
@@ -80,13 +90,14 @@ public class CreateApptService {
     private final FacilityHelper facilityHelper;
     private final ApptIdGenerator apptIdGenerator;
     private final NamedLockService namedLockService;
-    private final ApptNotificationSender notificationSender;
+    private final ApptNotificationDtoMapper notificationDtoMapper;
 
-    @Qualifier(ApptThreadConfig.APPT_CREATED_EVENT_EXECUTOR)
-    private final Executor apptCreatedEventExecutor;
+    @Qualifier(ApptThreadConfiguration.APPT_NOTIFICATION_EXECUTOR)
+    private final Executor notificationExecutor;
 
     private final NotificationMessageHandler notificationMessageHandler;
     private final ApptMessageDataMapper apptMessageDataMapper;
+    private final EmailSender emailSender;
 
 
     /**
@@ -131,7 +142,7 @@ public class CreateApptService {
 
         // Build event dto with all fetched data
         final ApptCreatedEventDto eventDto = new ApptCreatedEventDto(
-                bookingContext.staffEntity(), bookingContext.patientEntity(),
+                bookingContext.staffEntity(), bookingContext.doctorEntity(), bookingContext.patientEntity(),
                 bookingContext.slotEntity(), branchEntity, facilityEntity,
                 apptEntity, paymentResult.paymentEntity(), paymentResult.meetingDto(),
                 actor.getType(), actor.getActorId()
@@ -141,7 +152,7 @@ public class CreateApptService {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                apptCreatedEventExecutor.execute(() -> handleApptCreatedEvent(eventDto));
+                notificationExecutor.execute(() -> sentApptCreatedNotification(eventDto));
             }
         });
 
@@ -233,6 +244,7 @@ public class CreateApptService {
 
         // Fetch Active Doctor and Patient
         var staffEntity = staffHelperService.fetchAndAssertDoctorActive(actor.getFacilityId(), slotEntity.getDoctorId(), ms.get(MApptMgmt.create_appt_failed_title));
+        var doctorEntity = staffHelperService.requireDoctorEntityDoctor(staffEntity);
         var patientEntity = patientHelperService.fetchAndAssertPatientActive(actor.getFacilityId(), req.getPatientId(), ms.get(MApptMgmt.create_appt_failed_title));
 
         // Check overlapping appointments for patient
@@ -247,7 +259,7 @@ public class CreateApptService {
         int timeoutMinutes = apptConfigHelper.getSlotHoldDurationMinutes(actor.getFacilityId());
         LocalDateTime holdExpiresAt = LocalDateTime.now().plusMinutes(timeoutMinutes);
 
-        return new BookingContext(slotEntity, staffEntity, patientEntity, holdExpiresAt, isFreeAppt);
+        return new BookingContext(slotEntity, staffEntity, doctorEntity, patientEntity, holdExpiresAt, isFreeAppt);
     }
 
     //#endregion
@@ -400,83 +412,54 @@ public class CreateApptService {
     //#region Post-Commit Event Handling
 
     /**
-     * Handles post-commit tasks for newly created appointments.
-     * Sends appropriate notification based on appointment status.
+     * Send appointment created/confirmed notifications to patient
      * Code Review: COMPLETED
      */
-    private void handleApptCreatedEvent(ApptCreatedEventDto eventDto) {
-        try {
-            // Build notification DTO and send all notifications via ApptNotificationSender
-            ApptNotificationDto notificationDto = buildNotificationDto(eventDto);
-            if (notificationDto != null) {
-                notificationSender.sendCreatedNotification(notificationDto);
-            }
+    private void sentApptCreatedNotification(ApptCreatedEventDto eventDto) {
+        var apptEntity = eventDto.apptEntity;
+        var patient = eventDto.patientEntity;
+        var staff = eventDto.staffEntity;
+        var doctor = eventDto.doctorEntity;
+        var payment = eventDto.apptPaymentEntity;
 
-            // Send SMS/WhatsApp notification (legacy)
-            sendMessageNotification(eventDto);
+        // Build base notification dto with common appointment details
+        ApptBaseNotificationDto baseNotificationDto = notificationDtoMapper
+                .buildBaseDto(apptEntity, patient, staff, doctor, eventDto.apptMeetingDto);
 
-            log.debug("Triggering notification for apptId: {}", eventDto.apptEntity.getApptId());
-        } catch (Exception e) {
-            log.error("Failed to trigger notification for apptId: {}", eventDto.apptEntity.getApptId(), e);
+        // Send Email Notification
+        sendEmailNotificationsIfApplicable(eventDto, patient, baseNotificationDto);
+
+        if (ApptStatus.CONFIRMED.equals(eventDto.apptEntity.getStatus())) {
+            // Confirmed appointment - send booking confirmation notification
+            ApptMessageData apptMessageData = apptMessageDataMapper.bookingConfirmation(apptEntity, patient, staff, payment);
+            notificationMessageHandler.triggerNotification(apptMessageData, NotificationUseCase.AppointmentBookingConfirmationPatient, patient.getPhone(), patient.getWhatsappNo());
+        } else {
+            // Tentative appointment - ask user to make payment
+            ApptMessageData apptMessageData = apptMessageDataMapper.paymentConfirmation(apptEntity, patient, staff, payment);
+            notificationMessageHandler.triggerNotification(apptMessageData, NotificationUseCase.PaymentInitiate, patient.getPhone(), patient.getWhatsappNo());
         }
     }
 
     /**
-     * Builds ApptNotificationDto from the event DTO.
+     * Send email notifications based on appointment status and enabled channels and patient email availability
+     * Code Review: COMPLETED
      */
-    private ApptNotificationDto buildNotificationDto(ApptCreatedEventDto eventDto) {
-        if (eventDto == null) return null;
-
-        var appt = eventDto.apptEntity;
-        var patient = eventDto.patientEntity;
-        var doctor = eventDto.staffEntity;
-        var facility = eventDto.facilityEntity;
-        var branch = eventDto.branchEntity;
-
-        if (appt == null || patient == null || doctor == null || facility == null) {
-            return null;
+    private void sendEmailNotificationsIfApplicable(ApptCreatedEventDto eventDto, PatientEntity patient, ApptBaseNotificationDto baseNotificationDto) {
+        ApptStatus apptStatus = eventDto.apptEntity().getStatus();
+        if (ApptStatus.CONFIRMED.equals(apptStatus)) {
+            // Send Email notification for confirmed appointment if patient has email and channel is enabled
+            var channels = apptConfigHelper.getConfirmNotificationChannels(eventDto.apptEntity.getFacilityId());
+            if (channels.contains(Channel.EMAIL) && StringUtils.isNotBlank(patient.getEmail())) {
+                emailSender.sendEmailFromTemplate(eventDto.patientEntity.getEmail(), ApptTemplateKeys.EMAIl_APPT_CONFIRMED_PATIENT, baseNotificationDto);
+            }
+        } else {
+            // Send Email notification for tentative appointment if patient has email and channel is enabled, to inform about hold and payment
+            var channels = apptConfigHelper.getCreateNotificationChannels(eventDto.apptEntity.getFacilityId());
+            if (channels.contains(Channel.EMAIL) && StringUtils.isNotBlank(patient.getEmail())) {
+                emailSender.sendEmailFromTemplate(eventDto.patientEntity.getEmail(), ApptTemplateKeys.EMAIl_APPT_CREATED_PATIENT, baseNotificationDto);
+            }
         }
-
-        UserContactInfo patientContactInfo = new UserContactInfo(
-                patient.getEmail(),
-                patient.getPhone(),
-                patient.getResolvedWhatsappNo()
-        );
-
-        String branchAddress = null;
-        if (branch != null) {
-            branchAddress = String.format("%s, %s - %s",
-                    branch.getAddressLine1(),
-                    branch.getCity(),
-                    branch.getPincode());
-        }
-
-        return new ApptNotificationDto(
-                appt.getApptId(),
-                appt.getStartsAt(),
-                appt.getEndsAt(),
-                appt.getHoldExpiresAt(),
-                appt.getIsFreeAppointment(),
-                appt.getTotalAmount(),
-                appt.getConsultationMode(),
-                facility.getFacilityId(),
-                facility.getName(),
-                facility.getContactNumber(),
-                facility.getEmail(),
-                branch != null ? branch.getBranchId() : null,
-                branch != null ? branch.getName() : null,
-                branchAddress,
-                branch != null ? branch.getContactNumber() : null,
-                doctor.getStaffId(),
-                doctor.getFullName(),
-                doctor.getEmail(),
-                patient.getPatientId(),
-                patient.getName(),
-                patientContactInfo,
-                eventDto.apptPaymentEntity() != null ? eventDto.apptPaymentEntity().getApptPaymentId() : null
-        );
     }
-
     //#endregion
 
 
@@ -499,7 +482,8 @@ public class CreateApptService {
      * Dto holding validated slot, doctor, patient entities and computed values.
      * Code Review: COMPLETED
      */
-    private record BookingContext(DoctorSlotEntity slotEntity, StaffEntity staffEntity, PatientEntity patientEntity,
+    private record BookingContext(DoctorSlotEntity slotEntity, StaffEntity staffEntity, DoctorEntity doctorEntity,
+                                  PatientEntity patientEntity,
                                   LocalDateTime holdExpiresAt, boolean isFreeAppt) {
     }
 
@@ -516,39 +500,11 @@ public class CreateApptService {
      * Context record containing all entities needed for processing post-creation events.
      * Code Review: COMPLETED
      */
-    private record ApptCreatedEventDto(StaffEntity staffEntity, PatientEntity patientEntity,
+    private record ApptCreatedEventDto(StaffEntity staffEntity, DoctorEntity doctorEntity, PatientEntity patientEntity,
                                        DoctorSlotEntity slotEntity, BranchEntity branchEntity,
                                        FacilityEntity facilityEntity, ApptEntity apptEntity,
                                        ApptPaymentEntity apptPaymentEntity, ApptMeetingDto apptMeetingDto,
                                        UserType actorType, String actorId) {
-    }
-
-    //#endregion
-
-    //#region SMS/WhatsApp Notification (Legacy)
-
-    private void sendMessageNotification(ApptCreatedEventDto eventDto) throws Exception {
-        if (eventDto == null) {
-            return;
-        }
-        var apptEntity = eventDto.apptEntity;
-        var patient = eventDto.patientEntity;
-        var doctor = eventDto.staffEntity();
-        var payment = eventDto.apptPaymentEntity;
-
-        if (apptEntity == null || patient == null || doctor == null) {
-            return;
-        }
-
-        /*Send Notification for confirmed appointment(free appointments confirmed at creation) */
-        if (ApptStatus.CONFIRMED.equals(apptEntity.getStatus())) {
-            ApptMessageData apptMessageData = apptMessageDataMapper.bookingConfirmation(apptEntity, patient, doctor, payment);
-            notificationMessageHandler.triggerNotification(apptMessageData, NotificationUseCase.AppointmentBookingConfirmationPatient, patient.getPhone(), patient.getWhatsappNo());
-        } else {
-            // Tentative appointment - ask user to make payment
-            ApptMessageData apptMessageData = apptMessageDataMapper.paymentConfirmation(apptEntity, patient, doctor, payment);
-            notificationMessageHandler.triggerNotification(apptMessageData, NotificationUseCase.PaymentInitiate, patient.getPhone(), patient.getWhatsappNo());
-        }
     }
 
     //#endregion

@@ -50,15 +50,15 @@ public class AppLinkService {
         return URLUtils.buildUrl(getBaseUrl(facilityId), "/pay-appointment/" + apptId, null);
     }
 
-    public String getStaffApptUrl(Long facilityId, String apptId) {
+    public String getStaffApptUrl(Long facilityId, Long apptId) {
         return URLUtils.buildUrl(getBaseUrl(facilityId), "/admin/appointments/" + apptId, null);
     }
 
-    public String getPatientApptUrl(Long facilityId, String apptId) {
+    public String getPatientApptUrl(Long facilityId, Long apptId) {
         return URLUtils.buildUrl(getBaseUrl(facilityId), "/patient/appointments/" + apptId, null);
     }
 
-    public String getApptPaymentUrl(Long facilityId, String apptId) {
+    public String getApptPaymentUrl(Long facilityId, Long apptId) {
         return URLUtils.buildUrl(getBaseUrl(facilityId), "/pay/appointments/" + apptId, null);
     }
 }

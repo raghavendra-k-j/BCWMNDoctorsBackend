@@ -26,6 +26,11 @@ public class FileStorageConfig {
 
     private String dataDirPath;
 
+    @Value("${file-storage.resources-dir-name:resources}")
+    private String resourcesDirName;
+
+    private String resourcesDirPath;
+
 
     /**
      * Used for Storing Static Files, That are usually served by the application and which will not change frequently
@@ -51,6 +56,7 @@ public class FileStorageConfig {
         staticDirPath = rootDirPath + File.separator + staticDirName;
         dataDirPath = rootDirPath + File.separator + dataDirName;
         tempDirPath = rootDirPath + File.separator + tempDirName;
+        resourcesDirPath = rootDirPath + File.separator + resourcesDirName;
     }
 
     public String getRootDirPath(String path) {
@@ -59,5 +65,17 @@ public class FileStorageConfig {
 
     public String getStaticDirPath(String path) {
         return staticDirPath + File.separator + path;
+    }
+
+    public String getDataDirPath(String path) {
+        return dataDirPath + File.separator + path;
+    }
+
+    public String getTempDirPath(String path) {
+        return tempDirPath + File.separator + path;
+    }
+
+    public String getResourcesDirPath(String path) {
+        return resourcesDirPath + File.separator + path;
     }
 }

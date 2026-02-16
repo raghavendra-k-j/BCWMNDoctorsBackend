@@ -11,7 +11,7 @@ import lombok.Setter;
 @Getter
 public class ApptRescheduledPatientDto {
 
-    private ApptNotificationDtoBase appt;
+    private ApptBaseNotificationDto appt;
     private String newApptDate;
     private String newApptTime;
     private String oldApptDate;

@@ -2,7 +2,7 @@ package sentia.aryamba.clinic_mgmt.modules.authentication.notification.models;
 
 import lombok.Getter;
 import lombok.Setter;
-import sentia.aryamba.clinic_mgmt.modules.notification.models.BaseNotificationDto;
+import sentia.aryamba.clinic_mgmt.modules.notification.models.NotificationBaseDto;
 
 /**
  * DTO for account created notification for patients.
@@ -12,7 +12,7 @@ import sentia.aryamba.clinic_mgmt.modules.notification.models.BaseNotificationDt
 @Getter
 public class AccountCreatedPatientDto {
 
-    private BaseNotificationDto base;
+    private NotificationBaseDto base;
     private String patientFullName;
     private String loginLink;
 }
