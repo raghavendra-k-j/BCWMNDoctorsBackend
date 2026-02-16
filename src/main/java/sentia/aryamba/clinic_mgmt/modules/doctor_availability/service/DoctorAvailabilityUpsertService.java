@@ -157,7 +157,8 @@ public class DoctorAvailabilityUpsertService {
             );
 
             if (dayConflict) {
-                throw new ValidationException("Availability overlaps with existing schedule");
+                return HttpError.conflict("Availability overlaps with existing schedule");
+//                throw new ValidationException("Availability overlaps with existing schedule");
             }
         }
 
