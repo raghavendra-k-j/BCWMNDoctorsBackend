@@ -15,7 +15,7 @@ public interface ExaminationRepository  extends JpaRepository<ExaminationEntity,
     ExaminationEntity findByPatientIdAndVisitId(String patientId, Integer visitId);
 
 
-    Optional<ExaminationEntity> findExaminationTopByPatientIdOrderByCreatedByDesc(String patientId);
+    Optional<ExaminationEntity> findTopByPatientIdOrderByCreatedByDesc(String patientId);
 
     @Query("""
     SELECT e

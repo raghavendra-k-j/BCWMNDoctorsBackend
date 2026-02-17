@@ -25,7 +25,7 @@ public class MedicalHistoryMasterDetailHelper {
             return null;
         }
         List<MedicalHistoryMaster> currentNonWorkingOpt =
-                medicalHistoryMasterRepoistory.findByCategoryAndIsActiveTrue(category);
+                medicalHistoryMasterRepoistory.findByCategoryAndIsActiveTrueOrderByDisplayOrderAsc(category);
 
         return currentNonWorkingOpt.stream()
                 .map(this::mapToMedicalHistoryMasterDetails)
