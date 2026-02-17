@@ -14,9 +14,9 @@ public interface PrescriptionDetailsRepository   extends JpaRepository<Prescript
     @Query("""
     SELECT p
     FROM PrescriptionDetailsEntity p
-    WHERE p.visitId = :visitId and p.patientId = :patientId AND (p.visitType is null OR p.visitType != 'Gynae') AND ( p.isCurrentMedication is null OR p.isCurrentMedication = false) ORDER BY p.presscriptionId
+    WHERE p.visitId = :visitId and p.patientId = :patientId AND  p.visitType != :visitType AND ( p.isCurrentMedication is null OR p.isCurrentMedication = false) ORDER BY p.presscriptionId
 """)
-    List<PrescriptionDetailsEntity> findByVisitId(String patientId, @Param("visitId") Integer visitId);
+    List<PrescriptionDetailsEntity> findByVisitId(String patientId, @Param("visitId") Integer visitId, @Param("visitType") String visitType);
 
 
     @Query("""
@@ -32,6 +32,9 @@ public interface PrescriptionDetailsRepository   extends JpaRepository<Prescript
     List<PrescriptionDetailsEntity> findByPatientIdAndVisitIdAndVisitType(String patientId, Integer visitId, String visitType);
 
     List<PrescriptionDetailsEntity> findByPatientIdAndVisitIdAndVisitTypeAndIsCurrentMedicationTrue(String patientId, Integer visitId, String visitType);
+
+    List<PrescriptionDetailsEntity> findByPatientIdAndVisitTypeAndIsCurrentMedicationTrue(String patientId, String visitType);
+
 
     @Query("""
 SELECT p
