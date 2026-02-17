@@ -43,7 +43,7 @@ public class NotificationTemplateCacheManager implements ApplicationRunner {
         NotificationChannelDTO dto = templateCache.get(useCase);
         if (dto==null) {
             dto = notificationUseCaseHandler.fetchUseCaseDetailsByUseCase(useCase);
-            /// todo add to cache
+            templateCache.put(useCase,dto);
         }
         return dto;
     }

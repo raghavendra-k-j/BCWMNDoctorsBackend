@@ -1,4 +1,4 @@
-package sentia.aryamba.clinic_mgmt.modules.appointments.notification.config;
+package sentia.aryamba.clinic_mgmt.modules.appointments.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -10,6 +10,7 @@ import java.util.concurrent.ExecutorService;
 public class ApptThreadConfiguration {
 
     public static final String APPT_NOTIFICATION_EXECUTOR = "appt-notification-executor";
+    public static final String APPT_REFUND_EXECUTOR = "apptRefundExecutor";
 
     @Bean(name = APPT_NOTIFICATION_EXECUTOR)
     public ExecutorService apptNotificationExecutor() {
@@ -23,4 +24,18 @@ public class ApptThreadConfiguration {
         executor.initialize();
         return executor.getThreadPoolExecutor();
     }
+
+    @Bean(name = APPT_REFUND_EXECUTOR)
+    public ExecutorService apptRefundExecutor() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setCorePoolSize(1);
+        executor.setMaxPoolSize(2);
+        executor.setQueueCapacity(50);
+        executor.setThreadNamePrefix("Appt-Refund-");
+        executor.setWaitForTasksToCompleteOnShutdown(true);
+        executor.setAwaitTerminationSeconds(60);
+        executor.initialize();
+        return executor.getThreadPoolExecutor();
+    }
+
 }

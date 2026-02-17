@@ -26,7 +26,9 @@ public enum NotificationUseCase {
     ChangePassword,
     PasswordExpiry,
     EmailVerification,
-    MobileNumberVerification;
+    MobileNumberVerification,
+    OnlineConsultationPaymentInitiate,
+    PostConsultationReport;
 
 
     public static NotificationUseCase from(String value) {

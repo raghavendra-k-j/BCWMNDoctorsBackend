@@ -12,7 +12,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.validation.annotation.Validated;
-import sentia.aryamba.clinic_mgmt.modules.appointments.config.ApptThreadConfig;
 import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptTemplateKeys;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.*;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.CancelNotAllowedInThisStatusException;
@@ -21,7 +20,7 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.ApptCanc
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.RefundCalculation;
 import sentia.aryamba.clinic_mgmt.modules.appointments.meeting.ApptMeetingHelper;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDetails;
-import sentia.aryamba.clinic_mgmt.modules.appointments.notification.config.ApptThreadConfiguration;
+import sentia.aryamba.clinic_mgmt.modules.appointments.config.ApptThreadConfiguration;
 import sentia.aryamba.clinic_mgmt.modules.appointments.notification.services.ApptNotificationDtoMapper;
 import sentia.aryamba.clinic_mgmt.modules.appointments.refund.services.ApptRefundExecutorService;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptCancellationRepo;
@@ -69,7 +68,7 @@ public class CancelApptApi {
     private final ApptRefundExecutorService apptRefundExecutorService;
     private final StaffHelperService staffHelperService;
 
-    @Qualifier(ApptThreadConfig.APPT_REFUND_EXECUTOR)
+    @Qualifier(ApptThreadConfiguration.APPT_REFUND_EXECUTOR)
     private final ExecutorService apptRefundExecutor;
 
     @Qualifier(ApptThreadConfiguration.APPT_NOTIFICATION_EXECUTOR)

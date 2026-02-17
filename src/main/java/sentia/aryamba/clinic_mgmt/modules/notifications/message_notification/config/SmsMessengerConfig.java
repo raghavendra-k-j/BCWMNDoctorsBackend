@@ -17,6 +17,7 @@ public class SmsMessengerConfig {
     private String baseUrl;
     private String subUrl;
     private String senderId;
+    private boolean smsEnabled;
 
     public String getRedirectUrl() {
         return "http://1mt.in/" + senderId + "/{short}";

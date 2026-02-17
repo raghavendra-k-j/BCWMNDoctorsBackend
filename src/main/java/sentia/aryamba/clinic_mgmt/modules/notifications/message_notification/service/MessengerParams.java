@@ -3,6 +3,7 @@ package sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.se
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.client.RestTemplate;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.message_builder.ParamAndType;
+import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.message_builder.ParamContentType;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.message_builder.ParamType;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.use_case.NotificationUseCase;
 
@@ -12,11 +13,31 @@ import java.util.List;
 @Slf4j
 public class MessengerParams {
 
-    public final RestTemplate restTemplate;
-    public final String receiverPhoneNumber;
-    public final String templateName;
-    public final List<ParamAndType> params;
-    public final NotificationUseCase notificationUseCase;
+    private final RestTemplate restTemplate;
+    private final String receiverPhoneNumber;
+    private final String templateName;
+    private final List<ParamAndType> params;
+    private final NotificationUseCase notificationUseCase;
+
+    public String getReceiverPhoneNumber() {
+        return receiverPhoneNumber;
+    }
+
+    public String getTemplateName() {
+        return templateName;
+    }
+
+    public List<ParamAndType> getParams() {
+        return params;
+    }
+
+    public NotificationUseCase getNotificationUseCase() {
+        return notificationUseCase;
+    }
+
+    public RestTemplate getRestTemplate() {
+        return restTemplate;
+    }
 
     public MessengerParams(String receiverPhoneNumber, String templateName, List<ParamAndType> params, NotificationUseCase notificationUseCase) {
 
@@ -48,16 +69,11 @@ public class MessengerParams {
     // Value may come from ENTITY or STATIC
     // =====================================================
     public boolean hasButton() {
-        return params.stream()
-                     .anyMatch(p -> "button".equalsIgnoreCase(p.getVarType()));
+        return params.stream().anyMatch(p -> "button".equalsIgnoreCase(p.getVarType().name()));
     }
 
     public String getButtonValue() {
-        return params.stream()
-                     .filter(p -> "button".equalsIgnoreCase(p.getVarType()))
-                     .map(ParamAndType::getVarValue)
-                     .findFirst()
-                     .orElse(null);
+        return params.stream().filter(p -> "button".equalsIgnoreCase(p.getVarType().name())).map(ParamAndType::getVarValue).findFirst().orElse(null);
     }
 
     // =====================================================
@@ -65,37 +81,29 @@ public class MessengerParams {
     // Media is a special WhatsApp concept
     // =====================================================
     public boolean hasHeaderMedia() {
-        return params.stream()
-                     .anyMatch(p -> p.getVarRef()==ParamType.MEDIA_DOCUMENT || p.getVarRef()==ParamType.MEDIA_IMAGE || p.getVarRef()==ParamType.MEDIA_VIDEO);
+        return params.stream().anyMatch(
+                p -> p.getVarType()==ParamContentType.MEDIA_DOCUMENT || p.getVarType()==ParamContentType.MEDIA_IMAGE || p.getVarType()==ParamContentType.MEDIA_VIDEO);
     }
 
     public String getMediaType() {
         return params.stream()
-                     .filter(p -> p.getVarRef()==ParamType.MEDIA_DOCUMENT || p.getVarRef()==ParamType.MEDIA_IMAGE || p.getVarRef()==ParamType.MEDIA_VIDEO)
+                     .filter(p -> p.getVarType()==ParamContentType.MEDIA_DOCUMENT || p.getVarType()==ParamContentType.MEDIA_IMAGE || p.getVarType()==ParamContentType.MEDIA_VIDEO)
                      .map(p -> {
-                         if (p.getVarRef()==ParamType.MEDIA_DOCUMENT) return "document";
-                         if (p.getVarRef()==ParamType.MEDIA_IMAGE) return "image";
+                         if (p.getVarType()==ParamContentType.MEDIA_DOCUMENT) return "document";
+                         if (p.getVarType()==ParamContentType.MEDIA_IMAGE) return "image";
                          return "video";
-                     })
-                     .findFirst()
-                     .orElse(null);
+                     }).findFirst().orElse(null);
     }
 
     public String getMediaLink() {
         return params.stream()
-                     .filter(p -> p.getVarRef()==ParamType.MEDIA_DOCUMENT || p.getVarRef()==ParamType.MEDIA_IMAGE || p.getVarRef()==ParamType.MEDIA_VIDEO)
-                     .map(ParamAndType::getVarValue)
-                     .findFirst()
-                     .orElse(null);
+                     .filter(p -> p.getVarType()==ParamContentType.MEDIA_DOCUMENT || p.getVarType()==ParamContentType.MEDIA_IMAGE || p.getVarType()==ParamContentType.MEDIA_VIDEO)
+                     .map(ParamAndType::getVarValue).findFirst().orElse(null);
     }
 
     // Used only for document headers
     public String getMediaFileName() {
-        return params.stream()
-                     .filter(p -> p.getVarRef()==ParamType.MEDIA_DOCUMENT)
-                     .map(ParamAndType::getVarDesc)
-                     .findFirst()
-                     .orElse(null);
+        return params.stream().filter(p -> p.getVarType()==ParamContentType.MEDIA_DOCUMENT).map(ParamAndType::getVarDesc).findFirst().orElse(null);
     }
 
     // =====================================================

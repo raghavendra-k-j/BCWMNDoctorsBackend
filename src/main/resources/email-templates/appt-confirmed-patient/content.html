@@ -110,6 +110,7 @@
         }
         .action-buttons {
             display: flex;
+            gap: 12px;
         }
         .action-button {
             display: inline-block;
@@ -123,7 +124,6 @@
         .button-primary {
             background-color: #2563EB;
             color: #FFFFFF;
-            margin-right: 12px;
         }
         .button-ghost {
             background-color: #FFFFFF;
@@ -157,7 +157,7 @@
     <div class="container">
         <div class="header">
             <h2 th:text="${!isFreeAppointment} ? 'Payment Successful & Confirmed' : 'Appointment Confirmed'">Appointment Confirmed</h2>
-            <p class="appointment-id">Appointment ID: <span th:text="${apptId}">202310121245</span></p>
+            <p class="appointment-id">Appointment ID: #<span th:text="${apptId}">202310121245</span></p>
         </div>
 
         <p class="greeting">Hello <span th:text="${patientFullName}">Patient Name</span>,</p>
@@ -224,14 +224,16 @@
         </div>
 
         <div class="action-section">
-            <div class="action-buttons">
-                <a th:href="${patientJoinMeetingLink}" href="#" class="action-button button-primary" style="color: #FFFFFF; margin-right: 12px;">
-                    Join Meeting
-                </a>
-                <a th:href="${patientApptLink}" href="#" class="action-button button-ghost">
-                    View Appointment
-                </a>
-            </div>
+            <table border="0" cellpadding="0" cellspacing="0" role="presentation">
+                <tr>
+                    <th style="padding-right: 12px;">
+                        <a th:href="${patientJoinMeetingLink}" href="#" class="action-button button-primary" style="color: #FFFFFF;">Join Meeting</a>
+                    </th>
+                    <th>
+                        <a th:href="${patientApptLink}" href="#" class="action-button button-ghost">View Appointment</a>
+                    </th>
+                </tr>
+            </table>
         </div>
 
         <div class="footer">

@@ -6,7 +6,7 @@ import org.springframework.validation.annotation.Validated;
 
 @Service
 @Validated
-public class ApptStrFormatter {
+public class AppStrFormatter {
 
     public String hashedId(@NotNull Long id) {
         return "#" + id;

@@ -28,6 +28,10 @@ public class SMSMode extends NotificationMode {
 
     @Override
     public void send() {
+        if (!smsMessengerConfig.isSmsEnabled()) {
+            log.info("SMS notification is Disabled");
+            return;
+        }
         try {
             final RestTemplate restTemplate = new RestTemplate();
             HttpHeaders headers = new HttpHeaders();
@@ -35,13 +39,13 @@ public class SMSMode extends NotificationMode {
             Map<String, Object> body = new HashMap<>();
             body.put("apikey", smsMessengerConfig.getApiKey());                 // OOJ9FJsG8Lp8HnEj
             body.put("senderid", smsMessengerConfig.getSenderId());
-            body.put("number", messengerParams.receiverPhoneNumber);
-            body.put("template_id", messengerParams.templateName);
+            body.put("number", messengerParams.getReceiverPhoneNumber());
+            body.put("template_id", messengerParams.getTemplateName());
             body.put("format", "json");
 
             Map<String, Object> custom = new HashMap<>();
-            for (int i = 0; i < messengerParams.params.size(); i++) {
-                ParamAndType paramAndType = messengerParams.params.get(i);
+            for (int i = 0; i < messengerParams.getParams().size(); i++) {
+                ParamAndType paramAndType = messengerParams.getParams().get(i);
                 String value = paramAndType.getVarValue();
                 if (paramAndType.getVarRef()==ParamType.STATIC_URL) {
                     custom.put("var" + (i + 1), smsMessengerConfig.getRedirectUrl());

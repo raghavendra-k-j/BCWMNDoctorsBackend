@@ -116,6 +116,7 @@
         }
         .action-buttons {
             display: flex;
+            gap: 12px;
         }
         .action-button {
             display: inline-block;
@@ -125,9 +126,6 @@
             font-weight: 600;
             text-align: center;
             border-radius: 4px;
-        }
-        .button-pay {
-            margin-right: 12px;
         }
         .button-primary {
             background-color: #2563EB;
@@ -164,7 +162,7 @@
     <div class="container">
         <div class="header">
             <h2>Appointment Slot Reserved</h2>
-            <p class="appointment-id">Appointment ID: <span th:text="${apptId}">202310121245</span></p>
+            <p class="appointment-id">Appointment ID: #<span th:text="${apptId}">202310121245</span></p>
         </div>
 
         <p class="greeting">Hello <span th:text="${patientFullName}">Patient Name</span>,</p>
@@ -207,12 +205,18 @@
         </div>
 
         <div class="action-section">
-            <div class="action-buttons">
-                <a th:href="${paymentLink}" href="#" class="action-button button-pay" style="color: #FFFFFF; margin-right: 12px;">
-                    Confirm &amp; Pay <span th:text="${totalAmountDisplay}">₹500</span>
-                </a>
-                <a th:href="${patientApptLink}" href="#" class="action-button button-primary" style="color: #FFFFFF;">View Details</a>
-            </div>
+            <table border="0" cellpadding="0" cellspacing="0" role="presentation">
+                <tr>
+                    <th style="padding-right: 12px;">
+                        <a th:href="${paymentLink}" href="#" class="action-button button-pay" style="color: #FFFFFF;">
+                            Confirm &amp; Pay <span th:text="${totalAmountDisplay}">₹500</span>
+                        </a>
+                    </th>
+                    <th>
+                        <a th:href="${patientApptLink}" href="#" class="action-button button-primary" style="color: #FFFFFF;">View Details</a>
+                    </th>
+                </tr>
+            </table>
         </div>
 
         <div class="footer">
