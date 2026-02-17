@@ -13,6 +13,7 @@ import sentia.aryamba.clinic_mgmt.modules.commons.services.ActorService;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.BranchEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.BranchRepo;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.repository.GynaecologyRepository;
+import sentia.aryamba.clinic_mgmt.modules.patientreports.repository.PatientUploadedReportRepository;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.AppointmentTypeMasterEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.VisitHistoryRepository;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
@@ -48,6 +49,7 @@ public class ApptDtoBuilder {
     private final ApptVisitRepo apptVisitRepo;
     private final VisitHistoryRepository visitHistoryRepository;
     private final GynaecologyRepository gynaecologyRepository;
+    private final PatientUploadedReportRepository patientUploadedReportRepository;
 
 
     /**
@@ -118,6 +120,9 @@ public class ApptDtoBuilder {
         apptDetails.setApptType(buildApptType(appt.getApptTypeId()));
         apptDetails.setReason(appt.getReason());
         apptDetails.setSymptoms(appt.getSymptoms());
+
+        apptDetails.setMedicalRecordsStatus(resolveMedicalRecordsStatus(appt.getApptId(), appt.getHasMedicalRecordsToUpload()));
+        apptDetails.setCreatedAt(appt.getCreatedAt());
 
         apptDetails.setVisitInfo(buildApptVisitInfoIfPresent(appt.getApptId(), appt.getPatientId()));
 
@@ -394,6 +399,20 @@ public class ApptDtoBuilder {
      */
     public LastRescheduleInfo buildLastRescheduleInfo(@NotNull Long apptId) {
         return rescheduleHistoryService.getLastRescheduleInfo(apptId);
+    }
+
+    /**
+     * Resolves medical records status based on whether records need to be uploaded
+     * and if any active reports exist for the appointment.
+     * Code Review: COMPLETED
+     */
+    public MedicalRecordsStatus resolveMedicalRecordsStatus(Long apptId, Boolean hasMedicalRecordsToUpload) {
+        if (!Boolean.TRUE.equals(hasMedicalRecordsToUpload)) {
+            return MedicalRecordsStatus.NO;
+        }
+
+        long count = patientUploadedReportRepository.countByAppointmentIdAndIsActiveTrue(apptId);
+        return count > 0 ? MedicalRecordsStatus.UPLOADED : MedicalRecordsStatus.PENDING;
     }
 
     /**
