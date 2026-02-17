@@ -7,6 +7,7 @@ import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MDoctorNonWorkingDays;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.DoctorNonWorkingDay;
+import sentia.aryamba.clinic_mgmt.modules.doctor_availability.service.TimeSlotGenerationService;
 import sentia.aryamba.clinic_mgmt.modules.doctor_nonworking_days.models.DoctorNonworkingDaysDetails;
 import sentia.aryamba.clinic_mgmt.modules.doctor_nonworking_days.repository.DoctorNonWorkingDayRepository;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
@@ -16,7 +17,6 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -28,6 +28,8 @@ public class DoctorNonWorkingDaysService {
     private final DoctorNonWorkingDaysHelperService doctorNonWorkingDaysHelperService;
     private final DoctorNonWorkingDayRepository doctorNonWorkingDayRepository;
     private final AuditHelperService auditHelperService;
+    private final TimeSlotGenerationService timeSlotGenerationService;
+
 
 
 
@@ -62,6 +64,7 @@ public class DoctorNonWorkingDaysService {
 
         // Fetch Patient
         List<DoctorNonWorkingDay> doctorNonWorkingDayList = doctorNonWorkingDayRepository.findByDoctorIdAndBatchIdAndIsActiveTrue(doctorId,batchId);
+
         for(DoctorNonWorkingDay doctorNonWorkingDay : doctorNonWorkingDayList) {
             var patientEntity = doctorNonWorkingDay;
 
@@ -94,6 +97,9 @@ public class DoctorNonWorkingDaysService {
 
             // Build and Return Patient Details
             doctorNonWorkingDayListUpdated.add(docNonWorkingDaysDetailHelper.buildDoctorNonWorkingDaysFromId(patientEntity.getDoctorId(), patientEntity.getBatchId(),patientEntity.getLeaveId()));
+
+            reActivateTimeslots(actor,doctorNonWorkingDay);
+
         }
 
         return doctorNonWorkingDayListUpdated;
@@ -119,5 +125,28 @@ public class DoctorNonWorkingDaysService {
         }
 
         return doctorNonworkingDaysDetailsList;
+    }
+
+
+    private void reActivateTimeslots(CurrentStaff actor, DoctorNonWorkingDay entity) {
+        if (!timeSlotGenerationService.inActivatedTimeSlotsAvailable(entity.getLeaveDate())) {
+            return;
+        }
+
+        LocalDateTime from = entity.getFromDateTime() != null
+                ? entity.getLeaveDate().atTime(entity.getFromDateTime())
+                : null;
+
+        LocalDateTime to = entity.getToDateTime() != null
+                ? entity.getLeaveDate().atTime(entity.getToDateTime())
+                : null;
+
+        timeSlotGenerationService.reActivatateDoctorTimeslots(
+                actor,
+                entity.getDoctorId(),
+                entity.getLeaveDate(),
+                from,
+                to
+        );
     }
 }

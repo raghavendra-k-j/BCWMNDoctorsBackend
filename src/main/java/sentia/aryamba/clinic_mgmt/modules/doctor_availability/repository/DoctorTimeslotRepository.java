@@ -39,8 +39,8 @@ WHERE d.doctorId = :doctorId
         ( :startFrom IS NULL AND :startTo IS NULL )
         OR
         (
-          d.slotStart BETWEEN :startFrom AND :startTo
-          AND d.slotEnd   BETWEEN :endFrom   AND :endTo
+         ( d.slotStart BETWEEN :startFrom AND :startTo)
+          OR  ( d.slotEnd   BETWEEN :endFrom   AND :endTo )
         )
       )
 """)
@@ -55,4 +55,6 @@ WHERE d.doctorId = :doctorId
     );
 
     List<DoctorTimeslot> findBySlotDateAndIsActiveTrue(LocalDate date);
+
+    List<DoctorTimeslot> findBySlotDateAndIsActiveFalse(LocalDate date);
 }
