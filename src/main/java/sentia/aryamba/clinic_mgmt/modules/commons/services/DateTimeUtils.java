@@ -104,5 +104,8 @@ public class DateTimeUtils {
         return sb.toString();
     }
 
+    public String formatDateTimeddmmyy(@NotNull LocalDateTime dateTime) {
+        return dateTime.format(DateTimeFormatter.ofPattern("dd MMM yyyy 'at' hh:mm a"));
+    }
 }
 

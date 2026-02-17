@@ -21,6 +21,7 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptMessageData;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptPaymentEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.*;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptConfirmResultDto;
 import sentia.aryamba.clinic_mgmt.modules.appointments.notification.config.ApptThreadConfiguration;
 import sentia.aryamba.clinic_mgmt.modules.appointments.notification.models.ApptBaseNotificationDto;
@@ -90,7 +91,7 @@ public class AcceptPaymentApi {
     private final DateTimeUtils dateTimeUtils;
     private final EmailSender emailSender;
     private final ApptNotificationDtoMapper notificationDtoMapper;
-
+    private final ApptMessageDataMapper apptMessageDataMapper;
 
     @Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.READ_COMMITTED)
     public void accept(@NotNull Long apptId)
@@ -219,20 +220,22 @@ public class AcceptPaymentApi {
                             sendEmailNotificationIfApplicable(patient, baseNotificationDto);
 
 
-                            StaffEntity staff = staffHelperService.getByFacilityIdAndStaffId(facilityId, apptEntity.getDoctorId());
+                            StaffEntity doctor = staffHelperService.getByFacilityIdAndStaffId(facilityId, apptEntity.getDoctorId());
                             PatientEntity patient = patientHelperService.getByFacilityIdAndPatientId(facilityId, apptEntity.getPatientId());
 
-                            //todo check for not null/empty - create one mtd
+                            /*//todo check for not null/empty - create one mtd
                             ApptMessageData apptMessageData = new ApptMessageData();
                             apptMessageData.setPatientName(patient.getName());
                             apptMessageData.setPatientPhone(patient.getPhone());
                             apptMessageData.setPatientWhatsappPhoneno(patient.getWhatsappNo());
                             apptMessageData.setDoctorName(staff.getFirstName()); //recheck full or firstname
                             apptMessageData.setApptDate(dateTimeUtils.fmtDate(apptEntity.getApptDate()));
-                            apptMessageData.setApptTime(dateTimeUtils.fmtTime(slot.getStartsAt()));
+                            apptMessageData.setApptTime(dateTimeUtils.fmtTime(slot.getStartsAt()));*/
 
 
                             if (apptEntity.getStatus().equals(ApptStatus.CONFIRMED)) {
+                                //sendEmail(eventDto);
+                                ApptMessageData apptMessageData = apptMessageDataMapper.bookingConfirmation(apptEntity, patient, doctor);
                                 // Build notification DTO
                                 DoctorEntity doctorEntity = staffHelperService.requireDoctorEntityDoctor(staff);
                                 var notificationDto = notificationDtoMapper.buildBaseDto(

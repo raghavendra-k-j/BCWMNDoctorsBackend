@@ -508,4 +508,32 @@ public class CreateApptService {
     }
 
     //#endregion
+
+    //#region SMS/WhatsApp Notification (Legacy)
+
+    private void sendMessageNotification(ApptCreatedEventDto eventDto) throws Exception {
+        if (eventDto == null) {
+            return;
+        }
+        var apptEntity = eventDto.apptEntity;
+        var patient = eventDto.patientEntity;
+        var doctor = eventDto.staffEntity();
+        var payment = eventDto.apptPaymentEntity;
+
+        if (apptEntity == null || patient == null || doctor == null) {
+            return;
+        }
+
+        /*Send Notification for confirmed appointment(free appointments confirmed at creation) */
+        if (ApptStatus.CONFIRMED.equals(apptEntity.getStatus())) {
+            ApptMessageData apptMessageData = apptMessageDataMapper.bookingConfirmation(apptEntity, patient, doctor);
+            notificationMessageHandler.triggerNotification(apptMessageData, NotificationUseCase.AppointmentBookingConfirmationPatient, patient.getPhone(), patient.getWhatsappNo());
+        } else {
+            // Tentative appointment - ask user to make payment
+            ApptMessageData apptMessageData = apptMessageDataMapper.paymentConfirmation(apptEntity, patient, doctor, payment);
+            notificationMessageHandler.triggerNotification(apptMessageData, NotificationUseCase.PaymentInitiate, patient.getPhone(), patient.getWhatsappNo());
+        }
+    }
+
+    //#endregion
 }

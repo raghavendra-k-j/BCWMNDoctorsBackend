@@ -7,14 +7,14 @@ import lombok.experimental.SuperBuilder;
 // The class should be extended to the Entity or class , which needs to be used as Source Value for the Notification
 @SuperBuilder
 @Getter
-public abstract class MessageTemplateData {
+public abstract class AbstractNotifiableData {
 
     protected String appName;
     protected String appUrl;
     protected String supportPhoneNo;
     protected String apptBookingNo;
 
-    protected MessageTemplateData() {
+    protected AbstractNotifiableData() {
         this.appName = "WMN Doctors";
         this.appUrl = "wmnhealthcareservices.com";
         this.supportPhoneNo = "+919787877777";

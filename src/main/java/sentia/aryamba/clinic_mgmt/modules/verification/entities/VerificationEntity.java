@@ -14,7 +14,6 @@ import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import lombok.*;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PhoneOtpChannel;
-import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.message_builder.MessageTemplateData;
 import sentia.aryamba.clinic_mgmt.modules.verification.constants.VerificationConst;
 import sentia.aryamba.clinic_mgmt.modules.verification.models.VerificationIntent;
 import sentia.aryamba.clinic_mgmt.modules.verification.models.VerificationStatus;
