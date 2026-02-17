@@ -4,6 +4,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -15,11 +16,15 @@ import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
 import sentia.aryamba.clinic_mgmt.core.exception.Severity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.config.ApptThreadConfig;
+import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptTemplateKeys;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptMessageData;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptPaymentEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptConfirmResultDto;
+import sentia.aryamba.clinic_mgmt.modules.appointments.notification.config.ApptThreadConfiguration;
+import sentia.aryamba.clinic_mgmt.modules.appointments.notification.models.ApptBaseNotificationDto;
+import sentia.aryamba.clinic_mgmt.modules.appointments.notification.services.ApptNotificationDtoMapper;
 import sentia.aryamba.clinic_mgmt.modules.appointments.paymentaccept.exceptions.*;
 import sentia.aryamba.clinic_mgmt.modules.appointments.paymentaccept.models.AcceptPaymentPostCancelStateResult;
 import sentia.aryamba.clinic_mgmt.modules.appointments.paymentaccept.models.AcceptPaymentResult;
@@ -29,9 +34,12 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.refund.services.PostCance
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.AppSlotBookingHelper;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptConfigHelper;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptConfirmationHelper;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptHelper;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.DateTimeUtils;
+import sentia.aryamba.clinic_mgmt.modules.notification.models.Channel;
+import sentia.aryamba.clinic_mgmt.modules.notification.senders.EmailSender;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.handler.NotificationMessageHandler;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.use_case.NotificationUseCase;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
@@ -41,6 +49,7 @@ import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.PgPayment;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.PgPaymentStatus;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.PgOrderService;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.entity.DoctorSlotEntity;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.DoctorEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffHelperService;
 
@@ -65,8 +74,8 @@ public class AcceptPaymentApi {
     private final PatientHelperService patientHelperService;
     private final PostCancelPaymentAcceptService postCancelPaymentAcceptService;
 
-    @Qualifier(ApptThreadConfig.APPT_CONFIRMED_EVENT_EXECUTOR)
-    private final ExecutorService apptConfirmedEventExecutor;
+    @Qualifier(ApptThreadConfiguration.APPT_NOTIFICATION_EXECUTOR)
+    private final ExecutorService apptNotificationExecutor;
 
     @Qualifier(ApptThreadConfig.APPT_POST_CANCEL_PAYMENT_ACCEPTED_EXECUTOR)
     private final ExecutorService apptPostCancelPaymentAcceptedExecutor;
@@ -76,8 +85,11 @@ public class AcceptPaymentApi {
 
     private final ApptRefundExecutorService apptRefundExecutorService;
 
+    private final ApptConfigHelper apptConfigHelper;
     private final NotificationMessageHandler notificationMessageHandler;
     private final DateTimeUtils dateTimeUtils;
+    private final EmailSender emailSender;
+    private final ApptNotificationDtoMapper notificationDtoMapper;
 
 
     @Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.READ_COMMITTED)
@@ -184,6 +196,7 @@ public class AcceptPaymentApi {
         Long facilityId = apptEntity.getFacilityId();
         DoctorSlotEntity slot = bookingHelper.fetchAndAssertSlotByFacilityIdAndSlotId(facilityId, apptEntity.getSlotId());
         StaffEntity staff = staffHelperService.getByFacilityIdAndStaffId(facilityId, apptEntity.getDoctorId());
+        DoctorEntity doctor = staffHelperService.requireDoctorEntityDoctor(staff);
         PatientEntity patient = patientHelperService.getByFacilityIdAndPatientId(facilityId, apptEntity.getPatientId());
 
         // Persist confirmation
@@ -198,7 +211,13 @@ public class AcceptPaymentApi {
                 new TransactionSynchronization() {
                     @Override
                     public void afterCommit() {
-                        apptConfirmedEventExecutor.submit(() -> {
+                        apptNotificationExecutor.submit(() -> {
+                            // Build Base Appointment Notification DTO
+                            ApptBaseNotificationDto baseNotificationDto = notificationDtoMapper.buildBaseDto(apptEntity, patient, staff, doctor, apptConfirmResultDto.getApptMeetingDto());
+
+                            // Send email notification if applicable
+                            sendEmailNotificationIfApplicable(patient, baseNotificationDto);
+
 
                             StaffEntity staff = staffHelperService.getByFacilityIdAndStaffId(facilityId, apptEntity.getDoctorId());
                             PatientEntity patient = patientHelperService.getByFacilityIdAndPatientId(facilityId, apptEntity.getPatientId());
@@ -214,7 +233,19 @@ public class AcceptPaymentApi {
 
 
                             if (apptEntity.getStatus().equals(ApptStatus.CONFIRMED)) {
-                                //sendEmail(eventDto);
+                                // Build notification DTO
+                                DoctorEntity doctorEntity = staffHelperService.requireDoctorEntityDoctor(staff);
+                                var notificationDto = notificationDtoMapper.buildBaseDto(
+                                        apptEntity, patient, staff, doctorEntity, null);
+
+                                // Add payment transaction ID if available
+                                if (apptPayment.getPgPaymentId() != null) {
+                                    notificationDto.setPaymentTransactionId(apptPayment.getPgPaymentId());
+                                }
+
+                                // Send email
+
+
                                 notificationMessageHandler.triggerNotification(apptMessageData, NotificationUseCase.AppointmentBookingConfirmationPatient, patient.getPhone(), patient.getWhatsappNo());
                             }
 
@@ -223,6 +254,17 @@ public class AcceptPaymentApi {
                     }
                 }
         );
+    }
+
+    /**
+     * Send email notification if enabled and patient has email
+     * Code Review: COMPLETED
+     */
+    private void sendEmailNotificationIfApplicable(PatientEntity patient, ApptBaseNotificationDto baseNotificationDto) {
+        var channels = apptConfigHelper.getConfirmNotificationChannels(patient.getFacilityId());
+        if (StringUtils.isNotBlank(patient.getEmail()) && channels.contains(Channel.EMAIL)) {
+            emailSender.sendEmailFromTemplate(patient.getEmail(), ApptTemplateKeys.EMAIl_APPT_CONFIRMED_PATIENT, baseNotificationDto);
+        }
     }
 
     /**

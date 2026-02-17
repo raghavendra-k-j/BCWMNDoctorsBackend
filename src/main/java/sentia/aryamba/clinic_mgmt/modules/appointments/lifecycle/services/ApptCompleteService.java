@@ -1,44 +1,47 @@
 package sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.services;
 
-import java.time.LocalDateTime;
-
+import jakarta.transaction.Transactional;
+import jakarta.validation.constraints.NotNull;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.validation.annotation.Validated;
-
-import jakarta.transaction.Transactional;
-import jakarta.validation.constraints.NotNull;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MApptMgmt;
+import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptTemplateKeys;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ConsultationMode;
 import sentia.aryamba.clinic_mgmt.modules.appointments.meeting.ApptMeetingHelper;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptCompletedNotificationDto;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDetails;
+import sentia.aryamba.clinic_mgmt.modules.appointments.notification.config.ApptThreadConfiguration;
+import sentia.aryamba.clinic_mgmt.modules.appointments.notification.models.ApptBaseNotificationDto;
+import sentia.aryamba.clinic_mgmt.modules.appointments.notification.services.ApptNotificationDtoMapper;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptVisitRepo;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptConfigHelper;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptDetailsService;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptHelper;
-import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptNotificationSender;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
-import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.BranchEntity;
-import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.FacilityEntity;
-import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.BranchRepo;
-import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.FacilityRepo;
+import sentia.aryamba.clinic_mgmt.modules.notification.models.Channel;
+import sentia.aryamba.clinic_mgmt.modules.notification.senders.EmailSender;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.PatientHelperService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.DoctorEntity;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffHelperService;
+
+import java.time.LocalDateTime;
+import java.util.concurrent.Executor;
 
 /**
  * Marks an appointment as completed.
@@ -58,11 +61,14 @@ public class ApptCompleteService {
     private final ApptDetailsService apptDetailsService;
     private final ApptMeetingHelper apptMeetingHelper;
     private final StaffAccessService staffAccessService;
-    private final FacilityRepo facilityRepo;
-    private final BranchRepo branchRepo;
-    private final PatientRepo patientRepo;
-    private final StaffRepo staffRepo;
-    private final ApptNotificationSender notificationSender;
+    private final PatientHelperService patientHelperService;
+    private final StaffHelperService staffHelperService;
+    private final EmailSender emailSender;
+    private final ApptNotificationDtoMapper notificationDtoMapper;
+    private final ApptConfigHelper apptConfigHelper;
+
+    @Qualifier(ApptThreadConfiguration.APPT_NOTIFICATION_EXECUTOR)
+    private final Executor notificationExecutor;
 
     /**
      * Marks the appointment as completed.
@@ -119,11 +125,17 @@ public class ApptCompleteService {
         // Audit
         auditHelperService.auditUpdates(apptEntity, oldApptEntity, actor.getType(), actor.getActorId());
 
-        // Register post-commit callback for sending notifications
+        // Post-commit: Send completion notification to patient
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                sendCompletedNotification(apptEntity);
+                notificationExecutor.execute(() -> {
+                    try {
+                        sendCompletionNotification(apptEntity);
+                    } catch (Exception e) {
+                        log.error("Failed to send completion notification for apptId: {}", apptEntity.getApptId(), e);
+                    }
+                });
             }
         });
 
@@ -133,7 +145,7 @@ public class ApptCompleteService {
 
             // Always clear participant sessions
             apptMeetingHelper.clearAllParticipantSessions(apptEntity.getMeetingId(), now, actor.getType(), actor.getActorId());
-            
+
             // Only set meeting ended if it was actually started
             if (meetingStarted) {
                 apptMeetingHelper.setMeetingEnded(apptEntity.getMeetingId(), now, actor.getType(), actor.getActorId());
@@ -144,67 +156,21 @@ public class ApptCompleteService {
     }
 
     /**
-     * Sends completed notification after transaction commits.
-     * Code Review: COMPLETED
+     * Sends appointment completion email notification to the patient.
      */
-    private void sendCompletedNotification(ApptEntity apptEntity) {
-        try {
-            // Fetch related entities for notification
-            FacilityEntity facility = facilityRepo.findById(apptEntity.getFacilityId()).orElse(null);
-            BranchEntity branch = apptEntity.getBranchId() != null ? branchRepo.findById(apptEntity.getBranchId()).orElse(null) : null;
-            PatientEntity patient = patientRepo.findById(apptEntity.getPatientId()).orElse(null);
-            StaffEntity doctor = staffRepo.findById(apptEntity.getDoctorId()).orElse(null);
+    private void sendCompletionNotification(ApptEntity appt) {
+        var channels = apptConfigHelper.getCompletedNotificationChannels(appt.getFacilityId());
 
-            // Build notification DTO
-            if (facility != null && patient != null && doctor != null) {
-                sentia.aryamba.clinic_mgmt.modules.appointments.models.UserContactInfo patientContactInfo =
-                    new sentia.aryamba.clinic_mgmt.modules.appointments.models.UserContactInfo(
-                        patient.getEmail(),
-                        patient.getPhone(),
-                        patient.getResolvedWhatsappNo()
-                    );
+        PatientEntity patient = patientHelperService.getByFacilityIdAndPatientId(appt.getFacilityId(), appt.getPatientId());
+        StaffEntity staff = staffHelperService.fetchAndAssertDoctor(appt.getFacilityId(), appt.getDoctorId(), "Failed to fetch doctor for notification after completion");
+        DoctorEntity doctorEntity = staffHelperService.requireDoctorEntityDoctor(staff);
 
-                String branchAddress = null;
-                String branchPhone = null;
-                if (branch != null) {
-                    branchAddress = String.format("%s, %s - %s",
-                        branch.getAddressLine1(),
-                        branch.getCity(),
-                        branch.getPincode());
-                    branchPhone = branch.getContactNumber();
-                }
+        // Build base notification DTO with common appointment details
+        ApptBaseNotificationDto baseNotificationDto = notificationDtoMapper.buildBaseDto(appt, patient, staff, doctorEntity, null);
 
-                ApptCompletedNotificationDto notificationDto = new ApptCompletedNotificationDto(
-                    apptEntity.getApptId(),
-                    apptEntity.getStartsAt(),
-                    apptEntity.getEndsAt(),
-                    apptEntity.getCompletedAt(),
-                    apptEntity.getIsFreeAppointment(),
-                    apptEntity.getTotalAmount(),
-                    apptEntity.getConsultationMode(),
-                    facility.getFacilityId(),
-                    facility.getName(),
-                    facility.getContactNumber(),
-                    facility.getEmail(),
-                    branch != null ? branch.getBranchId() : null,
-                    branch != null ? branch.getName() : null,
-                    branchAddress,
-                    branchPhone,
-                    doctor.getStaffId(),
-                    doctor.getFirstName() + " " + doctor.getLastName(),
-                    doctor.getEmail(),
-                    patient.getPatientId(),
-                    patient.getName(),
-                    patientContactInfo,
-                    null // paymentId - not needed for completion notification
-                );
-
-                // Send email notification
-                notificationSender.sendCompletedNotification(notificationDto);
-            }
-        } catch (Exception e) {
-            // Log error but don't fail the transaction
-            log.error("Failed to send completion notification for apptId: {}", apptEntity.getApptId(), e);
+        // If enabled and patient has email, send completion email
+        if (channels.contains(Channel.EMAIL) && StringUtils.isNotBlank(patient.getEmail())) {
+            emailSender.sendEmailFromTemplate(patient.getEmail(), ApptTemplateKeys.EMAIL_APPT_COMPLETED_PATIENT, baseNotificationDto);
         }
     }
 

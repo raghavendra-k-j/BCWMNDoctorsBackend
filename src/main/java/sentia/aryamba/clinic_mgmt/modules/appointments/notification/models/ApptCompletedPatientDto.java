@@ -10,5 +10,5 @@ import lombok.Setter;
 @Setter
 @Getter
 public class ApptCompletedPatientDto {
-    private ApptNotificationDtoBase appt;
+    private ApptBaseNotificationDto appt;
 }

@@ -27,14 +27,6 @@ public class ApptKeys {
      * Example: 7 days -> On Jan 1st, patients can only book dates up to Jan 8th.
      */
     public static final String MAX_FUTURE_BOOKING_DAYS = "appointments.max-future-booking-days";
-
-    /**
-     * Whether patients can cancel their own appointments.
-     * Purpose: Controls if patients can cancel existing bookings without staff intervention.
-     * Example: true -> Cancel actions are enabled in the patient app.
-     */
-    public static final String PATIENT_SELF_CANCEL_ENABLED = "appointments.patient-self-cancel-enabled";
-
     //#endregion
 
     //#region Action Cut-off Times

@@ -1,17 +1,28 @@
 package sentia.aryamba.clinic_mgmt.modules.appointments.meeting;
 
-import com.aventrix.jnanoid.jnanoid.NanoIdUtils;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import java.security.SecureRandom;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.Random;
+
 import org.springframework.dao.IncorrectResultSizeDataAccessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
+
+import com.aventrix.jnanoid.jnanoid.NanoIdUtils;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptMeetingEntity;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ConsultationMode;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.MeetingParticipantEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptMeetingDto;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.PresenceLocation;
@@ -20,13 +31,6 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.repos.MeetingParticipantR
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditReq;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
-
-import java.security.SecureRandom;
-import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import java.util.Random;
 
 /**
  * Helper service for managing appointment meetings.
@@ -48,10 +52,11 @@ public class ApptMeetingHelper {
     private static final int PASSWORD_LENGTH = 8;
     private static final Random RANDOM = new SecureRandom();
 
-    //#region Generate Meeting ID and Password
+    // #region Generate Meeting ID and Password
 
     /**
-     * Generates a unique, secure 10-character identifier for an appointment meeting.
+     * Generates a unique, secure 10-character identifier for an appointment
+     * meeting.
      * Code Review: COMPLETED
      */
     public String generateMeetingId() {
@@ -61,24 +66,25 @@ public class ApptMeetingHelper {
     }
 
     /**
-     * Generates an 8-character alphanumeric password for meeting participant authentication.
+     * Generates an 8-character alphanumeric password for meeting participant
+     * authentication.
      * Code Review: COMPLETED
      */
     public String generateParticipantPassword() {
         return NanoIdUtils.randomNanoId(RANDOM, PASSWORD_ALLOWED_CHARS, PASSWORD_LENGTH);
     }
 
-    //#endregion
+    // #endregion
 
-
-    //#region DTO Construction
+    // #region DTO Construction
 
     /**
      * Constructs the ApptMeetingDto from entity and participant list.
      * Validates that exactly one Staff and one Patient exist.
      * Code Review: COMPLETED
      */
-    public ApptMeetingDto buildApptMeetingDto(@NotNull ApptMeetingEntity meetingEntity, @NotNull List<MeetingParticipantEntity> participants) {
+    public ApptMeetingDto buildApptMeetingDto(@NotNull ApptMeetingEntity meetingEntity,
+            @NotNull List<MeetingParticipantEntity> participants) {
         MeetingParticipantEntity staffParticipant = null;
         MeetingParticipantEntity patientParticipant = null;
         List<MeetingParticipantEntity> guestParticipants = new ArrayList<>();
@@ -93,13 +99,17 @@ public class ApptMeetingHelper {
             switch (participant.getUserType()) {
                 case STAFF -> {
                     if (staffParticipant != null) {
-                        throw new DataIntegrityException("Data integrity error: Multiple STAFF participants found. Only one is allowed.").addDataItem("apptMeetingId", meetingEntity.getApptMeetingId());
+                        throw new DataIntegrityException(
+                                "Data integrity error: Multiple STAFF participants found. Only one is allowed.")
+                                .addDataItem("apptMeetingId", meetingEntity.getApptMeetingId());
                     }
                     staffParticipant = participant;
                 }
                 case PATIENT -> {
                     if (patientParticipant != null) {
-                        throw new DataIntegrityException("Data integrity error: Multiple PATIENT participants found. Only one is allowed.").addDataItem("apptMeetingId", meetingEntity.getApptMeetingId());
+                        throw new DataIntegrityException(
+                                "Data integrity error: Multiple PATIENT participants found. Only one is allowed.")
+                                .addDataItem("apptMeetingId", meetingEntity.getApptMeetingId());
                     }
                     patientParticipant = participant;
                 }
@@ -109,16 +119,31 @@ public class ApptMeetingHelper {
 
         // Final validation to ensure required participants are present
         if (staffParticipant == null || patientParticipant == null) {
-            throw new DataIntegrityException("Invalid meeting data: Missing required STAFF or PATIENT participant.").addDataItem("apptMeetingId", meetingEntity.getApptMeetingId());
+            throw new DataIntegrityException("Invalid meeting data: Missing required STAFF or PATIENT participant.")
+                    .addDataItem("apptMeetingId", meetingEntity.getApptMeetingId());
         }
 
         return new ApptMeetingDto(meetingEntity, staffParticipant, patientParticipant, guestParticipants);
     }
 
-    //#endregion
 
+    /**
+     * Builds the ApptMeetingDto from entity and participant list.
+     * Validates that exactly one Staff and one Patient exist.
+     * Code Review: COMPLETED
+     */
+    public ApptMeetingDto buildApptMeetingDtoIfOnline(@NotNull ApptEntity apptEntity) {
+        if (!ConsultationMode.ONLINE.equals(apptEntity.getConsultationMode()) || apptEntity.getMeetingId() == null) {
+            return null;
+        }
+        ApptMeetingEntity meetingEntity = apptMeetingRepo.findById(apptEntity.getMeetingId()).orElseThrow();
+        List<MeetingParticipantEntity> participants = participantRepo.findAllByApptMeetingId(apptEntity.getMeetingId());
+        return buildApptMeetingDto(meetingEntity, participants);
+    }
 
-    //#region Get Active Meeting for Staff
+    // #endregion
+
+    // #region Get Active Meeting for Staff
 
     /**
      * Get the currently active meeting for a staff member.
@@ -141,14 +166,14 @@ public class ApptMeetingHelper {
         // Fetch meeting
         MeetingParticipantEntity participant = participantOpt.get();
         return apptMeetingRepo.findById(participant.getApptMeetingId()).orElseThrow(() -> {
-            String message = String.format("Appointment meeting not found for apptMeetingId: %s", participant.getApptMeetingId());
+            String message = String.format("Appointment meeting not found for apptMeetingId: %s",
+                    participant.getApptMeetingId());
             return new DataIntegrityException(message);
         });
     }
-    //#endregion
+    // #endregion
 
-
-    //#region Granular Meeting End Methods
+    // #region Granular Meeting End Methods
 
     /**
      * Clears session data for a single participant.
@@ -159,8 +184,7 @@ public class ApptMeetingHelper {
             @NotNull MeetingParticipantEntity participant,
             @NotNull LocalDateTime now,
             UserType actorType,
-            String actorId
-    ) {
+            String actorId) {
         var oldParticipant = participant.clone();
 
         participant.setSessionToken(null);
@@ -187,8 +211,7 @@ public class ApptMeetingHelper {
             @NotBlank String meetingId,
             @NotNull LocalDateTime now,
             UserType actorType,
-            String actorId
-    ) {
+            String actorId) {
         var participants = participantRepo.findAllByApptMeetingId(meetingId);
 
         if (participants.isEmpty()) {
@@ -212,7 +235,8 @@ public class ApptMeetingHelper {
             participant.setUpdatedAt(now);
 
             AuditReq auditReq = auditHelperService.prepareAuditUpdates(participant, oldParticipant, actorType, actorId);
-            if (auditReq != null) auditReqs.add(auditReq);
+            if (auditReq != null)
+                auditReqs.add(auditReq);
         }
 
         participantRepo.saveAll(participants);
@@ -220,7 +244,8 @@ public class ApptMeetingHelper {
     }
 
     /**
-     * Sets the endedAt timestamp on a meeting entity. Only call if meeting was started.
+     * Sets the endedAt timestamp on a meeting entity. Only call if meeting was
+     * started.
      * Code Review: COMPLETED
      */
     @Transactional(propagation = Propagation.MANDATORY)
@@ -228,13 +253,14 @@ public class ApptMeetingHelper {
             @NotBlank String meetingId,
             @NotNull LocalDateTime now,
             UserType actorType,
-            String actorId
-    ) {
+            String actorId) {
         var meeting = apptMeetingRepo.findById(meetingId)
-                .orElseThrow(() -> new DataIntegrityException("Appointment meeting not found for apptMeetingId: " + meetingId));
+                .orElseThrow(() -> new DataIntegrityException(
+                        "Appointment meeting not found for apptMeetingId: " + meetingId));
 
         if (meeting.getStartedAt() == null) {
-            throw new DataIntegrityException("Cannot set endedAt for a meeting that has not started. StartedAt is null.")
+            throw new DataIntegrityException(
+                    "Cannot set endedAt for a meeting that has not started. StartedAt is null.")
                     .addDataItem("apptMeetingId", meetingId);
         }
 
@@ -263,6 +289,6 @@ public class ApptMeetingHelper {
         var meeting = apptMeetingRepo.findById(meetingId).orElse(null);
         return meeting != null && meeting.getStartedAt() != null;
     }
-    //#endregion
+    // #endregion
 
 }

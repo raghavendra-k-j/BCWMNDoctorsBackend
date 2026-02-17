@@ -10,16 +10,14 @@ import org.springframework.validation.annotation.Validated;
 import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
 import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
-import sentia.aryamba.clinic_mgmt.modules.messaging.templates.MessagingTemplateMissingException;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AppLinkService;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.FacilityEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.FacilityRepo;
-import sentia.aryamba.clinic_mgmt.modules.messaging.templates.MessageTemplateKeys;
-import sentia.aryamba.clinic_mgmt.modules.messaging.email.EmailSender;
-import sentia.aryamba.clinic_mgmt.modules.messaging.email.EmailSenderReq;
-import sentia.aryamba.clinic_mgmt.modules.messaging.email.EmailType;
-import sentia.aryamba.clinic_mgmt.modules.messaging.templates.MessagingTemplateEntity;
-import sentia.aryamba.clinic_mgmt.modules.messaging.templates.MessagingTemplateService;
+import sentia.aryamba.clinic_mgmt.modules.notification.config.MessageTemplateKeys;
+import sentia.aryamba.clinic_mgmt.modules.notification.entities.MessagingTemplateEntity;
+import sentia.aryamba.clinic_mgmt.modules.notification.exceptions.MessagingTemplateMissingException;
+import sentia.aryamba.clinic_mgmt.modules.notification.senders.EmailSender;
+import sentia.aryamba.clinic_mgmt.modules.notification.services.MessagingTemplateService;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
@@ -121,13 +119,7 @@ public class UserTokenNotificationService {
                 throw new MessagingTemplateMissingException(templateKey, facilityId, "Email subject or content is blank after rendering");
             }
 
-            EmailSenderReq req = new EmailSenderReq();
-            req.setTo(email);
-            req.setSubject(subject);
-            req.setBody(content);
-            req.setType(EmailType.HTML);
-
-            var result = emailSender.sendEmail(req);
+            var result = emailSender.sendEmail(email, subject, content);
             if (!result.isSuccess()) {
                 log.debug("Failed to send token email to {} ({} {})", email, userType.getValue(), userId);
             } else {

@@ -94,7 +94,7 @@ public class ApptEmailNotificationMapper {
         context.setVariable("startTime", dto.startsAt() != null ? dateTimeUtils.fmtTime(dto.startsAt()) : "");
         context.setVariable("endTime", dto.endsAt() != null ? dateTimeUtils.fmtTime(dto.endsAt()) : "");
         context.setVariable("consultationMode", isOnline ? "Online Consultation" : "In-Person Visit");
-        context.setVariable("appointmentLink", appLinkService.getPatientApptUrl(dto.facilityId(), String.valueOf(dto.apptId())));
+        context.setVariable("appointmentLink", appLinkService.getPatientApptUrl(dto.facilityId(), dto.apptId()));
         context.setVariable("isOnline", isOnline);
         context.setVariable("facilityName", dto.facilityName());
         context.setVariable("facilityEmail", dto.facilityEmail());
@@ -111,7 +111,7 @@ public class ApptEmailNotificationMapper {
 
         // For created/pending appointments
         if (!isConfirmed && !isFreeAppt) {
-            context.setVariable("paymentLink", appLinkService.getApptPaymentUrl(dto.facilityId(), String.valueOf(dto.apptId())));
+            context.setVariable("paymentLink", appLinkService.getApptPaymentUrl(dto.facilityId(), dto.apptId()));
             if (dto.holdExpiresAt() != null) {
                 context.setVariable("holdExpiryNote", apptHelper.formatHoldExpiryNote(dto.holdExpiresAt()));
             }
@@ -141,7 +141,7 @@ public class ApptEmailNotificationMapper {
         context.setVariable("startTime", dto.startsAt() != null ? dateTimeUtils.fmtTime(dto.startsAt()) : "");
         context.setVariable("endTime", dto.endsAt() != null ? dateTimeUtils.fmtTime(dto.endsAt()) : "");
         context.setVariable("consultationMode", isOnline ? "Online Consultation" : "In-Person Visit");
-        context.setVariable("appointmentLink", appLinkService.getStaffApptUrl(dto.facilityId(), String.valueOf(dto.apptId())));
+        context.setVariable("appointmentLink", appLinkService.getStaffApptUrl(dto.facilityId(), dto.apptId()));
         context.setVariable("isOnline", isOnline);
         context.setVariable("facilityName", dto.facilityName());
 
@@ -176,7 +176,7 @@ public class ApptEmailNotificationMapper {
         context.setVariable("startTime", dto.startsAt() != null ? dateTimeUtils.fmtTime(dto.startsAt()) : "");
         context.setVariable("endTime", dto.endsAt() != null ? dateTimeUtils.fmtTime(dto.endsAt()) : "");
         context.setVariable("consultationMode", isOnline ? "Online Consultation" : "In-Person Visit");
-        context.setVariable("appointmentLink", appLinkService.getPatientApptUrl(dto.facilityId(), String.valueOf(dto.apptId())));
+        context.setVariable("appointmentLink", appLinkService.getPatientApptUrl(dto.facilityId(), dto.apptId()));
         context.setVariable("isOnline", isOnline);
         context.setVariable("facilityName", dto.facilityName());
         context.setVariable("facilityEmail", dto.facilityEmail());
@@ -221,7 +221,7 @@ public class ApptEmailNotificationMapper {
         context.setVariable("startTime", dto.startsAt() != null ? dateTimeUtils.fmtTime(dto.startsAt()) : "");
         context.setVariable("endTime", dto.endsAt() != null ? dateTimeUtils.fmtTime(dto.endsAt()) : "");
         context.setVariable("consultationMode", isOnline ? "Online Consultation" : "In-Person Visit");
-        context.setVariable("appointmentLink", appLinkService.getStaffApptUrl(dto.facilityId(), String.valueOf(dto.apptId())));
+        context.setVariable("appointmentLink", appLinkService.getStaffApptUrl(dto.facilityId(), dto.apptId()));
         context.setVariable("isOnline", isOnline);
         context.setVariable("facilityName", dto.facilityName());
 

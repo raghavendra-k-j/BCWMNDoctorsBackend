@@ -4,7 +4,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 
-import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
 
 @Configuration
 public class ApptThreadConfiguration {
@@ -12,7 +12,7 @@ public class ApptThreadConfiguration {
     public static final String APPT_NOTIFICATION_EXECUTOR = "appt-notification-executor";
 
     @Bean(name = APPT_NOTIFICATION_EXECUTOR)
-    public Executor apptNotificationExecutor() {
+    public ExecutorService apptNotificationExecutor() {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
         executor.setCorePoolSize(2);
         executor.setMaxPoolSize(5);
@@ -21,6 +21,6 @@ public class ApptThreadConfiguration {
         executor.setWaitForTasksToCompleteOnShutdown(true);
         executor.setAwaitTerminationSeconds(60);
         executor.initialize();
-        return executor;
+        return executor.getThreadPoolExecutor();
     }
 }

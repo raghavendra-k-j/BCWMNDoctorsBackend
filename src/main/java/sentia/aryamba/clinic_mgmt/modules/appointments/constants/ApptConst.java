@@ -56,15 +56,7 @@ public class ApptConst {
     public static final String COL_COMPLETED_AT = "apts_completed_at";
     public static final String COL_COMPLETED_BY_ID = "apts_completed_by_id";
 
-    // Cancellation Tracking
-    public static final String COL_CANCELLED_AT = "apts_cancelled_at";
-    public static final String COL_CANCELLATION_REASON = "apts_cancellation_reason";
-    public static final String COL_CANCELLED_BY_ID = "apts_cancelled_by_id";
-    public static final String COL_CANCELLED_BY_USER_TYPE = "apts_cancelled_by_user_type";
-    public static final String COL_CANCELLATION_REASON_CODE = "apts_cancellation_reason_code";
-
     // Data Length Constants
     public static final int REASON_MAX_LENGTH = 500;
     public static final int SYMPTOMS_MAX_LENGTH = 500;
-    public static final int CANCELLATION_REASON_MAX_LENGTH = 500;
 }

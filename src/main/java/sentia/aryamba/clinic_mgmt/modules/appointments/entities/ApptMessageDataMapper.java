@@ -37,10 +37,7 @@ public class ApptMessageDataMapper {
         return apptMessageData;
     }
 
-    public ApptMessageData paymentConfirmation(ApptEntity appointment, PatientEntity patient, StaffEntity doctor, ApptPaymentEntity payment) throws Exception {
-        if (payment == null) {
-            throw new Exception();
-        }
+    public ApptMessageData paymentConfirmation(ApptEntity appointment, PatientEntity patient, StaffEntity doctor, ApptPaymentEntity payment) {
         ApptMessageData apptMessageData = commonData(patient, doctor, appointment);
         apptMessageData.setPaymentAmount(payment.getTotalAmount());
         apptMessageData.setPaymentUrl(appLinkService.getAppointmentPaymentUrl(appointment.getFacilityId(), String.valueOf(appointment.getApptId()))); // todo recheck which url

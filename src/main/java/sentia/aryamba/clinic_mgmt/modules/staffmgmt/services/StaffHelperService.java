@@ -20,8 +20,6 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.DoctorRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.RoleRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 
-import java.util.Optional;
-
 /**
  * Helper class
  * Responsibilities:
@@ -225,6 +223,4 @@ public class StaffHelperService {
 
         return staffEntity;
     }
-
-
 }

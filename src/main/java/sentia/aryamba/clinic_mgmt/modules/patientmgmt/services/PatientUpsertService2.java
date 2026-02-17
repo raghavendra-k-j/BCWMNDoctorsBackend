@@ -1,19 +1,16 @@
 package sentia.aryamba.clinic_mgmt.modules.patientmgmt.services;
 
-import java.time.LocalDate;
-
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.validation.annotation.Validated;
-
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
@@ -22,6 +19,8 @@ import sentia.aryamba.clinic_mgmt.i18n.MPatientMgmt;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AppLinkService;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.commons.utils.DateFns;
+import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.handler.NotificationMessageHandler;
+import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.use_case.NotificationUseCase;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientDetails;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientSignUpResponse;
@@ -36,8 +35,8 @@ import sentia.aryamba.clinic_mgmt.modules.userpassword.UserPasswordRepo;
 import sentia.aryamba.clinic_mgmt.modules.usertoken.UserTokenEntity;
 import sentia.aryamba.clinic_mgmt.modules.usertoken.UserTokenNotificationService;
 import sentia.aryamba.clinic_mgmt.modules.usertoken.UserTokenService;
-import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.handler.NotificationMessageHandler;
-import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.use_case.NotificationUseCase;
+
+import java.time.LocalDate;
 
 /**
  * Handles Patient Create, Update and Deactivate operations.
@@ -353,6 +352,7 @@ public class PatientUpsertService2 {
         // Send email notification with login token after transaction commits
         final String patientId = patientEntity.getPatientId();
         final UserTokenEntity token = userToken;
+        final PatientEntity patientEntityForNotification = patientEntity;
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
@@ -361,6 +361,12 @@ public class PatientUpsertService2 {
                     log.info("Account setup email sent to patient: {}", patientId);
                 } catch (Exception e) {
                     log.error("Failed to send account setup email to patient {}: {}", patientId, e.getMessage(), e);
+                }
+                try {
+                    notificationMessageHandler.triggerNotification(patientEntityForNotification, NotificationUseCase.PatientRegistrationSuccess, patientEntityForNotification.getPhone(), patientEntityForNotification.getWhatsappNo());
+                    log.info("Registration notification sent to patient: {}", patientId);
+                } catch (Exception e) {
+                    log.error("Failed to send registration notification to patient {}: {}", patientId, e.getMessage(), e);
                 }
             }
         });

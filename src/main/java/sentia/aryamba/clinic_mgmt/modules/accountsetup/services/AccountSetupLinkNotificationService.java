@@ -9,7 +9,7 @@ import org.springframework.validation.annotation.Validated;
 import org.thymeleaf.context.Context;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AppLinkService;
-import sentia.aryamba.clinic_mgmt.modules.messaging.core.Channel;
+import sentia.aryamba.clinic_mgmt.modules.notification.models.Channel;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.session.constants.IDAKeys;
 import sentia.aryamba.clinic_mgmt.modules.session.entities.AccountSetupEntity;

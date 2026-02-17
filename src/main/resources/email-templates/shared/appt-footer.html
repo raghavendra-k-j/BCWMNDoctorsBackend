@@ -1,0 +1,16 @@
+<div th:fragment="footer">
+    <p style="margin: 8px 0 0 0;">
+        Regards,<br>
+        <a th:href="${facilityWebsiteLink}" href="#" class="facility-link" th:text="${facilityName}">WMN Healthcare</a>
+    </p>
+    <p style="margin: 8px 0 0 0;">
+        For any queries, call
+        <a th:href="${supportPhoneLink}" href="tel:+919876543210" class="support-link" th:text="${supportPhoneLabel}">+91 98765 43210</a>
+        or email <a th:href="${supportEmailLink}" href="mailto:support@wmnhealthcare.com" class="support-link" th:text="${supportEmailLabel}">support@wmnhealthcare.com</a>
+    </p>
+    <p style="margin: 8px 0 0 0; font-size: 12px; color: #64748B;">
+        &copy; <span th:text="${currentYear}">2026</span>
+        <a th:href="${facilityWebsiteLink}" href="#" class="facility-link" th:text="${facilityName}">WMN Healthcare</a>.
+        All rights reserved.
+    </p>
+</div>
