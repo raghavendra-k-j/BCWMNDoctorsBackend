@@ -352,6 +352,7 @@ public class PatientUpsertService2 {
         // Send email notification with login token after transaction commits
         final String patientId = patientEntity.getPatientId();
         final UserTokenEntity token = userToken;
+        final PatientEntity patientEntityForNotification = patientEntity;
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
@@ -360,6 +361,12 @@ public class PatientUpsertService2 {
                     log.info("Account setup email sent to patient: {}", patientId);
                 } catch (Exception e) {
                     log.error("Failed to send account setup email to patient {}: {}", patientId, e.getMessage(), e);
+                }
+                try {
+                    notificationMessageHandler.triggerNotification(patientEntityForNotification, NotificationUseCase.PatientRegistrationSuccess, patientEntityForNotification.getPhone(), patientEntityForNotification.getWhatsappNo());
+                    log.info("Registration notification sent to patient: {}", patientId);
+                } catch (Exception e) {
+                    log.error("Failed to send registration notification to patient {}: {}", patientId, e.getMessage(), e);
                 }
             }
         });
