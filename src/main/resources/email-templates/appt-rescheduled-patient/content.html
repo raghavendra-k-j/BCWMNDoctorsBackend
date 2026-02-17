@@ -130,7 +130,7 @@
     <div class="container">
         <div class="header">
             <h2>Appointment Rescheduled</h2>
-            <p class="appointment-id">Appointment ID: <span th:text="${apptId}">#202310121245</span></p>
+            <p class="appointment-id">Appointment ID: #<span th:text="${apptId}">202310121245</span></p>
         </div>
 
         <p class="greeting">Hello <span th:text="${patientFullName}">Patient Name</span>,</p>
@@ -175,10 +175,10 @@
 
         <div class="action-section">
             <div class="action-buttons">
-                <a th:if="${patientJoinMeetingLink != null}" th:href="${patientJoinMeetingLink}" href="#" class="action-button button-primary">
+                <a th:if="${patientJoinMeetingLink != null}" th:href="${patientJoinMeetingLink}" href="#" class="action-button button-primary" style="color: #FFFFFF; margin-right: 12px;">
                     Join Meeting
                 </a>
-                
+
                 <a th:href="${patientApptLink}" href="#" class="action-button button-ghost">
                     View Details
                 </a>
