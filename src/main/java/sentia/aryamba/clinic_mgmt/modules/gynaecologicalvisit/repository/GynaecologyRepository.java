@@ -5,11 +5,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
-import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.entity.ExaminationEntity;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.entity.GynaecologyEntity;
-import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.entity.VisitHeaderEntity;
 
-import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -18,7 +15,7 @@ public interface GynaecologyRepository  extends JpaRepository<GynaecologyEntity,
     GynaecologyEntity findByPatientIdAndVisitId(String patientId, Integer visitId);
 
 
-    Optional<GynaecologyEntity> findGynaecologyByPatientIdAndVisitId(String patientId, Integer visitId);
+    Optional<GynaecologyEntity> findTopByPatientIdOrderByCreatedByDesc(String patientId);
 
     @Query("""
     SELECT g

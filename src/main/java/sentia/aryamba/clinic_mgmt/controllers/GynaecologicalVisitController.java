@@ -88,10 +88,10 @@ public class GynaecologicalVisitController {
     }
 
     @Operation(summary = "get previous visit's diagnosis details by patientId")
-    @GetMapping("/{patientId}/activediagnosis")
-    public ResponseEntity<List<DiagnosisDetails>> getActiveDiagnosisDetails(HttpServletRequest request, @PathVariable String patientId) {
+    @GetMapping("/{patientId}/{visitId}/activediagnosis")
+    public ResponseEntity<List<DiagnosisDetails>> getActiveDiagnosisDetails(HttpServletRequest request, @PathVariable String patientId, @PathVariable Integer visitId) {
         CurrentActor actor = currentActorService.requireActorFromRequest(request);
-        List<DiagnosisDetails> completeVisitDetailsDTO =  gynaeVisitHistoryService.getActiveDiagnosisDetails(patientId);
+        List<DiagnosisDetails> completeVisitDetailsDTO =  gynaeVisitHistoryService.getActiveDiagnosisDetails(patientId,visitId);
         return ResponseEntity.ok(completeVisitDetailsDTO);
     }
 
@@ -102,7 +102,7 @@ public class GynaecologicalVisitController {
             @RequestParam(required = false) Integer visitId) {
 
         return ResponseEntity.ok(
-                gynaeVisitHistoryService.getDiagnosisFlow(patientId, visitId)
+                gynaeVisitHistoryService.getDiagnosisFlowNew(patientId, visitId)
         );
     }
 
