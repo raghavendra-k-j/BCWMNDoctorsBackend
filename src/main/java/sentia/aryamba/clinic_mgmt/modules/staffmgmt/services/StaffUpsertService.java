@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -108,7 +109,7 @@ public class StaffUpsertService {
             public void afterCommit() {
                 userTokenNotificationService.sendToStaff(staffEntity.getStaffId(), userToken);
 
-         notificationMessageHandler.triggerNotification(staffEntity, NotificationUseCase.DoctorStaffRegistrationSuccess, staffEntity.getPhone(),staffEntity.getPhone()); // todo staff whatsapp no to be captured
+                notificationMessageHandler.triggerNotification(staffEntity, NotificationUseCase.DoctorStaffRegistrationSuccess, staffEntity.getPhone(), staffEntity.getPhone()); // todo staff whatsapp no to be captured
 
             }
         });
@@ -287,7 +288,7 @@ public class StaffUpsertService {
         doctorEntity.setCareerStartDate(req.getCareerStartDate());
         doctorEntity.setYearsOfExperience(req.getCareerStartDate() != null ? DateFns.years(req.getCareerStartDate()) : null);
         doctorEntity.setDoctorProfileCompleted(true);
-        doctorEntity.setUpdatedBy(actor.getId());;
+        doctorEntity.setUpdatedBy(actor.getId());
         doctorEntity = doctorRepo.save(doctorEntity);
 
         // Audit doctor changes
@@ -375,7 +376,7 @@ public class StaffUpsertService {
             staffEntity.setIsActive(true);
             staffEntity.setCreatedBy(actor.getId());
         }
-        staffEntity.setUpdatedBy(actor.getActorId());;
+        staffEntity.setUpdatedBy(actor.getActorId());
 
         // Update basic staff information
         staffEntity.setFirstName(req.getFirstName());
@@ -402,10 +403,14 @@ public class StaffUpsertService {
                 doctorEntity.setStaffId(staffEntity.getStaffId());
                 doctorEntity.setCreatedBy(actor.getId());
             }
-            doctorEntity.setUpdatedBy(actor.getId());;
+            doctorEntity.setUpdatedBy(actor.getId());
 
             // Update doctor-specific fields if provided
             if (doctorDetails != null) {
+                if (StringUtils.isBlank(staffEntity.getSalutation())) {
+                    staffEntity.setSalutation("Dr.");
+                }
+                staffEntity.setSalutation("Dr.");
                 doctorEntity.setSpeciality(doctorDetails.getSpeciality());
                 doctorEntity.setQualification(doctorDetails.getQualification());
                 doctorEntity.setRegistrationNo(doctorDetails.getRegistrationNo());

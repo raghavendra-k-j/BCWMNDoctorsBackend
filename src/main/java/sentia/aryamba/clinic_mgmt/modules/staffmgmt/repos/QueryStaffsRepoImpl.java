@@ -29,6 +29,7 @@ public class QueryStaffsRepoImpl implements QueryStaffsRepo {
     private static final String QUERY_DATA_TPL = """
             SELECT new ${staffListItemClass}(
                 s.staffId,
+                s.salutation,
                 s.firstName,
                 s.lastName,
                 s.username,

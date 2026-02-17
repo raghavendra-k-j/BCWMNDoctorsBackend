@@ -39,6 +39,7 @@ public class StaffDetailsHelper {
         details.setFacilityId(staffEntity.getFacilityId());
 
         // Personal Info
+        details.setSalutation(staffEntity.getSalutation());
         details.setFirstName(staffEntity.getFirstName());
         details.setLastName(staffEntity.getLastName());
         details.setUsername(staffEntity.getUsername());

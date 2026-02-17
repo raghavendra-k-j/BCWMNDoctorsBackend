@@ -24,6 +24,7 @@ public class StaffDetails {
     private Long facilityId;
 
     // Personal Info
+    private String salutation;
     private String firstName;
     private String lastName;
     private String username;

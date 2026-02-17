@@ -19,6 +19,7 @@ public class PatientSessionUser {
 
     private String patientId;
     private UserType userType = UserType.PATIENT;
+    private String salutation;
     private String name;
     private String email;
     private String phone;
