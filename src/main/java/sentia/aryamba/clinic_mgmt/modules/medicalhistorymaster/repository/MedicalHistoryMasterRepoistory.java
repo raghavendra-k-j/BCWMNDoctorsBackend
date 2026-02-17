@@ -9,7 +9,7 @@ import java.util.List;
 public interface MedicalHistoryMasterRepoistory  extends
         JpaRepository<MedicalHistoryMaster, Integer>,
         JpaSpecificationExecutor<MedicalHistoryMaster> {
-    List<MedicalHistoryMaster> findByCategoryAndIsActiveTrue(String category);
+    List<MedicalHistoryMaster> findByCategoryAndIsActiveTrueOrderByDisplayOrderAsc(String category);
 
     boolean existsByCategoryAndName(String category, String name);
 }

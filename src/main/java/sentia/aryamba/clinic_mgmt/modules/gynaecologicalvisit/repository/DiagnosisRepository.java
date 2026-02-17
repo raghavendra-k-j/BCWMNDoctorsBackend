@@ -27,9 +27,9 @@ public interface DiagnosisRepository  extends
     @Query("""
     SELECT d
     FROM DiagnosisEntity d
-    WHERE d.patientId = :patientId and ( d.diagnosisFinalStatus IS NULL OR d.diagnosisFinalStatus = '' )  ORDER BY d.visitDiagnosisId
+    WHERE d.patientId = :patientId and d.visitId < :visitId and ( d.diagnosisFinalStatus IS NULL OR d.diagnosisFinalStatus = '' )  ORDER BY d.visitDiagnosisId
 """)
-    List<DiagnosisEntity> findActiveDiagnosisByPatientId(String patientId);
+    List<DiagnosisEntity> findActiveDiagnosisByPatientId(String patientId, Integer visitId);
 
 
     @Query("""
