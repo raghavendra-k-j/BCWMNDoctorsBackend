@@ -26,7 +26,7 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.meeting.ApptMeetingHelper
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDetails;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptMeetingDto;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.RescheduleApptReq;
-import sentia.aryamba.clinic_mgmt.modules.appointments.notification.config.ApptThreadConfiguration;
+import sentia.aryamba.clinic_mgmt.modules.appointments.config.ApptThreadConfiguration;
 import sentia.aryamba.clinic_mgmt.modules.appointments.notification.models.ApptRescheduledPatientDto;
 import sentia.aryamba.clinic_mgmt.modules.appointments.notification.services.ApptNotificationDtoMapper;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptMeetingRepo;
@@ -460,7 +460,7 @@ public class RescheduleApptService {
         DoctorEntity doctorEntity = staffHelperService.requireDoctorEntityDoctor(newStaff);
         ApptRescheduledPatientDto rescheduledDto = notificationDtoMapper.buildRescheduledPatientDto(
                 appt, patient, newStaff, doctorEntity,
-                oldSlot, newSlot, meetingDto,
+                oldSlot, meetingDto,
                 userType, rescheduleReason);
 
         // Send Email if channel is enabled and patient has email

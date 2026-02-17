@@ -4,8 +4,9 @@ import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
-import sentia.aryamba.clinic_mgmt.core.utils.ApptStrFormatter;
+import sentia.aryamba.clinic_mgmt.core.utils.AppStrFormatter;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptPaymentEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptMeetingDto;
 import sentia.aryamba.clinic_mgmt.modules.appointments.notification.models.ApptBaseNotificationDto;
@@ -31,13 +32,14 @@ import java.time.LocalDateTime;
 public class ApptNotificationDtoMapper {
 
     private final NotificationDtoHelper notificationDtoHelper;
-    private final ApptStrFormatter apptStrFormatter;
+    private final AppStrFormatter appStrFormatter;
     private final DateTimeUtils dateTimeUtils;
     private final AppLinkService appLinkService;
     private final AppAmtUtils appAmtUtils;
 
     /**
      * Builds the base appointment notification DTO for notification rendering.
+     * Optionally includes payment transaction ID when ApptPaymentEntity is provided.
      * Code Review: COMPLETED
      */
     public ApptBaseNotificationDto buildBaseDto(
@@ -45,7 +47,8 @@ public class ApptNotificationDtoMapper {
             @NotNull PatientEntity patient,
             @NotNull StaffEntity staff,
             @NotNull DoctorEntity doctorEntity,
-            ApptMeetingDto meetingDto) {
+            ApptMeetingDto meetingDto,
+            ApptPaymentEntity apptPayment) {
         ApptBaseNotificationDto dto = new ApptBaseNotificationDto();
 
         // Base Notification Data
@@ -53,12 +56,11 @@ public class ApptNotificationDtoMapper {
         dto.setBase(notificationBaseDto);
 
         // ApptId
-        dto.setApptId(apptStrFormatter.hashedId(appt.getApptId()));
+        dto.setApptId(String.valueOf(appt.getApptId()));
 
         // Patient Name, Doctor Name and Specialization
-        dto.setPatientFullName(apptStrFormatter.fullName(patient.getName(), null, patient.getSalutation()));
-        dto.setDoctorFullName(
-                apptStrFormatter.fullName(staff.getFirstName(), staff.getLastName(), staff.getSalutation()));
+        dto.setPatientFullName(appStrFormatter.fullName(patient.getName(), null, patient.getSalutation()));
+        dto.setDoctorFullName(appStrFormatter.fullName(staff.getFirstName(), staff.getLastName(), staff.getSalutation()));
         dto.setDoctorSpecialization(doctorEntity.getSpeciality());
 
         // Date and Time
@@ -73,6 +75,11 @@ public class ApptNotificationDtoMapper {
         }
         if (!appt.getIsFreeAppointment()) {
             dto.setPaymentLink(appLinkService.getApptPaymentUrl(appt.getFacilityId(), appt.getApptId()));
+        }
+
+        // Payment Transaction ID (if payment entity is provided and has pgPaymentId)
+        if (apptPayment != null && apptPayment.getPgPaymentId() != null) {
+            dto.setPaymentTransactionId(apptPayment.getPgPaymentId());
         }
 
         // Appointment Links
@@ -95,6 +102,7 @@ public class ApptNotificationDtoMapper {
             dto.setStaffJoinMeetingLink(staffMeetingLink);
         }
 
+        // Include hold expiration info if appointment is in TENTATIVE status
         if (appt.getStatus().equals(ApptStatus.TENTATIVE)) {
             var expiresAt = appt.getHoldExpiresAt();
             if (expiresAt != null) {
@@ -125,7 +133,7 @@ public class ApptNotificationDtoMapper {
         ApptCancelledPatientDto dto = new ApptCancelledPatientDto();
 
         // Build Base DTO
-        ApptBaseNotificationDto baseDto = buildBaseDto(appt, patient, staff, doctor, null);
+        ApptBaseNotificationDto baseDto = buildBaseDto(appt, patient, staff, doctor, null, null);
         dto.setBaseNotificationDto(baseDto);
 
         dto.setIsAutoCancelled(isAutoCancelled);
@@ -149,16 +157,14 @@ public class ApptNotificationDtoMapper {
             @NotNull StaffEntity newStaff,
             @NotNull DoctorEntity newDoctor,
             @NotNull DoctorSlotEntity oldSlot,
-            @NotNull DoctorSlotEntity newSlot,
             ApptMeetingDto meetingDto,
             @NotNull UserType rescheduledByUserType,
             String rescheduleReason
-        ) {
-
+    ) {
         ApptRescheduledPatientDto dto = new ApptRescheduledPatientDto();
 
         // Build Base DTO
-        ApptBaseNotificationDto baseDto = buildBaseDto(appt, patient, newStaff, newDoctor, meetingDto);
+        ApptBaseNotificationDto baseDto = buildBaseDto(appt, patient, newStaff, newDoctor, meetingDto, null);
         dto.setAppt(baseDto);
 
         // Old appointment date/time (from old slot)
