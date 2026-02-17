@@ -337,8 +337,8 @@ public class GynaecologyVisitUpsertService {
         Map<Long, String> finalStatusByDiagnosisId =
                 followUps.stream()
                         .filter(f ->
-                                "Resolved".equalsIgnoreCase(f.getDiagnosisStatus()) ||
-                                        "Ruled-Out".equalsIgnoreCase(f.getDiagnosisStatus())
+                                "RESOLVED".equalsIgnoreCase(f.getDiagnosisStatus()) ||  "Resolved".equalsIgnoreCase(f.getDiagnosisStatus()) ||
+                                        "Ruled-Out".equalsIgnoreCase(f.getDiagnosisStatus()) ||  "RULED-OUT".equalsIgnoreCase(f.getDiagnosisStatus())
                         )
                         .filter(f -> f.getVisitDiagnosisId() != null)
                         .collect(Collectors.toMap(
@@ -357,7 +357,7 @@ public class GynaecologyVisitUpsertService {
         for (DiagnosisEntity diagnosis : diagnoses) {
 
             // Prevent accidental revert
-            if ("Resolved".equalsIgnoreCase(diagnosis.getDiagnosisFinalStatus()) || "Ruled-Out".equalsIgnoreCase(diagnosis.getDiagnosisFinalStatus())) {
+            if ("RESOLVED".equalsIgnoreCase(diagnosis.getDiagnosisFinalStatus()) || "Resolved".equalsIgnoreCase(diagnosis.getDiagnosisFinalStatus()) || "Ruled-Out".equalsIgnoreCase(diagnosis.getDiagnosisFinalStatus()) || "RULED-OUT".equalsIgnoreCase(diagnosis.getDiagnosisFinalStatus())) {
                 continue;
             }
 

@@ -27,7 +27,7 @@ import java.util.stream.Collectors;
 public class MedicalHistoryDataService {
 
     private final StaffAccessService staffAccessService;
-    private  final  MedicalHistoryDataDetailService medicalHistoryDataDetailService;
+    private final MedicalHistoryDataDetailService medicalHistoryDataDetailService;
     private final AppMessageSource ms;
     private final MedicalHistoryDataRepository medicalHistoryDataRepository;
     private final PrescriptionDetailsRepository prescriptionDetailsRepository;
@@ -40,7 +40,7 @@ public class MedicalHistoryDataService {
 
         List<MedicalHistoryDataDetails> MedicalHistoryDetails = medicalHistoryDataDetailService.buildScopedMedicalHistoryDetails(
 
-                patientId,visitId,visitType,category
+                patientId, visitId, visitType, category
         );
 
 
@@ -61,7 +61,12 @@ public class MedicalHistoryDataService {
             throw HttpException.badRequest(ms.get(MCurrentPregnancy.patientpregnancy_id_required));
         }
 
-       List<PrescriptionDetailsEntity> prescriptionDetailsEntityList =  prescriptionDetailsRepository.findByPatientIdAndVisitIdAndVisitTypeAndIsCurrentMedicationTrue(patientId,visitId,visitType);
+        List<PrescriptionDetailsEntity> prescriptionDetailsEntityList;
+
+        if (visitId == 0)
+            prescriptionDetailsEntityList = prescriptionDetailsRepository.findByPatientIdAndVisitTypeAndIsCurrentMedicationTrue(patientId, visitType);
+        else
+            prescriptionDetailsEntityList = prescriptionDetailsRepository.findByPatientIdAndVisitIdAndVisitTypeAndIsCurrentMedicationTrue(patientId, visitId, visitType);
 
 
         List<PrescriptionDetailsDTO> prescriptionDetailsDTOList =
@@ -70,14 +75,12 @@ public class MedicalHistoryDataService {
                         .collect(Collectors.toList());
 
 
-
         if (prescriptionDetailsEntityList == null) {
             throw HttpException.notFound(
                     ms.get(MMedicalHistory.get_patientcurrentmedication_details_failed_title),
                     ms.get(MMedicalHistory.get_patientcurrentmedication_details_failed_details)
             );
         }
-
 
 
         return prescriptionDetailsDTOList;
@@ -103,15 +106,15 @@ public class MedicalHistoryDataService {
     }
 
 
-    public MedicalHistoryOverviewResponse getOverview(CurrentStaff actor , String patientId, String visitType) {
+    public MedicalHistoryOverviewResponse getOverview(CurrentStaff actor, String patientId, String visitType) {
 
         staffAccessService.ensureAuthorized(actor);
 
         List<MedicalHistoryData> history =
-                medicalHistoryDataRepository.findSelectedHistoryByPatient(patientId,visitType);
+                medicalHistoryDataRepository.findSelectedHistoryByPatient(patientId, visitType);
 
         List<PrescriptionDetailsEntity> meds =
-                prescriptionDetailsRepository.findCurrentMedications(patientId,visitType);
+                prescriptionDetailsRepository.findCurrentMedications(patientId, visitType);
 
         return MedicalHistoryOverviewResponse.builder()
                 .pastHistory(build(history, "Past Medical History"))

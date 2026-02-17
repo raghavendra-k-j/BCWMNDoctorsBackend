@@ -183,7 +183,7 @@ public class VisitHistoryService {
 
 
 
-        List<PrescriptionDetailsEntity> prescriptions = prescriptionDetailsRepository.findByVisitId(patientId,visitId);
+        List<PrescriptionDetailsEntity> prescriptions = prescriptionDetailsRepository.findByVisitId(patientId,visitId,visit.getVisitType());
         List<InvestigationHistoryEntity> investigations = investigationHistoryRepository.findByVisitId(patientId,visitId,visit.getVisitType());
 
         prescriptionDetailsDTOS =
