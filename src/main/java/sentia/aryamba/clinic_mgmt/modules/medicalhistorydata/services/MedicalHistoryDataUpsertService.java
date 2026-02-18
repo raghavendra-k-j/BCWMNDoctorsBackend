@@ -109,7 +109,7 @@ public class MedicalHistoryDataUpsertService {
         List<MedicalHistoryDataCreateReq> upsertReqs = new ArrayList<>();
 
         for (MedicalHistoryDataCreateReq req : reqList) {
-            if (req.getMeddSelectedOption() !=null && !req.getMeddSelectedOption().isEmpty() && req.getMeddSelectedOption().equalsIgnoreCase("No")
+            if ((req.getMeddSelectedOption() == null || req.getMeddSelectedOption().isEmpty() || (req.getMeddSelectedOption() !=null && !req.getMeddSelectedOption().isEmpty() && req.getMeddSelectedOption().equalsIgnoreCase("No")))
                     && req.getMedicalHistoryDataId() != null) {
                 deleteReqs.add(req);
             } else {

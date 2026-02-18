@@ -317,18 +317,21 @@ public class GynaeHelperService {
             if (diagnosisEntity == null) {
 
                 diagnosisEntity = new DiagnosisEntity();
-
                 diagnosisEntity.setVisitId(visit.getVisitId());
                 diagnosisEntity.setVisitType(visit.getVisitType());
                 diagnosisEntity.setPatientId(req.getPatientId());
+                diagnosisEntity.setCreatedBy(actor.getId());
+
+            }
+
+
                 diagnosisEntity.setDiagId(req.getDiagId());
                 diagnosisEntity.setDiagnosisName(req.getDiagnosisName());
                 diagnosisEntity.setIcdCode(req.getIcdCode());
                 diagnosisEntity.setDiagnosisInitialStatus(req.getDiagnosisInitialStatus());
-                diagnosisEntity.setCreatedBy(actor.getId());
                 diagnosisEntity.setDiagnosisTreatment(req.getDiagnosisTreatment());
                 diagnosisEntity.setNotes(req.getNotes());
-            }
+
 
             diagnosisEntity.setUpdatedBy(actor.getId());
 
