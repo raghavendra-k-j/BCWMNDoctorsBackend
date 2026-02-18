@@ -32,7 +32,7 @@ public interface DiagnosisRepository  extends
     List<DiagnosisEntity> findActiveDiagnosisByPatientId(String patientId, Integer visitId);
 
 
-    @Query("""
+    /*@Query("""
     SELECT d
     FROM DiagnosisEntity d
     WHERE d.patientId = :patientId
@@ -43,6 +43,13 @@ public interface DiagnosisRepository  extends
           WHERE d2.patientId = :patientId
             AND d2.visitId < :currentVisitId order by createdAt Asc
       )
+""")*/
+    @Query("""
+    SELECT d
+    FROM DiagnosisEntity d
+    WHERE d.patientId = :patientId
+      AND d.visitId < :currentVisitId
+
 """)
     List<DiagnosisEntity> findLatestPreviousDiagnosis(
             @Param("patientId") String patientId,

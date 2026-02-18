@@ -95,7 +95,7 @@ public class GynaeVisitHistoryService {
     }
 
 
-    public List<DiagnosisDetails> getPreviousVisitDiagnosisDetails(String patientId, Integer visitId)
+   /* public List<DiagnosisDetails> getPreviousVisitDiagnosisDetails(String patientId, Integer visitId)
      {
         List<DiagnosisEntity> list =
                 diagnosisRepository.findLatestPreviousDiagnosis(patientId, visitId);
@@ -112,7 +112,7 @@ public class GynaeVisitHistoryService {
 
 
     }
-
+*/
 
     public List<DiagnosisDetails> getActiveDiagnosisDetails(String patientId, Integer visitId)
     {
@@ -132,6 +132,7 @@ public class GynaeVisitHistoryService {
 
     }
 
+/*
     public List<DiagnosisDetails> getDiagnosisFlow(String patientId, Integer visitId) {
 
         List<DiagnosisEntity> diagnoses =
@@ -185,6 +186,7 @@ public class GynaeVisitHistoryService {
                 })
                 .toList();
     }
+*/
 
 
     public Page<VisitSummaryResponse> getVisitHistory(
@@ -409,19 +411,14 @@ public class GynaeVisitHistoryService {
 
                     String status = ""; String origin = ""; String treatement = "";String notes="";
 
+                    origin = diagnosis.getDiagnosisInitialStatus();
+                    treatement = diagnosis.getDiagnosisTreatment();
+                    notes = diagnosis.getNotes();
+
 
                     if(followupDtosMap != null && followupDtosMap.size()>0)
                     {
-                        origin = followupDtosMap.get(diagnosis.getVisitDiagnosisId()).getInitialOrigin();
                         status = followupDtosMap.get(diagnosis.getVisitDiagnosisId()).getDiagnosisStatus();
-                        treatement = followupDtosMap.get(diagnosis.getVisitDiagnosisId()).getTreatment();
-                        notes = followupDtosMap.get(diagnosis.getVisitDiagnosisId()).getNotes();
-                    }else
-                    {
-                        origin = diagnosis.getDiagnosisInitialStatus();
-                        status = "";
-                        treatement =diagnosis.getDiagnosisTreatment();
-                        notes = diagnosis.getNotes();
                     }
 
 
@@ -431,6 +428,98 @@ public class GynaeVisitHistoryService {
                             .diagId(diagnosis.getDiagId())
                             .icdCode(diagnosis.getIcdCode())
                            // .visitType(diagnosis.getVisitType())
+                            .visitId(diagnosis.getVisitId())
+                            .diagnosisTreatment(treatement)
+
+                            .notes(notes)
+                            .visitDiagnosisId(diagnosis.getVisitDiagnosisId())
+                            .diagnosisInitialStatus(origin)
+                            .diagnosisFinalStatus(status)
+                            //.createdAt(diagnosis.getCreatedAt())
+//                            .diagnosisFinalStatus(diagnosis.getDiagnosisFinalStatus())
+//                            .diagnosisResolvedDate(diagnosis.getDiagnosisResolvedDate())
+//                            .diagnosisFinalVisitId(diagnosis.getDiagnosisFinalVisitId())
+//                            .followUps(followupDtos)
+                            .build();
+                })
+                .toList();
+    }
+
+
+    public List<DiagnosisDetails> getPreviousDiagnosisNew(String patientId, Integer visitId) {
+
+        List<DiagnosisEntity> diagnoses =
+                diagnosisRepository.findLatestPreviousDiagnosis(patientId,visitId);
+
+        return diagnoses.stream()
+                //.filter(d -> visitId == null || d.getVisitId() <= visitId)
+                .map(diagnosis -> {
+
+                    List<DiagnosisFollowupEntity> followups =
+                            diagnosisFollowUpReposistory.findByVisitDiagnosisIdOrderByCreatedAtAsc(
+                                    diagnosis.getVisitDiagnosisId().longValue()
+                            );
+
+                    List<DiagnosisFollowUpDetails> followupDtos =
+                            followups.stream()
+                                    // .filter(f -> visitId == null || f.getVisitId() <= visitId)
+                                    .map(f -> DiagnosisFollowUpDetails.builder()
+                                            .diagnosisFollowupId(f.getDiagnosisFollowupId())
+                                            .patientId(f.getPatientId())
+                                            .visitDiagnosisId(f.getVisitDiagnosisId())
+                                            .visitId(f.getVisitId())
+                                            .initialOrigin(f.getInitialOrigin())
+                                            .diagnosisStatus(f.getDiagnosisStatus())
+                                            .treatment(f.getTreatment())
+                                            .notes(f.getNotes())
+                                            //.createdA(f.getCreatedAt())
+                                            .build())
+                                    .toList();
+
+
+                    Map<Long, DiagnosisFollowUpDetails> followupDtosMap =
+                            followups.stream()
+                                    .map(f -> DiagnosisFollowUpDetails.builder()
+                                            .diagnosisFollowupId(f.getDiagnosisFollowupId())
+                                            .patientId(f.getPatientId())
+                                            .visitDiagnosisId(f.getVisitDiagnosisId())
+                                            .visitId(f.getVisitId())
+                                            .initialOrigin(f.getInitialOrigin())
+                                            .diagnosisStatus(f.getDiagnosisStatus())
+                                            .treatment(f.getTreatment())
+                                            .notes(f.getNotes())
+                                            .build())
+                                    .collect(Collectors.toMap(
+                                            DiagnosisFollowUpDetails::getVisitDiagnosisId,
+                                            Function.identity(),
+                                            (existing, replacement) -> replacement   // if duplicate key
+                                    ));
+
+
+                    String status = ""; String origin = ""; String treatement = "";String notes="";
+
+
+
+
+                    if(followupDtosMap != null && followupDtosMap.size()>0)
+                    {
+                        status = followupDtosMap.get(diagnosis.getVisitDiagnosisId()).getDiagnosisStatus();
+                        origin =  followupDtosMap.get(diagnosis.getVisitDiagnosisId()).getInitialOrigin();
+                        treatement = followupDtosMap.get(diagnosis.getVisitDiagnosisId()).getTreatment();
+                        notes = followupDtosMap.get(diagnosis.getVisitDiagnosisId()).getNotes();
+                    }else {
+                        origin = diagnosis.getDiagnosisInitialStatus();
+                        treatement = diagnosis.getDiagnosisTreatment();
+                        notes = diagnosis.getNotes();
+                    }
+
+
+                    return DiagnosisDetails.builder()
+                            .patientId(diagnosis.getPatientId())
+                            .diagnosisName(diagnosis.getDiagnosisName())
+                            .diagId(diagnosis.getDiagId())
+                            .icdCode(diagnosis.getIcdCode())
+                            // .visitType(diagnosis.getVisitType())
                             .visitId(diagnosis.getVisitId())
                             .diagnosisTreatment(treatement)
 

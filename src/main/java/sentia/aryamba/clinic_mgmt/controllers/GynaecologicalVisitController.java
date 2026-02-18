@@ -83,7 +83,7 @@ public class GynaecologicalVisitController {
     @GetMapping("/{patientId}/{visitId}/previousdiagnosis")
     public ResponseEntity<List<DiagnosisDetails>> getPreviousVisitDiagnosisDetails(HttpServletRequest request, @PathVariable String patientId, @PathVariable Integer visitId) {
         CurrentActor actor = currentActorService.requireActorFromRequest(request);
-        List<DiagnosisDetails> completeVisitDetailsDTO =  gynaeVisitHistoryService.getPreviousVisitDiagnosisDetails(patientId,visitId);
+        List<DiagnosisDetails> completeVisitDetailsDTO =  gynaeVisitHistoryService.getPreviousDiagnosisNew(patientId,visitId);
         return ResponseEntity.ok(completeVisitDetailsDTO);
     }
 
