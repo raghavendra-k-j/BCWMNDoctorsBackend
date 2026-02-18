@@ -83,6 +83,13 @@ public interface MeetingParticipantRepo extends JpaRepository<MeetingParticipant
      * Code Review: COMPLETED
      */
     Optional<MeetingParticipantEntity> findByMeetingParticipantIdAndApptMeetingId(Long meetingParticipantId, String apptMeetingId);
+
+    /**
+     * Finds all meeting participants for a specific user by user type and user ID.
+     * Used to clear all session tokens for a user when joining a new meeting.
+     * Code Review: COMPLETED
+     */
+    List<MeetingParticipantEntity> findAllByUserTypeAndUserId(UserType userType, String userId);
 }
 
 

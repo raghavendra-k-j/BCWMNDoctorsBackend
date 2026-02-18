@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.constants.EntityConst;
 import sentia.aryamba.clinic_mgmt.modules.appointments.constants.MeetingParticipantConst;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.AttendeeRole;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.PresenceLocation;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.PresenceLocationConverter;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
@@ -121,5 +122,17 @@ public class MeetingParticipantEntity implements AuditTrackable<MeetingParticipa
             throw new AssertionError();
         }
     }
+
+    public AttendeeRole getAttendeeRole() {
+        if (this.getUserType() == null) {
+            return AttendeeRole.GUEST;
+        } else if (this.getUserType().isStaff()) {
+            return AttendeeRole.DOCTOR;
+        } else if (this.getUserType().isPatient()) {
+            return AttendeeRole.PATIENT;
+        }
+        return null;
+    }
+
 }
 

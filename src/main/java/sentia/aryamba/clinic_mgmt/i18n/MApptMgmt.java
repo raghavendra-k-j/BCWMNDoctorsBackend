@@ -5,7 +5,6 @@ import lombok.Getter;
 public enum MApptMgmt implements Msg {
 
 
-
     //#region Common Appt Errors
     // Code Review: COMPLETED
     common_appt_not_found_title("Appointment Not Found"),
@@ -174,7 +173,7 @@ public enum MApptMgmt implements Msg {
     get_meeting_not_found_title("Meeting Not Found"),
     get_meeting_details_not_found_detail("This meeting link appears to be invalid or expired. Please recheck the link."),
     //#endregion
-    
+
     //#region Guest Participant Operations
     add_guest_participant_failed_title("Add Guest Failed"),
     add_guest_participant_doctor_only_detail("Only the doctor assigned to this appointment can add guests."),
@@ -191,19 +190,15 @@ public enum MApptMgmt implements Msg {
     //#endregion
 
     //#region Meeting Status
-    get_meeting_status_failed_title("Meeting Status Unavailable"),
-    get_meeting_status_not_found_detail("This meeting link appears to be invalid or expired. Please recheck the link."),
+    heartbeat_meeting_status_failed_title("Meeting Status Unavailable"),
+    heartbeat_meeting_status_not_found_detail("This meeting link appears to be invalid or expired. Please recheck the link."),
+    heartbeat_meeting_session_token_invalid_title("Meeting Disconnected"),
+    heartbeat_meeting_session_token_invalid_detail("This connection was closed because you may have joined from another device or the session timed out. Please rejoin to resume."),
     //#endregion
     ;
 
 
-
-
-    public static final String MEETING_UPDATE_LAST_ACTIVE_SESSION_NOT_FOUND = "MEETING_UPDATE_LAST_ACTIVE_SESSION_NOT_FOUND";
-
-
-
-
+    public static final String MEETING_SESSION_TOKEN_NOT_FOUND = "MEETING_SESSION_TOKEN_NOT_FOUND";
 
 
     public static final String PREFIX = "appt-mgmt.";

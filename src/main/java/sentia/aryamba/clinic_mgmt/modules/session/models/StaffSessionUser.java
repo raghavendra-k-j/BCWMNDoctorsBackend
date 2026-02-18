@@ -18,6 +18,7 @@ public class StaffSessionUser {
 
     private Long staffId;
     private UserType userType = UserType.STAFF;
+    private String salutation;
     private String firstName;
     private String lastName;
     private String email;
