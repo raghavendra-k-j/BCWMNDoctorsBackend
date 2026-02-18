@@ -56,6 +56,8 @@ public enum MApptMgmt implements Msg {
     complete_appt_visit_not_found_detail("No visit has been noted for this appointment. Please complete the visit to mark this appointment as complete."),
     complete_appt_status_already_completed_detail("This appointment has already been marked as completed."),
     complete_appt_status_not_confirmed_detail("Only confirmed appointments can be marked as completed."),
+    complete_appt_visit_already_linked_detail("This visit is already linked to another appointment."),
+    complete_appt_visit_category_required_detail("Visit category is required when providing a visit ID."),
     //#endregion
 
 
