@@ -6,6 +6,9 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ConsultationMode;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.MedicalRecordsStatus;
+
+import java.time.LocalDateTime;
 
 @AllArgsConstructor
 @NoArgsConstructor
@@ -39,4 +42,6 @@ public class ApptDetails {
     private String reason;
     private String symptoms;
 
+    private MedicalRecordsStatus medicalRecordsStatus;
+    private LocalDateTime createdAt;
 }
