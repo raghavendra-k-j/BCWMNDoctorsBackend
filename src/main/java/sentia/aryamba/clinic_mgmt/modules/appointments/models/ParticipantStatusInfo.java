@@ -1,18 +1,18 @@
 package sentia.aryamba.clinic_mgmt.modules.appointments.models;
 
-import java.time.LocalDateTime;
-
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
-
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.LocalDateTime;
+
 /**
  * Lightweight participant status info for meeting status polling.
  * Contains only core info needed to display who is in the lobby or call.
+ * Code Review: COMPLETED
  */
 @AllArgsConstructor
 @NoArgsConstructor
@@ -27,16 +27,15 @@ public class ParticipantStatusInfo {
     private Long participantId;
 
     /**
-     * Role of the participant in the meeting (DOCTOR, PATIENT, or null for guest).
+     * Role of the participant in the meeting.
      */
     private AttendeeRole role;
 
     /**
      * Current presence location of the participant.
-     * OFFLINE: Not connected, IN_LOBBY: On pre-call page, IN_CALL: In the actual call.
-     * Computed based on stored presenceLocation AND lastActiveAt within threshold (30 seconds).
+     * Computed based on presenceLocation, lastActive and threshold
      */
-    private PresenceLocation presenceLocation;
+    private PresenceLocation effectivePresenceLocation;
 
     /**
      * Last time the participant's session was active.

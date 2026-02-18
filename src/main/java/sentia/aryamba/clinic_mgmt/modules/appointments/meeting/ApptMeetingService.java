@@ -15,15 +15,7 @@ import sentia.aryamba.clinic_mgmt.i18n.MApptMgmt;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptMeetingEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.MeetingParticipantEntity;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.ActiveMeetingInfo;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.AttendeeRole;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.MeetingDetails;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.MeetingParticipantInfo;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.MeetingStatusRes;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.MeetingToken;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.ParticipantStatusInfo;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.HeartbeatReq;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.PresenceLocation;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.*;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptMeetingRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.MeetingParticipantRepo;
@@ -48,6 +40,10 @@ import java.time.LocalDateTime;
 @Validated
 public class ApptMeetingService {
 
+    /**
+     * Threshold in seconds for considering a participant as present.
+     * A participant's presence is only valid if lastActiveAt is within this threshold.
+     */
     private final ApptMeetingRepo apptMeetingRepo;
     private final MeetingParticipantRepo meetingParticipantRepo;
     private final AppMessageSource ms;
@@ -57,9 +53,13 @@ public class ApptMeetingService {
     private final ApptMeetingHelper meetingHelper;
     private final MeetingParticipantRepo participantRepo;
     private final AuditHelperService auditHelperService;
-    private final ApptPersonInfoBuilder personInfoBuilder;
 
     //#region Get Active Meeting
+    private final ApptPersonInfoBuilder personInfoBuilder;
+    //#endregion
+
+
+    //#region Join Meeting
 
     /**
      * Get the active meeting info for the staff member if they have an active meeting.
@@ -82,10 +82,6 @@ public class ApptMeetingService {
 
         return info;
     }
-    //#endregion
-
-
-    //#region Join Meeting
 
     /**
      * Join the meeting using meeting ID, participant ID, and password.
@@ -116,11 +112,15 @@ public class ApptMeetingService {
         }
         // If user is a staff member
         else {
+            // Safety: Clear ALL previous session tokens for this staff member
+            // This ensures that the heartbeat service cannot validate any old session tokens
+            LocalDateTime switchNow = LocalDateTime.now();
+            meetingHelper.clearAllSessionTokensForUser(UserType.STAFF, participant.getUserId(), switchNow, UserType.STAFF, participant.getUserId());
+
             // Fetch active meeting for staff and end if it exists and is different from the current meeting
             var activeMeeting = meetingHelper.getActiveMeetingForStaff(Long.parseLong(participant.getUserId()));
             if (activeMeeting != null && !activeMeeting.getApptMeetingId().equals(meetingId)) {
                 // End old meeting with proper audit trail
-                LocalDateTime switchNow = LocalDateTime.now();
                 meetingHelper.clearAllParticipantSessions(activeMeeting.getApptMeetingId(), switchNow, UserType.STAFF, participant.getUserId());
                 if (activeMeeting.getStartedAt() != null) {
                     meetingHelper.setMeetingEnded(activeMeeting.getApptMeetingId(), switchNow, UserType.STAFF, participant.getUserId());
@@ -172,14 +172,15 @@ public class ApptMeetingService {
         return token;
     }
 
-    private HttpException failJoinMeeting(HttpError error) {
-        return HttpException.fromError(ms.get(MApptMgmt.join_meeting_failed_title), error);
-    }
-
     //#endregion
 
 
     //#region Leave Meeting
+
+    private HttpException failJoinMeeting(HttpError error) {
+        return HttpException.fromError(ms.get(MApptMgmt.join_meeting_failed_title), error);
+    }
+    //#endregion
 
     /**
      * Leave the meeting associated with the given session token.
@@ -216,8 +217,6 @@ public class ApptMeetingService {
             meetingHelper.clearParticipantSession(participant, now, null, null);
         }
     }
-    //#endregion
-
 
     //#region Get Meeting Details
     public MeetingDetails getMeetingDetails(
@@ -243,7 +242,7 @@ public class ApptMeetingService {
         meetingDetails.setApptId(meeting.getApptId());
         meetingDetails.setApptStatus(appt.getStatus());
 
-        meetingDetails.setAttendeeRole(getAttendeeRole(participant));
+        meetingDetails.setAttendeeRole(participant.getAttendeeRole());
         meetingDetails.setSessionId(appt.getMeetingId());
         meetingDetails.setMeetingParticipantId(participant.getMeetingParticipantId());
 
@@ -278,100 +277,7 @@ public class ApptMeetingService {
 
         return meetingDetails;
     }
-
-    private AttendeeRole getAttendeeRole(MeetingParticipantEntity participant) {
-        if (participant.getUserType() == null) {
-            return null;
-        } else if (participant.getUserType().isStaff()) {
-            return AttendeeRole.DOCTOR;
-        } else if (participant.getUserType().isPatient()) {
-            return AttendeeRole.PATIENT;
-        }
-        return null;
-    }
     //#endregion
 
 
-    //#region Heartbeat (Unified Presence Update + Status Retrieval)
-
-    /**
-     * Threshold in seconds for considering a participant as present.
-     * A participant's presence is only valid if lastActiveAt is within this threshold.
-     */
-    private static final long PRESENCE_THRESHOLD_SECONDS = 30;
-
-    /**
-     * Unified heartbeat endpoint for pre-call and in-call pages.
-     * Updates the caller's presence location and lastActiveAt, then returns the meeting status.
-     * 
-     * @param meetingId The meeting ID
-     * @param req The heartbeat request containing participantId, password, and location
-     * @return Meeting status with all participants' presence information
-     */
-    @Transactional
-    public MeetingStatusRes heartbeat(@NotBlank String meetingId, @NonNull HeartbeatReq req) {
-        Long participantId = req.getParticipantId();
-        String password = req.getPassword();
-        PresenceLocation location = req.getLocation();
-
-        // Validate participant credentials and fetch participant
-        var participant = participantRepo.findByApptMeetingIdAndMeetingParticipantIdAndPassword(meetingId, participantId, password).orElseThrow(() -> {
-            String title = ms.get(MApptMgmt.get_meeting_status_failed_title);
-            HttpError error = HttpError.notFound(ms.get(MApptMgmt.get_meeting_status_not_found_detail));
-            return HttpException.fromError(title, error);
-        });
-
-        // Update caller's presence
-        LocalDateTime now = LocalDateTime.now();
-        participant.setPresenceLocation(location);
-        participant.setLastActiveAt(now);
-        participant.setUpdatedAt(now);
-        participantRepo.save(participant);
-
-        // Fetch meeting
-        var meeting = apptMeetingRepo.findById(meetingId).orElseThrow(() -> {
-            String message = String.format("Meeting with ID: %s not found for participantId: %s", meetingId, participantId);
-            return new DataIntegrityException(message).addDataItem("meetingId", meetingId).addDataItem("participantId", participantId);
-        });
-
-        // Build response
-        MeetingStatusRes response = new MeetingStatusRes();
-        response.setIsStarted(meeting.getStartedAt() != null);
-        response.setStartedAt(meeting.getStartedAt());
-
-        // Fetch all participants and compute effective presence
-        LocalDateTime presenceThreshold = now.minusSeconds(PRESENCE_THRESHOLD_SECONDS);
-
-        var allParticipants = participantRepo.findAllByApptMeetingId(meetingId);
-        var participantStatuses = allParticipants.stream()
-                .map(p -> {
-                    ParticipantStatusInfo info = new ParticipantStatusInfo();
-                    info.setParticipantId(p.getMeetingParticipantId());
-                    info.setRole(getAttendeeRole(p));
-                    info.setLastActiveAt(p.getLastActiveAt());
-
-                    // Compute effective presence: stored location if active within threshold, else OFFLINE
-                    PresenceLocation effectiveLocation = PresenceLocation.OFFLINE;
-                    if (p.getPresenceLocation() != null 
-                            && p.getLastActiveAt() != null 
-                            && p.getLastActiveAt().isAfter(presenceThreshold)) {
-                        effectiveLocation = p.getPresenceLocation();
-                    }
-                    info.setPresenceLocation(effectiveLocation);
-
-                    return info;
-                })
-                .toList();
-
-        response.setParticipants(participantStatuses);
-
-        // Compute isLiveNow: true if doctor is currently IN_CALL (active within threshold)
-        boolean isLiveNow = participantStatuses.stream()
-                .anyMatch(p -> AttendeeRole.DOCTOR.equals(p.getRole()) 
-                        && PresenceLocation.IN_CALL.equals(p.getPresenceLocation()));
-        response.setIsLiveNow(isLiveNow);
-
-        return response;
-    }
-    //#endregion
 }

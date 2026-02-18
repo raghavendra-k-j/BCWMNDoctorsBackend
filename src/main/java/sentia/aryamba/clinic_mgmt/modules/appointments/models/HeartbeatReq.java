@@ -10,6 +10,7 @@ import lombok.Setter;
 /**
  * Request body for the heartbeat endpoint.
  * Used to update participant's presence and get meeting status.
+ * Code Review: COMPLETED
  */
 @AllArgsConstructor
 @NoArgsConstructor
@@ -20,18 +21,27 @@ public class HeartbeatReq {
     /**
      * The participant's unique ID.
      */
-    @NotNull(message = "Participant ID is required")
+    @NotNull
     private Long participantId;
 
     /**
      * The participant's meeting password.
      */
-    @NotBlank(message = "Password is required")
+    @NotBlank
     private String password;
 
+
     /**
-     * The participant's current location (IN_LOBBY or IN_CALL).
+     * Session token is mandator for updating presence as {@link PresenceLocation#IN_CALL}
+     * This is used to control one active session per participant and prevent multiple devices from being in the call simultaneously.
      */
-    @NotNull(message = "Location is required")
+    private String sessionToken;
+
+    /**
+     * The participant's current location ({@link PresenceLocation#IN_CALL} or {@link PresenceLocation#IN_LOBBY}).
+     */
+    @NotNull
     private PresenceLocation location;
+
+
 }
