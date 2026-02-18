@@ -289,6 +289,48 @@ public class ApptMeetingHelper {
         var meeting = apptMeetingRepo.findById(meetingId).orElse(null);
         return meeting != null && meeting.getStartedAt() != null;
     }
+
+    /**
+     * Clears all session tokens for a specific user across all meetings.
+     * This is a safety measure to ensure that when a user joins a new meeting,
+     * all their previous session tokens are invalidated so that the heartbeat
+     * service cannot validate any old session tokens.
+     * Code Review: COMPLETED
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void clearAllSessionTokensForUser(
+            @NotNull UserType userType,
+            @NotBlank String userId,
+            @NotNull LocalDateTime now,
+            UserType actorType,
+            String actorId) {
+        var allParticipants = participantRepo.findAllByUserTypeAndUserId(userType, userId);
+
+        if (allParticipants.isEmpty()) {
+            return;
+        }
+
+        List<AuditReq> auditReqs = new ArrayList<>();
+
+        for (var participant : allParticipants) {
+            // Only clear if session token is not null (avoid unnecessary updates)
+            if (participant.getSessionToken() != null) {
+                var oldParticipant = participant.clone();
+
+                participant.setSessionToken(null);
+                participant.setUpdatedAt(now);
+
+                AuditReq auditReq = auditHelperService.prepareAuditUpdates(participant, oldParticipant, actorType, actorId);
+                if (auditReq != null)
+                    auditReqs.add(auditReq);
+            }
+        }
+
+        if (!auditReqs.isEmpty()) {
+            participantRepo.saveAll(allParticipants);
+            auditHelperService.doAuditBatch(auditReqs);
+        }
+    }
     // #endregion
 
 }

@@ -1,19 +1,5 @@
 package sentia.aryamba.clinic_mgmt.controllers;
 
-import java.util.List;
-
-import org.springframework.http.ResponseEntity;
-import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -21,39 +7,24 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.ApptCancellationPreview;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.CancelApptReq;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.services.ApptCancellationPreviewService;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.services.ApptCompleteService;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.services.CancelApptService;
 import sentia.aryamba.clinic_mgmt.modules.appointments.meeting.ApptMeetingService;
+import sentia.aryamba.clinic_mgmt.modules.appointments.meeting.MeetingHeartbeatService;
 import sentia.aryamba.clinic_mgmt.modules.appointments.meeting.MeetingParticipantsService;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.ActiveMeetingInfo;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.AddMeetingParticipantReq;
-
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDetails;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptSchedulingPolicy;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.CreateApptReq;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.HeartbeatReq;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.MeetingDetails;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.MeetingParticipantInfo;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.MeetingStatusRes;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.MeetingToken;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.QueryApptListReq;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.QueryApptListRes;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.RescheduleApptReq;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.RescheduleHistoryItem;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.*;
 import sentia.aryamba.clinic_mgmt.modules.appointments.paymentaccept.AcceptPaymentFromClientService;
 import sentia.aryamba.clinic_mgmt.modules.appointments.paymentaccept.AcceptPaymentFromWebhookService;
 import sentia.aryamba.clinic_mgmt.modules.appointments.paymentaccept.AcceptPaymentReconcileService;
 import sentia.aryamba.clinic_mgmt.modules.appointments.paymentaccept.models.AcceptPaymentFromClientReq;
 import sentia.aryamba.clinic_mgmt.modules.appointments.paymentaccept.models.AcceptPaymentReconcileReq;
-import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptDetailsService;
-import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptHelper;
-import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptRescheduleHistoryService;
-import sentia.aryamba.clinic_mgmt.modules.appointments.services.CreateApptService;
-import sentia.aryamba.clinic_mgmt.modules.appointments.services.QueryApptListService;
-import sentia.aryamba.clinic_mgmt.modules.appointments.services.RescheduleApptService;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.*;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.PgWebhookEvent;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.services.razorpay.RazorpayWebhookDTOMapper;
@@ -64,6 +35,8 @@ import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.models.DoctorSlotListItem;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.models.QueryDoctorSlotsReq;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.services.QueryDoctorSlotsService;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/appointments")
@@ -82,6 +55,7 @@ public class AppointmentsController {
     private final ApptDetailsService apptDetailsService;
     private final ApptCompleteService apptCompleteService;
     private final ApptMeetingService apptMeetingService;
+    private final MeetingHeartbeatService heartbeatService;
     private final ApptHelper apptHelper;
     private final AcceptPaymentReconcileService acceptPaymentReconcileService;
     private final AcceptPaymentFromClientService acceptPaymentFromClientService;
@@ -156,7 +130,7 @@ public class AppointmentsController {
         ApptDetails apptDetails = rescheduleApptService.rescheduleAppt(actor, apptId, req);
         return ResponseEntity.ok(apptDetails);
     }
-    
+
     @GetMapping("/{apptId}/reschedule-history")
     @Operation(summary = "Get reschedule history for an appointment")
     public ResponseEntity<List<RescheduleHistoryItem>> getRescheduleHistory(HttpServletRequest request, @Parameter(description = "ID of the appointment") @PathVariable Long apptId) {
@@ -187,9 +161,6 @@ public class AppointmentsController {
 
 
     //#endregion
-
-
-
 
 
     //#region Appointment Completion
@@ -235,11 +206,9 @@ public class AppointmentsController {
     }
 
     @PostMapping("/meeting/{meetingId}/heartbeat")
-    @Operation(summary = "Unified heartbeat endpoint: updates participant's presence location and returns meeting status with all participants' presence.")
-    public ResponseEntity<MeetingStatusRes> heartbeat(
-            @PathVariable String meetingId,
-            @Valid @RequestBody HeartbeatReq req) {
-        MeetingStatusRes status = apptMeetingService.heartbeat(meetingId, req);
+    @Operation(summary = "Updates participant's presence location and returns meeting status with all participants' presence.")
+    public ResponseEntity<MeetingStatusRes> heartbeat(@PathVariable String meetingId, @Valid @RequestBody HeartbeatReq req) {
+        MeetingStatusRes status = heartbeatService.heartbeat(meetingId, req);
         return ResponseEntity.ok(status);
     }
 
@@ -263,7 +232,7 @@ public class AppointmentsController {
         MeetingParticipantInfo response = meetingParticipantsService.addGuestParticipant(staff, meetingId, req);
         return ResponseEntity.ok(response);
     }
-    
+
     @DeleteMapping("/meeting/{meetingId}/guest-participants/{participantId}")
     @Operation(summary = "Remove guest participant from the meeting")
     public ResponseEntity<Void> removeGuestParticipant(

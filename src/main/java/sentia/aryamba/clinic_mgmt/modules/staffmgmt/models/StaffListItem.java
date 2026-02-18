@@ -20,6 +20,7 @@ public class StaffListItem {
     private Long staffId;
 
     // Personal Info
+    private String salutation;
     private String firstName;
     private String lastName;
     private String username;

@@ -62,6 +62,7 @@ public class SessionUserService {
         StaffSessionUser user = new StaffSessionUser();
         user.setStaffId(staff.getStaffId());
         user.setUserType(UserType.STAFF);
+        user.setSalutation(staff.getSalutation());
         user.setFirstName(staff.getFirstName());
         user.setLastName(staff.getLastName());
         user.setEmail(staff.getEmail());
@@ -101,6 +102,7 @@ public class SessionUserService {
         PatientSessionUser user = new PatientSessionUser();
         user.setPatientId(patient.getPatientId());
         user.setUserType(UserType.PATIENT);
+        user.setSalutation(patient.getSalutation());
         user.setName(patient.getName());
         user.setEmail(patient.getEmail());
         user.setPhone(patient.getPhone());
