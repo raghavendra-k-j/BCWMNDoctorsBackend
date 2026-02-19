@@ -7,6 +7,7 @@ import org.springframework.stereotype.Repository;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.entity.DiagnosisFollowupEntity;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface DiagnosisFollowUpReposistory  extends JpaRepository<DiagnosisFollowupEntity, Integer> {
@@ -18,6 +19,6 @@ public interface DiagnosisFollowUpReposistory  extends JpaRepository<DiagnosisFo
 """)
     List<DiagnosisFollowupEntity> findByVisitId(String patientId, @Param("visitId") Integer visitId);
 
-    List<DiagnosisFollowupEntity> findByVisitDiagnosisIdOrderByCreatedAtAsc( Long visitDiagnosisId);
+    List<DiagnosisFollowupEntity> findByVisitDiagnosisIdOrderByCreatedAtAsc(Long visitDiagnosisId);
 
 }

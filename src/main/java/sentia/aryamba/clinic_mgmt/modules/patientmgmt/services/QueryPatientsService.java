@@ -48,6 +48,8 @@ public class QueryPatientsService {
         specs.setIsActive(req.getIsActive());
         specs.setHasRisks(req.getHasRisks());
         specs.setFacilityId(staff.getFacilityId());
+        specs.setFromDate(req.getFromDate());
+        specs.setToDate(req.getToDate());
 
 
 
