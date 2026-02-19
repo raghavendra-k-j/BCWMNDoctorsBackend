@@ -55,7 +55,7 @@ public class QueryDoctorSlotRepoImpl implements QueryDoctorSlotRepo {
                   'startsAt', DATE_FORMAT(ds.${startsAt}, '%Y-%m-%dT%H:%i:%s'),
                   'endsAt', DATE_FORMAT(ds.${endsAt}, '%Y-%m-%dT%H:%i:%s'),
                   'status', ds.${status}
-                )
+                ) ORDER BY ds.${startsAt} ASC
               ) AS slotsJson
             FROM ${doctorSlotTbl} ds
             INNER JOIN ${doctorTbl} d ON ds.${doctorId} = d.${doctorId}

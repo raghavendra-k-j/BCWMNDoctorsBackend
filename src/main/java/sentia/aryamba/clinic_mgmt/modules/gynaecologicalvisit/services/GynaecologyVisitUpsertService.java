@@ -15,12 +15,11 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptVisitPersist
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.context.GynaecologyVisitUpsertContext;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.entity.*;
-import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models.*;
+import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models.CompleteGynaecologyVisitDetails;
+import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models.GynaecologyVisitUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.repository.*;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.entity.MedicalHistoryData;
-import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.models.MedicalHistoryDataCreateReq;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.repository.MedicalHistoryDataRepository;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.CurrentPregnancyRepo;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.InvestigationHistoryEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.PrescriptionDetailsEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.InvestigationHistoryRepository;
@@ -32,7 +31,9 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
 import sentia.aryamba.clinic_mgmt.modules.visitmgmt.models.VisitInternalCategory;
 
 import java.time.LocalDate;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -188,7 +189,14 @@ public class GynaecologyVisitUpsertService {
 
         // Create ApptVisitEntity if apptId is provided (ONLY for CREATE operations)
         if (!ctx.isUpdate() && req.getVisitHeaderReq().getApptId() != null && visit != null) {
-            apptVisitPersistenceHelper.createVisitLink(req.getVisitHeaderReq().getApptId(), visit.getVisitId(), VisitInternalCategory.GYNAE, actor.getId());
+            apptVisitPersistenceHelper.createVisitLinkAndComplete(
+                    actor.getFacilityId(),
+                    req.getVisitHeaderReq().getApptId(),
+                    visit.getVisitId(),
+                    VisitInternalCategory.GYNAE,
+                    req.getVisitHeaderReq().getCompleteAppt(),
+                    actor.getId()
+            );
         }
 
         // Handle appointment linkage for updates
@@ -301,7 +309,7 @@ public class GynaecologyVisitUpsertService {
                 // 🔥 User cleared all
                 if (invList.isEmpty()) {
                     investigationHistoryRepository.clearInvestigationFields(
-                            visit.getVisitId(),visit.getVisitType(),visit.getPatientId()
+                            visit.getVisitId(), visit.getVisitType(), visit.getPatientId()
                     );
                 }
             }
@@ -324,9 +332,6 @@ public class GynaecologyVisitUpsertService {
 
         return ResEither.value(completeVisitDetailsDTO);
     }
-
-
-
 
 
     @Transactional
@@ -392,12 +397,13 @@ public class GynaecologyVisitUpsertService {
                 if (apptVisitExists) {
                     throw new HttpException(HttpStatus.CONFLICT, "Visit already exists for this appointment");
                 }
-                // Create the appointment-visit link
-                apptVisitPersistenceHelper.createVisitLink(
-                    req.getVisitHeaderReq().getApptId(),
-                    visit.getVisitId(),
-                    VisitInternalCategory.GYNAE,
-                    actor.getId()
+                // Create the appointment-visit link and optionally complete appointment
+                apptVisitPersistenceHelper.createVisitLinkAndComplete(
+                        req.getVisitHeaderReq().getApptId(),
+                        visit.getVisitId(),
+                        VisitInternalCategory.GYNAE,
+                        req.getVisitHeaderReq().getCompleteAppt(),
+                        actor
                 );
                 // Update the visit's appointmentId
                 visit.setAppointmentId(req.getVisitHeaderReq().getApptId());
@@ -415,8 +421,8 @@ public class GynaecologyVisitUpsertService {
         Map<Long, String> finalStatusByDiagnosisId =
                 followUps.stream()
                         .filter(f ->
-                                "RESOLVED".equalsIgnoreCase(f.getDiagnosisStatus()) ||  "Resolved".equalsIgnoreCase(f.getDiagnosisStatus()) ||
-                                        "Ruled-Out".equalsIgnoreCase(f.getDiagnosisStatus()) ||  "RULED-OUT".equalsIgnoreCase(f.getDiagnosisStatus())
+                                "RESOLVED".equalsIgnoreCase(f.getDiagnosisStatus()) || "Resolved".equalsIgnoreCase(f.getDiagnosisStatus()) ||
+                                        "Ruled-Out".equalsIgnoreCase(f.getDiagnosisStatus()) || "RULED-OUT".equalsIgnoreCase(f.getDiagnosisStatus())
                         )
                         .filter(f -> f.getVisitDiagnosisId() != null)
                         .collect(Collectors.toMap(

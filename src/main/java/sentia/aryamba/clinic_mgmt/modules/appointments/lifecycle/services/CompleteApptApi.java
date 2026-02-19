@@ -45,9 +45,7 @@ import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 
 /**
- * API for completing appointments - HTTP-independent business logic layer.
- * Similar to CancelApptApi, this class contains the core business logic for
- * appointment completion without permission checks or HTTP concerns.
+ * API for completing appointments
  * Code Review: COMPLETED
  */
 @Service
@@ -73,19 +71,7 @@ public class CompleteApptApi {
 
     /**
      * Completes an appointment.
-     *
-     * @param apptId              The appointment ID to complete
-     * @param facilityId          The facility ID
-     * @param actorType           The type of actor performing the action
-     * @param actorId             The ID of the actor performing the action
-     * @param errorTitle          Error title for exception messages
-     * @param visitId             Optional: Visit ID to link. If null, existing visit link is used
-     * @param visitInternalCategory Optional: Required if visitId is provided
-     * @return The updated appointment entity
-     * @throws CompleteNotAllowedInThisStatusException if appointment status is not valid for completion
-     * @throws VisitAlreadyLinkedException if visit is already linked to a different appointment
-     * @throws VisitNotExistsException if no visit link exists and visitId is not provided
-     * @throws IllegalArgumentException if visitId is provided but visitInternalCategory is null
+     * Code Review: COMPLETED
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.READ_COMMITTED)
     public ApptEntity complete(
@@ -97,6 +83,7 @@ public class CompleteApptApi {
             Long visitId,
             VisitInternalCategory visitInternalCategory
     ) throws CompleteNotAllowedInThisStatusException, VisitAlreadyLinkedException, VisitNotExistsException {
+
         LocalDateTime now = LocalDateTime.now();
 
         // Lock appointment lifecycle
@@ -165,24 +152,10 @@ public class CompleteApptApi {
     }
 
     /**
-     * Handles visit validation and creation.
-     *
-     * @param apptId              The appointment ID
-     * @param visitId             Optional visit ID to link
-     * @param visitInternalCategory Required if visitId is provided
-     * @param actorId             The actor ID
-     * @param now                 Current timestamp
-     * @throws VisitAlreadyLinkedException if visit is already linked to a different appointment
-     * @throws VisitNotExistsException if no visit link exists and visitId is not provided
-     * @throws IllegalArgumentException if visitId is provided but visitInternalCategory is null
+     * Handles visit validation and creation
+     * Code Review: COMPLETED
      */
-    private void handleVisit(
-            Long apptId,
-            Long visitId,
-            VisitInternalCategory visitInternalCategory,
-            String actorId,
-            LocalDateTime now
-    ) throws VisitAlreadyLinkedException, VisitNotExistsException {
+    private void handleVisit(Long apptId, Long visitId, VisitInternalCategory visitInternalCategory, String actorId, LocalDateTime now) throws VisitAlreadyLinkedException, VisitNotExistsException {
         // Check if appointment already has a visit link
         Optional<ApptVisitEntity> existingApptVisit = apptVisitRepo.findByApptId(apptId);
 
@@ -197,48 +170,29 @@ public class CompleteApptApi {
             // Check if the visit is already linked to a different appointment
             Optional<ApptVisitEntity> visitLink = apptVisitRepo.findByVisitId(visitId);
             if (visitLink.isPresent() && !visitLink.get().getApptId().equals(apptId)) {
-                throw new VisitAlreadyLinkedException(
-                        String.format("Visit ID %d is already linked to appointment %d. Cannot link to appointment %d",
-                                visitId, visitLink.get().getApptId(), apptId),
-                        visitId,
-                        visitLink.get().getApptId(),
-                        apptId);
+                throw new VisitAlreadyLinkedException(String.format("Visit ID %d is already linked to appointment %d. Cannot link to appointment %d", visitId, visitLink.get().getApptId(), apptId), visitId, visitLink.get().getApptId(), apptId);
             }
 
             // Check if appointment already has a different visit link
             if (existingApptVisit.isPresent() && !existingApptVisit.get().getVisitId().equals(visitId)) {
-                throw new VisitAlreadyLinkedException(
-                        String.format("Appointment %d already has visit link to visit ID %d. Cannot link to different visit ID %d",
-                                apptId, existingApptVisit.get().getVisitId(), visitId),
-                        visitId,
-                        existingApptVisit.get().getVisitId(),
-                        apptId);
+                throw new VisitAlreadyLinkedException(String.format("Appointment %d already has visit link to visit ID %d. Cannot link to different visit ID %d", apptId, existingApptVisit.get().getVisitId(), visitId), visitId, existingApptVisit.get().getVisitId(), apptId);
             }
 
             // If no visit exists for this appointment, create the link
             if (existingApptVisit.isEmpty()) {
-                apptVisitPersistenceHelper.createVisitLink(
-                        apptId,
-                        visitId.intValue(),
-                        visitInternalCategory,
-                        Long.parseLong(actorId)
-                );
+                apptVisitPersistenceHelper.createVisitLink(apptId, visitId.intValue(), visitInternalCategory, Long.parseLong(actorId));
             }
         } else {
             // Caller wants to use existing visit link
             if (existingApptVisit.isEmpty()) {
-                throw new VisitNotExistsException(
-                        String.format("No visit link exists for appointment %d. Please provide visitId to create a new link", apptId),
-                        apptId);
+                throw new VisitNotExistsException(String.format("No visit link exists for appointment %d. Please provide visitId to create a new link", apptId), apptId);
             }
         }
     }
 
     /**
      * Validates if the appointment can be completed.
-     *
-     * @param apptEntity The appointment entity
-     * @throws CompleteNotAllowedInThisStatusException if status is invalid
+     * Code Review: COMPLETED
      */
     private void validateCompletionAllowed(ApptEntity apptEntity) throws CompleteNotAllowedInThisStatusException {
         ApptStatus status = apptEntity.getStatus();
@@ -250,14 +204,13 @@ public class CompleteApptApi {
 
         // Only confirmed appointments can be completed
         if (!ApptStatus.CONFIRMED.equals(status)) {
-            throw new CompleteNotAllowedInThisStatusException(
-                    String.format("Cannot complete appointment with status: %s. Only CONFIRMED appointments can be completed", status),
-                    status);
+            throw new CompleteNotAllowedInThisStatusException(String.format("Cannot complete appointment with status: %s. Only CONFIRMED appointments can be completed", status), status);
         }
     }
 
     /**
      * Sends appointment completion email notification to the patient.
+     * Code Review: COMPLETED
      */
     private void sendCompletionNotification(ApptEntity appt) {
         var channels = apptConfigHelper.getCompletedNotificationChannels(appt.getFacilityId());

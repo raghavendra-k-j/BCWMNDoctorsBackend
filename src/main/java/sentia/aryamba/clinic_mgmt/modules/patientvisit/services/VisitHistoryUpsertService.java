@@ -127,7 +127,12 @@ public class VisitHistoryUpsertService {
 
         // Create ApptVisitEntity if apptId is provided (ONLY for CREATE operations)
         if (!ctx.isUpdate() && req.getApptId() != null) {
-            apptVisitPersistenceHelper.createVisitLink(req.getApptId(), visit.getVisitId(), VisitInternalCategory.ANC_PNC, actor.getId());
+            apptVisitPersistenceHelper.createVisitLinkAndComplete(
+                    req.getApptId(),
+                    visit.getVisitId(),
+                    VisitInternalCategory.ANC_PNC,
+                    req.getCompleteAppt(),
+                    actor);
         }
 
         // Handle appointment linkage for updates
@@ -396,12 +401,13 @@ public class VisitHistoryUpsertService {
                 if (apptVisitExists) {
                     throw new HttpException(HttpStatus.CONFLICT, "Visit already exists for this appointment");
                 }
-                // Create the appointment-visit link
-                apptVisitPersistenceHelper.createVisitLink(
-                    req.getApptId(),
-                    visit.getVisitId(),
-                    VisitInternalCategory.ANC_PNC,
-                    actor.getId()
+                // Create the appointment-visit link and optionally complete appointment
+                apptVisitPersistenceHelper.createVisitLinkAndComplete(
+                        req.getApptId(),
+                        visit.getVisitId(),
+                        VisitInternalCategory.ANC_PNC,
+                        req.getCompleteAppt(),
+                        actor
                 );
                 // Update the visit's appointmentId
                 visit.setAppointmentId(req.getApptId().intValue());

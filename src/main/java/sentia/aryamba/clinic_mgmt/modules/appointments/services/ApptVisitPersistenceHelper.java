@@ -1,12 +1,14 @@
 package sentia.aryamba.clinic_mgmt.modules.appointments.services;
 
-import org.springframework.stereotype.Service;
-import org.springframework.validation.annotation.Validated;
-
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptVisitEntity;
+import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.CompleteApptException;
+import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.services.CompleteApptApi;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptVisitRepo;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 import sentia.aryamba.clinic_mgmt.modules.visitmgmt.models.VisitInternalCategory;
 
 /**
@@ -20,6 +22,7 @@ import sentia.aryamba.clinic_mgmt.modules.visitmgmt.models.VisitInternalCategory
 public class ApptVisitPersistenceHelper {
 
     private final ApptVisitRepo apptVisitRepo;
+    private final CompleteApptApi completeApptApi;
 
     /**
      * Checks if a visit already exists for the given appointment.
@@ -44,5 +47,38 @@ public class ApptVisitPersistenceHelper {
         apptVisit.setVisitInternalCategory(visitInternalCategory);
         apptVisit.setCreatedBy(actorId);
         return apptVisitRepo.save(apptVisit);
+    }
+
+    /**
+     * Creates visit link and optionally completes the appointment.
+     * Code Review: COMPLETED
+     */
+    public void createVisitLinkAndComplete(
+            @NotNull Long facilityId,
+            @NotNull Long apptId,
+            @NotNull Integer visitId,
+            @NotNull VisitInternalCategory visitInternalCategory,
+            Boolean completeAppt,
+            @NotNull Long actorId
+    ) {
+        // Create the visit link
+        createVisitLink(apptId, visitId, visitInternalCategory, actorId);
+
+        // Optionally complete the appointment
+        if (Boolean.TRUE.equals(completeAppt)) {
+            try {
+                completeApptApi.complete(
+                        apptId,
+                        facilityId,
+                        UserType.STAFF,
+                        String.valueOf(actorId),
+                        "Failed to complete appointment",
+                        visitId.longValue(),
+                        visitInternalCategory
+                );
+            } catch (CompleteApptException e) {
+                throw new RuntimeException(e);
+            }
+        }
     }
 }
