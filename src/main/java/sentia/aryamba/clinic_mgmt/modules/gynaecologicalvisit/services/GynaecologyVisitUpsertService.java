@@ -11,6 +11,7 @@ import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MVisitHistory;
+import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.CompleteApptException;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptVisitPersistenceHelper;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.context.GynaecologyVisitUpsertContext;
@@ -34,6 +35,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -188,15 +190,21 @@ public class GynaecologyVisitUpsertService {
         }
 
         // Create ApptVisitEntity if apptId is provided (ONLY for CREATE operations)
-        if (!ctx.isUpdate() && req.getVisitHeaderReq().getApptId() != null && visit != null) {
-            apptVisitPersistenceHelper.createVisitLinkAndComplete(
-                    actor.getFacilityId(),
-                    req.getVisitHeaderReq().getApptId(),
-                    visit.getVisitId(),
-                    VisitInternalCategory.GYNAE,
-                    req.getVisitHeaderReq().getCompleteAppt(),
-                    actor.getId()
-            );
+        if (!ctx.isUpdate() && Objects.requireNonNull(req.getVisitHeaderReq()).getApptId() != null) {
+            try {
+                apptVisitPersistenceHelper.createVisitLinkAndComplete(
+                        actor.getFacilityId(),
+                        req.getVisitHeaderReq().getApptId(),
+                        visit.getVisitId(),
+                        VisitInternalCategory.GYNAE,
+                        Boolean.TRUE.equals(req.getVisitHeaderReq().getCompleteAppt()),
+                        actor.getActorId(),
+                        ms.get(MVisitHistory.create_visit_failed_title)
+                );
+            } catch (CompleteApptException e) {
+                //TODO: (RKJ) - Handle different types of CompleteApptException and return appropriate error messages
+                throw new RuntimeException(e);
+            }
         }
 
         // Handle appointment linkage for updates
@@ -397,14 +405,23 @@ public class GynaecologyVisitUpsertService {
                 if (apptVisitExists) {
                     throw new HttpException(HttpStatus.CONFLICT, "Visit already exists for this appointment");
                 }
+
                 // Create the appointment-visit link and optionally complete appointment
-                apptVisitPersistenceHelper.createVisitLinkAndComplete(
-                        req.getVisitHeaderReq().getApptId(),
-                        visit.getVisitId(),
-                        VisitInternalCategory.GYNAE,
-                        req.getVisitHeaderReq().getCompleteAppt(),
-                        actor
-                );
+                try {
+                    apptVisitPersistenceHelper.createVisitLinkAndComplete(
+                            actor.getFacilityId(),
+                            req.getVisitHeaderReq().getApptId(),
+                            visit.getVisitId(),
+                            VisitInternalCategory.GYNAE,
+                            req.getVisitHeaderReq().getCompleteAppt(),
+                            actor.getActorId(),
+                            ms.get(MVisitHistory.update_visit_failed_title)
+                    );
+                } catch (CompleteApptException e) {
+                    //TODO: (RKJ) - Handle different types of CompleteApptException and return appropriate error messages
+                    throw new RuntimeException(e);
+                }
+
                 // Update the visit's appointmentId
                 visit.setAppointmentId(req.getVisitHeaderReq().getApptId());
             }

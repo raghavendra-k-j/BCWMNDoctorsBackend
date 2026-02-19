@@ -3,6 +3,8 @@ package sentia.aryamba.clinic_mgmt.modules.appointments.services;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptVisitEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.CompleteApptException;
@@ -36,16 +38,18 @@ public class ApptVisitPersistenceHelper {
      * Creates and saves an ApptVisitEntity to link a visit to an appointment.
      * Code Review: COMPLETED
      */
+    @SuppressWarnings("UnusedReturnValue")
+    @Transactional(propagation = Propagation.MANDATORY)
     public ApptVisitEntity createVisitLink(
             @NotNull Long apptId,
             @NotNull Integer visitId,
             @NotNull VisitInternalCategory visitInternalCategory,
-            @NotNull Long actorId) {
+            @NotNull String actorId) {
         ApptVisitEntity apptVisit = new ApptVisitEntity();
         apptVisit.setApptId(apptId);
         apptVisit.setVisitId(visitId.longValue());
         apptVisit.setVisitInternalCategory(visitInternalCategory);
-        apptVisit.setCreatedBy(actorId);
+        apptVisit.setCreatedBy(Long.parseLong(actorId));
         return apptVisitRepo.save(apptVisit);
     }
 
@@ -53,32 +57,30 @@ public class ApptVisitPersistenceHelper {
      * Creates visit link and optionally completes the appointment.
      * Code Review: COMPLETED
      */
+    @Transactional(propagation = Propagation.MANDATORY)
     public void createVisitLinkAndComplete(
             @NotNull Long facilityId,
             @NotNull Long apptId,
             @NotNull Integer visitId,
             @NotNull VisitInternalCategory visitInternalCategory,
-            Boolean completeAppt,
-            @NotNull Long actorId
-    ) {
+            boolean completeAppt,
+            @NotNull String actorId,
+            @NotNull String errorTitle
+    ) throws CompleteApptException {
         // Create the visit link
         createVisitLink(apptId, visitId, visitInternalCategory, actorId);
 
         // Optionally complete the appointment
-        if (Boolean.TRUE.equals(completeAppt)) {
-            try {
-                completeApptApi.complete(
-                        apptId,
-                        facilityId,
-                        UserType.STAFF,
-                        String.valueOf(actorId),
-                        "Failed to complete appointment",
-                        visitId.longValue(),
-                        visitInternalCategory
-                );
-            } catch (CompleteApptException e) {
-                throw new RuntimeException(e);
-            }
+        if (completeAppt) {
+            completeApptApi.completeInExistingTxn(
+                    apptId,
+                    facilityId,
+                    UserType.STAFF,
+                    String.valueOf(actorId),
+                    errorTitle,
+                    visitId.longValue(),
+                    visitInternalCategory
+            );
         }
     }
 }

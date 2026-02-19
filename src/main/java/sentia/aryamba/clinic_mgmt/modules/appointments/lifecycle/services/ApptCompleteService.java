@@ -1,11 +1,11 @@
 package sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.services;
 
-import org.springframework.stereotype.Service;
-import org.springframework.validation.annotation.Validated;
-
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
@@ -41,15 +41,18 @@ public class ApptCompleteService {
      * Marks the appointment as completed.
      * Code Review: COMPLETED
      */
+    @Transactional
     public ApptDetails completeAppt(@NotNull CurrentStaff actor, @NotNull Long apptId) {
-        // Check Permission Before Locking
-        boolean existsByDoctorIdAndApptId = apptRepo.existsByApptIdAndDoctorId(apptId,
-                Long.parseLong(actor.getActorId()));
+        // If any other staff member tries to complete the appointment, they must have the permission.
+        // For doctors, they can complete the appointment without the permission as long as they are linked to the appointment.
+        boolean existsByDoctorIdAndApptId = apptRepo.existsByApptIdAndDoctorId(apptId, Long.parseLong(actor.getActorId()));
         if (!existsByDoctorIdAndApptId) {
             staffAccessService.checkPermission(actor, Permissions.ONLINE_APPOINTMENTS_COMPLETE);
         }
+
+        // Perform the completion(API will handle everything)
         try {
-            completeApptApi.complete(
+            completeApptApi.completeInExistingTxn(
                     apptId,
                     actor.getFacilityId(),
                     actor.getType(),
@@ -66,9 +69,6 @@ public class ApptCompleteService {
             throw failComplete(error);
         } catch (VisitAlreadyLinkedException ex) {
             HttpError error = HttpError.conflict(ms.get(MApptMgmt.complete_appt_visit_already_linked_detail));
-            throw failComplete(error);
-        } catch (IllegalArgumentException ex) {
-            HttpError error = HttpError.badRequest(ms.get(MApptMgmt.complete_appt_visit_category_required_detail));
             throw failComplete(error);
         }
     }

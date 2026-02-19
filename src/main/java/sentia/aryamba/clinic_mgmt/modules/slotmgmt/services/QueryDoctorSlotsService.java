@@ -24,6 +24,7 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
 
 import java.time.LocalDateTime;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -176,7 +177,10 @@ public class QueryDoctorSlotsService {
                 return Collections.emptyList();
             }
             // Convert to typed SlotInfo list
-            return objectMapper.convertValue(rawList, objectMapper.getTypeFactory().constructCollectionType(List.class, SlotInfo.class));
+            List<SlotInfo> slots = objectMapper.convertValue(rawList, objectMapper.getTypeFactory().constructCollectionType(List.class, SlotInfo.class));
+            // Sort slots by start time in ascending order
+            slots.sort(Comparator.comparing(SlotInfo::getStartsAt));
+            return slots;
         } catch (JsonProcessingException e) {
             log.error("Failed to parse slots JSON: {}", slotsJson, e);
             return Collections.emptyList();

@@ -1,5 +1,6 @@
 package sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.services;
 
+import jakarta.persistence.EntityManager;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -28,16 +29,16 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptVisitRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptConfigHelper;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptHelper;
-import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptVisitPersistenceHelper;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.notification.models.Channel;
 import sentia.aryamba.clinic_mgmt.modules.notification.senders.EmailSender;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.PatientHelperService;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.DoctorEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffHelperService;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.DoctorRepo;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 import sentia.aryamba.clinic_mgmt.modules.visitmgmt.models.VisitInternalCategory;
 
 import java.time.LocalDateTime;
@@ -57,24 +58,23 @@ public class CompleteApptApi {
     private final ApptHelper apptHelper;
     private final ApptRepo apptRepo;
     private final ApptVisitRepo apptVisitRepo;
-    private final ApptVisitPersistenceHelper apptVisitPersistenceHelper;
     private final AuditHelperService auditHelperService;
     private final ApptMeetingHelper apptMeetingHelper;
-    private final PatientHelperService patientHelperService;
-    private final StaffHelperService staffHelperService;
+    private final PatientRepo patientRepo;
+    private final StaffRepo staffRepo;
+    private final DoctorRepo doctorRepo;
     private final EmailSender emailSender;
     private final ApptNotificationDtoMapper notificationDtoMapper;
     private final ApptConfigHelper apptConfigHelper;
+    private final EntityManager entityManager;
 
     @Qualifier(ApptThreadConfiguration.APPT_NOTIFICATION_EXECUTOR)
     private final ExecutorService notificationExecutor;
 
-    /**
-     * Completes an appointment.
-     * Code Review: COMPLETED
-     */
-    @Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.READ_COMMITTED)
-    public ApptEntity complete(
+
+    @SuppressWarnings("UnusedReturnValue")
+    @Transactional(propagation = Propagation.MANDATORY, isolation = Isolation.READ_COMMITTED)
+    public ApptEntity completeInExistingTxn(
             @NotNull Long apptId,
             @NotNull Long facilityId,
             @NotNull UserType actorType,
@@ -83,20 +83,36 @@ public class CompleteApptApi {
             Long visitId,
             VisitInternalCategory visitInternalCategory
     ) throws CompleteNotAllowedInThisStatusException, VisitAlreadyLinkedException, VisitNotExistsException {
+        return completeInternal(apptId, facilityId, actorType, actorId, errorTitle, visitId, visitInternalCategory);
+    }
 
+
+    /**
+     * Completes an appointment.
+     * Code Review: COMPLETED
+     */
+    private ApptEntity completeInternal(
+            @NotNull Long apptId,
+            @NotNull Long facilityId,
+            @NotNull UserType actorType,
+            @NotNull String actorId,
+            @NotNull String errorTitle,
+            Long visitId,
+            VisitInternalCategory visitInternalCategory
+    ) throws CompleteNotAllowedInThisStatusException, VisitAlreadyLinkedException, VisitNotExistsException {
         LocalDateTime now = LocalDateTime.now();
+
+        // Fetch appointment entity
+        ApptEntity apptEntity = apptHelper.fetchAndAssertApptByFacilityIdAndApptId(facilityId, apptId, errorTitle);
 
         // Lock appointment lifecycle
         apptHelper.lockApptLifecycle(apptId);
 
-        // Fetch appointment entity
-        apptHelper.fetchAndAssertApptByFacilityIdAndApptId(facilityId, apptId, errorTitle);
+        // Refresh entity to ensure we have the latest state after acquiring lock
+        entityManager.refresh(apptEntity);
 
         // Handle visit validation and creation
-        handleVisit(apptId, visitId, visitInternalCategory, actorId, now);
-
-        // Re-fetch appointment after visit handling
-        ApptEntity apptEntity = apptHelper.fetchAndAssertApptById(apptId, errorTitle);
+        handleVisit(apptId, visitId, visitInternalCategory, actorId);
 
         // Validate status
         validateCompletionAllowed(apptEntity);
@@ -155,7 +171,12 @@ public class CompleteApptApi {
      * Handles visit validation and creation
      * Code Review: COMPLETED
      */
-    private void handleVisit(Long apptId, Long visitId, VisitInternalCategory visitInternalCategory, String actorId, LocalDateTime now) throws VisitAlreadyLinkedException, VisitNotExistsException {
+    private void handleVisit(
+            Long apptId,
+            Long visitId,
+            VisitInternalCategory visitInternalCategory,
+            String actorId
+    ) throws VisitAlreadyLinkedException, VisitNotExistsException {
         // Check if appointment already has a visit link
         Optional<ApptVisitEntity> existingApptVisit = apptVisitRepo.findByApptId(apptId);
 
@@ -180,7 +201,13 @@ public class CompleteApptApi {
 
             // If no visit exists for this appointment, create the link
             if (existingApptVisit.isEmpty()) {
-                apptVisitPersistenceHelper.createVisitLink(apptId, visitId.intValue(), visitInternalCategory, Long.parseLong(actorId));
+                // Inline visit link creation (was: apptVisitPersistenceHelper.createVisitLink())
+                ApptVisitEntity apptVisit = new ApptVisitEntity();
+                apptVisit.setApptId(apptId);
+                apptVisit.setVisitId(visitId);
+                apptVisit.setVisitInternalCategory(visitInternalCategory);
+                apptVisit.setCreatedBy(Long.parseLong(actorId));
+                apptVisitRepo.save(apptVisit);
             }
         } else {
             // Caller wants to use existing visit link
@@ -215,9 +242,10 @@ public class CompleteApptApi {
     private void sendCompletionNotification(ApptEntity appt) {
         var channels = apptConfigHelper.getCompletedNotificationChannels(appt.getFacilityId());
 
-        PatientEntity patient = patientHelperService.getByFacilityIdAndPatientId(appt.getFacilityId(), appt.getPatientId());
-        StaffEntity staff = staffHelperService.fetchAndAssertDoctor(appt.getFacilityId(), appt.getDoctorId(), "Failed to fetch doctor for notification after completion");
-        DoctorEntity doctorEntity = staffHelperService.requireDoctorEntityDoctor(staff);
+        // Fetch patient, staff and doctor details for notification
+        PatientEntity patient = patientRepo.findById(appt.getPatientId()).orElseThrow();
+        StaffEntity staff = staffRepo.findById(appt.getDoctorId()).orElseThrow();
+        DoctorEntity doctorEntity = doctorRepo.findById(appt.getDoctorId()).orElseThrow();
 
         // Build base notification DTO with common appointment details
         ApptBaseNotificationDto baseNotificationDto = notificationDtoMapper.buildBaseDto(appt, patient, staff, doctorEntity, null, null);
