@@ -27,6 +27,9 @@ public class DiagnosisFollowUpDetails {
 
     private String status;
 
+    private String finalStatus;
+
+
     private LocalDateTime visitDate;
 
 

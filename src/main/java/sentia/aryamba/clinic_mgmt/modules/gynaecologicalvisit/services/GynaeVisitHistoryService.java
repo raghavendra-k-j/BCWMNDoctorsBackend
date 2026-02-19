@@ -399,7 +399,8 @@ public class GynaeVisitHistoryService {
                             .visitId(diagnosis.getVisitId())
                             .visitDate(diagnosis.getCreatedAt())
                             .initialOrigin(diagnosis.getDiagnosisInitialStatus())
-                            .status(childList != null && childList.size() >0 ? childList.get(childList.size()-1).getDiagnosisStatus() : "Active")
+                            .finalStatus(childList != null && childList.size() >0 ? childList.get(childList.size()-1).getDiagnosisStatus() : "Active")
+                            .status("Active")
                             .followUpChildDetails(childList)   // <-- list of children
                             .build();
 
