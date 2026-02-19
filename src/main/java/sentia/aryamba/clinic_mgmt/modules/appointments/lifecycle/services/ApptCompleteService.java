@@ -1,10 +1,11 @@
 package sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.services;
 
+import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
+
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
@@ -42,12 +43,11 @@ public class ApptCompleteService {
      */
     public ApptDetails completeAppt(@NotNull CurrentStaff actor, @NotNull Long apptId) {
         // Check Permission Before Locking
-        boolean existsByDoctorIdAndApptId = apptRepo.existsByApptIdAndDoctorId(apptId, Long.parseLong(actor.getActorId()));
+        boolean existsByDoctorIdAndApptId = apptRepo.existsByApptIdAndDoctorId(apptId,
+                Long.parseLong(actor.getActorId()));
         if (!existsByDoctorIdAndApptId) {
             staffAccessService.checkPermission(actor, Permissions.ONLINE_APPOINTMENTS_COMPLETE);
         }
-
-        // Delegate to API (without visit creation - uses existing visit link)
         try {
             completeApptApi.complete(
                     apptId,
@@ -55,9 +55,8 @@ public class ApptCompleteService {
                     actor.getType(),
                     actor.getActorId(),
                     ms.get(MApptMgmt.complete_appt_failed_title),
-                    null,  // visitId - null means use existing visit link
-                    null   // visitInternalCategory
-            );
+                    null,
+                    null);
             return apptDetailsService.getApptDetailsById(actor, apptId);
         } catch (CompleteNotAllowedInThisStatusException e) {
             HttpError error = HttpError.badRequest(ms.get(MApptMgmt.complete_appt_status_not_confirmed_detail));
@@ -66,11 +65,9 @@ public class ApptCompleteService {
             HttpError error = HttpError.badRequest(ms.get(MApptMgmt.complete_appt_visit_not_found_detail));
             throw failComplete(error);
         } catch (VisitAlreadyLinkedException ex) {
-            // This should not happen through normal API endpoint since visitId is null
             HttpError error = HttpError.conflict(ms.get(MApptMgmt.complete_appt_visit_already_linked_detail));
             throw failComplete(error);
         } catch (IllegalArgumentException ex) {
-            // This should not happen through normal API endpoint since visitId is null
             HttpError error = HttpError.badRequest(ms.get(MApptMgmt.complete_appt_visit_category_required_detail));
             throw failComplete(error);
         }
