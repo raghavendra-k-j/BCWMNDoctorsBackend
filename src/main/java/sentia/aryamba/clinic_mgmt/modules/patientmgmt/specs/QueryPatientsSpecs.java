@@ -6,6 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.SortCriteria;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @Getter
@@ -21,4 +22,8 @@ public class QueryPatientsSpecs {
     private Boolean hasRisks;
     private Long facilityId;
     private Long branchId;
+
+
+    private LocalDate fromDate;
+    private LocalDate toDate;
 }

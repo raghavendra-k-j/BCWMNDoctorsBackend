@@ -47,7 +47,7 @@ public interface InvestigationHistoryRepository    extends JpaRepository<Investi
     @Query("""
         SELECT ih
         FROM InvestigationHistoryEntity ih
-        WHERE ih.visitId IN :visitIds and ih.visitType = :visitType
+        WHERE ih.visitId IN :visitIds and ih.visitType = :visitType and ih.patientId = :patientId
           AND (
                :search IS NULL OR
                ih.test LIKE CONCAT('%', :search, '%') OR
@@ -56,7 +56,7 @@ public interface InvestigationHistoryRepository    extends JpaRepository<Investi
     """)
     List<InvestigationHistoryEntity> findByVisitIds(
             @Param("visitIds") Set<Integer> visitIds,
-            @Param("search") String search, @Param("visitType") String visitType
+            @Param("search") String search, @Param("visitType") String visitType, @Param("patientId") String patientId
     );
 
     List<InvestigationHistoryEntity> findByPatientIdAndVisitTypeAndVisitIdIn(String patientId, String visitType, List<Integer> visitIds);

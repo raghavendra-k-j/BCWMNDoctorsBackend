@@ -2,6 +2,10 @@ package sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models;
 
 import lombok.*;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+
 @Getter
 @Setter
 @NoArgsConstructor
@@ -11,6 +15,8 @@ public class DiagnosisFollowUpDetails {
 
     private Long diagnosisFollowupId;
 
+    private String diagnosisName;
+
     private String patientId;
 
     private Long visitDiagnosisId;
@@ -19,9 +25,10 @@ public class DiagnosisFollowUpDetails {
 
     private String initialOrigin;
 
-    private String diagnosisStatus;
+    private String status;
 
-    private String treatment;
+    private LocalDateTime visitDate;
 
-    private String notes;
+
+    private List<DiagnosisFollowUpChildDetails> followUpChildDetails;
 }

@@ -23,6 +23,7 @@ import java.math.BigDecimal;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Service
 @RequiredArgsConstructor
@@ -230,7 +231,7 @@ public class GynaeVisitHistoryService {
         List<InvestigationHistoryEntity> investigations =
                 investigationHistoryRepository.findByVisitIds(
                         visitIds,
-                        req.getSearch(),visitType
+                        req.getSearch(),visitType,patientId
                 );
 
         // STEP 4: Prepare response map
@@ -359,6 +360,116 @@ public class GynaeVisitHistoryService {
     }
 
 
+    public List<DiagnosisFollowUpDetails> getDiagnosisWithFollowups(String patientId, Integer visitId) {
+
+        List<DiagnosisEntity> diagnoses =
+                diagnosisRepository.findLatestPreviousDiagnosis(patientId, visitId);
+
+        return diagnoses.stream()
+                .map(diagnosis -> {
+
+                    List<DiagnosisFollowupEntity> followups =
+                            diagnosisFollowUpReposistory
+                                    .findByVisitDiagnosisIdOrderByCreatedAtAsc(
+                                            diagnosis.getVisitDiagnosisId().longValue()
+                                    );
+
+                    List<DiagnosisFollowUpChildDetails> childList = followups.stream()
+                            .map(f ->
+                                    DiagnosisFollowUpChildDetails.builder()
+                                            .finalVisitId(f.getVisitId())
+                                            .origin(f.getInitialOrigin())
+                                            .diagnosisName(diagnosis.getDiagnosisName())
+                                            .visitDiagnosisId(f.getVisitDiagnosisId())
+                                            .diagnosisStatus(f.getDiagnosisStatus())
+                                            .treatment(f.getTreatment())
+                                            .notes(f.getNotes())
+                                            .followUpVisitDate(f.getCreatedAt())
+                                            .build()
+                            )
+                            .toList();
+
+                    return DiagnosisFollowUpDetails.builder()
+                            .diagnosisFollowupId(
+                                    followups.isEmpty() ? null : followups.get(0).getDiagnosisFollowupId()
+                            )
+                            .patientId(diagnosis.getPatientId())
+                            .diagnosisName(diagnosis.getDiagnosisName())
+                            .visitDiagnosisId(diagnosis.getVisitDiagnosisId())
+                            .visitId(diagnosis.getVisitId())
+                            .visitDate(diagnosis.getCreatedAt())
+                            .initialOrigin(diagnosis.getDiagnosisInitialStatus())
+                            .status(childList != null && childList.size() >0 ? childList.get(childList.size()-1).getDiagnosisStatus() : "Active")
+                            .followUpChildDetails(childList)   // <-- list of children
+                            .build();
+
+                })
+                .toList();
+    }
+
+
+/*
+    public List<DiagnosisFollowUpDetails> getDiagnosisWithLatestFollowup(String patientId, Integer visitId) {
+
+        List<DiagnosisEntity> diagnoses =
+                diagnosisRepository.findLatestPreviousDiagnosis(patientId, visitId);
+
+        return diagnoses.stream()
+                .flatMap(diagnosis -> {
+
+                    Optional<DiagnosisFollowupEntity> latestFollowup =
+                            diagnosisFollowUpReposistory
+                                    .findByVisitDiagnosisIdOrderByCreatedAtDesc(
+                                            diagnosis.getVisitDiagnosisId().longValue()
+                                    );
+
+                  */
+/*  if (latestFollowup.isEmpty()) {
+                        return Stream.empty();
+                    }*//*
+
+
+                    DiagnosisFollowUpChildDetails child = null;
+                    DiagnosisFollowupEntity f = new DiagnosisFollowupEntity();
+
+                    if (!latestFollowup.isEmpty()) {
+                         f = latestFollowup.get();
+
+                         child =
+                                DiagnosisFollowUpChildDetails.builder()
+                                        .finalVisitId(f.getVisitId())
+                                        .origin(f.getInitialOrigin())
+                                        .diagnosisName(diagnosis.getDiagnosisName())
+                                        .visitDiagnosisId(f.getVisitDiagnosisId())
+                                        .diagnosisStatus(f.getDiagnosisStatus())
+                                        .treatment(f.getTreatment())
+                                        .notes(f.getNotes())
+                                        .followUpVisitDate(f.getCreatedAt().toLocalDate())
+                                        .build();
+                    }
+
+                    DiagnosisFollowUpDetails details =
+                            DiagnosisFollowUpDetails.builder()
+                                    .diagnosisFollowupId(f.getDiagnosisFollowupId())
+                                    .patientId(diagnosis.getPatientId())
+                                    .diagnosisName(diagnosis.getDiagnosisName())
+                                    .visitDiagnosisId(diagnosis.getVisitDiagnosisId())
+                                    .visitId(diagnosis.getVisitId())
+                                    .visitDate(diagnosis.getCreatedAt().toLocalDate())
+                                    .initialOrigin(diagnosis.getDiagnosisInitialStatus())
+                                    .followUpChildDetails(child)
+                                    .build();
+
+                    return Stream.of(details);
+
+                })
+                .toList();
+    }
+*/
+
+
+
+/*
     public List<DiagnosisDetails> getDiagnosisFlowNew(String patientId, Integer visitId) {
 
         List<DiagnosisEntity> diagnoses =
@@ -369,7 +480,7 @@ public class GynaeVisitHistoryService {
                 .map(diagnosis -> {
 
                     List<DiagnosisFollowupEntity> followups =
-                            diagnosisFollowUpReposistory.findByVisitDiagnosisIdOrderByCreatedAtAsc(
+                            diagnosisFollowUpReposistory.findTopByVisitDiagnosisIdOrderByCreatedAtDesc(
                                      diagnosis.getVisitDiagnosisId().longValue()
                             );
 
@@ -444,8 +555,10 @@ public class GynaeVisitHistoryService {
                 })
                 .toList();
     }
+*/
 
 
+/*
     public List<DiagnosisDetails> getPreviousDiagnosisNew(String patientId, Integer visitId) {
 
         List<DiagnosisEntity> diagnoses =
@@ -456,7 +569,7 @@ public class GynaeVisitHistoryService {
                 .map(diagnosis -> {
 
                     List<DiagnosisFollowupEntity> followups =
-                            diagnosisFollowUpReposistory.findByVisitDiagnosisIdOrderByCreatedAtAsc(
+                            diagnosisFollowUpReposistory.findTopByVisitDiagnosisIdOrderByCreatedAtDesc(
                                     diagnosis.getVisitDiagnosisId().longValue()
                             );
 
@@ -536,6 +649,76 @@ public class GynaeVisitHistoryService {
                 })
                 .toList();
     }
+*/
+
+
+  /*  public List<DiagnosisFollowUpDetails> getDiagnosisWithLatestFollowup(String patientId, Integer visitId) {
+
+        List<DiagnosisEntity> diagnoses =
+                diagnosisRepository.findLatestPreviousDiagnosis(patientId, visitId);
+
+        return diagnoses.stream()
+                .map(diagnosis -> {
+
+                    Optional<DiagnosisFollowupEntity> latestFollowup =
+                            diagnosisFollowUpReposistory
+                                    .findTopByVisitDiagnosisIdOrderByCreatedAtDesc(
+                                            diagnosis.getVisitDiagnosisId().longValue()
+                                    );
+
+                    List<DiagnosisFollowUpDetails> followUps = new ArrayList<>();
+
+
+                    latestFollowup.ifPresent(f -> {
+
+                        DiagnosisFollowUpChildDetails child =
+                                DiagnosisFollowUpChildDetails.builder()
+                                        .finalVisitId(f.getVisitId())
+                                        .origin(f.getInitialOrigin())
+                                        .diagnosisName(diagnosis.getDiagnosisName())
+                                        .visitDiagnosisId(f.getVisitDiagnosisId())
+                                        .diagnosisStatus(f.getDiagnosisStatus())
+                                        .treatment(f.getTreatment())
+                                        .notes(f.getNotes())
+                                        .build();
+
+
+                        followUps.add(
+                                DiagnosisFollowUpDetails.builder()
+                                        .diagnosisFollowupId(f.getDiagnosisFollowupId())
+                                        .patientId(f.getPatientId())
+                                        .diagnosisName(diagnosis.getDiagnosisName())
+                                        .visitDiagnosisId(f.getVisitDiagnosisId())
+                                        .visitId(diagnosis.getVisitId())
+                                        //.finalVisitId(f.getVisitId())
+                                        .initialOrigin(diagnosis.getDiagnosisInitialStatus())
+                                        .followUpChildDetails(child)
+                                        //.diagnosisStatus(f.getDiagnosisStatus())
+                                        //.treatment(f.getTreatment())
+                                        // .notes(f.getNotes())
+                                        .build()
+                        );
+                    });
+
+
+                    return followUps;
+
+                   *//* return DiagnosisFollowUpDetails.builder()
+                            .patientId(diagnosis.getPatientId())
+                            .diagnosisName(diagnosis.getDiagnosisName())
+//                            .diag(diagnosis.getDiagId())
+//                            .icdCode(diagnosis.getIcdCode())
+                            .visitId(diagnosis.getVisitId())
+                            .visitDiagnosisId(diagnosis.getVisitDiagnosisId())
+                            .initialOrigin(diagnosis.getDiagnosisInitialStatus())
+//                            .tre(diagnosis.getDiagnosisTreatment())
+//                            .notes(diagnosis.getNotes())
+                            .followUps(followUps)   // contains only latest
+                            .build();
+                })
+                .toList();*//*
+    }*/
+
 }
 
 
