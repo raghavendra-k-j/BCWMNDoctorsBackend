@@ -24,6 +24,7 @@ public class VisitHistoryUpsertReq {
     private Integer doctorId;
 
     private Long apptId;
+    private Boolean completeAppt;
 
     private LocalDate visitDate;
     private LocalTime visitTime;

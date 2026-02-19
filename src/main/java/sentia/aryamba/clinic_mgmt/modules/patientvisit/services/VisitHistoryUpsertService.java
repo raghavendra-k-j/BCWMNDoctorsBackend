@@ -11,6 +11,8 @@ import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MVisitHistory;
+import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.CompleteApptException;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptVisitPersistenceHelper;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.CurrentPregnancyRepo;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.context.VisitUpsertContext;
@@ -24,7 +26,6 @@ import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.VisitHistoryRe
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
-import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptVisitPersistenceHelper;
 import sentia.aryamba.clinic_mgmt.modules.visitmgmt.models.VisitInternalCategory;
 
 import java.time.LocalDate;
@@ -47,7 +48,7 @@ public class VisitHistoryUpsertService {
 
     private final AppMessageSource ms;
     private final AuditHelperService auditHelperService;
-//    private final VisitHistoryDetailHelper detailHelper;
+    //    private final VisitHistoryDetailHelper detailHelper;
     private final CurrentPregnancyRepo currentPregnancyRepo;
 
     @Transactional
@@ -125,18 +126,28 @@ public class VisitHistoryUpsertService {
         VisitHistoryEntity visit = buildVisitEntity(req, ctx);
         visit = visitHistoryRepo.save(visit);
 
-        // Create ApptVisitEntity if apptId is provided (ONLY for CREATE operations)
-        if (!ctx.isUpdate() && req.getApptId() != null) {
-            apptVisitPersistenceHelper.createVisitLink(req.getApptId(), visit.getVisitId(), VisitInternalCategory.ANC_PNC, actor.getId());
-        }
-
-        // Handle appointment linkage for updates
         if (ctx.isUpdate()) {
             handleAppointmentLinkageForUpdate(req, visit, actor);
+        } else if (req.getApptId() != null) {
+            try {
+                apptVisitPersistenceHelper.createVisitLinkAndComplete(
+                        actor.getFacilityId(),
+                        req.getApptId(),
+                        visit.getVisitId(),
+                        VisitInternalCategory.ANC_PNC,
+                        Boolean.TRUE.equals(req.getCompleteAppt()),
+                        actor.getActorId(),
+                        ms.get(MVisitHistory.create_visit_failed_title
+                        ));
+            } catch (CompleteApptException e) {
+                //TODO: (RKJ) Handle this properly based on the exception details. For now, just rethrowing as
+                throw new RuntimeException(e);
+            }
         }
 
+
         // Save prescriptions
-        List<PrescriptionDetailsEntity> presList = buildPrescriptionEntities(req.getPrescriptions(), visit,ctx);
+        List<PrescriptionDetailsEntity> presList = buildPrescriptionEntities(req.getPrescriptions(), visit, ctx);
 
         // Save investigations
         List<InvestigationHistoryEntity> invList = buildInvestigationEntities(req.getInvestigations(), visit);
@@ -145,25 +156,25 @@ public class VisitHistoryUpsertService {
         if (ctx.isUpdate()) {
             auditHelperService.auditUpdates(visit, oldVisitEntity, actor);
 
-            for(PrescriptionDetailsEntity prescriptionDetailsEntity : presList) {
+            for (PrescriptionDetailsEntity prescriptionDetailsEntity : presList) {
                 PrescriptionDetailsEntity oldPrescriptionDetailsEntity = presRepo.findByPresscriptionId(prescriptionDetailsEntity.getPresscriptionId());
 //                PrescriptionDetailsEntity oldPrescriptionDetailsEntity = ctx.isUpdate() ? ctx.getPrescriptionDetailsEntity().clone() : null;
-                if(oldPrescriptionDetailsEntity != null)
-                auditHelperService.auditUpdates(prescriptionDetailsEntity, oldPrescriptionDetailsEntity, actor);
+                if (oldPrescriptionDetailsEntity != null)
+                    auditHelperService.auditUpdates(prescriptionDetailsEntity, oldPrescriptionDetailsEntity, actor);
             }
 
-            if(invList!= null && invList.size()>0) {
+            if (invList != null && invList.size() > 0) {
                 for (InvestigationHistoryEntity investigationDetailsEntity : invList) {
                     InvestigationHistoryEntity oldPrescriptionDetailsEntity = invRepo.findByInvestigationId(investigationDetailsEntity.getInvestigationId());
 //                InvestigationHistoryEntity oldPrescriptionDetailsEntity = ctx.isUpdate() ? ctx.getInvestigationHistoryEntity().clone() : null;
-                    if(oldPrescriptionDetailsEntity != null)
-                    auditHelperService.auditUpdates(investigationDetailsEntity, oldPrescriptionDetailsEntity, actor);
+                    if (oldPrescriptionDetailsEntity != null)
+                        auditHelperService.auditUpdates(investigationDetailsEntity, oldPrescriptionDetailsEntity, actor);
                 }
-            }else {
+            } else {
                 // 🔥 User cleared all
                 if (invList.isEmpty()) {
                     invRepo.clearInvestigationFields(
-                            visit.getVisitId(),visit.getVisitType(),visit.getPatientId()
+                            visit.getVisitId(), visit.getVisitType(), visit.getPatientId()
                     );
                 }
             }
@@ -203,7 +214,7 @@ public class VisitHistoryUpsertService {
         return list.stream().map(req -> {
             InvestigationHistoryEntity inv = new InvestigationHistoryEntity();
 
-            if(req.getId() !=null && ( req.getId()!=null && req.getId()!=0))
+            if (req.getId() != null && (req.getId() != null && req.getId() != 0))
                 inv.setInvestigationId(req.getId());
             inv.setVisitId(visit.getVisitId());
             inv.setPatientId(visit.getPatientId());
@@ -230,12 +241,12 @@ public class VisitHistoryUpsertService {
 
     private List<PrescriptionDetailsEntity> buildPrescriptionEntities(
             List<PrescriptionReq> list,
-            VisitHistoryEntity visit, VisitUpsertContext ctx ) {
+            VisitHistoryEntity visit, VisitUpsertContext ctx) {
         if (list == null) return List.of();
 
         return list.stream().map(req -> {
             PrescriptionDetailsEntity p = new PrescriptionDetailsEntity();
-            if(ctx.isUpdate() && (req.getId()!=null && (req.getId()!=null &&  req.getId()!=0)))
+            if (ctx.isUpdate() && (req.getId() != null && (req.getId() != null && req.getId() != 0)))
                 p.setPresscriptionId(req.getId());
 
             p.setVisitId(visit.getVisitId());
@@ -285,12 +296,13 @@ public class VisitHistoryUpsertService {
             entity.setPaymentStatus(req.getPaymentStatus());
             entity.setPaymentAmount(req.getPaymentAmount());
             Integer pregNo = getPregnacyNumber(req.getPatientId());
-            entity.setVisitPatientStatus(getPatientStatus(req.getPatientId(),pregNo));
+            entity.setVisitPatientStatus(getPatientStatus(req.getPatientId(), pregNo));
             entity.setPregnancyId(pregNo);
 //            entity.setVisitId(generateVisitId(actor,req.getPatientId()));
         }
 
-        entity.setUpdatedBy(actor.getId());;
+        entity.setUpdatedBy(actor.getId());
+        ;
 
 
         entity.setComplaints(req.getComplaints());
@@ -315,7 +327,6 @@ public class VisitHistoryUpsertService {
     }
 
 
-
     private Integer getPregnacyNumber(@NotNull String patientId) {
         Integer pregnancyNo = currentPregnancyRepo.findPatientCurrentPregId(patientId);
 
@@ -328,16 +339,15 @@ public class VisitHistoryUpsertService {
         // TODO: Add logic to generate visit ID based on your requirements
         Integer visitNo = visitHistoryRepo.lockAndGetMaxVisitId(patientId);
 
-        if(visitNo == null)
+        if (visitNo == null)
             return 1;
-        return visitNo+1;
+        return visitNo + 1;
     }
 
 
     private String getPatientStatus(@NotNull String patientId, Integer pregNo) {
 
-        if(pregNo >0)
-        {
+        if (pregNo > 0) {
 
         }
         return "";
@@ -350,8 +360,8 @@ public class VisitHistoryUpsertService {
             boolean existsByPatientIdAndVisitId = false;
 
             existsByPatientIdAndVisitId = visitHistoryRepo.existsByPatientIdAndVisitId(req.getPatientId(), req.getVisitId());
-            if(existsByPatientIdAndVisitId)
-            return HttpError.conflict(ms.get(MVisitHistory.upsert_visitid_conflict_details));
+            if (existsByPatientIdAndVisitId)
+                return HttpError.conflict(ms.get(MVisitHistory.upsert_visitid_conflict_details));
         }
 
         return null;
@@ -396,13 +406,22 @@ public class VisitHistoryUpsertService {
                 if (apptVisitExists) {
                     throw new HttpException(HttpStatus.CONFLICT, "Visit already exists for this appointment");
                 }
-                // Create the appointment-visit link
-                apptVisitPersistenceHelper.createVisitLink(
-                    req.getApptId(),
-                    visit.getVisitId(),
-                    VisitInternalCategory.ANC_PNC,
-                    actor.getId()
-                );
+                // Create the appointment-visit link and optionally complete appointment
+                try {
+                    apptVisitPersistenceHelper.createVisitLinkAndComplete(
+                            actor.getFacilityId(),
+                            req.getApptId(),
+                            visit.getVisitId(),
+                            VisitInternalCategory.ANC_PNC,
+                            Boolean.TRUE.equals(req.getCompleteAppt()),
+                            actor.getActorId(),
+                            ms.get(MVisitHistory.update_visit_failed_title)
+                    );
+                } catch (CompleteApptException e) {
+                    //TODO: (RKJ) Handle this properly based on the exception details. For now, just rethrowing as
+                    // runtime.
+                    throw new RuntimeException(e);
+                }
                 // Update the visit's appointmentId
                 visit.setAppointmentId(req.getApptId().intValue());
             }

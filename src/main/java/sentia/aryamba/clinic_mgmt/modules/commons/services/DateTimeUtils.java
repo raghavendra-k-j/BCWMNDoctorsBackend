@@ -104,8 +104,17 @@ public class DateTimeUtils {
         return sb.toString();
     }
 
-    public String formatDateTimeddmmyy(@NotNull LocalDateTime dateTime) {
+    /* Formats dd MMM yyyy 'at' hh:mm a - 15 Feb 2026 at 09:45 AM*/
+    public String formatDateTime_ddMMMYYYY_hhmmAMPM(@NotNull LocalDateTime dateTime) {
         return dateTime.format(DateTimeFormatter.ofPattern("dd MMM yyyy 'at' hh:mm a"));
+    }
+
+    /**
+     * Formats the LocalDate for display.
+     * Example: 2024-06-15 -> "15 Jun 2024"
+     */
+    public String fmtDate_ddMMMyyyy(@NotNull LocalDate date) {
+        return date.format(DateTimeFormatter.ofPattern("dd MMM yyyy"));
     }
 }
 
