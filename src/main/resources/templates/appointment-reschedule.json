@@ -7,27 +7,34 @@
     "whatsapp": [
       {
         "varId": 1,
+        "varDesc": "Patient name",
+        "varType": "TEXT",
+        "varRef": "ENTITY_COLUMN_NAME",
+        "varValue": "patientName"
+      },
+      {
+        "varId": 2,
         "varDesc": "Doctor name",
         "varType": "TEXT",
         "varRef": "ENTITY_COLUMN_NAME",
         "varValue": "doctorName"
       },
       {
-        "varId": 2,
+        "varId": 3,
         "varDesc": "Old appointment date and time",
         "varType": "TEXT",
         "varRef": "ENTITY_COLUMN_NAME",
         "varValue": "oldApptDateTime"
       },
       {
-        "varId": 3,
+        "varId": 4,
         "varDesc": "Updated appointment date and time",
         "varType": "TEXT",
         "varRef": "ENTITY_COLUMN_NAME",
         "varValue": "rescheduledDateTime"
       },
       {
-        "varId": 4,
+        "varId": 5,
         "varDesc": "Online meeting link",
         "varType": "TEXT",
         "varRef": "ENTITY_COLUMN_URL",

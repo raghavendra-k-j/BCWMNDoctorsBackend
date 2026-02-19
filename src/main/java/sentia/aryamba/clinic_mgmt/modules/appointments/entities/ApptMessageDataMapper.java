@@ -48,8 +48,8 @@ public class ApptMessageDataMapper {
 
     public ApptMessageData reScheduleAppointment(ApptEntity appointment, PatientEntity patient, StaffEntity oldStaff, StaffEntity newStaff, DoctorSlotEntity oldslot, DoctorSlotEntity newslot) {
         ApptMessageData apptMessageData = commonData(patient, oldStaff, appointment);
-        apptMessageData.setOldApptDateTime(dateTimeUtils.formatDateTimeddmmyy(oldslot.getStartsAt()));
-        apptMessageData.setRescheduledDateTime(dateTimeUtils.formatDateTimeddmmyy(newslot.getStartsAt()));
+        apptMessageData.setOldApptDateTime(dateTimeUtils.formatDateTime_ddMMMYYYY_hhmmAMPM(oldslot.getStartsAt()));
+        apptMessageData.setRescheduledDateTime(dateTimeUtils.formatDateTime_ddMMMYYYY_hhmmAMPM(newslot.getStartsAt()));
         if(!oldStaff.getFirstName().equalsIgnoreCase(newStaff.getFirstName())) {
             apptMessageData.setDoctorName(newStaff.getFirstName());
         }
@@ -67,10 +67,10 @@ public class ApptMessageDataMapper {
         data.setPatientWhatsappPhoneno(patient.getWhatsappNo());
 
         // Doctor Details
-        data.setDoctorName(doctor.getFirstName());
+        data.setDoctorName("Dr. "+doctor.getFirstName());
 
         // Appointment Details
-        data.setApptDate(dateTimeUtils.fmtDate(appointment.getApptDate()));
+        data.setApptDate(dateTimeUtils.fmtDate_ddMMMyyyy(appointment.getApptDate()));
         data.setApptTime(dateTimeUtils.fmtTime(appointment.getStartsAt()));
         return data;
     }
