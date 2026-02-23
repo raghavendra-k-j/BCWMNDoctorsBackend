@@ -94,6 +94,7 @@ public final class PatientConst {
 
 
     // Length Constants - ONLY declare those NOT already present in EntityConst
+    public static final int PATIENT_ID_MAX_LEN = 20;
     public static final int HOSPITAL_NO_MAX_LEN = 20;
     public static final int CONSULTANT_INCHARGE_MAX_LEN = 100;
     public static final int EMERGENCY_CONTACT_RELATIONSHIP_MAX_LEN = 50;
