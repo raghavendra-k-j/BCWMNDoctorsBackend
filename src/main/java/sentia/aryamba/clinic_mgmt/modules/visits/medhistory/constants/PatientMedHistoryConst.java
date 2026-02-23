@@ -23,9 +23,13 @@ public class PatientMedHistoryConst {
     public static final String COL_PREGNANCY_EPISODE_ID = "pregnancy_episode_id";
     public static final String COL_PMDH_TEXT_VALUE = "pmdh_text_value";
     public static final String COL_PMDH_SINCE = "pmdh_since";
+    public static final String COL_PMDH_NOTES = "pmdh_notes";
     public static final String COL_PMED_IS_RISK = "pmed_is_risk";
+    public static final String COL_PMED_PLAN_OF_MANAGEMENT = "pmed_plan_of_management";
 
     // Length Constants
     public static final int TEXT_VALUE_MAX_LEN = 500;
     public static final int SINCE_MAX_LEN = 255;
+    public static final int NOTES_MAX_LEN = 500;
+    public static final int PLAN_OF_MANAGEMENT_MAX_LEN = 500;
 }

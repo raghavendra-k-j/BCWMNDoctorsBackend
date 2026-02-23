@@ -5,7 +5,7 @@ package sentia.aryamba.clinic_mgmt.modules.visits.medhistory.constants;
  * <p>
  * Code Review: COMPLETED
  */
-public class PatientMedicalHistoryOptionConst {
+public class PatientMedHistoryOptionConst {
 
     // Table Name
     public static final String TBL_PATIENT_MED_HISTORY_OPTION = "patient_med_history_option";

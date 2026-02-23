@@ -24,11 +24,10 @@ public enum MedHistoryCategory {
     DRUG_ALLERGIES("DRUG_ALLERGIES", "Drug Allergies"),
     ;
 
+    private static final Map<String, MedHistoryCategory> VALUES = Stream.of(values()).collect(Collectors.toMap(MedHistoryCategory::getValue, s -> s));
+
     private final String value;
     private final String label;
-
-    private static final Map<String, MedHistoryCategory> VALUES = Stream.of(values())
-            .collect(Collectors.toMap(MedHistoryCategory::getValue, s -> s));
 
     @JsonCreator
     public static MedHistoryCategory fromValue(String value) {

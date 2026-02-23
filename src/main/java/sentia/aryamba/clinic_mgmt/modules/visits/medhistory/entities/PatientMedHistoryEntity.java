@@ -57,8 +57,14 @@ public class PatientMedHistoryEntity implements AuditTrackable<PatientMedHistory
     @Column(name = PatientMedHistoryConst.COL_PMDH_SINCE, length = PatientMedHistoryConst.SINCE_MAX_LEN)
     private String since;
 
+    @Column(name = PatientMedHistoryConst.COL_PMDH_NOTES, length = PatientMedHistoryConst.TEXT_VALUE_MAX_LEN)
+    private String notes;
+
     @Column(name = PatientMedHistoryConst.COL_PMED_IS_RISK, nullable = false)
     private Boolean isRisk;
+
+    @Column(name = PatientMedHistoryConst.COL_PMED_PLAN_OF_MANAGEMENT, length = PatientMedHistoryConst.TEXT_VALUE_MAX_LEN)
+    private String planOfManagement;
 
     @Column(name = EntityConst.COL_CREATED_BY)
     private Long createdBy;
@@ -71,6 +77,13 @@ public class PatientMedHistoryEntity implements AuditTrackable<PatientMedHistory
 
     @Column(name = EntityConst.COL_UPDATED_AT, nullable = false)
     private LocalDateTime updatedAt;
+
+    /**
+     * Used for temporary identification before the entity is persisted and gets its generated ID.
+     * Useful for batch processing
+     */
+    @Transient
+    private String tempId;
 
     @PrePersist
     protected void onCreate() {

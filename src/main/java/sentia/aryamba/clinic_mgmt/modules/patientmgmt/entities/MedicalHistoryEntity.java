@@ -4,8 +4,6 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 import sentia.aryamba.clinic_mgmt.constants.EntityConst;
-import sentia.aryamba.clinic_mgmt.encryption.Encrypted;
-import sentia.aryamba.clinic_mgmt.encryption.EncryptionConverter;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
@@ -22,7 +20,7 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class MedicalHistoryEntity extends AuditableEntity implements AuditTrackable<MedicalHistoryEntity>, Cloneable{
+public class MedicalHistoryEntity extends AuditableEntity implements AuditTrackable<MedicalHistoryEntity>, Cloneable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

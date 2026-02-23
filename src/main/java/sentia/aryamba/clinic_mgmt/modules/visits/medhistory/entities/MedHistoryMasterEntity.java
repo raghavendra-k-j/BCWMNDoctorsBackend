@@ -30,21 +30,24 @@ public class MedHistoryMasterEntity implements AuditTrackable<MedHistoryMasterEn
     @Column(name = MedHistoryMasterConst.COL_MED_HISTORY_MASTER_ID)
     private Long medHistoryMasterId;
 
-    @Column(name = MedHistoryMasterConst.COL_MDHM_CATEGORY, nullable = false)
+    @Column(name = MedHistoryMasterConst.COL_FACILITY_ID, nullable = false)
+    private Long facilityId;
+
+    @Column(name = MedHistoryMasterConst.COL_CATEGORY, nullable = false)
     @Convert(converter = MedHistoryCategoryConverter.class)
     private MedHistoryCategory category;
 
-    @Column(name = MedHistoryMasterConst.COL_MDHM_NAME, nullable = false, length = MedHistoryMasterConst.NAME_MAX_LEN)
+    @Column(name = MedHistoryMasterConst.COL_NAME, nullable = false, length = MedHistoryMasterConst.NAME_MAX_LEN)
     private String name;
 
-    @Column(name = MedHistoryMasterConst.COL_MDHM_INPUT_TYPE, nullable = false)
+    @Column(name = MedHistoryMasterConst.COL_INPUT_TYPE, nullable = false)
     @Convert(converter = MedHistoryInputTypeConverter.class)
     private MedHistoryInputType inputType;
 
-    @Column(name = MedHistoryMasterConst.COL_MDHM_DISPLAY_DEFAULT, nullable = false)
+    @Column(name = MedHistoryMasterConst.COL_DISPLAY_DEFAULT, nullable = false)
     private Boolean displayDefault;
 
-    @Column(name = MedHistoryMasterConst.COL_MDHM_DISPLAY_ORDER, nullable = false)
+    @Column(name = MedHistoryMasterConst.COL_DISPLAY_ORDER, nullable = false)
     private Integer displayOrder;
 
     @Column(name = EntityConst.COL_IS_ACTIVE, nullable = false)
@@ -101,7 +104,7 @@ public class MedHistoryMasterEntity implements AuditTrackable<MedHistoryMasterEn
     @Override
     @JsonIgnore
     public String getAuditRecordId() {
-        return medHistoryMasterId != null ? medHistoryMasterId.toString() : null;
+        return medHistoryMasterId.toString();
     }
 
     @Override
