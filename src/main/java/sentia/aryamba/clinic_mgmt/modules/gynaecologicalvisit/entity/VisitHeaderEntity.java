@@ -140,7 +140,7 @@ public class VisitHeaderEntity extends AuditableEntity
 
     @Override
     public String getTableName() {
-        return VisitHistoryConstants.TABLE_NAME;
+        return VisitHeaderConstants.TABLE;
     }
 
     @Override

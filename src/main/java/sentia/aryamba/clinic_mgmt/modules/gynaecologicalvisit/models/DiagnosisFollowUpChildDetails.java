@@ -2,6 +2,7 @@ package sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models;
 
 
 import lombok.*;
+import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.entity.DiagnosisFollowupEntity;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -28,4 +29,16 @@ public class DiagnosisFollowUpChildDetails {
     private String treatment;
 
     private String notes;
+
+    public static DiagnosisFollowUpChildDetails fromEntity(DiagnosisFollowupEntity entity) {
+
+        return DiagnosisFollowUpChildDetails.builder()
+                .visitDiagnosisId(entity.getVisitDiagnosisId())
+                .finalVisitId(entity.getVisitId())
+                .origin(entity.getInitialOrigin())
+                .diagnosisStatus(entity.getDiagnosisStatus())
+                .notes(entity.getNotes())
+                .treatment(entity.getTreatment())
+                .build();
+    }
 }

@@ -97,12 +97,13 @@ public class GynaecologicalVisitController {
 
 
     @GetMapping("/{patientId}/{visitId}/diagnosis-flow")
-    public ResponseEntity<List<DiagnosisFollowUpDetails>> getDiagnosisFlow(
+    public ResponseEntity<List<DiagnosisFollowUpDetails>> getDiagnosisFlow(HttpServletRequest request,
             @PathVariable String patientId,
             @RequestParam(required = false) Integer visitId) {
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
 
         return ResponseEntity.ok(
-                gynaeVisitHistoryService.getDiagnosisWithFollowups(patientId, visitId)
+                gynaeVisitHistoryService.getDiagnosisWithFollowups(actor,patientId, visitId)
         );
     }
 
@@ -138,4 +139,14 @@ public class GynaecologicalVisitController {
         );
     }
 
+
+    @GetMapping("/{patientId}/{visitId}/diagnosisfollowupdetais")
+    public ResponseEntity<List<DiagnosisFollowUpChildDetails>> getDiagnosisFollowUpDetails(HttpServletRequest request,
+                                                                           @PathVariable String patientId,
+                                                                           @RequestParam Integer visitId) {
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
+
+        return ResponseEntity.ok(
+                gynaeVisitHistoryService.getActiveDiagnosisFollowUpDetails(actor,patientId, visitId));
+    }
 }

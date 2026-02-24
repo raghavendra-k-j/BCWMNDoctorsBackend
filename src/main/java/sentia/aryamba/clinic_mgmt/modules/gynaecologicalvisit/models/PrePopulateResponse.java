@@ -6,6 +6,8 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.Year;
 
 
 @Data
@@ -18,4 +20,5 @@ public class PrePopulateResponse {
     private Integer visitId;
     private Integer menarche;
     private BigDecimal height;
+    private Year menopauseYear;
 }
