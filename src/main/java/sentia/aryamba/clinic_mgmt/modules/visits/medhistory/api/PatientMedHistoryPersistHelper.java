@@ -1,124 +1,115 @@
 package sentia.aryamba.clinic_mgmt.modules.visits.medhistory.api;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
+import org.springframework.validation.annotation.Validated;
+import sentia.aryamba.clinic_mgmt.modules.audit.AuditActions;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditReq;
+import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
-import sentia.aryamba.clinic_mgmt.modules.visits.common.entities.VisitCategory;
-import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.api.models.PatientMedHistoryCreateDto;
-import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.api.models.PatientMedHistoryDeleteDto;
-import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.api.models.PatientMedHistoryUpdateChangesDto;
-import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.api.models.PatientMedHistoryUpsertDto;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
+import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.api.models.*;
+import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.entities.MedHistoryInputType;
+import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.entities.MedHistoryMasterOptionEntity;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.entities.PatientMedHistoryEntity;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.entities.PatientMedHistoryOptionEntity;
-import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.PatientMedHistoryPersistDto;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.repos.PatientMedHistoryOptionRepo;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.repos.PatientMedHistoryRepo;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 
+
+/**
+ * Responsible for handling the persistence of patient medical history records.
+ * Code Review: COMPLETED
+ */
 @Service
 @RequiredArgsConstructor
+@Validated
 public class PatientMedHistoryPersistHelper {
 
     private final PatientMedHistoryRepo patientMedHistoryRepo;
     private final PatientMedHistoryOptionRepo patientMedHistoryOptionRepo;
     private final AuditHelperService auditHelperService;
+    private final MedHistoryQueryHelper medHistoryQueryHelper;
 
 
-    public Long createPatientMedHistory(
-            Long medHistoryMasterId,
-            String patientId,
-            VisitCategory visitCategory,
-            Long visitId,
-            Long pregnancyEpisodeId,
-            List<Long> selectedOptionIds,
-            String textValue,
-            String since,
-            String notes,
-            Boolean isRisk,
-            String planOfManagement,
-            Long staffId
-    ) {
-        // Build Entity
-        PatientMedHistoryEntity entity = new PatientMedHistoryEntity();
+    /**
+     * Main entry point for upserting patient medical history records.
+     * Handles batch operations for create, update, and delete with proper auditing.
+     * Code Review: COMPLETED
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void upsert(@NotNull @Valid PatientMedHistoryUpsertReq req) {
+        // Fetch existing entities from the database in this context
+        var existingPatientMedHistoryDto = medHistoryQueryHelper.getPatientMedHistoryInVisitCategoryContext(
+                req.getPatientId(), req.getVisitCategory(), req.getPregnancyEpisodeId(), req.getVisitId());
 
-        entity.setMedHistoryMasterId(medHistoryMasterId);
-        entity.setPatientId(patientId);
-        entity.setVisitCategory(visitCategory);
-        entity.setVisitId(visitId);
-        entity.setPregnancyEpisodeId(pregnancyEpisodeId);
+        // Fetch all related master DTOs for both existing entities and incoming request items
+        List<MedHistoryMasterDto> medHistoryMasterDtos = fetchMasterDtoForReq(req, existingPatientMedHistoryDto);
 
-        entity.setTextValue(textValue);
+        // Build lookup maps for efficient access
+        Map<Long, PatientMedHistoryDto> existingByMasterId = existingPatientMedHistoryDto.stream()
+                .collect(Collectors.toMap(dto -> dto.entity().getMedHistoryMasterId(), dto -> dto));
 
-        entity.setSince(since);
-        entity.setNotes(notes);
-        entity.setIsRisk(isRisk);
-        entity.setPlanOfManagement(planOfManagement);
-        entity.setCreatedBy(staffId);
-        entity.setUpdatedBy(staffId);
+        Map<Long, MedHistoryMasterDto> masterByMasterId = medHistoryMasterDtos.stream()
+                .collect(Collectors.toMap(dto -> dto.entity().getMedHistoryMasterId(), dto -> dto));
 
-        // Persist Entity
-        patientMedHistoryRepo.save(entity);
+        // 4. Initialize result collections for batch processing
+        List<PatientMedHistoryCreateDto> createDtos = new ArrayList<>();
+        List<PatientMedHistoryUpdateChangesDto> updateChangesDtos = new ArrayList<>();
+        List<PatientMedHistoryDeleteDto> deleteDtos = new ArrayList<>();
 
-        if (!CollectionUtils.isEmpty(selectedOptionIds)) {
-            List<PatientMedHistoryOptionEntity> optionEntities = new ArrayList<>();
-            for (Long selectedOptionId : selectedOptionIds) {
-                PatientMedHistoryOptionEntity optionEntity = new PatientMedHistoryOptionEntity();
-                optionEntity.setMedHistoryMasterOptionId(selectedOptionId);
-                optionEntity.setPatientMedHistoryId(entity.getPatientMedHistoryId());
-                optionEntities.add(optionEntity);
+        // 5. Process each request item
+        if (!CollectionUtils.isEmpty(req.getItems())) {
+            for (PatientMedHistoryUpsertReq.Item item : req.getItems()) {
+                processItem(item, masterByMasterId, existingByMasterId,
+                        createDtos, updateChangesDtos, deleteDtos, req);
             }
-            patientMedHistoryOptionRepo.saveAll(optionEntities);
         }
+
+        // 6. Build the upsert DTO and persist all changes in batch
+        PatientMedHistoryUpsertDto upsertDto = new PatientMedHistoryUpsertDto(
+                createDtos, updateChangesDtos, deleteDtos);
+
+        persistAll(upsertDto);
     }
 
 
     /**
-     * Helper method that saves the validated and built entities to the database.
-     * This is used for efficient batch saving by grouping parent and child inserts.
+     * Fetches all the related master DTOs for the given upsert request and existing patient medical history entities.
+     * This method collects all unique master IDs from both the request items and existing entities, and
+     * fetches the corresponding master DTOs in a single query to avoid N+1 query issues.
      * Code Review: COMPLETED
      */
-    private List<PatientMedHistoryPersistDto> createEntitiesInDatabase(@NotNull List<PatientMedHistoryPersistDto> dtos) {
-        // Extract and save all parent entities to generate their IDs in the database
-        List<PatientMedHistoryEntity> parents = dtos.stream()
-                .map(PatientMedHistoryPersistDto::getEntity)
-                .toList();
-
-        // Batch insert parents
-        patientMedHistoryRepo.saveAll(parents);
-        patientMedHistoryRepo.flush();
-
-        List<PatientMedHistoryOptionEntity> allChildrenToSave = new ArrayList<>();
-
-        // Map the newly generated Parent IDs to their respective child option entities
-        for (PatientMedHistoryPersistDto dto : dtos) {
-            Long generatedParentId = dto.getEntity().getPatientMedHistoryId();
-            if (!CollectionUtils.isEmpty(dto.getOptionEntities())) {
-                for (PatientMedHistoryOptionEntity child : dto.getOptionEntities()) {
-                    child.setPatientMedHistoryId(generatedParentId);
-                    allChildrenToSave.add(child);
-                }
+    private List<MedHistoryMasterDto> fetchMasterDtoForReq(
+            PatientMedHistoryUpsertReq req,
+            List<PatientMedHistoryDto> existingPatientMedHistoryDto
+    ) {
+        // Fetch all related master dto
+        Set<Long> masterIds = new HashSet<>();
+        if (!CollectionUtils.isEmpty(req.getItems())) {
+            for (PatientMedHistoryUpsertReq.Item item : req.getItems()) {
+                masterIds.add(item.getMedHistoryMasterId());
+            }
+        }
+        if (!CollectionUtils.isEmpty(existingPatientMedHistoryDto)) {
+            for (PatientMedHistoryDto dto : existingPatientMedHistoryDto) {
+                masterIds.add(dto.entity().getMedHistoryMasterId());
             }
         }
 
-        // Batch insert all child entities in a single secondary operation
-        if (!allChildrenToSave.isEmpty()) {
-            patientMedHistoryOptionRepo.saveAll(allChildrenToSave);
-            patientMedHistoryOptionRepo.flush();
-        }
-
-        // Return the original DTOs, which now contain entities with all IDs assigned
-        return dtos;
+        // Fetch all related master dtos in a single query to avoid N+1 issues
+        return medHistoryQueryHelper.getMedHistoryMasterDtosIn(req.getFacilityId(),
+                masterIds.stream().toList(), req.getCategory());
     }
-
-
-
 
 
     /**
@@ -204,6 +195,7 @@ public class PatientMedHistoryPersistHelper {
      * Code Review: COMPLETED
      */
     private void assignIdToNewOptions(List<PatientMedHistoryEntity> savedEntities, List<PatientMedHistoryOptionEntity> optionsToSave) {
+        // If there are no saved parent entities or no options to save, there's nothing to assign, so we can return early
         if (CollectionUtils.isEmpty(savedEntities) || CollectionUtils.isEmpty(optionsToSave)) {
             return;
         }
@@ -253,7 +245,311 @@ public class PatientMedHistoryPersistHelper {
         entity.setPlanOfManagement(planOfManagement);
     }
 
+    // ==================== NEW HELPER METHODS FOR UPSERT ====================
 
+    /**
+     * Routes each request item to the appropriate handler based on the operation type.
+     * Determines if the item should be created, updated, or deleted.
+     * Code Review: COMPLETED
+     */
+    private void processItem(
+            PatientMedHistoryUpsertReq.Item item,
+            Map<Long, MedHistoryMasterDto> masterByMasterId,
+            Map<Long, PatientMedHistoryDto> existingByMasterId,
+            List<PatientMedHistoryCreateDto> createDtos,
+            List<PatientMedHistoryUpdateChangesDto> updateChangesDtos,
+            List<PatientMedHistoryDeleteDto> deleteDtos,
+            PatientMedHistoryUpsertReq req
+    ) {
+        MedHistoryMasterDto masterDto = masterByMasterId.get(item.getMedHistoryMasterId());
+        if (masterDto == null) {
+            return; // Skip if master not found
+        }
+
+        MedHistoryInputType inputType = masterDto.entity().getInputType();
+        boolean isEmptyValue = isValueEmpty(inputType, item);
+
+        if (isEmptyValue && item.getPatientMedHistoryId() != null) {
+            // DELETE operation - only if entity exists
+            handleDelete(item, existingByMasterId, deleteDtos, req.getActorId());
+        } else if (!isEmptyValue && item.getPatientMedHistoryId() == null) {
+            // CREATE operation
+            handleCreate(item, masterDto, createDtos, req);
+        } else if (!isEmptyValue) {
+            // UPDATE operation
+            handleUpdate(item, masterDto, existingByMasterId, updateChangesDtos, req);
+        }
+        // If empty and no existing ID, nothing to do
+    }
+
+    /**
+     * Determines if the item has an empty value based on its input type.
+     * For FREE_TEXT: checks if textValue is null or blank.
+     * For SELECT types: checks if selectedOptionIds is null or empty.
+     * Code Review: COMPLETED
+     */
+    private boolean isValueEmpty(MedHistoryInputType inputType, PatientMedHistoryUpsertReq.Item item) {
+        if (inputType == MedHistoryInputType.FREE_TEXT) {
+            return StringUtils.isBlank(item.getTextValue());
+        }
+        // SINGLE_SELECT or MULTI_SELECT
+        return CollectionUtils.isEmpty(item.getSelectedOptionIds());
+    }
+
+    /**
+     * Handles creation of a new patient medical history entity with its options.
+     * Uses tempId for linking parent-child before persistence.
+     * Validates that all selected option IDs belong to the master.
+     * Code Review: COMPLETED
+     */
+    private void handleCreate(
+            PatientMedHistoryUpsertReq.Item item,
+            MedHistoryMasterDto masterDto,
+            List<PatientMedHistoryCreateDto> createDtos,
+            PatientMedHistoryUpsertReq req
+    ) {
+        // Generate temp ID for parent-child linking
+        String tempId = UUID.randomUUID().toString();
+
+        // Build the entity
+        PatientMedHistoryEntity entity = new PatientMedHistoryEntity();
+        entity.setTempId(tempId);
+        entity.setMedHistoryMasterId(item.getMedHistoryMasterId());
+        entity.setPatientId(req.getPatientId());
+        entity.setVisitCategory(req.getVisitCategory());
+        entity.setVisitId(req.getVisitId());
+        entity.setPregnancyEpisodeId(req.getPregnancyEpisodeId());
+        entity.setTextValue(item.getTextValue());
+        entity.setCreatedBy(req.getActorId());
+        entity.setUpdatedBy(req.getActorId());
+
+        // Set value-based fields
+        updateValueBasedFields(entity, item.getSince(), item.getNotes(),
+                item.getIsRisk(), item.getPlanOfManagement());
+
+        // Build options for SELECT types with validation
+        List<PatientMedHistoryOptionEntity> optionsToInsert = new ArrayList<>();
+        if (masterDto.entity().getInputType() != MedHistoryInputType.FREE_TEXT
+                && !CollectionUtils.isEmpty(item.getSelectedOptionIds())) {
+            // Validate that all selected options belong to this master
+            validateSelectedOptions(item.getSelectedOptionIds(), masterDto.options());
+
+            for (Long optionId : item.getSelectedOptionIds()) {
+                PatientMedHistoryOptionEntity option = new PatientMedHistoryOptionEntity();
+                option.setMedHistoryMasterOptionId(optionId);
+                option.setTempParentId(tempId);
+                optionsToInsert.add(option);
+            }
+        }
+
+        createDtos.add(new PatientMedHistoryCreateDto(entity, optionsToInsert));
+    }
+
+    /**
+     * Handles update of an existing patient medical history entity.
+     * Clones old entity for audit, updates fields, and determines option changes.
+     * Validates that the patientMedHistoryId in the request matches the looked-up entity.
+     * Code Review: COMPLETED
+     */
+    private void handleUpdate(
+            PatientMedHistoryUpsertReq.Item item,
+            MedHistoryMasterDto masterDto,
+            Map<Long, PatientMedHistoryDto> existingByMasterId,
+            List<PatientMedHistoryUpdateChangesDto> updateChangesDtos,
+            PatientMedHistoryUpsertReq req
+    ) {
+        PatientMedHistoryDto existingDto = existingByMasterId.get(item.getMedHistoryMasterId());
+        if (existingDto == null) {
+            return; // Nothing to update
+        }
+
+        PatientMedHistoryEntity entity = existingDto.entity();
+
+        // Validate that the provided patientMedHistoryId matches the looked-up entity
+        if (item.getPatientMedHistoryId() != null
+                && !item.getPatientMedHistoryId().equals(entity.getPatientMedHistoryId())) {
+            throw new IllegalStateException(
+                    "patientMedHistoryId mismatch: provided " + item.getPatientMedHistoryId()
+                            + " but found " + entity.getPatientMedHistoryId()
+                            + " for medHistoryMasterId " + item.getMedHistoryMasterId());
+        }
+
+        // Clone old entity for audit comparison
+        PatientMedHistoryEntity oldEntity = entity.clone();
+
+        // Update entity fields
+        entity.setTextValue(item.getTextValue());
+        entity.setUpdatedBy(req.getActorId());
+        updateValueBasedFields(entity, item.getSince(), item.getNotes(),
+                item.getIsRisk(), item.getPlanOfManagement());
+
+        // Prepare audit for entity update
+        AuditReq entityUpdateAuditReq = auditHelperService.prepareAuditUpdates(
+                entity, oldEntity, UserType.STAFF, String.valueOf(req.getActorId()));
+
+        // Handle option changes for SELECT types
+        List<PatientMedHistoryOptionEntity> optionsToDelete = new ArrayList<>();
+        List<PatientMedHistoryOptionEntity> optionsToInsert = new ArrayList<>();
+
+        if (masterDto.entity().getInputType() != MedHistoryInputType.FREE_TEXT) {
+            processOptionChanges(
+                    existingDto.options(),
+                    item.getSelectedOptionIds(),
+                    masterDto.options(),
+                    entity.getPatientMedHistoryId(),
+                    optionsToDelete,
+                    optionsToInsert
+            );
+        }
+
+        updateChangesDtos.add(new PatientMedHistoryUpdateChangesDto(
+                entity,
+                entityUpdateAuditReq,
+                optionsToDelete,
+                List.of(), // Options don't have individual audit
+                optionsToInsert
+        ));
+    }
+
+    /**
+     * Handles deletion of an existing patient medical history entity and its options.
+     * Prepares entities and audit requests for batch deletion.
+     * Validates that the patientMedHistoryId in the request matches the looked-up entity.
+     * Code Review: COMPLETED
+     */
+    private void handleDelete(
+            PatientMedHistoryUpsertReq.Item item,
+            Map<Long, PatientMedHistoryDto> existingByMasterId,
+            List<PatientMedHistoryDeleteDto> deleteDtos,
+            Long actorId
+    ) {
+        PatientMedHistoryDto existingDto = existingByMasterId.get(item.getMedHistoryMasterId());
+        if (existingDto == null) {
+            return; // Nothing to delete
+        }
+
+        PatientMedHistoryEntity entityToDelete = existingDto.entity();
+
+        // Validate that the provided patientMedHistoryId matches the looked-up entity
+        if (item.getPatientMedHistoryId() != null
+                && !item.getPatientMedHistoryId().equals(entityToDelete.getPatientMedHistoryId())) {
+            throw new IllegalStateException(
+                    "patientMedHistoryId mismatch: provided " + item.getPatientMedHistoryId()
+                            + " but found " + entityToDelete.getPatientMedHistoryId()
+                            + " for medHistoryMasterId " + item.getMedHistoryMasterId());
+        }
+
+        List<PatientMedHistoryOptionEntity> optionsToDelete = existingDto.options();
+
+        // Prepare audit for entity deletion using AuditHelperService for consistency
+        AuditReq entityDeleteAuditReq = prepareDeleteAuditReq(entityToDelete, actorId);
+
+        deleteDtos.add(new PatientMedHistoryDeleteDto(
+                entityToDelete,
+                entityDeleteAuditReq,
+                optionsToDelete,
+                List.of() // Options don't have individual audit
+        ));
+    }
+
+    /**
+     * Determines which options to add and remove for SELECT types during update.
+     * Compares existing options with new selection and calculates differences.
+     * Validates that all selected option IDs belong to the master.
+     * Code Review: COMPLETED
+     */
+    private void processOptionChanges(
+            List<PatientMedHistoryOptionEntity> existingOptions,
+            List<Long> newSelectedOptionIds,
+            List<MedHistoryMasterOptionEntity> validMasterOptions,
+            Long patientMedHistoryId,
+            List<PatientMedHistoryOptionEntity> optionsToDelete,
+            List<PatientMedHistoryOptionEntity> optionsToInsert
+    ) {
+        // Build set of valid option IDs for efficient validation
+        Set<Long> validOptionIds = validMasterOptions.stream()
+                .map(MedHistoryMasterOptionEntity::getMedHistoryMasterOptionId)
+                .collect(Collectors.toSet());
+
+        // Get existing option IDs
+        Set<Long> existingOptionIds = existingOptions.stream()
+                .map(PatientMedHistoryOptionEntity::getMedHistoryMasterOptionId)
+                .collect(Collectors.toSet());
+
+        Set<Long> newOptionIds = newSelectedOptionIds != null
+                ? new HashSet<>(newSelectedOptionIds)
+                : Set.of();
+
+        // Validate that all new option IDs are valid (belong to this master)
+        for (Long newOptionId : newOptionIds) {
+            if (!validOptionIds.contains(newOptionId)) {
+                throw new IllegalArgumentException(
+                        "Invalid option ID " + newOptionId + " does not belong to this medical history master");
+            }
+        }
+
+        // Find options to delete (exist in DB but not in new selection)
+        for (PatientMedHistoryOptionEntity existingOption : existingOptions) {
+            if (!newOptionIds.contains(existingOption.getMedHistoryMasterOptionId())) {
+                optionsToDelete.add(existingOption);
+            }
+        }
+
+        // Find options to insert (in new selection but not in DB)
+        for (Long newOptionId : newOptionIds) {
+            if (!existingOptionIds.contains(newOptionId)) {
+                PatientMedHistoryOptionEntity newOption = new PatientMedHistoryOptionEntity();
+                newOption.setMedHistoryMasterOptionId(newOptionId);
+                newOption.setPatientMedHistoryId(patientMedHistoryId);
+                optionsToInsert.add(newOption);
+            }
+        }
+    }
+
+    /**
+     * Validates that all selected option IDs belong to the given master.
+     * This prevents invalid option references from being inserted.
+     * Code Review: COMPLETED
+     */
+    private void validateSelectedOptions(
+            List<Long> selectedOptionIds,
+            List<MedHistoryMasterOptionEntity> validMasterOptions
+    ) {
+        if (CollectionUtils.isEmpty(selectedOptionIds)) {
+            return;
+        }
+
+        Set<Long> validOptionIds = validMasterOptions.stream()
+                .map(MedHistoryMasterOptionEntity::getMedHistoryMasterOptionId)
+                .collect(Collectors.toSet());
+
+        for (Long optionId : selectedOptionIds) {
+            if (!validOptionIds.contains(optionId)) {
+                throw new IllegalArgumentException(
+                        "Invalid option ID " + optionId + " does not belong to this medical history master");
+            }
+        }
+    }
+
+    /**
+     * Prepares audit request for entity deletion using AuditHelperService pattern.
+     * Code Review: COMPLETED
+     */
+    private AuditReq prepareDeleteAuditReq(PatientMedHistoryEntity entity, Long actorId) {
+        List<AuditValue> deleteData = entity.getDeleteAuditData();
+        if (CollectionUtils.isEmpty(deleteData)) {
+            return null;
+        }
+
+        AuditReq req = new AuditReq();
+        req.setUserType(UserType.STAFF);
+        req.setUserName(String.valueOf(actorId));
+        req.setAction(AuditActions.DELETE);
+        req.setTableName(entity.getTableName());
+        req.setRecordId(entity.getAuditRecordId());
+        req.setChanges(deleteData);
+        return req;
+    }
 
 
 }
