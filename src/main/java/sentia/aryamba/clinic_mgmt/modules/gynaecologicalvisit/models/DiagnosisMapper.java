@@ -2,6 +2,8 @@ package sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models;
 
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.entity.DiagnosisEntity;
 
+import java.time.LocalDate;
+
 public class DiagnosisMapper {
 
     public static DiagnosisDetails toResponse(DiagnosisEntity entity) {
@@ -10,6 +12,7 @@ public class DiagnosisMapper {
                 .patientId(entity.getPatientId())
                 .visitId(entity.getVisitId())
                 .visitType(entity.getVisitType())
+                .visitDate(entity.getCreatedAt().toLocalDate())
                 .diagId(entity.getDiagId())
                 .diagnosisName(entity.getDiagnosisName())
                 .icdCode(entity.getIcdCode())

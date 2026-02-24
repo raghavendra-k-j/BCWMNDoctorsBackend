@@ -32,14 +32,15 @@ public class VisitListItemDTO {
     private String scans;
 
     // Entity → DTO
-    public static VisitListItemDTO toDTO(VisitHistoryEntity entity, List<InvestigationHistoryEntity> orDefault) {
+    public static VisitListItemDTO toDTO(VisitHistoryEntity entity, List<InvestigationHistoryEntity> orDefault,
+                                         String doctorName) {
         if (entity == null) return null;
 
         VisitListItemDTO dto = new VisitListItemDTO();
         dto.setVisitId(entity.getVisitId());
         dto.setComplaints(entity.getComplaints());
         dto.setDiagnosis(entity.getDiagnosis());
-        dto.setDoctorName(entity.getDoctorName());
+        dto.setDoctorName(doctorName);
         dto.setRisks(entity.getRisks());
         dto.setVisitDate(entity.getVisitDate());
         dto.setVisitTime(entity.getVisitTime());

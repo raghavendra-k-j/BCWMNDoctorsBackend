@@ -28,7 +28,7 @@ public class GynaecologyReq {
     private String menstrualPattern;
     private Integer menarche;
     private String flow;
-    private Integer cycleLength;
+    private String  cycleLength;
     private Integer bleedingDuration;
     private String painWithPeriods;
     private Integer painDuration;

@@ -34,4 +34,7 @@ public class DiagnosisDetails {
 
     private List<DiagnosisFollowUpDetails> followUps;
 
+    private LocalDate visitDate;
+
+
 }

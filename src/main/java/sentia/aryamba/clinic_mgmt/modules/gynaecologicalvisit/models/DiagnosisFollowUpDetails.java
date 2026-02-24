@@ -29,6 +29,9 @@ public class DiagnosisFollowUpDetails {
 
     private LocalDateTime visitDate;
 
+    private String notes;
+    private String treatment;
+
 
     private List<DiagnosisFollowUpChildDetails> followUpChildDetails;
 }

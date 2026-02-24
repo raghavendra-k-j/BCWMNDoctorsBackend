@@ -24,6 +24,7 @@ import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.VisitHistoryRe
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.specs.VisitsSpecification;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffActor;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.DoctorRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
@@ -338,6 +339,21 @@ public class VisitHistoryService {
                         ));
 
 
+        List<Long> doctorIds = page.getContent()
+                .stream()
+                .map(VisitHistoryEntity::getDoctorId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+
+        Map<Long, String> doctorNameMap = staffRepo
+                .findAllById(doctorIds)
+                .stream()
+                .collect(Collectors.toMap(
+                        StaffEntity::getStaffId,
+                        StaffEntity::getFullName
+                ));
+
         List<VisitListItemDTO> items = page.getContent()
                 .stream()
                 .map(visit -> VisitListItemDTO.toDTO(
@@ -345,7 +361,8 @@ public class VisitHistoryService {
                         investigationsByVisit.getOrDefault(
                                 visit.getVisitId(),
                                 List.of()
-                        )
+                        ),
+                        doctorNameMap.get(visit.getDoctorId())
                 ))
                 .toList();
 

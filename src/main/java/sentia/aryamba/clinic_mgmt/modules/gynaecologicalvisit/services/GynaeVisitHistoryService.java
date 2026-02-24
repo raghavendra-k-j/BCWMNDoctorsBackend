@@ -41,6 +41,8 @@ public class GynaeVisitHistoryService {
     private final BranchRepo branchRepo;
     private final DoctorRepo doctorRepo;
     private final PatientRepo patientRepo;
+    private final StaffAccessService staffAccessService;
+
 
 
     public CompleteGynaecologyVisitDetails getCompleteVisit(String patientId, Integer visitId) {
@@ -191,8 +193,11 @@ public class GynaeVisitHistoryService {
 
 
     public Page<VisitSummaryResponse> getVisitHistory(
-            String patientId,
-            GynaeVisitSearchRequest req,String  visitType) {
+            CurrentActor actor, String patientId,
+            GynaeVisitSearchRequest req, String  visitType) {
+
+        checkPermissions(actor);
+
 
         Pageable pageable = PageRequest.of(
                 req.getPage(),
@@ -203,9 +208,7 @@ public class GynaeVisitHistoryService {
                 )
         );
 
-      /*  PatientEntity patient = patientRepo.findByPatientId(patientId)
-                .orElseThrow(() -> new RuntimeException("Patient not found"));
-*/
+
 
         // STEP 1: Paginate visits
         Page<VisitHeaderEntity> visitPage =
@@ -234,6 +237,8 @@ public class GynaeVisitHistoryService {
                         req.getSearch(),visitType,patientId
                 );
 
+        List<GynaecologyEntity> gynaecologyEntities = gynaecologyRepository.findGynaecologyByVisitIds(patientId,visitIds,req.getSearch());
+
         // STEP 4: Prepare response map
         Map<Integer, VisitSummaryResponse> responseMap = new LinkedHashMap<>();
 
@@ -251,11 +256,7 @@ public class GynaeVisitHistoryService {
                             .seenBy(staffEntity != null && !staffEntity.isEmpty() ? staffEntity.get().getFullName() : "" )
                             .labs(new ArrayList<>())
                             .scans(new ArrayList<>())
-                            /*.patientId(patient.getPatientId())
-                            .name(patient.getName())
-                            .age(patient.getAge())
-                            .dob(patient.getDob())
-                            .phoneNumber(patient.getPhone())*/
+                            .presentComplaints(new ArrayList<>())
                             .build()
             );
         }
@@ -267,6 +268,22 @@ public class GynaeVisitHistoryService {
 
             if (ih.getTest() != null) res.getLabs().add(ih.getTest());
             if (ih.getScans() != null) res.getScans().add(ih.getScans());
+        }
+
+        // STEP 6: Attach present complaints
+        for (GynaecologyEntity g : gynaecologyEntities) {
+            VisitSummaryResponse res = responseMap.get(g.getVisitId());
+            if (res == null) continue;
+
+            if (g.getPresentComplaints() != null) res.getPresentComplaints().add(g.getPresentComplaints());
+        }
+
+        if (req.getSearch() != null && !req.getSearch().isEmpty()) {
+            responseMap.values().removeIf(res ->
+                    res.getLabs().isEmpty() &&
+                            res.getScans().isEmpty() &&
+                            res.getPresentComplaints().isEmpty()
+            );
         }
 
         return new PageImpl<>(
@@ -399,7 +416,10 @@ public class GynaeVisitHistoryService {
                             .visitId(diagnosis.getVisitId())
                             .visitDate(diagnosis.getCreatedAt())
                             .initialOrigin(diagnosis.getDiagnosisInitialStatus())
-                            .status(childList != null && childList.size() >0 ? childList.get(childList.size()-1).getDiagnosisStatus() : "Active")
+                            .finalStatus(childList != null && childList.size() >0 ? childList.get(childList.size()-1).getDiagnosisStatus() : "Active")
+                            .status("Active")
+                            .notes(diagnosis.getNotes())
+                            .treatment(diagnosis.getDiagnosisTreatment())
                             .followUpChildDetails(childList)   // <-- list of children
                             .build();
 
@@ -718,6 +738,13 @@ public class GynaeVisitHistoryService {
                 })
                 .toList();*//*
     }*/
+
+
+    private void checkPermissions(CurrentActor actor) {
+        if (actor.getType().isStaff()) {
+            staffAccessService.checkPermission(actor.asStaff(), Permissions.GYNAE_VISIT_VIEW);
+        }
+    }
 
 }
 
