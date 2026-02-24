@@ -22,6 +22,8 @@ public class VisitSummaryResponse {
     private List<String> labs;
     private List<String> scans;
 
+    private List<String> presentComplaints;
+
    /* private String patientId;
     private String name;
     private Integer age;
