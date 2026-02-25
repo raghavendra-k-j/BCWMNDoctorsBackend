@@ -13,7 +13,6 @@ import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.PatientMedHis
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.PatientMedHistoryItem;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.PatientMedHistoryRes;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.QueryPatientMedHistoryReq;
-import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.repos.PatientMedHistoryRepo;
 
 import java.util.List;
 
@@ -27,7 +26,6 @@ import java.util.List;
 @Validated
 public class QueryPatientMedHistoryApi {
 
-    private final PatientMedHistoryRepo patientMedHistoryRepo;
     private final MedHistoryQueryHelper medHistoryQueryHelper;
     private final PatientRepo patientRepo;
 
