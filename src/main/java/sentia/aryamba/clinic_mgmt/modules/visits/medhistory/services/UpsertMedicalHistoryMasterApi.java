@@ -1,4 +1,4 @@
-package sentia.aryamba.clinic_mgmt.modules.visits.medhistory.api;
+package sentia.aryamba.clinic_mgmt.modules.visits.medhistory.services;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -15,17 +15,18 @@ import sentia.aryamba.clinic_mgmt.core.validations.TrimmedSize;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
+import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.entities.MedHistoryCategory;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.entities.MedHistoryInputType;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.entities.MedHistoryMasterEntity;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.entities.MedHistoryMasterOptionEntity;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.exceptions.*;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.MedHistoryMasterDetails;
-import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.MedHistoryMasterOptionDetails;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.MedHistoryMasterOptionUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.MedHistoryMasterUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.repos.MedHistoryMasterOptionRepo;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.repos.MedHistoryMasterRepo;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.repos.PatientMedHistoryOptionRepo;
+import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.repos.PatientMedHistoryRepo;
 
 import java.time.LocalDateTime;
 import java.util.*;
@@ -48,8 +49,10 @@ public class UpsertMedicalHistoryMasterApi {
     private final MedHistoryMasterRepo medHistoryMasterRepo;
     private final MedHistoryMasterOptionRepo medHistoryMasterOptionRepo;
     private final PatientMedHistoryOptionRepo patientMedHistoryOptionRepo;
+    private final PatientMedHistoryRepo patientMedHistoryRepo;
     private final AuditHelperService auditHelperService;
     private final StaffRepo staffRepo;
+    private final MedHistoryDtoMapper dtoMapper;
 
     /**
      * Creates or updates a medical history master record.
@@ -122,7 +125,7 @@ public class UpsertMedicalHistoryMasterApi {
         handleOptionsUpsert(req, masterEntity, isUpdate, staffId);
 
         // Build and return response
-        return buildResponse(masterEntity);
+        return getById(facilityId, masterEntity.getMedHistoryMasterId());
     }
 
     /**
@@ -411,57 +414,12 @@ public class UpsertMedicalHistoryMasterApi {
     }
 
     /**
-     * Builds response DTO from entity.
-     *
-     * @return MedHistoryMasterDetails the response DTO
-     */
-    private MedHistoryMasterDetails buildResponse(MedHistoryMasterEntity masterEntity) {
-        MedHistoryMasterDetails details = new MedHistoryMasterDetails();
-        details.setMedHistoryMasterId(masterEntity.getMedHistoryMasterId());
-        details.setFacilityId(masterEntity.getFacilityId());
-        details.setCategory(masterEntity.getCategory());
-        details.setName(masterEntity.getName());
-        details.setInputType(masterEntity.getInputType());
-        details.setDisplayDefault(masterEntity.getDisplayDefault());
-        details.setDisplayOrder(masterEntity.getDisplayOrder());
-        details.setIsActive(masterEntity.getIsActive());
-        details.setCreatedAt(masterEntity.getCreatedAt());
-        details.setUpdatedAt(masterEntity.getUpdatedAt());
-
-        // Fetch and populate options if not FREE_TEXT
-        if (masterEntity.getInputType() != MedHistoryInputType.FREE_TEXT) {
-            List<MedHistoryMasterOptionEntity> options = medHistoryMasterOptionRepo.findAllByMedHistoryMasterId(masterEntity.getMedHistoryMasterId());
-            details.setOptions(options.stream().map(this::buildOptionDetails).collect(Collectors.toList()));
-        }
-
-        return details;
-    }
-
-    /**
-     * Builds option details DTO from entity.
-     *
-     * @return MedHistoryMasterOptionDetails the option details DTO
-     */
-    private MedHistoryMasterOptionDetails buildOptionDetails(MedHistoryMasterOptionEntity entity) {
-        MedHistoryMasterOptionDetails details = new MedHistoryMasterOptionDetails();
-        details.setMedHistoryMasterOptionId(entity.getMedHistoryMasterOptionId());
-        details.setMedHistoryMasterId(entity.getMedHistoryMasterId());
-        details.setName(entity.getName());
-        details.setDisplayOrder(entity.getDisplayOrder());
-        details.setIsActive(entity.getIsActive());
-        return details;
-    }
-
-    /**
      * Deactivates a medical history master record.
-     * <p>
-     * This is a soft delete - only sets isActive=false and inactivatedAt.
-     * No validation against patient data links required.
      *
      * @param staffId            the current staff performing the operation
      * @param facilityId         the facility ID
      * @param medHistoryMasterId the master ID to deactivate
-     * @param reason             reason for deactivation (audited)
+     * @param reason             reason for deactivation
      * @throws MedHistoryMasterNotFoundException if entity not found
      * @throws IllegalArgumentException          if already inactive or facility mismatch
      */
@@ -472,16 +430,16 @@ public class UpsertMedicalHistoryMasterApi {
             @NotNull Long medHistoryMasterId,
             @TrimmedSize(max = EntityConst.INACTIVE_REASON_MAX_LEN) String reason
     ) throws MedHistoryMasterNotFoundException {
-        // Validate staff belongs to the facility (DB check)
+        // Validate staff belongs to the facility
         if (!staffRepo.existsByFacilityIdAndStaffId(facilityId, staffId)) {
             throw new IllegalArgumentException("Staff does not belong to the specified facility");
         }
 
-        MedHistoryMasterEntity entity = medHistoryMasterRepo.findById(medHistoryMasterId).orElseThrow(() -> new MedHistoryMasterNotFoundException(medHistoryMasterId));
-
-        // Validate entity belongs to the specified facility
-        if (!facilityId.equals(entity.getFacilityId())) {
-            throw new IllegalArgumentException("Medical history master does not belong to the specified facility");
+        // Fetch entity and validate existence and facility
+        MedHistoryMasterEntity entity = medHistoryMasterRepo
+                .findByFacilityIdAndMedHistoryMasterId(facilityId, medHistoryMasterId).orElse(null);
+        if (entity == null) {
+            throw new MedHistoryMasterNotFoundException(medHistoryMasterId);
         }
 
         // Check if already inactive
@@ -489,7 +447,10 @@ public class UpsertMedicalHistoryMasterApi {
             throw new IllegalArgumentException("Medical history master is already inactive");
         }
 
-        // Soft delete
+        // Clone for Audit
+        MedHistoryMasterEntity oldEntity = entity.clone();
+
+        // Deactivate
         entity.setIsActive(false);
         entity.setInactivatedAt(LocalDateTime.now());
         entity.setUpdatedBy(staffId);
@@ -497,6 +458,60 @@ public class UpsertMedicalHistoryMasterApi {
         medHistoryMasterRepo.save(entity);
 
         // Audit deletion
-        auditHelperService.auditDelete(entity, UserType.STAFF, String.valueOf(staffId));
+        auditHelperService.auditUpdates(entity, oldEntity, UserType.STAFF, String.valueOf(staffId));
+    }
+
+    /**
+     * Gets medical history master details by ID.
+     * Includes usage counts for the master and its options.
+     *
+     * @throws MedHistoryMasterNotFoundException if entity not found
+     * @throws IllegalArgumentException          if facility mismatch
+     */
+    public MedHistoryMasterDetails getById(
+            @NotNull Long facilityId,
+            @NotNull Long medHistoryMasterId
+    ) throws MedHistoryMasterNotFoundException {
+        MedHistoryMasterEntity entity = medHistoryMasterRepo.findByFacilityIdAndMedHistoryMasterId(facilityId,
+                medHistoryMasterId).orElse(null);
+        if (entity == null) {
+            throw new MedHistoryMasterNotFoundException(medHistoryMasterId);
+        }
+
+        // Count master usage (number of patients using this medical history)
+        Long masterUsageCount = patientMedHistoryRepo.countByMedHistoryMasterId(medHistoryMasterId);
+
+        List<MedHistoryMasterOptionEntity> optionEntities = null;
+        Map<Long, Long> optionUsageCounts = null;
+
+        if (entity.getInputType().equals(MedHistoryInputType.MULTI_SELECT) || entity.getInputType().equals(MedHistoryInputType.SINGLE_SELECT)) {
+            optionEntities = medHistoryMasterOptionRepo.findAllByMedHistoryMasterId(medHistoryMasterId);
+            // Build usage count map for options
+            if (!CollectionUtils.isEmpty(optionEntities)) {
+                optionUsageCounts = new HashMap<>();
+                for (MedHistoryMasterOptionEntity option : optionEntities) {
+                    long optionUsage = patientMedHistoryOptionRepo.countByMedHistoryMasterOptionId(option.getMedHistoryMasterOptionId());
+                    optionUsageCounts.put(option.getMedHistoryMasterOptionId(), optionUsage);
+                }
+            }
+        }
+
+        return dtoMapper.buildMedHistoryMasterDetails(entity, optionEntities, masterUsageCount, optionUsageCounts);
+    }
+
+    /**
+     * Gets the maximum display order for medical history master records
+     * within a given facility and category.
+     *
+     * @param facilityId the facility ID
+     * @param category   the medical history category
+     * @return the maximum display order, or 0 if no records exist
+     */
+    public int getMaxDisplayOrder(
+            @NotNull Long facilityId,
+            @NotNull MedHistoryCategory category
+    ) {
+        return medHistoryMasterRepo
+                .findTopByFacilityIdAndCategoryOrderByDisplayOrderDesc(facilityId, category).orElse(1);
     }
 }

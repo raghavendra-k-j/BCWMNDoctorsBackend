@@ -5,7 +5,12 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
+import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
+import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.constants.PatientMedHistoryOptionConst;
+
+import java.util.List;
 
 /**
  * Entity representing patient medical history option data.
@@ -19,7 +24,7 @@ import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.constants.PatientMed
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-public class PatientMedHistoryOptionEntity {
+public class PatientMedHistoryOptionEntity implements AuditTrackable<PatientMedHistoryOptionEntity>, Cloneable {
 
     @Id
     @Column(name = PatientMedHistoryOptionConst.COL_PATIENT_MED_HISTORY_OPTION_ID)
@@ -38,4 +43,33 @@ public class PatientMedHistoryOptionEntity {
     @Transient
     private String tempParentId;
 
+
+    @Override
+    public List<AuditValue> getAuditData(PatientMedHistoryOptionEntity oldEntity) {
+        return AuditUtils.compareEntities(oldEntity, this);
+    }
+
+    @Override
+    public List<AuditValue> getDeleteAuditData() {
+        return AuditUtils.getDeleteAuditData(this);
+    }
+
+    @Override
+    public String getAuditRecordId() {
+        return String.valueOf(patientMedHistoryOptionId);
+    }
+
+    @Override
+    public String getTableName() {
+        return PatientMedHistoryOptionConst.TBL_PATIENT_MED_HISTORY_OPTION;
+    }
+
+    @Override
+    public PatientMedHistoryOptionEntity clone() {
+        try {
+            return (PatientMedHistoryOptionEntity) super.clone();
+        } catch (CloneNotSupportedException e) {
+            throw new AssertionError();
+        }
+    }
 }

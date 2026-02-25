@@ -1,6 +1,9 @@
-package sentia.aryamba.clinic_mgmt.modules.visits.medhistory.api.models;
+package sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models;
 
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -23,12 +26,23 @@ import java.util.List;
 @Setter
 public class PatientMedHistoryUpsertReq {
 
-    @NotNull
+    /**
+     * Facility id will be not provided in the request.
+     * It is set later based on the authenticated user's facility.
+     */
+    @Schema(hidden = true)
+    @JsonIgnore
     private Long facilityId;
 
-    @NotNull
+    /**
+     * ID of the patient whose medical history is being upserted.
+     */
+    @NotBlank
     private String patientId;
 
+    /**
+     * Category of the visit for which the medical history is being upserted.
+     */
     @NotNull
     private VisitCategory visitCategory;
 
@@ -49,6 +63,7 @@ public class PatientMedHistoryUpsertReq {
     /**
      * Category of medical history items to upsert.
      */
+    @NotNull
     private MedHistoryCategory category;
 
     /**
@@ -56,13 +71,16 @@ public class PatientMedHistoryUpsertReq {
      * Must contain changes
      * - New Items
      * - Items which are to be updated
+     * - If empty, no changes will be made.
      */
     private List<Item> items;
 
     /**
      * Actor who is performing the action
+     * This value will be set based on the authenticated user.
      */
-    @NotNull
+    @Schema(hidden = true)
+    @JsonIgnore
     private Long actorId;
 
     @AllArgsConstructor
@@ -86,8 +104,8 @@ public class PatientMedHistoryUpsertReq {
         /**
          * Text value of the medical history item
          * Applicable if input type is FREE_TEXT.
-         * Null or Empty for other input types.
-         * Null or Empty when no value is provided.
+         * - Null or Empty for other input types.
+         * - Null or Empty when no value is provided.
          */
         @TrimmedSize(max = PatientMedHistoryConst.TEXT_VALUE_MAX_LEN)
         private String textValue;
@@ -95,14 +113,14 @@ public class PatientMedHistoryUpsertReq {
         /**
          * List of selected option IDs for the medical history item.
          * Applicable if input type is SINGLE_SELECT or MULTI_SELECT.
-         * Null or Empty for other input types.
-         * Null or Empty when no options are selected.
+         * - Null or Empty for other input types.
+         * - Null or Empty when no options are selected.
          */
         private List<Long> selectedOptionIds;
 
 
         /**
-         * Value based Fields
+         * Value based fields
          * If value is not provided, it should be null or empty.
          */
         @TrimmedSize(max = PatientMedHistoryConst.SINCE_MAX_LEN)
@@ -116,5 +134,4 @@ public class PatientMedHistoryUpsertReq {
         @TrimmedSize(max = PatientMedHistoryConst.PLAN_OF_MANAGEMENT_MAX_LEN)
         private String planOfManagement;
     }
-
 }

@@ -5,6 +5,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.SearchablePagedReq;
+import sentia.aryamba.clinic_mgmt.modules.commons.models.SortCriteria;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.entities.MedHistoryCategory;
 
 import java.util.List;
@@ -15,4 +16,6 @@ import java.util.List;
 @Setter
 public class QueryMedHistoryReq extends SearchablePagedReq {
     private List<MedHistoryCategory> categories;
+    private Boolean isActive;
+    private List<SortCriteria> sortCriteria;
 }

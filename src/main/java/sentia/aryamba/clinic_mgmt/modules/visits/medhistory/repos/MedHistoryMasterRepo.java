@@ -40,25 +40,50 @@ public interface MedHistoryMasterRepo extends JpaRepository<MedHistoryMasterEnti
     Optional<MedHistoryMasterEntity> findFirstByCategoryAndNameAndFacilityIdAndIsActiveTrueAndMedHistoryMasterIdNot(
             MedHistoryCategory category, String name, Long facilityId, Long medHistoryMasterId);
 
-
     /**
-     * Find all medical history master records for a given facility ID.
+     * Find all medical history master records for a given facility ID and a set of master IDs.
      *
      * @param facilityId the facility ID
+     * @param ids        the master IDs to include
      * @return list of medical history master entities
      * Code Review: COMPLETED
      */
-    List<MedHistoryMasterEntity> findAllByFacilityIdAndIdIn(Long facilityId, Iterable<Long> ids);
+    List<MedHistoryMasterEntity> findAllByFacilityIdAndMedHistoryMasterIdIn(Long facilityId, Iterable<Long> ids);
+
+    /**
+     * Find all medical history master records for a given facility ID, IDs and category.
+     *
+     * @param facilityId the facility ID
+     * @param masterIds  the master IDs to include
+     * @param category   the medical history category
+     * @return list of medical history master entities
+     * Code Review: COMPLETED
+     */
+    List<MedHistoryMasterEntity> findAllByFacilityIdAndMedHistoryMasterIdInAndCategory(Long facilityId,
+                                                                                       List<Long> masterIds, MedHistoryCategory category);
+
+
+    /**
+     * Find a medical history master record by facility ID and master ID.
+     * Code Review: COMPLETED
+     */
+    Optional<MedHistoryMasterEntity> findByFacilityIdAndMedHistoryMasterId(Long facilityId, Long medHistoryMasterId);
+
+    /**
+     * Find the maximum display order for medical history master records
+     * within a given facility and category.
+     *
+     * @param facilityId the facility ID
+     * @param category   the medical history category
+     * @return optional containing the maximum display order if found
+     * Code Review: COMPLETED
+     */
+    Optional<Integer> findTopByFacilityIdAndCategoryOrderByDisplayOrderDesc(Long facilityId, MedHistoryCategory category);
 
 
     /**
      * Find all medical history master records for a given facility ID and category.
-     *
-     * @param facilityId the facility ID
-     * @param category   the medical history category
-     * @return list of medical history master entities
-     * <p>
      * Code Review: COMPLETED
      */
-    List<MedHistoryMasterEntity> findAllByFacilityIdAndIdInAndCategory(Long facilityId, List<Long> masterIds, MedHistoryCategory category);
+    List<MedHistoryMasterEntity> findAllByFacilityIdAndCategory(Long facilityId, MedHistoryCategory category);
 }

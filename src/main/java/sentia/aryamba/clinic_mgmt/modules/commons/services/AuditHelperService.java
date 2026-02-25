@@ -216,6 +216,21 @@ public class AuditHelperService {
         return null;
     }
 
+    public <T extends AuditTrackable<T>> AuditReq prepareAuditDelete(T entity, UserType actorType, String actorId) {
+        List<AuditValue> deleteData = entity.getDeleteAuditData();
+        if (!CollectionUtils.isEmpty(deleteData)) {
+            AuditReq auditReq = new AuditReq();
+            auditReq.setUserType(actorType);
+            auditReq.setUserName(actorId);
+            auditReq.setAction(AuditActions.DELETE);
+            auditReq.setTableName(entity.getTableName());
+            auditReq.setRecordId(entity.getAuditRecordId());
+            auditReq.setChanges(deleteData);
+            return auditReq;
+        }
+        return null;
+    }
+
 
     /**
      * Audits and saves delete if delete audit data exists

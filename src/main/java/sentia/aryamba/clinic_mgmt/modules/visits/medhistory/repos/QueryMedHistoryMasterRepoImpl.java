@@ -2,194 +2,183 @@ package sentia.aryamba.clinic_mgmt.modules.visits.medhistory.repos;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
-import jakarta.persistence.Query;
+import jakarta.persistence.TypedQuery;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.text.StringSubstitutor;
 import org.springframework.stereotype.Repository;
-import sentia.aryamba.clinic_mgmt.constants.EntityConst;
-import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
-import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.constants.MedHistoryMasterConst;
-import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.constants.MedHistoryMasterOptionConst;
-import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.entities.MedHistoryCategory;
-import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.entities.MedHistoryInputType;
+import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedDbRes;
+import sentia.aryamba.clinic_mgmt.modules.commons.models.SortCriteria;
+import sentia.aryamba.clinic_mgmt.modules.commons.models.SortDirection;
+import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.QueryMedHistoryReq;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.projs.MedHistoryMasterListProj;
-import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.specs.QueryMedHistoryMasterSpecs;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 /**
- * Repository implementation for querying medical history master records with filtering and pagination.
- *
- * <p>Retrieves medical history master records with their associated options by joining
- * med_history_master and med_history_master_option tables. Supports filtering by facility,
- * category, and search criteria. Aggregates multiple options per master into JSON arrays.
- *
- * @see QueryMedHistoryMasterSpecs for available filter options
- * @see MedHistoryMasterListProj for the projection structure
+ * Custom JPA repository implementation for dynamic querying of MedHistoryMaster records.
+ * Code Review: COMPLETED
  */
 @Repository
 @Slf4j
 public class QueryMedHistoryMasterRepoImpl implements QueryMedHistoryMasterRepo {
 
+    private static final String DATA_QUERY_TEMPLATE = """
+            SELECT new sentia.aryamba.clinic_mgmt.modules.visits.medhistory.projs.MedHistoryMasterListProj(
+                m.medHistoryMasterId, m.category, m.name, m.inputType,
+                m.displayDefault, m.displayOrder, m.isActive, m.createdAt
+            )
+            FROM MedHistoryMasterEntity m
+            WHERE m.facilityId = :facilityId
+            ${additionalWhere}
+            ORDER BY ${orderBy}
+            """;
+
+    private static final String COUNT_QUERY_TEMPLATE = """
+            SELECT COUNT(m.medHistoryMasterId)
+            FROM MedHistoryMasterEntity m
+            WHERE m.facilityId = :facilityId
+            ${additionalWhere}
+            """;
+
+    private static final String DEFAULT_ORDER_BY = "m.category, m.displayOrder ASC, m.name ASC";
+
+    // Sort columns whitelist - only these fields can be used for sorting
+    private static final Map<String, String> SORT_COLUMNS = Map.ofEntries(
+        Map.entry("category", "m.category"),
+        Map.entry("name", "m.name"),
+        Map.entry("displayOrder", "m.displayOrder"),
+        Map.entry("displayDefault", "m.displayDefault"),
+        Map.entry("isActive", "m.isActive"),
+        Map.entry("createdAt", "m.createdAt")
+    );
+
     @PersistenceContext
     private EntityManager em;
 
     /**
-     * Data query template that retrieves medical history master records with aggregated options.
-     * Uses JSON_ARRAYAGG to combine multiple options per master into a single row.
-     */
-    private static final String DATA_QUERY_TEMPLATE = """
-            SELECT
-              mhm.${medHistoryMasterId} AS medHistoryMasterId,
-              mhm.${facilityId} AS facilityId,
-              mhm.${category} AS category,
-              mhm.${name} AS name,
-              mhm.${inputType} AS inputType,
-              JSON_ARRAYAGG(mhmo.${optionName} ORDER BY mhmo.${optionDisplayOrder}) AS optionsJson,
-              mhm.${displayDefault} AS displayDefault,
-              mhm.${displayOrder} AS displayOrder,
-              mhm.${isActive} AS isActive,
-              mhm.${createdAt} AS createdAt
-            FROM ${medHistoryMasterTbl} mhm
-            LEFT JOIN ${medHistoryMasterOptionTbl} mhmo ON mhm.${medHistoryMasterId} = mhmo.${medHistoryMasterId} AND mhmo.${isActive} = true
-            WHERE mhm.${facilityId} = :facilityId
-              ${additionalWhere}
-            GROUP BY mhm.${medHistoryMasterId}, mhm.${facilityId}, mhm.${category},
-                     mhm.${name}, mhm.${inputType}, mhm.${displayDefault},
-                     mhm.${displayOrder}, mhm.${isActive}, mhm.${createdAt}
-            ORDER BY mhm.${displayOrder}, mhm.${name}
-            """;
-
-    /**
-     * Count query for pagination. Returns total number of distinct master records matching the criteria.
-     */
-    private static final String COUNT_QUERY_TEMPLATE = """
-            SELECT COUNT(DISTINCT mhm.${medHistoryMasterId})
-            FROM ${medHistoryMasterTbl} mhm
-            WHERE mhm.${facilityId} = :facilityId
-              ${additionalWhere}
-            """;
-
-    /**
-     * Base placeholder mappings for column and table names used in query templates.
-     */
-    private static final Map<String, String> BASE_PLACEHOLDERS = Map.ofEntries(
-            Map.entry("medHistoryMasterTbl", MedHistoryMasterConst.TBL_MED_HISTORY_MASTER),
-            Map.entry("medHistoryMasterOptionTbl", MedHistoryMasterOptionConst.TBL_MED_HISTORY_MASTER_OPTION),
-            Map.entry("medHistoryMasterId", MedHistoryMasterConst.COL_MED_HISTORY_MASTER_ID),
-            Map.entry("facilityId", MedHistoryMasterConst.COL_FACILITY_ID),
-            Map.entry("category", MedHistoryMasterConst.COL_CATEGORY),
-            Map.entry("name", MedHistoryMasterConst.COL_NAME),
-            Map.entry("inputType", MedHistoryMasterConst.COL_INPUT_TYPE),
-            Map.entry("displayDefault", MedHistoryMasterConst.COL_DISPLAY_DEFAULT),
-            Map.entry("displayOrder", MedHistoryMasterConst.COL_DISPLAY_ORDER),
-            Map.entry("isActive", EntityConst.COL_IS_ACTIVE),
-            Map.entry("createdAt", EntityConst.COL_CREATED_AT),
-            Map.entry("optionName", MedHistoryMasterOptionConst.COL_MHMO_NAME),
-            Map.entry("optionDisplayOrder", MedHistoryMasterOptionConst.COL_MHMO_DISPLAY_ORDER)
-    );
-
-    private static final String SEARCH_FRAGMENT = """
-             AND LOWER(mhm.${name}) LIKE :searchLike
-            """;
-
-    private static final String CATEGORY_FRAGMENT = " AND mhm.${category} IN :categories";
-
-    /**
-     * Queries medical history master records with optional filters and pagination.
-     *
-     * @param specs query specifications including filters and pagination params
-     * @return paginated result containing medical history master records with options
+     * Orchestrates the paginated search by building dynamic JPQL
+     * and executing both data and count queries.
      */
     @Override
-    public PagedRes<MedHistoryMasterListProj> queryMedHistoryMaster(QueryMedHistoryMasterSpecs specs) {
-        specs.normalizePageParams();
+    public PagedDbRes<MedHistoryMasterListProj> queryMedHistoryMaster(Long facilityId, QueryMedHistoryReq req) {
+        Map<String, String> placeholders = buildPlaceholders(req);
+        Map<String, Object> params = buildQueryParams(facilityId, req);
 
-        boolean needsSearch = specs.getSearchQuery() != null && !specs.getSearchQuery().isBlank();
-        boolean hasCategories = specs.getCategory() != null && !specs.getCategory().isEmpty();
+        String dataJpql = StringSubstitutor.replace(DATA_QUERY_TEMPLATE, placeholders);
+        String countJpql = StringSubstitutor.replace(COUNT_QUERY_TEMPLATE, placeholders);
 
-        Map<String, String> placeholders = buildPlaceholders(needsSearch, hasCategories);
-        Map<String, Object> queryParams = buildQueryParams(specs, needsSearch, hasCategories);
+        TypedQuery<MedHistoryMasterListProj> dataQuery = em.createQuery(dataJpql, MedHistoryMasterListProj.class);
+        setQueryParams(dataQuery, params);
+        dataQuery.setFirstResult(req.getPageNumber() * req.getPageSize());
+        dataQuery.setMaxResults(req.getPageSize());
 
-        String dataQuery = StringSubstitutor.replace(DATA_QUERY_TEMPLATE, placeholders);
-        String countQuery = StringSubstitutor.replace(COUNT_QUERY_TEMPLATE, placeholders);
+        TypedQuery<Long> countQuery = em.createQuery(countJpql, Long.class);
+        setQueryParams(countQuery, params);
 
-        List<MedHistoryMasterListProj> results = executeDataQuery(dataQuery, queryParams, specs);
-        Long total = executeCountQuery(countQuery, queryParams);
-
-        return new PagedRes<>(results, total, specs.getPageNumber(), specs.getPageSize());
+        return new PagedDbRes<>(dataQuery.getResultList(), countQuery.getSingleResult());
     }
 
     /**
-     * Builds placeholder map with dynamic WHERE clause fragments based on active filters.
+     * Constructs the conditional 'WHERE' clause fragments based
+     * on the filters provided in the request object.
      */
-    private Map<String, String> buildPlaceholders(boolean needsSearch, boolean hasCategories) {
+    private Map<String, String> buildPlaceholders(QueryMedHistoryReq req) {
         Map<String, String> placeholders = new HashMap<>();
-        StringBuilder additionalWhere = new StringBuilder();
 
-        if (hasCategories) {
-            additionalWhere.append(StringSubstitutor.replace(CATEGORY_FRAGMENT, BASE_PLACEHOLDERS));
-        }
-        if (needsSearch) {
-            additionalWhere.append(StringSubstitutor.replace(SEARCH_FRAGMENT, BASE_PLACEHOLDERS));
+        // Handle sorting with multiple criteria
+        if (req.getSortCriteria() != null && !req.getSortCriteria().isEmpty()) {
+            String orderBy = buildOrderByClause(req.getSortCriteria());
+            if (orderBy != null) {
+                placeholders.put("orderBy", orderBy);
+            } else {
+                placeholders.put("orderBy", DEFAULT_ORDER_BY);
+            }
+        } else {
+            placeholders.put("orderBy", DEFAULT_ORDER_BY);
         }
 
-        placeholders.put("additionalWhere", additionalWhere.toString());
+        StringBuilder where = new StringBuilder();
+
+        if (req.getCategories() != null && !req.getCategories().isEmpty()) {
+            where.append(" AND m.category IN :categories");
+        }
+        if (req.getIsActive() != null) {
+            where.append(" AND m.isActive = :isActive");
+        }
+        if (req.getSearchQuery() != null && !req.getSearchQuery().isBlank()) {
+            where.append(" AND LOWER(m.name) LIKE :searchLike");
+        }
+
+        placeholders.put("additionalWhere", where.toString());
         return placeholders;
     }
 
     /**
-     * Builds query parameter map from specifications.
+     * Builds the ORDER BY clause from the provided sort criteria.
+     * Only whitelisted columns are allowed for security (SQL injection prevention).
      */
-    private Map<String, Object> buildQueryParams(QueryMedHistoryMasterSpecs specs, boolean needsSearch, boolean hasCategories) {
+    private String buildOrderByClause(java.util.List<SortCriteria> sortCriteriaList) {
+        if (sortCriteriaList == null || sortCriteriaList.isEmpty()) {
+            return null;
+        }
+
+        StringBuilder orderBy = new StringBuilder();
+        boolean first = true;
+
+        for (SortCriteria sortCriteria : sortCriteriaList) {
+            if (sortCriteria.getField() == null || sortCriteria.getField().trim().isEmpty()) {
+                continue;
+            }
+
+            String columnMapping = SORT_COLUMNS.get(sortCriteria.getField());
+            if (columnMapping == null) {
+                // Skip invalid sort fields (security - prevents SQL injection)
+                continue;
+            }
+
+            if (!first) {
+                orderBy.append(", ");
+            }
+            first = false;
+
+            orderBy.append(columnMapping);
+            orderBy.append(" ");
+            orderBy.append(sortCriteria.getDirection() != null ? sortCriteria.getDirection().name() : SortDirection.ASC.name());
+        }
+
+        return !orderBy.isEmpty() ? orderBy.toString() : null;
+    }
+
+    /**
+     * Maps request values to a parameter map, ensuring search
+     * queries are lower-cased and wrapped in wildcards.
+     */
+    private Map<String, Object> buildQueryParams(Long facilityId, QueryMedHistoryReq req) {
         Map<String, Object> params = new HashMap<>();
-        params.put("facilityId", specs.getFacilityId());
+        params.put("facilityId", facilityId);
 
-        if (hasCategories) {
-            params.put("categories", specs.getCategory());
+        if (req.getCategories() != null && !req.getCategories().isEmpty()) {
+            params.put("categories", req.getCategories());
         }
-        if (needsSearch) {
-            params.put("searchLike", "%" + specs.getSearchQuery().toLowerCase() + "%");
+        if (req.getIsActive() != null) {
+            params.put("isActive", req.getIsActive());
         }
-
+        if (req.getSearchQuery() != null && !req.getSearchQuery().isBlank()) {
+            params.put("searchLike", "%" + req.getSearchQuery().toLowerCase() + "%");
+        }
         return params;
     }
 
     /**
-     * Executes data query with pagination and maps results to projection objects.
+     * Iterates through the parameters required by the compiled JPQL
+     * and binds them from the provided parameter map.
      */
-    private List<MedHistoryMasterListProj> executeDataQuery(String sql, Map<String, Object> params,
-                                                             QueryMedHistoryMasterSpecs specs) {
-        Query query = em.createNativeQuery(sql);
-        params.forEach(query::setParameter);
-        query.setFirstResult(specs.getPageNumber() * specs.getPageSize());
-        query.setMaxResults(specs.getPageSize());
-
-        @SuppressWarnings("unchecked")
-        List<Object[]> rows = query.getResultList();
-
-        return rows.stream().map(row -> new MedHistoryMasterListProj(
-                ((Number) row[0]).longValue(), // medHistoryMasterId
-                ((Number) row[1]).longValue(), // facilityId
-                MedHistoryCategory.valueOf((String) row[2]), // category
-                (String) row[3], // name
-                MedHistoryInputType.valueOf((String) row[4]), // inputType
-                (String) row[5], // optionsJson
-                (Boolean) row[6], // displayDefault
-                (Integer) row[7], // displayOrder
-                (Boolean) row[8], // isActive
-                ((java.sql.Timestamp) row[9]).toLocalDateTime() // createdAt
-        )).toList();
-    }
-
-    /**
-     * Executes count query for pagination total.
-     */
-    private Long executeCountQuery(String sql, Map<String, Object> params) {
-        Query query = em.createNativeQuery(sql);
-        params.forEach(query::setParameter);
-        return ((Number) query.getSingleResult()).longValue();
+    private void setQueryParams(TypedQuery<?> query, Map<String, Object> params) {
+        query.getParameters().forEach(p -> {
+            if (p.getName() != null && params.containsKey(p.getName())) {
+                query.setParameter(p.getName(), params.get(p.getName()));
+            }
+        });
     }
 }

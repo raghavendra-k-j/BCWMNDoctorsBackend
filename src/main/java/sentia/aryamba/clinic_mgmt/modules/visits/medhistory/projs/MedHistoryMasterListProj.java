@@ -9,17 +9,19 @@ import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.entities.MedHistoryI
 
 import java.time.LocalDateTime;
 
+/**
+ * JPQL Projection for listing medical history master records with basic details
+ * Code Review: COMPLETED
+ */
 @AllArgsConstructor
 @NoArgsConstructor
 @Getter
 @Setter
 public class MedHistoryMasterListProj {
     private Long medHistoryMasterId;
-    private Long facilityId;
     private MedHistoryCategory category;
     private String name;
     private MedHistoryInputType inputType;
-    private String optionsStr;
     private Boolean displayDefault;
     private Integer displayOrder;
     private Boolean isActive;

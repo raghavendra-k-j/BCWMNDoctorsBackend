@@ -1,4 +1,4 @@
-package sentia.aryamba.clinic_mgmt.modules.visits.medhistory.api.models;
+package sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models;
 
 import java.util.List;
 
