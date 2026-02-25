@@ -50,6 +50,8 @@ public class PatientMedHistoryPersistApi {
     /**
      * Main entry point for upserting patient medical history records.
      * Handles batch operations for create, update, and delete with proper auditing.
+     * Uses MANDATORY propagation to ensure this operation runs within
+     * an existing transaction context from the calling service layer.
      * <p>
      * Decision Logic:
      * - Empty value + existing ID → DELETE
@@ -192,6 +194,20 @@ public class PatientMedHistoryPersistApi {
     //#endregion
 
 
+    //#region Helper Methods
+
+    /**
+     * Checks if the given input type is a SELECT type (SINGLE_SELECT or MULTI_SELECT).
+     * This is a helper method to avoid repeating the same check in multiple places.
+     * Code Review: COMPLETED
+     */
+    private boolean isSelectType(MedHistoryInputType inputType) {
+        return inputType == MedHistoryInputType.SINGLE_SELECT || inputType == MedHistoryInputType.MULTI_SELECT;
+    }
+
+    //#endregion
+
+
     //#region Item Processing
 
     /**
@@ -279,6 +295,7 @@ public class PatientMedHistoryPersistApi {
      * Determines if the item has an empty value based on its input type.
      * For FREE_TEXT: checks if textValue is null or blank.
      * For SELECT types: checks if selectedOptionIds is null or empty.
+     * Also validates that all selected option IDs belong to the master and are not duplicated.
      * Code Review: COMPLETED
      */
     private boolean validateAndCheckIsEmpty(MedHistoryInputType inputType, PatientMedHistoryUpsertReq.Item item, MedHistoryMasterDto masterDto) {
@@ -290,10 +307,18 @@ public class PatientMedHistoryPersistApi {
                         .map(MedHistoryMasterOptionEntity::getMedHistoryMasterOptionId)
                         .collect(Collectors.toSet());
 
+                // Validate that all selected option IDs belong to the master
                 item.getSelectedOptionIds().forEach(id -> {
                     if (!validIds.contains(id))
                         throw new IllegalArgumentException("Invalid option ID " + id + " does not belong to this medical history master");
                 });
+
+                // Validate that there are no duplicate option IDs
+                Set<Long> selectedIdsSet = new HashSet<>(item.getSelectedOptionIds());
+                if (selectedIdsSet.size() != item.getSelectedOptionIds().size()) {
+                    throw new IllegalArgumentException("Duplicate option IDs provided in selectedOptionIds");
+                }
+
                 yield false;
             }
         };
@@ -327,7 +352,13 @@ public class PatientMedHistoryPersistApi {
 
         // For SELECT types, create option entities for each selected option ID, linking them with the tempId. Validate that all selected option IDs belong to the master.
         List<PatientMedHistoryOptionEntity> optionsToInsert = new ArrayList<>();
-        boolean isSelect = masterDto.entity().getInputType() == MedHistoryInputType.SINGLE_SELECT || masterDto.entity().getInputType() == MedHistoryInputType.MULTI_SELECT;
+        boolean isSelect = isSelectType(masterDto.entity().getInputType());
+
+        // Explicit validation: SELECT types must have selectedOptionIds provided
+        if (isSelect && CollectionUtils.isEmpty(item.getSelectedOptionIds())) {
+            throw new IllegalArgumentException("selectedOptionIds must be provided for SELECT input type");
+        }
+
         if (!CollectionUtils.isEmpty(item.getSelectedOptionIds()) && isSelect) {
             for (Long optionId : item.getSelectedOptionIds()) {
                 PatientMedHistoryOptionEntity option = new PatientMedHistoryOptionEntity();
@@ -337,8 +368,8 @@ public class PatientMedHistoryPersistApi {
             }
         }
 
-        // Create Dto for batch processing at the end
-        PatientMedHistoryCreateDto medHistoryCreateDto = new PatientMedHistoryCreateDto(entity, optionsToInsert);
+        // Create Dto for batch processing at the end with defensive copy of options list
+        PatientMedHistoryCreateDto medHistoryCreateDto = new PatientMedHistoryCreateDto(entity, new ArrayList<>(optionsToInsert));
         createDtos.add(medHistoryCreateDto);
     }
 
@@ -381,7 +412,7 @@ public class PatientMedHistoryPersistApi {
         // For SELECT types,
         // Determine which options to delete (exist in DB but not in new selection)
         // Determine which options to insert (in new selection but not in DB)
-        boolean isSelect = masterDto.entity().getInputType() == MedHistoryInputType.SINGLE_SELECT || masterDto.entity().getInputType() == MedHistoryInputType.MULTI_SELECT;
+        boolean isSelect = isSelectType(masterDto.entity().getInputType());
         if (isSelect) {
             processOptionChanges(
                     existingDto.options(),
@@ -403,13 +434,13 @@ public class PatientMedHistoryPersistApi {
             }
         }
 
-        // Aggregate the update DTO for batch processing at the end
+        // Aggregate the update DTO for batch processing at the end with defensive copies of lists
         PatientMedHistoryUpdateChangesDto changesDto = new PatientMedHistoryUpdateChangesDto(
                 entity,
                 entityUpdateAuditReq,
-                optionsToDelete,
-                optionsDeleteAuditReqs,
-                optionsToInsert
+                new ArrayList<>(optionsToDelete),
+                new ArrayList<>(optionsDeleteAuditReqs),
+                new ArrayList<>(optionsToInsert)
         );
         updateChangesDtos.add(changesDto);
     }
@@ -420,14 +451,14 @@ public class PatientMedHistoryPersistApi {
      * Code Review: COMPLETED
      */
     private void handleDelete(
-            PatientMedHistoryDto existingMasterDto,
+            PatientMedHistoryDto existingPatientDto,
             List<PatientMedHistoryDeleteDto> deleteDtos,
             Long actorId
     ) {
-        PatientMedHistoryEntity entityToDelete = existingMasterDto.entity();
+        PatientMedHistoryEntity entityToDelete = existingPatientDto.entity();
 
         // If there are options to delete, prepare audit requests for them as well
-        List<PatientMedHistoryOptionEntity> optionsToDelete = existingMasterDto.options();
+        List<PatientMedHistoryOptionEntity> optionsToDelete = existingPatientDto.options();
         List<AuditReq> optionAuditReqs = new ArrayList<>();
         if (!CollectionUtils.isEmpty(optionsToDelete)) {
             for (PatientMedHistoryOptionEntity option : optionsToDelete) {
@@ -441,12 +472,12 @@ public class PatientMedHistoryPersistApi {
         // Prepare audit request for the entity deletion
         AuditReq entityDeleteAuditReq = auditHelperService.prepareAuditDelete(entityToDelete, UserType.STAFF, String.valueOf(actorId));
 
-        // Aggregate into delete DTO for batch processing
+        // Aggregate into delete DTO for batch processing with defensive copies of lists
         PatientMedHistoryDeleteDto patientMedHistoryDeleteDto = new PatientMedHistoryDeleteDto(
                 entityToDelete,
                 entityDeleteAuditReq,
-                optionsToDelete,
-                optionAuditReqs
+                new ArrayList<>(optionsToDelete),
+                new ArrayList<>(optionAuditReqs)
         );
         deleteDtos.add(patientMedHistoryDeleteDto);
     }
