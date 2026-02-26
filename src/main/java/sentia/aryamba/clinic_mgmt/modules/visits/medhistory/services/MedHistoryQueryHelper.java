@@ -76,7 +76,6 @@ public class MedHistoryQueryHelper {
                                                                @NotNull List<Long> masterIds,
                                                                @NotNull MedHistoryCategory category) {
         // Fetch all parent entities
-//        var masterEntities = medHistoryMasterRepo.findAllByFacilityIdAndIdIn(facilityId, masterIds);
         List<MedHistoryMasterEntity> masterEntities;
         if (category != null) {
             masterEntities = medHistoryMasterRepo.findAllByFacilityIdAndMedHistoryMasterIdInAndCategory(facilityId, masterIds, category);
@@ -172,7 +171,7 @@ public class MedHistoryQueryHelper {
             if (visitId == null) {
                 // If visit id is not provided, we are fetching wrt the patient and category
                 patientMedHistoryEntities = patientMedHistoryRepo
-                        .findAllByPatientIdAndVisitCategoryAndMedHistoryCategory(
+                        .findAllByPatientIdAndVisitCategoryAndMedHistoryCategoryAndVisitIdNull(
                                 patientId,
                                 visitCategory,
                                 medHistoryCategory

@@ -85,8 +85,9 @@ public interface PatientMedHistoryRepo extends JpaRepository<PatientMedHistoryEn
             WHERE p.patientId = :patientId
             AND p.visitCategory = :visitCategory
             AND m.category = :category
+            AND p.visitId IS NULL
             """)
-    List<PatientMedHistoryEntity> findAllByPatientIdAndVisitCategoryAndMedHistoryCategory(
+    List<PatientMedHistoryEntity> findAllByPatientIdAndVisitCategoryAndMedHistoryCategoryAndVisitIdNull(
             @Param("patientId") String patientId,
             @Param("visitCategory") VisitCategory visitCategory,
             @Param("category") MedHistoryCategory category

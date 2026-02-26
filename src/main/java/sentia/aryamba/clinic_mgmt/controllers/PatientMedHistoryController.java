@@ -19,6 +19,8 @@ import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.QueryPatientM
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.services.PatientMedHistoryPersistApi;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.services.QueryPatientMedHistoryApi;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.services.VisitCategoryMedHistorySummaryApi;
+import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.services.VisitPrescriptionSummaryApi;
+import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.VisitPrescriptionSummary;
 
 import java.util.List;
 
@@ -39,6 +41,7 @@ public class PatientMedHistoryController {
     private final PatientMedHistoryPersistApi patientMedHistoryPersistApi;
     private final QueryPatientMedHistoryApi queryPatientMedHistoryApi;
     private final VisitCategoryMedHistorySummaryApi visitCategoryMedHistorySummaryApi;
+    private final VisitPrescriptionSummaryApi visitPrescriptionSummaryApi;
 
     //#region Batch Upsert
     @PostMapping("/batch-upsert")
@@ -101,6 +104,19 @@ public class PatientMedHistoryController {
                 visitCategory,
                 medHistoryCategory
         );
+        return ResponseEntity.ok(result);
+    }
+    //#endregion
+
+    //#region Prescription Summary
+    @GetMapping("/prescription-summary/{patientId}")
+    @Operation(summary = "Query summary of patient prescriptions aggregated by visit")
+    public ResponseEntity<List<VisitPrescriptionSummary>> queryPrescriptionSummary(
+            HttpServletRequest request,
+            @PathVariable String patientId
+    ) {
+        currentActorService.requireStaffFromRequest(request);
+        List<VisitPrescriptionSummary> result = visitPrescriptionSummaryApi.queryPrescriptionSummary(patientId);
         return ResponseEntity.ok(result);
     }
     //#endregion
