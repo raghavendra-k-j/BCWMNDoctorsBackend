@@ -18,4 +18,5 @@ public class QueryMedHistoryReq extends SearchablePagedReq {
     private List<MedHistoryCategory> categories;
     private Boolean isActive;
     private List<SortCriteria> sortCriteria;
+    private Boolean ignorePagination;
 }

@@ -70,8 +70,12 @@ public class QueryMedHistoryMasterRepoImpl implements QueryMedHistoryMasterRepo 
 
         TypedQuery<MedHistoryMasterListProj> dataQuery = em.createQuery(dataJpql, MedHistoryMasterListProj.class);
         setQueryParams(dataQuery, params);
-        dataQuery.setFirstResult(req.getPageNumber() * req.getPageSize());
-        dataQuery.setMaxResults(req.getPageSize());
+
+        // Apply pagination only if ignorePagination is not explicitly set to true
+        if (req.getIgnorePagination() == null || !req.getIgnorePagination()) {
+            dataQuery.setFirstResult(req.getPageNumber() * req.getPageSize());
+            dataQuery.setMaxResults(req.getPageSize());
+        }
 
         TypedQuery<Long> countQuery = em.createQuery(countJpql, Long.class);
         setQueryParams(countQuery, params);

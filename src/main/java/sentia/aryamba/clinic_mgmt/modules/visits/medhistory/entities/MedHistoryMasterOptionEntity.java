@@ -27,6 +27,7 @@ import java.util.List;
 public class MedHistoryMasterOptionEntity implements AuditTrackable<MedHistoryMasterOptionEntity>, Cloneable {
 
     @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = MedHistoryMasterOptionConst.COL_MED_HISTORY_MASTER_OPTION_ID)
     private Long medHistoryMasterOptionId;
 

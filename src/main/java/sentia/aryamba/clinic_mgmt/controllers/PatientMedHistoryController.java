@@ -7,16 +7,18 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
-import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.*;
+import sentia.aryamba.clinic_mgmt.modules.visits.common.entities.VisitCategory;
+import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.entities.MedHistoryCategory;
+import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.PatientMedHistoryRes;
+import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.VisitCategoryMedHistorySummary;
+import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.PatientMedHistoryUpsertReq;
+import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.QueryPatientMedHistoryReq;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.services.PatientMedHistoryPersistApi;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.services.QueryPatientMedHistoryApi;
-import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.services.QueryVisitMedHistoryApi;
+import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.services.VisitCategoryMedHistorySummaryApi;
 
 import java.util.List;
 
@@ -36,7 +38,7 @@ public class PatientMedHistoryController {
     private final CurrentActorService currentActorService;
     private final PatientMedHistoryPersistApi patientMedHistoryPersistApi;
     private final QueryPatientMedHistoryApi queryPatientMedHistoryApi;
-    private final QueryVisitMedHistoryApi queryVisitMedHistoryApi;
+    private final VisitCategoryMedHistorySummaryApi visitCategoryMedHistorySummaryApi;
 
     //#region Batch Upsert
     @PostMapping("/batch-upsert")
@@ -85,14 +87,20 @@ public class PatientMedHistoryController {
     //#endregion
 
     //#region Visit Summary
-    @PostMapping("/visit-summary")
-    @Operation(summary = "Query visit-level medical history summary grouped by visit")
-    public ResponseEntity<List<PatientMedHistorySummaryList>> queryVisitMedHistorySummary(
+    @GetMapping("/visit-category-summary/{patientId}/{visitCategory}/{medHistoryCategory}")
+    @Operation(summary = "Query summary of patient medical history records for a given visit category and medical history category. Returns count of records for each item in the category.")
+    public ResponseEntity<List<VisitCategoryMedHistorySummary>> queryVisitCategoryMedHistorySummary(
             HttpServletRequest request,
-            @Valid @RequestBody PatientMedHistorySummaryListReq req
+            @PathVariable String patientId,
+            @PathVariable VisitCategory visitCategory,
+            @PathVariable MedHistoryCategory medHistoryCategory
     ) {
         currentActorService.requireStaffFromRequest(request);
-        List<PatientMedHistorySummaryList> result = queryVisitMedHistoryApi.queryVisitMedHistorySummary(req);
+        List<VisitCategoryMedHistorySummary> result = visitCategoryMedHistorySummaryApi.queryVisitCategoryMedHistorySummary(
+                patientId,
+                visitCategory,
+                medHistoryCategory
+        );
         return ResponseEntity.ok(result);
     }
     //#endregion

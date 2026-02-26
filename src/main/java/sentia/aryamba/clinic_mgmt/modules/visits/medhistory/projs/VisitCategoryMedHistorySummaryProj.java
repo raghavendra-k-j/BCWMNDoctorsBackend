@@ -16,7 +16,7 @@ import java.time.LocalDate;
 @NoArgsConstructor
 @Getter
 @Setter
-public class VisitMedHistorySummaryProj {
+public class VisitCategoryMedHistorySummaryProj {
     private Long visitId;
     private Long visitNo;
     private LocalDate visitDate;

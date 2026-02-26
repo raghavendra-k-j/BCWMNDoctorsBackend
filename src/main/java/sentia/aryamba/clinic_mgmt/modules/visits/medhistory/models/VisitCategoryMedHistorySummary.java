@@ -1,12 +1,12 @@
 package sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models;
 
-import java.time.LocalDate;
-import java.util.List;
-
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+
+import java.time.LocalDate;
+import java.util.List;
 
 
 /**
@@ -17,7 +17,7 @@ import lombok.Setter;
 @NoArgsConstructor
 @Getter
 @Setter
-public class PatientMedHistorySummaryList {
+public class VisitCategoryMedHistorySummary {
     private Long visitId;
     private Long visitNo;
     private LocalDate visitDate;

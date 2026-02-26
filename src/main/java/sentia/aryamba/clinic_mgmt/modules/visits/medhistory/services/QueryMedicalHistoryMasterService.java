@@ -46,20 +46,31 @@ public class QueryMedicalHistoryMasterService {
     /**
      * Handles the master list query by normalizing request parameters,
      * executing the repository search, and enriching results with options.
+     * Code Review: COMPLETED
      */
     public PagedRes<MedHistoryMasterListItem> queryMedicalHistoryMaster(@NotNull CurrentStaff actor, @Valid QueryMedHistoryReq req) {
         req = (req == null) ? new QueryMedHistoryReq() : req;
         StringTrimmer.trimAllStringsToNull(req);
-        req.normalizePageParams();
+
+        // Only normalize page params if pagination is not ignored
+        if (req.getIgnorePagination() == null || !req.getIgnorePagination()) {
+            req.normalizePageParams();
+        }
 
         PagedDbRes<MedHistoryMasterListProj> dbRes = medHistoryMasterRepo.queryMedHistoryMaster(actor.getFacilityId(), req);
         List<MedHistoryMasterListItem> items = assembleListItems(dbRes.getContent());
 
         PagedRes<MedHistoryMasterListItem> pagedRes = new PagedRes<>();
         pagedRes.setContent(items);
-        pagedRes.setPageNumber(req.getPageNumber());
-        pagedRes.setPageSize(req.getPageSize());
-        pagedRes.setTotalElements(dbRes.getTotalElements());
+
+        // Set pagination metadata only if pagination is not ignored
+        if (req.getIgnorePagination() == null || !req.getIgnorePagination()) {
+            pagedRes.setPageNumber(req.getPageNumber());
+            pagedRes.setPageSize(req.getPageSize());
+            pagedRes.setTotalElements(dbRes.getTotalElements());
+        } else {
+            pagedRes.setTotalElements((long) items.size());
+        }
         return pagedRes;
     }
 

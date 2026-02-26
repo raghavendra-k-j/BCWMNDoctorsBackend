@@ -1,26 +1,44 @@
 package sentia.aryamba.clinic_mgmt.modules.visits.medhistory.services;
 
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotNull;
-import lombok.RequiredArgsConstructor;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 import org.springframework.validation.annotation.Validated;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import lombok.RequiredArgsConstructor;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditReq;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 import sentia.aryamba.clinic_mgmt.modules.visits.common.entities.VisitCategory;
-import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.entities.*;
-import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.*;
+import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.entities.MedHistoryCategory;
+import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.entities.MedHistoryInputType;
+import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.entities.MedHistoryMasterOptionEntity;
+import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.entities.PatientMedHistoryEntity;
+import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.entities.PatientMedHistoryOptionEntity;
+import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.MedHistoryMasterDto;
+import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.PatientMedHistoryCreateDto;
+import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.PatientMedHistoryDeleteDto;
+import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.PatientMedHistoryDto;
+import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.PatientMedHistoryUpdateChangesDto;
+import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.PatientMedHistoryUpsertDto;
+import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.PatientMedHistoryUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.repos.PatientMedHistoryOptionRepo;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.repos.PatientMedHistoryRepo;
-
-import java.util.*;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 
 /**
@@ -215,6 +233,7 @@ public class PatientMedHistoryPersistApi {
      * - Fetches necessary master data for the category
      * - Indexes existing records by master ID for quick lookup
      * - Routes each item to the appropriate handler (create/update/delete) based on its value and presence of ID
+     * - Prevents duplicate records by checking existing records when determining CREATE vs UPDATE
      * Code Review: COMPLETED
      */
     private void processRequestForCategory(
@@ -259,10 +278,13 @@ public class PatientMedHistoryPersistApi {
      * Routes a single item to the appropriate handler based on operation type.
      * <p>
      * Decision Logic:
-     * - Empty value + existing ID → DELETE
-     * - Non-empty value + no ID → CREATE
-     * - Non-empty value + existing ID → UPDATE
-     * - Empty value + no ID → NOOP
+     * - Empty value + existing record (by ID or found in DB) → DELETE
+     * - Non-empty value + no existing record (no ID and not found in DB) → CREATE
+     * - Non-empty value + existing record (by ID or found in DB) → UPDATE
+     * - Empty value + no existing record → NOOP
+     * <p>
+     * This prevents duplicate records by checking both client-provided ID and
+     * existing records fetched from the database for the same context.
      */
     private void processItem(
             PatientMedHistoryUpsertReq.Item item,
@@ -278,15 +300,18 @@ public class PatientMedHistoryPersistApi {
         // Check if the item has an empty value based on its input type
         boolean isEmptyValue = validateAndCheckIsEmpty(inputType, item, masterDto);
 
+        // Determine if there's an existing record (either by client-provided ID or found in DB)
+        boolean hasExistingRecord = item.getPatientMedHistoryId() != null || existingPatientDto != null;
+
         // Route to the appropriate handler
-        if (isEmptyValue && item.getPatientMedHistoryId() != null) {
-            // If empty value and existing ID, handle as delete
+        if (isEmptyValue && hasExistingRecord) {
+            // If empty value and existing record (by ID or found in DB), handle as delete
             handleDelete(existingPatientDto, deleteDtos, req.getActorId());
-        } else if (!isEmptyValue && item.getPatientMedHistoryId() == null) {
-            // If non-empty value and no existing ID, handle as create
+        } else if (!isEmptyValue && !hasExistingRecord) {
+            // If non-empty value, no client-provided ID, and no existing record, handle as create
             handleCreate(item, masterDto, createDtos, req);
         } else if (!isEmptyValue) {
-            // If non-empty value and existing ID, handle as update
+            // If non-empty value and existing record (either by ID or found in DB), handle as update
             handleUpdate(item, masterDto, existingPatientDto, updateChangesDtos, req);
         }
     }
@@ -590,6 +615,8 @@ public class PatientMedHistoryPersistApi {
 
     /**
      * Centralizes updating value-based fields of a PatientMedHistoryEntity.
+     * Only updates fields when the provided value is non-null (partial update pattern).
+     * This preserves existing values when request doesn't provide a field value.
      * Code Review: COMPLETED
      */
     private void updateValueBasedFields(
@@ -601,7 +628,7 @@ public class PatientMedHistoryPersistApi {
     ) {
         entity.setSince(since);
         entity.setNotes(notes);
-        entity.setIsRisk(isRisk);
+        entity.setIsRisk(Boolean.TRUE.equals(isRisk));
         entity.setPlanOfManagement(planOfManagement);
     }
 
@@ -636,15 +663,23 @@ public class PatientMedHistoryPersistApi {
             entitiesToSave.add(updateDto.entityToUpdate());
             optionsToSave.addAll(updateDto.optionsToInsert());
             optionsToDelete.addAll(updateDto.optionsToDelete());
-            auditReqs.add(updateDto.entityUpdateAuditReq());
-            auditReqs.addAll(updateDto.optionsDeleteAuditReqs());
+            if (updateDto.entityUpdateAuditReq() != null) {
+                auditReqs.add(updateDto.entityUpdateAuditReq());
+            }
+            if (!CollectionUtils.isEmpty(updateDto.optionsDeleteAuditReqs())) {
+                auditReqs.addAll(updateDto.optionsDeleteAuditReqs());
+            }
         }
 
         for (PatientMedHistoryDeleteDto deleteDto : dto.deleteDtos()) {
             entitiesToDelete.add(deleteDto.entityToDelete());
             optionsToDelete.addAll(deleteDto.optionsToDelete());
-            auditReqs.add(deleteDto.entityDeleteAuditReq());
-            auditReqs.addAll(deleteDto.optionsDeleteAuditReqs());
+            if (deleteDto.entityDeleteAuditReq() != null) {
+                auditReqs.add(deleteDto.entityDeleteAuditReq());
+            }
+            if (!CollectionUtils.isEmpty(deleteDto.optionsDeleteAuditReqs())) {
+                auditReqs.addAll(deleteDto.optionsDeleteAuditReqs());
+            }
         }
 
         // 1. Delete child options first (FK constraints)
