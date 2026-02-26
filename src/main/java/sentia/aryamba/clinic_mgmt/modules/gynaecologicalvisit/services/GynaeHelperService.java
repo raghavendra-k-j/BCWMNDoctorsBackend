@@ -6,9 +6,6 @@ import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.context.GynaecologyVisitUpsertContext;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.entity.*;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models.*;
-import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.entity.MedicalHistoryData;
-import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.models.MedicalHistoryDataCreateReq;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.CurrentPregnancyRepo;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.InvestigationHistoryEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.PrescriptionDetailsEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.InvestigationReq;
@@ -22,8 +19,6 @@ import java.util.Map;
 @Service
 @RequiredArgsConstructor
 public class GynaeHelperService {
-
-    private final CurrentPregnancyRepo currentPregnancyRepo;
 
 
     VisitHeaderEntity buildVisitHeaderEntity(VisitHeaderReq req, GynaecologyVisitUpsertContext ctx) {
@@ -338,66 +333,6 @@ public class GynaeHelperService {
 
             return diagnosisEntity;
         }).toList();
-    }
-
-
-    List<MedicalHistoryData> buildMedicalHistoryEntities(
-            List<MedicalHistoryDataCreateReq> list,
-            VisitHeaderEntity visit,
-            GynaecologyVisitUpsertContext ctx) {
-
-        if (list == null || list.isEmpty()) {
-            return List.of();
-        }
-
-        CurrentStaff actor = ctx.getActor();
-        Map<Integer, MedicalHistoryData> existingMap =
-                ctx.getExistingMedicalHistoryMap();
-
-        return list.stream().map(req -> {
-
-            MedicalHistoryData p;
-
-            if (ctx.isUpdate() && existingMap != null) {
-                p = existingMap.get(req.getMedicalHistoryMasterId());
-            } else {
-                p = null;
-            }
-
-            if (p == null) {
-                // NEW ROW
-                p = new MedicalHistoryData();
-
-                p.setPatientId(visit.getPatientId());
-                p.setVisitId(visit.getVisitId());
-                p.setVisitType(visit.getVisitType());
-                p.setFacilityId(visit.getFacilityId());
-                p.setPregnancyNo(getPregnacyNumber(visit.getPatientId()));
-                p.setMedicalHistoryMasterId(req.getMedicalHistoryMasterId());
-                p.setName(req.getName());
-                p.setCategory(req.getCategory());
-                p.setCreatedBy(actor.getId());
-            }
-
-            // UPDATE (common fields)
-            p.setMeddSelectedOption(req.getMeddSelectedOption());
-            p.setMeddSince(req.getMeddSince());
-            p.setMeddNotes(req.getMeddNotes());
-            p.setMeddIsRisk(req.getMeddIsRisk());
-            p.setMeddPlanOfManagement(req.getMeddPlanOfManagement());
-            p.setMeddComments(req.getMeddComments());
-            p.setUpdatedBy(actor.getId());
-            ;
-
-            return p;
-        }).toList();
-    }
-
-    private Integer getPregnacyNumber(@NotNull String patientId) {
-        Integer pregnancyNo = currentPregnancyRepo.findPatientCurrentPregId(patientId);
-
-        return pregnancyNo;
-
     }
 
 

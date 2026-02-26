@@ -23,7 +23,7 @@ public class CompleteGynaecologyVisitDetails {
     List<DiagnosisFollowupEntity> diagnosisFollowupEntityList;
     ExaminationEntity examinationEntity;
     GynaecologyEntity gynaecologyEntity;
-    List<MedicalHistoryData> medicalHistoryDataList;
+    Map<MedHistoryCategory, List<PatientMedHistoryItem>> medicalHistoryByCategory;
     List<PrescriptionDetailsEntity> prescriptionDetailsEntities;
     List<InvestigationHistoryEntity> investigationHistoryEntity;
 

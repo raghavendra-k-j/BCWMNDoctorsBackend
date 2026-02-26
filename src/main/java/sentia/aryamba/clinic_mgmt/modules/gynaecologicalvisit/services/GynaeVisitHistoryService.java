@@ -95,7 +95,7 @@ public class GynaeVisitHistoryService {
 
 
 
-        return new CompleteGynaecologyVisitDetails(visit,diagnosisEntityList,diagnosisFollowupEntityList,examinationEntity,gynaecologyEntity,medicalHistoryDataList,prescriptions,
+        return new CompleteGynaecologyVisitDetails(visit,diagnosisEntityList,diagnosisFollowupEntityList, examinationEntity,gynaecologyEntity,null,prescriptions,
                 investigations);
                // ,patientEntity.get().getPatientId(),patientEntity.get().getName(),patientEntity.get().getAge(),patientEntity.get().getPhone(),patientEntity.get().getDob(),doctorQualification,doctorRegistrationNo);
     }

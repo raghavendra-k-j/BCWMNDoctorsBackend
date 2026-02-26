@@ -1,10 +1,11 @@
 package sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models;
 
 import lombok.Data;
-import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.entity.MedicalHistoryData;
-import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.models.MedicalHistoryDataCreateReq;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.InvestigationReq;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.PrescriptionReq;
+import sentia.aryamba.clinic_mgmt.modules.visits.common.entities.VisitCategory;
+import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.entities.MedHistoryCategory;
+import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.PatientMedHistoryUpsertReq;
 
 import java.util.List;
 
@@ -16,7 +17,7 @@ public class GynaecologyVisitUpsertReq {
     List<DiagnosisFollowUpReq> diagnosisFollowUpReqList;
     ExaminationReq examinationReq;
     GynaecologyReq gynaecologyReq;
-    List<MedicalHistoryDataCreateReq> medicalHistoryDataList;
+    List<PatientMedHistoryUpsertReq> medicalHistoryReqs;
     List<PrescriptionReq> prescriptionReqList;
     List<InvestigationReq> investigationReqList;
 
@@ -51,11 +52,25 @@ public class GynaecologyVisitUpsertReq {
             gynaecologyReq.setVisitId(visitId);
         }
 
-        if (medicalHistoryDataList != null) {
-            medicalHistoryDataList.forEach(mh -> {
+        if (medicalHistoryReqs != null) {
+            medicalHistoryReqs.forEach(mh -> {
                 mh.setPatientId(patientId);
-                mh.setVisitId(visitId);
+                mh.setVisitCategory(VisitCategory.GYNAE);
+                applyVisitIdByCategory(mh, visitId);
             });
+        }
+    }
+
+    /**
+     * Applies visitId based on medical history category.
+     * PERSONAL_HISTORY: pass visitId (visit-specific)
+     * Other categories: null visitId (patient-level for GYNAE)
+     */
+    private void applyVisitIdByCategory(PatientMedHistoryUpsertReq mh, Integer visitId) {
+        if (MedHistoryCategory.PERSONAL_HISTORY.equals(mh.getCategory())) {
+            mh.setVisitId(visitId != null ? visitId.longValue() : null);
+        } else {
+            mh.setVisitId(null);
         }
     }
 
