@@ -34,6 +34,12 @@ public class PrescriptionDetailsDTO {
     private String url;
     private String meanTime;
 
+
+    public Integer getPrescriptionId(){
+        return this.presscriptionId;
+    }
+
+
     public static PrescriptionDetailsDTO toDTO(PrescriptionDetailsEntity entity) {
         if (entity == null) return null;
         PrescriptionDetailsDTO dto = new PrescriptionDetailsDTO();
