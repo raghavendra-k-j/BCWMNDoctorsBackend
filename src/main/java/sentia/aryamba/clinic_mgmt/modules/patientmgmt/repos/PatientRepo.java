@@ -62,4 +62,5 @@ public interface PatientRepo extends JpaRepository<PatientEntity, String>, Query
 
     Optional<PatientEntity> findByPatientId(String patientId);
 
+    boolean existsByFacilityIdAndPatientId(Long facilityId, String patientId);
 }

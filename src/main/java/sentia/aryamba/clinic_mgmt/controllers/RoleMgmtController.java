@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.DeactivateEntityReq;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RoleType;
@@ -86,8 +87,8 @@ public class RoleMgmtController {
     @Operation(summary = "Lookup Roles")
     @PostMapping("/lookup")
     public ResponseEntity<List<RoleBase>> lookupRoles(HttpServletRequest request, @RequestBody(required = false) LookupRolesReq req) {
-        CurrentStaff staff = currentActorService.requireStaffFromRequest(request);
-        List<RoleBase> res = roleQueryService.lookupRoles(staff, req);
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
+        List<RoleBase> res = roleQueryService.lookupRoles(actor, req);
         return ResponseEntity.ok(res);
     }
 

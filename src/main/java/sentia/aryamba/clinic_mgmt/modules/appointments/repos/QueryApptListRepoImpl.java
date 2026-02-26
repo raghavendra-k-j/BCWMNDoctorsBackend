@@ -174,21 +174,27 @@ public class QueryApptListRepoImpl implements QueryApptListRepo {
             StringBuilder searchClause = new StringBuilder();
             searchClause.append(" AND (");
 
-            // Always search by apptId
-            searchClause.append("a.apptId = :queryId");
+            boolean hasNumericQuery = query.matches("\\d+");
+
+            if (hasNumericQuery) {
+                searchClause.append("a.apptId = :queryId");
+            }
 
             // Patient Actor: search in doctor name
             if (isActorPatient) {
-                searchClause.append(" OR LOWER(s.firstName) LIKE :queryPattern");
+                if (hasNumericQuery) searchClause.append(" OR ");
+                searchClause.append("LOWER(s.firstName) LIKE :queryPattern");
                 searchClause.append(" OR LOWER(s.lastName) LIKE :queryPattern");
             }
             // Doctor Actor: search in patient name only (not their own name)
             else if (isActorDoctor) {
-                searchClause.append(" OR LOWER(p.name) LIKE :queryPattern");
+                if (hasNumericQuery) searchClause.append(" OR ");
+                searchClause.append("LOWER(p.name) LIKE :queryPattern");
             }
             // Other Staff (not doctors): search in both patient and doctor name
             else {
-                searchClause.append(" OR LOWER(p.name) LIKE :queryPattern");
+                if (hasNumericQuery) searchClause.append(" OR ");
+                searchClause.append("LOWER(p.name) LIKE :queryPattern");
                 searchClause.append(" OR LOWER(s.firstName) LIKE :queryPattern");
                 searchClause.append(" OR LOWER(s.lastName) LIKE :queryPattern");
             }
@@ -515,21 +521,27 @@ public class QueryApptListRepoImpl implements QueryApptListRepo {
             StringBuilder searchClause = new StringBuilder();
             searchClause.append(" AND (");
 
-            // Always search by apptId
-            searchClause.append("a.apptId = :queryId");
+            boolean hasNumericQuery = query.matches("\\d+");
+
+            if (hasNumericQuery) {
+                searchClause.append("a.apptId = :queryId");
+            }
 
             // Patient Actor: search in doctor name
             if (isActorPatient) {
-                searchClause.append(" OR LOWER(s.firstName) LIKE :queryPattern");
+                if (hasNumericQuery) searchClause.append(" OR ");
+                searchClause.append("LOWER(s.firstName) LIKE :queryPattern");
                 searchClause.append(" OR LOWER(s.lastName) LIKE :queryPattern");
             }
             // Doctor Actor: search in patient name only (not their own name)
             else if (isActorDoctor) {
-                searchClause.append(" OR LOWER(p.name) LIKE :queryPattern");
+                if (hasNumericQuery) searchClause.append(" OR ");
+                searchClause.append("LOWER(p.name) LIKE :queryPattern");
             }
             // Other Staff (not doctors): search in both patient and doctor name
             else {
-                searchClause.append(" OR LOWER(p.name) LIKE :queryPattern");
+                if (hasNumericQuery) searchClause.append(" OR ");
+                searchClause.append("LOWER(p.name) LIKE :queryPattern");
                 searchClause.append(" OR LOWER(s.firstName) LIKE :queryPattern");
                 searchClause.append(" OR LOWER(s.lastName) LIKE :queryPattern");
             }

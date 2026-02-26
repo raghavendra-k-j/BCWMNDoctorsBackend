@@ -19,8 +19,6 @@ import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.entity.*;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models.CompleteGynaecologyVisitDetails;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models.GynaecologyVisitUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.repository.*;
-import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.entity.MedicalHistoryData;
-import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.repository.MedicalHistoryDataRepository;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.InvestigationHistoryEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.PrescriptionDetailsEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.InvestigationHistoryRepository;
@@ -30,9 +28,18 @@ import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
 import sentia.aryamba.clinic_mgmt.modules.visitmgmt.models.VisitInternalCategory;
+import sentia.aryamba.clinic_mgmt.modules.visits.common.entities.VisitCategory;
+import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.entities.MedHistoryCategory;
+import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.PatientMedHistoryItem;
+import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.PatientMedHistoryRes;
+import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.PatientMedHistoryUpsertReq;
+import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.QueryPatientMedHistoryReq;
+import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.services.PatientMedHistoryPersistApi;
+import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.services.QueryPatientMedHistoryApi;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -49,14 +56,14 @@ public class GynaecologyVisitUpsertService {
     private final AuditHelperService auditHelperService;
     private final GynaeHelperService gynaeHelperService;
 
-
     private final VisitHeaderRepository visitHeaderRepository;
     private final ApptVisitPersistenceHelper apptVisitPersistenceHelper;
     private final ExaminationRepository examinationRepository;
     private final DiagnosisRepository diagnosisRepository;
     private final DiagnosisFollowUpReposistory diagnosisFollowUpReposistory;
     private final GynaecologyRepository gynaecologyRepository;
-    private final MedicalHistoryDataRepository medicalHistoryDataRepository;
+    private final PatientMedHistoryPersistApi patientMedHistoryPersistApi;
+    private final QueryPatientMedHistoryApi queryPatientMedHistoryApi;
     private final PrescriptionDetailsRepository prescriptionDetailsRepository;
     private final InvestigationHistoryRepository investigationHistoryRepository;
 
@@ -65,6 +72,9 @@ public class GynaecologyVisitUpsertService {
     public CompleteGynaecologyVisitDetails upsertGynaeVisit(CurrentStaff actor, GynaecologyVisitUpsertReq req) {
 
         StringTrimmer.trimAllStringsToNull(req);
+
+        // Validate medical history consistency
+        validateMedicalHistoryConsistency(req);
 
         // Context
         GynaecologyVisitUpsertContext ctx = new GynaecologyVisitUpsertContext();
@@ -83,15 +93,6 @@ public class GynaecologyVisitUpsertService {
             VisitHeaderEntity existing = gynaeVisitHelperService.findActiveByIdInScopeOrThrow(
                     actor, req.getVisitHeaderReq().getVisitHeaderId());
             ctx.setExistingVisitHeader(existing);
-
-
-            List<MedicalHistoryData> existingMedicalList =
-                    medicalHistoryDataRepository.findByPatientIdAndVisitIdAndVisitType(req.getVisitHeaderReq().getPatientId(), req.getVisitHeaderReq().getVisitId(), req.getVisitHeaderReq().getVisitType());
-            Map<Integer, MedicalHistoryData> existingMap = existingMedicalList.stream()
-                    .collect(Collectors.toMap(
-                            MedicalHistoryData::getMedicalHistoryDataId,
-                            Function.identity()));
-            ctx.setExistingMedicalHistoryMap(existingMap);
 
             List<DiagnosisEntity> existingDiagnosisList =
                     diagnosisRepository.findByPatientIdAndVisitIdAndVisitType(req.getVisitHeaderReq().getPatientId(), req.getVisitHeaderReq().getVisitId(), req.getVisitHeaderReq().getVisitType());
@@ -221,8 +222,8 @@ public class GynaecologyVisitUpsertService {
             handleAppointmentLinkageForUpdate(req, visit, actor);
         }
 
-        // Save prescriptions
-        List<MedicalHistoryData> medicalHistoryDataList = gynaeHelperService.buildMedicalHistoryEntities(req.getMedicalHistoryDataList(), visit, ctx);
+        // Save medical history using PatientMedHistoryPersistApi
+        persistMedicalHistory(req.getMedicalHistoryReqs(), visit, actor);
 
         // Save investigations
         List<DiagnosisEntity> diagnosisEntityList = gynaeHelperService.buildDiagnosisEntities(req.getDiagnosisReqList(), visit, ctx);
@@ -248,8 +249,6 @@ public class GynaecologyVisitUpsertService {
 
         /// After preparing the AuditTrail , Saving the data in DB.
         /// Because fetching the old record from the DB after saving to prepare AuditTrail will result the same data as new
-        if (medicalHistoryDataList != null)
-            medicalHistoryDataList = medicalHistoryDataRepository.saveAll(medicalHistoryDataList);
         if (diagnosisEntityList != null)
             diagnosisEntityList = diagnosisRepository.saveAll(diagnosisEntityList);
         if (presList != null)
@@ -281,15 +280,6 @@ public class GynaecologyVisitUpsertService {
 
             if (oldExaminationEntity != null && examination != null)
                 auditHelperService.auditUpdates(examination, oldExaminationEntity, actor);
-
-
-            for (MedicalHistoryData medicalHistoryData : medicalHistoryDataList) {
-                MedicalHistoryData old = ctx.getExistingMedicalHistoryMap().get(medicalHistoryData.getMedicalHistoryDataId());
-
-                if (old != null)
-                    auditHelperService.auditUpdates(medicalHistoryData, old, actor);
-            }
-
 
             for (DiagnosisFollowupEntity diagnosisFollowupEntity : diagnosisFollowUpEntityList) {
                 if (ctx.getExistingDiagnosisFollwoUpList() != null) {
@@ -337,7 +327,7 @@ public class GynaecologyVisitUpsertService {
         CompleteGynaecologyVisitDetails completeVisitDetailsDTO = new CompleteGynaecologyVisitDetails();
         completeVisitDetailsDTO.setVisitHeaderEntity(visit);
         completeVisitDetailsDTO.setGynaecologyEntity(gynecology);
-        completeVisitDetailsDTO.setMedicalHistoryDataList(medicalHistoryDataList);
+        completeVisitDetailsDTO.setMedicalHistoryByCategory(queryMedicalHistory(visit, actor));
         completeVisitDetailsDTO.setExaminationEntity(examination);
         completeVisitDetailsDTO.setDiagnosisEntityList(diagnosisEntityList);
 
@@ -485,4 +475,111 @@ public class GynaecologyVisitUpsertService {
         return diagnoses;
     }
 
+    /**
+     * Persists medical history using PatientMedHistoryPersistApi.
+     * PERSONAL_HISTORY: pass visitId (visit-specific)
+     * Other categories: null visitId (patient-level for GYNAE)
+     */
+    private void persistMedicalHistory(
+            List<PatientMedHistoryUpsertReq> medHistoryReqs,
+            VisitHeaderEntity visit,
+            CurrentStaff actor
+    ) {
+        if (medHistoryReqs == null || medHistoryReqs.isEmpty()) {
+            return;
+        }
+
+        // Set common fields for all requests
+        for (PatientMedHistoryUpsertReq req : medHistoryReqs) {
+            req.setFacilityId(actor.getFacilityId());
+            req.setActorId(actor.getId());
+            req.setVisitCategory(VisitCategory.GYNAE);
+
+            // PERSONAL_HISTORY: pass visitId (visit-specific)
+            // Other categories: null visitId (patient-level for GYNAE)
+            if (MedHistoryCategory.PERSONAL_HISTORY.equals(req.getCategory())) {
+                req.setVisitId(visit.getVisitId() != null ? visit.getVisitId().longValue() : null);
+            } else {
+                req.setVisitId(null);
+            }
+        }
+        patientMedHistoryPersistApi.upsertBatch(medHistoryReqs);
+    }
+
+    /**
+     * Queries medical history for the response.
+     * PERSONAL_HISTORY: with visitId
+     * Other categories: without visitId
+     * Code Review: COMPLETED
+     */
+    private Map<MedHistoryCategory, List<PatientMedHistoryItem>> queryMedicalHistory(
+            VisitHeaderEntity visit,
+            CurrentStaff actor
+    ) {
+        Map<MedHistoryCategory, List<PatientMedHistoryItem>> result = new HashMap<>();
+
+        for (MedHistoryCategory category : MedHistoryCategory.values()) {
+            Long visitIdForQuery = MedHistoryCategory.PERSONAL_HISTORY.equals(category)
+                    ? visit.getVisitId().longValue()
+                    : null;
+
+            QueryPatientMedHistoryReq queryReq = new QueryPatientMedHistoryReq(
+                    visit.getPatientId(),
+                    VisitCategory.GYNAE,
+                    null,
+                    visitIdForQuery,
+                    category
+            );
+
+            PatientMedHistoryRes response = queryPatientMedHistoryApi.queryPatientMedHistory(
+                    actor.getFacilityId(), queryReq
+            );
+
+            result.put(category, response.getItems());
+        }
+
+        return result;
+    }
+
+
+    /**
+     * Validates medical history consistency:
+     * - All medical history requests must have the same patientId as visitHeaderReq
+     * - visitId handling is verified (PERSONAL_HISTORY only gets visitId)
+     * Code Review: COMPLETED
+     */
+    private void validateMedicalHistoryConsistency(GynaecologyVisitUpsertReq req) {
+        if (req.getMedicalHistoryReqs() == null || req.getMedicalHistoryReqs().isEmpty()) {
+            return;
+        }
+
+        // Get patientId from visit header
+        String visitHeaderPatientId = req.getVisitHeaderReq() != null
+                ? req.getVisitHeaderReq().getPatientId()
+                : null;
+
+        if(visitHeaderPatientId == null) {
+            throw new IllegalArgumentException("visitHeaderReq.patientId must not be null when medical history requests are provided");
+        }
+
+        // Verify all medical history requests have the same patientId
+        for (PatientMedHistoryUpsertReq mhReq : req.getMedicalHistoryReqs()) {
+            if (!Objects.equals(mhReq.getPatientId(), visitHeaderPatientId)) {
+                String error = String.format(
+                        "Medical history patientId [%s] must match visitHeaderReq patientId [%s]",
+                        mhReq.getPatientId(), visitHeaderPatientId
+                );
+                throw new IllegalArgumentException(error);
+            }
+
+            // Auto-clear visitId for non-personal history categories (patient-level data)
+            // PERSONAL_HISTORY is visit-specific, other categories (PAST_MEDICAL_HISTORY, SURGICAL_HISTORY, etc.) are patient-level
+            if (mhReq.getCategory() != null && mhReq.getVisitId() != null) {
+                if (!MedHistoryCategory.PERSONAL_HISTORY.equals(mhReq.getCategory())) {
+                    // Clear visitId for patient-level categories
+                    mhReq.setVisitId(null);
+                }
+            }
+        }
+    }
 }

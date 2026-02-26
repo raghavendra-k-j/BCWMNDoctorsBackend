@@ -7,6 +7,7 @@ import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedDbRes;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
@@ -65,7 +66,7 @@ public class RoleQueryService {
 
 
     //#region Lookup Roles
-    public List<RoleBase> lookupRoles(@NotNull CurrentStaff actor, LookupRolesReq req) {
+    public List<RoleBase> lookupRoles(@NotNull CurrentActor actor, LookupRolesReq req) {
         // Check Permissions
         // TODO: For now allowed to all staffs
 
