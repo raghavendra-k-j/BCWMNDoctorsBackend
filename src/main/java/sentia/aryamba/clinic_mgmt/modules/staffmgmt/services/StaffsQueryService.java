@@ -11,6 +11,7 @@ import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MStaffMgmt;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedDbRes;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
@@ -31,9 +32,10 @@ public class StaffsQueryService {
     private final AppMessageSource ms;
 
     //#region Query Staffs
-    public PagedRes<StaffListItem> queryStaffs(@NotNull CurrentStaff actor, QueryStaffsReq req) {
+    public PagedRes<StaffListItem> queryStaffs(@NotNull CurrentActor actor, QueryStaffsReq req) {
         // Check Permissions
-        staffAccessService.checkPermission(actor, Permissions.STAFF_VIEW);
+        //TODO: (RKJ) Add access later - removed to allow  accesss for searching patient
+//        staffAccessService.checkPermission(actor, Permissions.STAFF_VIEW);
 
         // Normalize Request
         if (req == null) req = new QueryStaffsReq();

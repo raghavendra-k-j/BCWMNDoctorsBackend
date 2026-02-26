@@ -12,6 +12,7 @@ import sentia.aryamba.clinic_mgmt.modules.commons.models.DeactivateEntityReq;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
 import sentia.aryamba.clinic_mgmt.modules.passwordreset.models.ChangePasswordReq;
 import sentia.aryamba.clinic_mgmt.modules.passwordreset.services.PasswordChangeService;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.*;
@@ -42,7 +43,7 @@ public class StaffMgmtController {
     @PostMapping("/query")
     @Operation(summary = "Query Staffs")
     public ResponseEntity<PagedRes<StaffListItem>> query(HttpServletRequest request, @RequestBody QueryStaffsReq req) {
-        CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
         PagedRes<StaffListItem> res = staffsQueryService.queryStaffs(actor, req);
         return ResponseEntity.ok(res);
     }
