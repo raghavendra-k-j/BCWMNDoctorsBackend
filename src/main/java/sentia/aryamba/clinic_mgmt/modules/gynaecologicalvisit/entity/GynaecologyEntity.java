@@ -77,7 +77,7 @@ public class GynaecologyEntity  extends AuditableEntity
     private String flow;
 
     @Column(name = GynaecologyConstants.COL_CYCLE_LENGTH)
-    private Integer cycleLength;
+    private String  cycleLength;
 
     @Column(name = GynaecologyConstants.COL_BLEEDING_DURATION)
     private Integer bleedingDuration;
@@ -153,7 +153,7 @@ public class GynaecologyEntity  extends AuditableEntity
 
     @Override
     public String getTableName() {
-        return VisitHistoryConstants.TABLE_NAME;
+        return GynaecologyConstants.TABLE;
     }
 
     @Override

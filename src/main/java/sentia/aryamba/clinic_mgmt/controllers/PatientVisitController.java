@@ -98,7 +98,7 @@ public class PatientVisitController {
                         page.isLast()
                 );*/
 
-        PageResponse<VisitListItemDTO> response = visitHistoryService.getVisitHistory(patientId, visitType, request);
+        PageResponse<VisitListItemDTO> response = visitHistoryService.getVisitHistory(actor,patientId, visitType, request);
 
         return ResponseEntity.ok(response);
     }

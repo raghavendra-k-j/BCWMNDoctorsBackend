@@ -108,7 +108,7 @@ public class ExaminationEntity  extends AuditableEntity
 
     @Override
     public String getTableName() {
-        return VisitHistoryConstants.TABLE_NAME;
+        return ExaminationConstants.TABLE;
     }
 
     @Override

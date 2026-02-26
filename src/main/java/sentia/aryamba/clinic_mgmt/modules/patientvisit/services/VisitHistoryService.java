@@ -22,8 +22,11 @@ import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.InvestigationH
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.PrescriptionDetailsRepository;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.VisitHistoryRepository;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.specs.VisitsSpecification;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffActor;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.DoctorRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
@@ -316,10 +319,12 @@ public class VisitHistoryService {
 
 
 
-    public PageResponse<VisitListItemDTO> getVisitHistory(
+    public PageResponse<VisitListItemDTO> getVisitHistory(CurrentActor actor,
             String patientId, String[] visitType,
-            VisitSearchRequest request
+                                                          VisitSearchRequest request
     ) {
+
+        checkPermissions(actor);
 
         Page<VisitHistoryEntity> page =
                 searchReports(patientId, request);
@@ -338,6 +343,21 @@ public class VisitHistoryService {
                         ));
 
 
+        List<Long> doctorIds = page.getContent()
+                .stream()
+                .map(VisitHistoryEntity::getDoctorId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+
+        Map<Long, String> doctorNameMap = staffRepo
+                .findAllById(doctorIds)
+                .stream()
+                .collect(Collectors.toMap(
+                        StaffEntity::getStaffId,
+                        StaffEntity::getFullName
+                ));
+
         List<VisitListItemDTO> items = page.getContent()
                 .stream()
                 .map(visit -> VisitListItemDTO.toDTO(
@@ -345,7 +365,8 @@ public class VisitHistoryService {
                         investigationsByVisit.getOrDefault(
                                 visit.getVisitId(),
                                 List.of()
-                        )
+                        ),
+                        doctorNameMap.get(visit.getDoctorId())
                 ))
                 .toList();
 
@@ -357,6 +378,11 @@ public class VisitHistoryService {
                 page.getTotalPages(),
                 page.isLast()
         );
+    }
+    private void checkPermissions(CurrentActor actor) {
+        if (actor.getType().isStaff()) {
+            staffAccessService.checkPermission(actor.asStaff(), Permissions.ANCPNC_VISIT_VIEW);
+        }
     }
 
 }

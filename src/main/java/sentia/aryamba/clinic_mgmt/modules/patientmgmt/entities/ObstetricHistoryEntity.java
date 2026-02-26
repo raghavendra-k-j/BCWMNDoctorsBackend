@@ -126,7 +126,7 @@ public class ObstetricHistoryEntity extends AuditableEntity implements AuditTrac
     @Override
     @JsonIgnore
     public String getTableName() {
-        return PatientConst.TBL_PATIENT;
+        return ObstetricHistoryConstants.TABLE_NAME;
     }
 
     @Override

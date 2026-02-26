@@ -89,7 +89,7 @@ public class DiagnosisFollowupEntity  extends AuditableEntity
 
     @Override
     public String getTableName() {
-        return VisitHistoryConstants.TABLE_NAME;
+        return DiagnosisFollowUpConstants.TABLE;
     }
 
     @Override

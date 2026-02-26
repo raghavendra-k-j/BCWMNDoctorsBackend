@@ -28,6 +28,8 @@ public class DiagnosisFollowUpDetails {
     private String status;
 
     private String finalStatus;
+    private String notes;
+    private String treatment;
 
 
     private LocalDateTime visitDate;
