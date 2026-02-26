@@ -188,7 +188,7 @@ public class MedicalHistoryDataUpsertService {
                 entity.setPregnancyNo(req.getPregnancyNumber());
                 entity.setFacilityId(req.getFacilityId());
                 entity.setMedicalHistoryMasterId(req.getMedicalHistoryMasterId());
-                entity.setFacilityId(req.getFacilityId());
+                entity.setFacilityId(actor.getFacilityId());
                 entity.setName(req.getName());
                 entity.setCategory(req.getCategory());
             }

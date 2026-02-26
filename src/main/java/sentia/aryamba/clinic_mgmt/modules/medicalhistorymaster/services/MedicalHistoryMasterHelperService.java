@@ -21,7 +21,7 @@ public class MedicalHistoryMasterHelperService {
     private final AppMessageSource ms;
 
     /**
-     * Find patient by patientId within the scope of the current staff or return null if not found.
+     * Find medical history master data by id within the scope of the current staff or return null if not found.
      */
     public MedicalHistoryMaster findByIdInScope(CurrentStaff currentStaff, int patientId) {
         // TODO: validate currentStaff scope when branch logic is confirmed
@@ -32,7 +32,7 @@ public class MedicalHistoryMasterHelperService {
     public MedicalHistoryMaster findByIdInScopeOrThrow(CurrentStaff currentStaff, int patientId) {
         var entity = findByIdInScope(currentStaff, patientId);
         if (entity == null) {
-            HttpError error = HttpError.notFound(ms.get(MMedicalHistoryMaster.patient_medicalhistorymaster_not_found_title, ms.get(MMedicalHistoryMaster.patient_medicalhistorymaster_not_found_details)));
+            HttpError error = HttpError.notFound(ms.get(MMedicalHistoryMaster.get_medicalhistorymaster_details_failed_title, ms.get(MMedicalHistoryMaster.get_medicalhistorymaster_details_failed_details)));
             throw HttpException.fromError(error);
         }
         return entity;
@@ -41,7 +41,7 @@ public class MedicalHistoryMasterHelperService {
     public MedicalHistoryMaster findActiveByIdInScopeOrThrow(CurrentStaff currentStaff, int patientId) {
         var entity = findByIdInScopeOrThrow(currentStaff, patientId);
         if (Boolean.FALSE.equals(entity.getIsActive())) {
-            HttpError error = HttpError.conflict(ms.get(MMedicalHistoryMaster.patient_medicalhistorymaster_inactive_title, ms.get(MMedicalHistoryMaster.patient_medicalhistorymaster_inactive_details)));
+            HttpError error = HttpError.conflict(ms.get(MMedicalHistoryMaster.medicalhistorymaster_inactive_title, ms.get(MMedicalHistoryMaster.medicalhistorymaster_inactive_details)));
             throw HttpException.fromError(error);
         }
         return entity;

@@ -61,6 +61,9 @@ public class GynaeHelperService {
         entity.setFollowUpUnit(req.getFollowUpUnit());
         entity.setFollowUpValue(req.getFollowUpValue());
 
+        entity.setUpdatedBy(actor.getId());
+
+
 
         return entity;
     }
@@ -100,6 +103,7 @@ public class GynaeHelperService {
         entity.setUterus(req.getUterus());
         entity.setAdnexa(req.getAdnexa());
 
+        entity.setUpdatedBy(actor.getId());
 
         return entity;
     }
@@ -153,6 +157,8 @@ public class GynaeHelperService {
         entity.setWeightChanges(req.getWeightChanges());
         entity.setPara(req.getPara());
 
+        entity.setUpdatedBy(actor.getId());
+
 
         return entity;
     }
@@ -165,8 +171,8 @@ public class GynaeHelperService {
         if (list == null) return List.of();
 
         CurrentStaff actor = ctx.getActor();
-        Map<Integer, DiagnosisFollowupEntity> existingMap =
-                ctx.getExistingDiagmosisFollwoUpList();
+        Map<Long, DiagnosisFollowupEntity> existingMap =
+                ctx.getExistingDiagnosisFollwoUpList();
 
         return list.stream().map(req -> {
 
@@ -368,6 +374,8 @@ public class GynaeHelperService {
                 // NEW ROW
                 p = new MedicalHistoryData();
 
+                p.setFacilityId(actor.getFacilityId());
+                p.setBranchId(actor.getBranchId());
                 p.setPatientId(visit.getPatientId());
                 p.setVisitId(visit.getVisitId());
                 p.setVisitType(visit.getVisitType());

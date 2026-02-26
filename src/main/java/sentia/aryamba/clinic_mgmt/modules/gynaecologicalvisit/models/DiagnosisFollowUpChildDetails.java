@@ -15,6 +15,7 @@ import java.time.LocalDateTime;
 public class DiagnosisFollowUpChildDetails {
 
 
+    private Long diagnosisFollowupId;
     private Integer finalVisitId;
 
     private String origin;
@@ -33,6 +34,7 @@ public class DiagnosisFollowUpChildDetails {
     public static DiagnosisFollowUpChildDetails fromEntity(DiagnosisFollowupEntity entity) {
 
         return DiagnosisFollowUpChildDetails.builder()
+                .diagnosisFollowupId(entity.getDiagnosisFollowupId())
                 .visitDiagnosisId(entity.getVisitDiagnosisId())
                 .finalVisitId(entity.getVisitId())
                 .origin(entity.getInitialOrigin())

@@ -1,9 +1,8 @@
-package sentia.aryamba.clinic_mgmt.modules.medicalhistorymaster;
+package sentia.aryamba.clinic_mgmt.modules.medicalhistorymaster.context;
 
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.DoctorAvailability;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorymaster.entity.MedicalHistoryMaster;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 

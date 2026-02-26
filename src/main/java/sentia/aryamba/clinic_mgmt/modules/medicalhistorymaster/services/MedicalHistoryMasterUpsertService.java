@@ -10,7 +10,7 @@ import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.*;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
-import sentia.aryamba.clinic_mgmt.modules.medicalhistorymaster.MedicalHistoryMasterUpsertContext;
+import sentia.aryamba.clinic_mgmt.modules.medicalhistorymaster.context.MedicalHistoryMasterUpsertContext;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorymaster.entity.MedicalHistoryMaster;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorymaster.models.MedicalHistoryMasterDetails;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorymaster.models.MedicalHistoryMasterUpsertRequest;
@@ -46,29 +46,27 @@ public class MedicalHistoryMasterUpsertService {
             staffAccessService.checkPermission(actor, Permissions.MASTER_DATA_MEDICAL_HISTORY_CREATE);
         }
 
-        // Fetch Active Patient for Update
+        // Fetch Active record for Update
         if (ctx.isUpdate()) {
             MedicalHistoryMaster existingMedicalHistory = medicalHistoryMasterHelperService.findActiveByIdInScopeOrThrow(actor, req.getMedicalHistoryMasterId());
             ctx.setExistingMedicalHistoryMaster(existingMedicalHistory);
         }
 
         // Do Update
-        ResEither<HttpError, MedicalHistoryMaster> upsertEither = doUpdatePatient(actor, req, ctx);
+        ResEither<HttpError, MedicalHistoryMaster> upsertEither = doUpdateMedicalHistoryMaster(actor, req, ctx);
         if (upsertEither.isError()) {
-            String title = ctx.isUpdate() ? ms.get(MMedicalHistory.update_patientmedicalhistory_failed_title) : ms.get(MMedicalHistory.create_patientmedicalhistory_failed_title);
+            String title = ctx.isUpdate() ? ms.get(MMedicalHistoryMaster.update_medicalhistorymaster_failed_title) : ms.get(MMedicalHistoryMaster.create_medicalhistorymaster_failed_title);
             throw HttpException.fromError(title, upsertEither.getError());
         }
 
-
-
-        // Build and Return patient Detail
+        // Build and Return medical history master Detail
         MedicalHistoryMaster savedEntity = upsertEither.getValue();
 
-        return medicalHistoryMasterDetailHelper.buildPatientDetailsFromEntity(savedEntity);
+        return medicalHistoryMasterDetailHelper.buildMedicalHistoryMasterDetailsFromEntity(savedEntity);
     }
 
     @Transactional
-    private ResEither<HttpError, MedicalHistoryMaster> doUpdatePatient(CurrentStaff actor, MedicalHistoryMasterUpsertRequest req, MedicalHistoryMasterUpsertContext ctx) {
+    private ResEither<HttpError, MedicalHistoryMaster> doUpdateMedicalHistoryMaster(CurrentStaff actor, MedicalHistoryMasterUpsertRequest req, MedicalHistoryMasterUpsertContext ctx) {
         // Perform Db Uniqueness Validation
         var validationError = performUniquenessValidation(req,ctx);
         if (validationError != null) {
@@ -76,31 +74,25 @@ public class MedicalHistoryMasterUpsertService {
         }
 
         // Build the Patient Entity
-        MedicalHistoryMaster oldPatientEntity = ctx.isUpdate() ? ctx.getExistingMedicalHistoryMaster().clone() : null;
+        MedicalHistoryMaster oldMedicalHistoryMasterEntity = ctx.isUpdate() ? ctx.getExistingMedicalHistoryMaster().clone() : null;
 
-/*//       26Nov2025 Arpitha
-        if(!ctx.isUpdate())
-        {
-            Long patientId = generateNewPatientId(actor.getBranchId(),actor.getFacilityId());
-            req.setPatientId(patientId);
-        }*/
 
-        MedicalHistoryMaster patientEntity = buildPatientEntity(req, ctx);
+        MedicalHistoryMaster medicalHistoryMasterEntity = buildMedicalHistoryMasterEntity(req, ctx);
 
         // Persist Patient Entity
-        patientEntity = medicalHistoryMasterRepoistory.save(patientEntity);
+        medicalHistoryMasterEntity = medicalHistoryMasterRepoistory.save(medicalHistoryMasterEntity);
 
         // Audit Changes
         if (ctx.isUpdate()) {
-            auditHelperService.auditUpdates(patientEntity, oldPatientEntity, actor);
+            auditHelperService.auditUpdates(medicalHistoryMasterEntity, oldMedicalHistoryMasterEntity, actor);
         }
 
-        return ResEither.value(patientEntity);
+        return ResEither.value(medicalHistoryMasterEntity);
     }
 
 
-    // Build Patient Entity from Request and Context
-    private MedicalHistoryMaster buildPatientEntity(MedicalHistoryMasterUpsertRequest req, MedicalHistoryMasterUpsertContext ctx) {
+    // Build Medical history master Entity from Request and Context
+    private MedicalHistoryMaster buildMedicalHistoryMasterEntity(MedicalHistoryMasterUpsertRequest req, MedicalHistoryMasterUpsertContext ctx) {
         MedicalHistoryMaster entity = ctx.isUpdate() ? ctx.getExistingMedicalHistoryMaster() : new MedicalHistoryMaster();
 
         CurrentStaff actor = ctx.getActor();

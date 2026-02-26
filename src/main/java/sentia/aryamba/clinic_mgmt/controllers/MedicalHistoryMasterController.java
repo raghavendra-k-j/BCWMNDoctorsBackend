@@ -8,7 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorymaster.models.MedicalHistoryMasterDetails;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorymaster.models.MedicalHistoryMasterUpsertRequest;
-import sentia.aryamba.clinic_mgmt.modules.medicalhistorymaster.services.MedicalHistoryMasterDataServie;
+import sentia.aryamba.clinic_mgmt.modules.medicalhistorymaster.services.MedicalHistoryMasterDataService;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorymaster.services.MedicalHistoryMasterUpsertService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
@@ -22,7 +22,7 @@ public class MedicalHistoryMasterController {
 
 
     private final CurrentActorService currentActorService;
-    private final MedicalHistoryMasterDataServie doctorNonWorkingDaysService;
+    private final MedicalHistoryMasterDataService medicalHistoryMasterDataServie;
     private final MedicalHistoryMasterUpsertService medicalHistoryMasterUpsertService;
 
 
@@ -30,7 +30,7 @@ public class MedicalHistoryMasterController {
     @GetMapping("/{category}")
     public ResponseEntity<List<MedicalHistoryMasterDetails>> getMedicalHistoryMasterData(HttpServletRequest request, @PathVariable String category) {
         CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
-        List<MedicalHistoryMasterDetails> doctorNonWorkingDaysDetails = doctorNonWorkingDaysService.getNonWorkingDaysById(actor, category);
+        List<MedicalHistoryMasterDetails> doctorNonWorkingDaysDetails = medicalHistoryMasterDataServie.getMedicalHistoryMasterByCategory(actor, category);
         return ResponseEntity.ok(doctorNonWorkingDaysDetails);
     }
 
@@ -51,4 +51,13 @@ public class MedicalHistoryMasterController {
         MedicalHistoryMasterDetails res = medicalHistoryMasterUpsertService.upsertMedicalHistoryMaster(staff, req);
         return ResponseEntity.ok(res);
     }
+
+    @Operation(summary = "get display order based on category")
+    @GetMapping("max-display-order/{category}")
+    public ResponseEntity<Integer> getDisplayOrder(HttpServletRequest request, @PathVariable String category) {
+        CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
+       Integer displayOrder  = medicalHistoryMasterDataServie.getDisplayOrderBasedOnCategory(actor, category);
+        return ResponseEntity.ok(displayOrder);
+    }
+
 }

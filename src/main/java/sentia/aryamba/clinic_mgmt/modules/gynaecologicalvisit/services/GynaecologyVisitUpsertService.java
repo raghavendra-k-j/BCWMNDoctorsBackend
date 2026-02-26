@@ -101,6 +101,15 @@ public class GynaecologyVisitUpsertService {
                             Function.identity()));
             ctx.setExistingDiagnosisMap(existingDiagnosisMap);
 
+
+            List<DiagnosisFollowupEntity> existingDiagnosisFollowUpList =
+                    diagnosisFollowUpReposistory.findByPatientIdAndVisitId(req.getVisitHeaderReq().getPatientId(), req.getVisitHeaderReq().getVisitId());
+            Map<Long, DiagnosisFollowupEntity> existingDiagnosisFollowUpMap = existingDiagnosisFollowUpList.stream()
+                    .collect(Collectors.toMap(
+                            DiagnosisFollowupEntity::getDiagnosisFollowupId,
+                            Function.identity()));
+            ctx.setExistingDiagnosisFollwoUpList(existingDiagnosisFollowUpMap);
+
             List<PrescriptionDetailsEntity> existingPrescriptionList =
                     prescriptionDetailsRepository.findByPatientIdAndVisitIdAndVisitType(req.getVisitHeaderReq().getPatientId(), req.getVisitHeaderReq().getVisitId(), req.getVisitHeaderReq().getVisitType());
             Map<Integer, PrescriptionDetailsEntity> existingPrescriptionMap = existingPrescriptionList.stream()
@@ -283,8 +292,8 @@ public class GynaecologyVisitUpsertService {
 
 
             for (DiagnosisFollowupEntity diagnosisFollowupEntity : diagnosisFollowUpEntityList) {
-                if (ctx.getExistingDiagmosisFollwoUpList() != null) {
-                    DiagnosisFollowupEntity old = ctx.getExistingDiagmosisFollwoUpList().get(diagnosisFollowupEntity.getDiagnosisFollowupId());
+                if (ctx.getExistingDiagnosisFollwoUpList() != null) {
+                    DiagnosisFollowupEntity old = ctx.getExistingDiagnosisFollwoUpList().get(diagnosisFollowupEntity.getDiagnosisFollowupId());
                     if (old != null)
                         auditHelperService.auditUpdates(diagnosisFollowupEntity, old, actor);
                 }

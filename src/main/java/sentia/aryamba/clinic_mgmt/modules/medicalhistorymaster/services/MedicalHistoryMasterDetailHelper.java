@@ -2,15 +2,11 @@ package sentia.aryamba.clinic_mgmt.modules.medicalhistorymaster.services;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.DoctorAvailability;
-import sentia.aryamba.clinic_mgmt.modules.doctor_availability.models.DoctorAvailabilityDetails;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorymaster.entity.MedicalHistoryMaster;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorymaster.models.MedicalHistoryMasterDetails;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorymaster.repository.MedicalHistoryMasterRepoistory;
 
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -51,7 +47,7 @@ public class MedicalHistoryMasterDetailHelper {
     }
 
 
-    public MedicalHistoryMasterDetails buildPatientDetailsFromEntity(MedicalHistoryMaster entity) {
+    public MedicalHistoryMasterDetails buildMedicalHistoryMasterDetailsFromEntity(MedicalHistoryMaster entity) {
         if (entity == null) {
             return null;
         }
