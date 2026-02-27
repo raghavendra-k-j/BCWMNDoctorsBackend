@@ -160,8 +160,8 @@ public class GynaeHelperService {
         if (list == null) return List.of();
 
         CurrentStaff actor = ctx.getActor();
-        Map<Integer, DiagnosisFollowupEntity> existingMap =
-                ctx.getExistingDiagmosisFollwoUpList();
+        Map<Long, DiagnosisFollowupEntity> existingMap =
+                ctx.getExistingDiagnosisFollwoUpList();
 
         return list.stream().map(req -> {
 

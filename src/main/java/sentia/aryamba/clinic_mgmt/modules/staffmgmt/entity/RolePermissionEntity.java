@@ -5,12 +5,14 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import sentia.aryamba.clinic_mgmt.constants.EntityConst;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.PermissionConst;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.RolePermissionConst;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Getter
@@ -31,6 +33,32 @@ public class RolePermissionEntity implements AuditTrackable<RolePermissionEntity
 
     @Column(name = RolePermissionConst.COL_PERMISSION_ID, length = PermissionConst.ID_MAX_LEN)
     private String permissionId;
+
+    @Column(name = EntityConst.COL_CREATED_BY)
+    private Long createdBy;
+
+    @Column(name = EntityConst.COL_CREATED_AT, nullable = false)
+    private LocalDateTime createdAt;
+
+    @Column(name = EntityConst.COL_UPDATED_BY)
+    private Long updatedBy;
+
+    @Column(name = EntityConst.COL_UPDATED_AT, nullable = false)
+    private LocalDateTime updatedAt;
+
+    @PrePersist
+    protected void onCreate() {
+        LocalDateTime now = LocalDateTime.now();
+        if (createdAt == null) createdAt = now;
+        if (updatedAt == null) updatedAt = now;
+    }
+
+
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = LocalDateTime.now();
+    }
+
 
     @Override
     public List<AuditValue> getAuditData(RolePermissionEntity oldEntity) {

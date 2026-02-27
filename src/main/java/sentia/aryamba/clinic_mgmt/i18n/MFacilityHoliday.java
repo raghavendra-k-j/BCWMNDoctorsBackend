@@ -14,7 +14,7 @@ public enum MFacilityHoliday implements Msg {
     faciityholiday_exists_for_selecteddates_details("The Facility Holiday exists for selected dates");
 
 
-    public static final String PREFIX = "current_pregnancy.";
+    public static final String PREFIX = "facility_holiday.";
 
     @Getter
     private final String value;
