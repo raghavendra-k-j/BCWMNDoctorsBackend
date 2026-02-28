@@ -1,6 +1,7 @@
 package sentia.aryamba.clinic_mgmt.modules.visits.medhistory.repos;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.entities.MedHistoryCategory;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.entities.MedHistoryMasterEntity;
@@ -78,7 +79,8 @@ public interface MedHistoryMasterRepo extends JpaRepository<MedHistoryMasterEnti
      * @return optional containing the maximum display order if found
      * Code Review: COMPLETED
      */
-    Optional<Integer> findTopByFacilityIdAndCategoryOrderByDisplayOrderDesc(Long facilityId, MedHistoryCategory category);
+    @Query("SELECT MAX(m.displayOrder) FROM MedHistoryMasterEntity m WHERE m.facilityId = :facilityId AND m.category = :category")
+    Optional<Integer> findMaxDisplayOrderByFacilityIdAndCategory(Long facilityId, MedHistoryCategory category);
 
 
     /**

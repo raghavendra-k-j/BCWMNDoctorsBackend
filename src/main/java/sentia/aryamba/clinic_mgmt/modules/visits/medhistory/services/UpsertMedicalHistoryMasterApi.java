@@ -234,6 +234,6 @@ public class UpsertMedicalHistoryMasterApi {
             @NotNull MedHistoryCategory category
     ) {
         return medHistoryMasterRepo
-                .findTopByFacilityIdAndCategoryOrderByDisplayOrderDesc(facilityId, category).orElse(1);
+                .findMaxDisplayOrderByFacilityIdAndCategory(facilityId, category).orElse(1);
     }
 }
