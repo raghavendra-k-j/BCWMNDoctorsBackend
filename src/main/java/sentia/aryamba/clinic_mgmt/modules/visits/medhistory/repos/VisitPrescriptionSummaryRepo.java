@@ -9,5 +9,5 @@ import java.util.List;
  * Code Review: COMPLETED
  */
 public interface VisitPrescriptionSummaryRepo {
-    List<VisitPrescriptionSummaryProj> queryPrescriptionSummary(String patientId);
+    List<VisitPrescriptionSummaryProj> queryPrescriptionSummary(String patientId, Long excludeVisitId);
 }

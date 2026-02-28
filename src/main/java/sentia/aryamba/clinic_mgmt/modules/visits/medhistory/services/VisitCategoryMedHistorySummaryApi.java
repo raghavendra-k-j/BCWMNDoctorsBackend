@@ -36,17 +36,20 @@ public class VisitCategoryMedHistorySummaryApi {
      * @param patientId          the patient identifier
      * @param visitCategory      the visit category (GYNAE or OBSTETRICS)
      * @param medHistoryCategory the medical history category
+     * @param excludeVisitId     optional visit header ID to exclude from results
      * @return list of visit summaries with aggregated med history names
      */
     public List<VisitCategoryMedHistorySummary> queryVisitCategoryMedHistorySummary(
             String patientId,
             VisitCategory visitCategory,
-            MedHistoryCategory medHistoryCategory
+            MedHistoryCategory medHistoryCategory,
+            Long excludeVisitId
     ) {
         VisitCategoryMedHistorySummaryReq req = new VisitCategoryMedHistorySummaryReq();
         req.setPatientId(patientId);
         req.setCategory(medHistoryCategory);
         req.setVisitCategory(visitCategory);
+        req.setExcludeVisitId(excludeVisitId);
 
         List<VisitCategoryMedHistorySummaryProj> projections = visitCategoryMedHistorySummaryRepo.queryVisitCategoryMedHistorySummary(req);
         List<VisitCategoryMedHistorySummary> results = new ArrayList<>();

@@ -13,7 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 
-/* 
+/*
 * Code Review: COMPLETED
 */
 @Repository
@@ -22,23 +22,25 @@ public class VisitPrescriptionSummaryRepoImpl implements VisitPrescriptionSummar
 
     private static final String QUERY =
             "SELECT"
-                    + " v." + VisitHeaderConstants.COL_VISIT_ID + " AS visitId,"
-                    + " v." + VisitHeaderConstants.COL_VISIT_HEADER_ID + " AS visitNo,"
+                    + " v." + VisitHeaderConstants.COL_VISIT_HEADER_ID + " AS visitHeaderId,"
+                    + " v." + VisitHeaderConstants.COL_VISIT_ID + " AS visitNo,"
                     + " v." + VisitHeaderConstants.COL_VISIT_DATE + " AS visitDate,"
                     + " JSON_ARRAYAGG(p." + PrescriptionNotesConstants.COL_PRES_MED_NAME + ") AS medicationNamesJson"
                     + " FROM " + PrescriptionNotesConstants.TABLE_NAME + " p"
                     + " JOIN " + VisitHeaderConstants.TABLE + " v"
                     + " ON p." + PrescriptionNotesConstants.COL_VISIT_ID + " = v." + VisitHeaderConstants.COL_VISIT_ID
                     + " WHERE p." + PrescriptionNotesConstants.COL_PATIENT_ID + " = :patientId"
-                    + " GROUP BY v." + VisitHeaderConstants.COL_VISIT_ID + ", v." + VisitHeaderConstants.COL_VISIT_HEADER_ID + ", v." + VisitHeaderConstants.COL_VISIT_DATE
-                    + " ORDER BY v." + VisitHeaderConstants.COL_VISIT_DATE + " DESC";
+                    + " AND v." + VisitHeaderConstants.COL_VISIT_ID + " != :excludeVisitId"
+                    + " GROUP BY v." + VisitHeaderConstants.COL_VISIT_HEADER_ID + ", v." + VisitHeaderConstants.COL_VISIT_ID + ", v." + VisitHeaderConstants.COL_VISIT_DATE
+                    + " ORDER BY v." + VisitHeaderConstants.COL_VISIT_DATE + " DESC, v." + VisitHeaderConstants.COL_VISIT_ID + " DESC";
 
     private final EntityManager em;
 
     @Override
-    public List<VisitPrescriptionSummaryProj> queryPrescriptionSummary(String patientId) {
+    public List<VisitPrescriptionSummaryProj> queryPrescriptionSummary(String patientId, Long excludeVisitId) {
         Query query = em.createNativeQuery(QUERY);
         query.setParameter("patientId", patientId);
+        query.setParameter("excludeVisitId", excludeVisitId);
 
         @SuppressWarnings("unchecked")
         List<Object[]> rows = query.getResultList();

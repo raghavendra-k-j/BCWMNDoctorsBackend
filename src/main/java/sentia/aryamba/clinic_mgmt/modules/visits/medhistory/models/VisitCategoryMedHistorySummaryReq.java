@@ -19,4 +19,6 @@ public class VisitCategoryMedHistorySummaryReq {
     private VisitCategory visitCategory;
 
     private MedHistoryCategory category;
+
+    private Long excludeVisitId;
 }

@@ -38,9 +38,9 @@ public class VisitCategoryMedHistorySummaryRepoImpl implements VisitCategoryMedH
                     + " WHERE vh." + VisitHeaderConstants.COL_PATIENT_ID + " = :patientId COLLATE utf8mb4_unicode_ci"
                     + " AND vh." + VisitHeaderConstants.COL_VISIT_TYPE + " = :visitCategory COLLATE utf8mb4_unicode_ci"
                     + " AND mhm." + MedHistoryMasterConst.COL_CATEGORY + " = :category COLLATE utf8mb4_unicode_ci"
+                    + " AND vh." + VisitHeaderConstants.COL_VISIT_HEADER_ID + " != :excludeVisitId"
                     + " GROUP BY vh." + VisitHeaderConstants.COL_VISIT_HEADER_ID + ", vh." + VisitHeaderConstants.COL_VISIT_ID + ", vh." + VisitHeaderConstants.COL_VISIT_DATE
-                    + " ORDER BY vh." + VisitHeaderConstants.COL_VISIT_DATE + " DESC";
-
+                    + " ORDER BY vh." + VisitHeaderConstants.COL_VISIT_DATE + " DESC, vh." + VisitHeaderConstants.COL_VISIT_ID + " DESC";
 
     private final EntityManager em;
 
@@ -50,6 +50,7 @@ public class VisitCategoryMedHistorySummaryRepoImpl implements VisitCategoryMedH
         query.setParameter("patientId", req.getPatientId());
         query.setParameter("visitCategory", req.getVisitCategory().getValue());
         query.setParameter("category", req.getCategory().getValue());
+        query.setParameter("excludeVisitId", req.getExcludeVisitId());
 
         @SuppressWarnings("unchecked")
         List<Object[]> rows = query.getResultList();
