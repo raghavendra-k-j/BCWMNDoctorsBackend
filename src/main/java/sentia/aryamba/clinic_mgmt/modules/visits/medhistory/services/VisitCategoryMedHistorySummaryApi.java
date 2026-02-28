@@ -62,7 +62,7 @@ public class VisitCategoryMedHistorySummaryApi {
      */
     private VisitCategoryMedHistorySummary toModel(VisitCategoryMedHistorySummaryProj proj) {
         VisitCategoryMedHistorySummary model = new VisitCategoryMedHistorySummary();
-        model.setVisitId(proj.getVisitId());
+        model.setVisitHeaderId(proj.getVisitHeaderId());
         model.setVisitNo(proj.getVisitNo());
         model.setVisitDate(proj.getVisitDate());
         model.setMedHistoryNames(parseMedHistoryNames(proj.getMedHistoryNamesJson()));

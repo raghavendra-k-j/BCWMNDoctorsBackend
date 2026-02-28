@@ -18,7 +18,7 @@ import java.util.List;
 @Getter
 @Setter
 public class VisitCategoryMedHistorySummary {
-    private Long visitId;
+    private Long visitHeaderId;
     private Long visitNo;
     private LocalDate visitDate;
     private List<String> medHistoryNames;

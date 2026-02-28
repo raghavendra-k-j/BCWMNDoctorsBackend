@@ -39,6 +39,10 @@ public class PrescriptionDetailsDTO {
         return this.presscriptionId;
     }
 
+    public String getMedIntakeTiming() {
+        return this.getMeanTime();
+    }
+
 
     public static PrescriptionDetailsDTO toDTO(PrescriptionDetailsEntity entity) {
         if (entity == null) return null;
