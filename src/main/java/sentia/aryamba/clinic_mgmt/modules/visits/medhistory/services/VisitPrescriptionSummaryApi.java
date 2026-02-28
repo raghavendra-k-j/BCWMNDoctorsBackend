@@ -30,10 +30,11 @@ public class VisitPrescriptionSummaryApi {
      * Queries visit summaries with aggregated medication names for a given patient.
      *
      * @param patientId the patient identifier
+     * @param excludeVisitId optional visit header ID to exclude from results
      * @return list of visit summaries with aggregated medication names
      */
-    public List<VisitPrescriptionSummary> queryPrescriptionSummary(String patientId) {
-        List<VisitPrescriptionSummaryProj> projections = visitPrescriptionSummaryRepo.queryPrescriptionSummary(patientId);
+    public List<VisitPrescriptionSummary> queryPrescriptionSummary(String patientId, Long excludeVisitId) {
+        List<VisitPrescriptionSummaryProj> projections = visitPrescriptionSummaryRepo.queryPrescriptionSummary(patientId, excludeVisitId);
         List<VisitPrescriptionSummary> results = new ArrayList<>();
         for (VisitPrescriptionSummaryProj proj : projections) {
             results.add(toModel(proj));

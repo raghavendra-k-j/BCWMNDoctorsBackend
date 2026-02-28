@@ -42,6 +42,7 @@ public class QueryMedicalHistoryMasterService {
     private final MedHistoryMasterRepo medHistoryMasterRepo;
     private final MedHistoryMasterOptionRepo masterOptionRepo;
     private final UpsertMedicalHistoryMasterApi upsertMedicalHistoryMasterApi;
+    private final MedHistoryDetailsApi medHistoryDetailsApi;
 
     /**
      * Handles the master list query by normalizing request parameters,
@@ -113,7 +114,7 @@ public class QueryMedicalHistoryMasterService {
      */
     public MedHistoryMasterDetails getMedicalHistoryMasterDetails(@NotNull CurrentStaff actor, @NotNull Long medHistoryMasterId) {
         try {
-            return upsertMedicalHistoryMasterApi.getById(actor.getFacilityId(), medHistoryMasterId);
+            return medHistoryDetailsApi.getById(actor.getFacilityId(), medHistoryMasterId);
         } catch (MedHistoryMasterNotFoundException e) {
             throw HttpException.notFound();
         }
