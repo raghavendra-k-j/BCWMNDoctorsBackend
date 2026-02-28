@@ -21,7 +21,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class VisitCategoryMedHistorySummaryRepoImpl implements VisitCategoryMedHistorySummaryRepo {
 
-    private static final String QUERY =
+    private static final String BASE_QUERY =
             "SELECT"
                     + " vh." + VisitHeaderConstants.COL_VISIT_HEADER_ID + " AS visitHeaderId,"
                     + " vh." + VisitHeaderConstants.COL_VISIT_ID + " AS visitNo,"
@@ -37,20 +37,32 @@ public class VisitCategoryMedHistorySummaryRepoImpl implements VisitCategoryMedH
                     + " ON pmh." + PatientMedHistoryConst.COL_MED_HISTORY_MASTER_ID + " = mhm." + MedHistoryMasterConst.COL_MED_HISTORY_MASTER_ID
                     + " WHERE vh." + VisitHeaderConstants.COL_PATIENT_ID + " = :patientId COLLATE utf8mb4_unicode_ci"
                     + " AND vh." + VisitHeaderConstants.COL_VISIT_TYPE + " = :visitCategory COLLATE utf8mb4_unicode_ci"
-                    + " AND mhm." + MedHistoryMasterConst.COL_CATEGORY + " = :category COLLATE utf8mb4_unicode_ci"
-                    + " AND vh." + VisitHeaderConstants.COL_VISIT_HEADER_ID + " != :excludeVisitId"
-                    + " GROUP BY vh." + VisitHeaderConstants.COL_VISIT_HEADER_ID + ", vh." + VisitHeaderConstants.COL_VISIT_ID + ", vh." + VisitHeaderConstants.COL_VISIT_DATE
+                    + " AND mhm." + MedHistoryMasterConst.COL_CATEGORY + " = :category COLLATE utf8mb4_unicode_ci";
+
+    private static final String EXCLUDE_VISIT_CLAUSE =
+            " AND vh." + VisitHeaderConstants.COL_VISIT_HEADER_ID + " != :excludeVisitId";
+
+    private static final String GROUP_ORDER =
+            " GROUP BY vh." + VisitHeaderConstants.COL_VISIT_HEADER_ID + ", vh." + VisitHeaderConstants.COL_VISIT_ID + ", vh." + VisitHeaderConstants.COL_VISIT_DATE
                     + " ORDER BY vh." + VisitHeaderConstants.COL_VISIT_DATE + " DESC, vh." + VisitHeaderConstants.COL_VISIT_ID + " DESC";
 
     private final EntityManager em;
 
     @Override
     public List<VisitCategoryMedHistorySummaryProj> queryVisitCategoryMedHistorySummary(VisitCategoryMedHistorySummaryReq req) {
-        Query query = em.createNativeQuery(QUERY);
+        String sql = BASE_QUERY;
+        if (req.getExcludeVisitId() != null) {
+            sql += EXCLUDE_VISIT_CLAUSE;
+        }
+        sql += GROUP_ORDER;
+
+        Query query = em.createNativeQuery(sql);
         query.setParameter("patientId", req.getPatientId());
         query.setParameter("visitCategory", req.getVisitCategory().getValue());
         query.setParameter("category", req.getCategory().getValue());
-        query.setParameter("excludeVisitId", req.getExcludeVisitId());
+        if (req.getExcludeVisitId() != null) {
+            query.setParameter("excludeVisitId", req.getExcludeVisitId());
+        }
 
         @SuppressWarnings("unchecked")
         List<Object[]> rows = query.getResultList();

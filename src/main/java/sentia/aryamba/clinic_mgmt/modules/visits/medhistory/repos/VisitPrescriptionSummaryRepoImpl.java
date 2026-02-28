@@ -29,6 +29,7 @@ public class VisitPrescriptionSummaryRepoImpl implements VisitPrescriptionSummar
                     + " FROM " + PrescriptionNotesConstants.TABLE_NAME + " p"
                     + " JOIN " + VisitHeaderConstants.TABLE + " v"
                     + " ON p." + PrescriptionNotesConstants.COL_VISIT_ID + " = v." + VisitHeaderConstants.COL_VISIT_ID
+                    + " AND v." + VisitHeaderConstants.COL_PATIENT_ID + " = :patientId"
                     + " WHERE p." + PrescriptionNotesConstants.COL_PATIENT_ID + " = :patientId"
                     + " AND v." + VisitHeaderConstants.COL_VISIT_ID + " != :excludeVisitId"
                     + " GROUP BY v." + VisitHeaderConstants.COL_VISIT_HEADER_ID + ", v." + VisitHeaderConstants.COL_VISIT_ID + ", v." + VisitHeaderConstants.COL_VISIT_DATE
