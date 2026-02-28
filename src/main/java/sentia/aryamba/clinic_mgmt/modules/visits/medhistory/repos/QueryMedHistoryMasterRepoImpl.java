@@ -110,6 +110,9 @@ public class QueryMedHistoryMasterRepoImpl implements QueryMedHistoryMasterRepo 
         if (req.getIsActive() != null) {
             where.append(" AND m.isActive = :isActive");
         }
+        if (req.getDisplayDefault() != null) {
+            where.append(" AND m.displayDefault = :displayDefault");
+        }
         if (req.getSearchQuery() != null && !req.getSearchQuery().isBlank()) {
             where.append(" AND LOWER(m.name) LIKE :searchLike");
         }
@@ -167,6 +170,9 @@ public class QueryMedHistoryMasterRepoImpl implements QueryMedHistoryMasterRepo 
         }
         if (req.getIsActive() != null) {
             params.put("isActive", req.getIsActive());
+        }
+        if (req.getDisplayDefault() != null) {
+            params.put("displayDefault", req.getDisplayDefault());
         }
         if (req.getSearchQuery() != null && !req.getSearchQuery().isBlank()) {
             params.put("searchLike", "%" + req.getSearchQuery().toLowerCase() + "%");

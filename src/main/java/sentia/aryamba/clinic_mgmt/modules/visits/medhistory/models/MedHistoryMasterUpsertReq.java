@@ -7,6 +7,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import sentia.aryamba.clinic_mgmt.constants.EntityConst;
 import sentia.aryamba.clinic_mgmt.core.validations.TrimmedSize;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.constants.MedHistoryMasterConst;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.entities.MedHistoryCategory;
@@ -71,4 +72,16 @@ public class MedHistoryMasterUpsertReq {
     @NotNull
     @PositiveOrZero
     private Integer displayOrder;
+
+    /**
+     * Whether the medical history master is active.
+     * If null on create, defaults to true.
+     */
+    private Boolean isActive;
+
+    /**
+     * Reason for deactivation (only used when isActive is set to false).
+     */
+    @TrimmedSize(max = EntityConst.INACTIVE_REASON_MAX_LEN)
+    private String inactiveReason;
 }

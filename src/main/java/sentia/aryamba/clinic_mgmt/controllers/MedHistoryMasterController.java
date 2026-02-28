@@ -1,19 +1,23 @@
 package sentia.aryamba.clinic_mgmt.controllers;
 
+import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
-import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
-import sentia.aryamba.clinic_mgmt.modules.commons.models.DeactivateEntityReq;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.entities.MedHistoryCategory;
-import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.exceptions.MedHistoryMasterNotFoundException;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.exceptions.MedHistoryMasterOptionDuplicateException;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.exceptions.MedHistoryMasterUpsertException;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.MedHistoryMasterDetails;
@@ -64,21 +68,6 @@ public class MedHistoryMasterController {
         MedHistoryMasterDetails details = upsertMedicalHistoryMasterApi.upsert(staff.getId(), staff.getFacilityId(), req);
         return ResponseEntity.ok(details);
     }
-
-    //#endregion
-
-    //#region Deactivate
-    @PostMapping("/{medHistoryMasterId}/deactivate")
-    @Operation(summary = "Deactivate a medical history master")
-    public ResponseEntity<Void> deactivateMedHistoryMaster(
-            HttpServletRequest request,
-            @PathVariable Long medHistoryMasterId,
-            @Valid @RequestBody DeactivateEntityReq req) throws MedHistoryMasterNotFoundException {
-        CurrentStaff staff = currentActorService.requireStaffFromRequest(request);
-        upsertMedicalHistoryMasterApi.deactivate(staff.getId(), staff.getFacilityId(), medHistoryMasterId, req.getReason());
-        return ResponseEntity.ok().build();
-    }
-
     //#endregion
 
     //#region Query & Details

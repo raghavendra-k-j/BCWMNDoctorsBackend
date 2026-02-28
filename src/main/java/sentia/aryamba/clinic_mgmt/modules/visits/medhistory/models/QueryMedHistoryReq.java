@@ -17,6 +17,7 @@ import java.util.List;
 public class QueryMedHistoryReq extends SearchablePagedReq {
     private List<MedHistoryCategory> categories;
     private Boolean isActive;
+    private Boolean displayDefault;
     private List<SortCriteria> sortCriteria;
     private Boolean ignorePagination;
 }

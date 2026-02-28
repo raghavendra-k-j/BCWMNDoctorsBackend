@@ -19,8 +19,13 @@ public interface PatientMedHistoryOptionRepo extends JpaRepository<PatientMedHis
      *
      * @param medHistoryMasterOptionId the option ID
      * @return count of patient records
+     * Code Review: COMPLETED
      */
     long countByMedHistoryMasterOptionId(Long medHistoryMasterOptionId);
 
+    /**
+     * Find all patient medical history option records for a list of patient medical history IDs.
+     * Code Review: COMPLETED
+     */
     List<PatientMedHistoryOptionEntity> findAllByPatientMedHistoryIdIn(List<Long> patientMedHistoryIds);
 }
