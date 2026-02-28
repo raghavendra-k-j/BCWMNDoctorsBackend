@@ -7,7 +7,7 @@ public class ConditionsConstants {
     }
 
     /* -------------------- Table Name -------------------- */
-    public static final String TABLE_NAME = "conditions";
+    public static final String TABLE_NAME = "clinical_conditions_master";
 
     /* -------------------- Column Names -------------------- */
     public static final String CONDITIONS_ID = "conditions_id";

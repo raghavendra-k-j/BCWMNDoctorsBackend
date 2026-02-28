@@ -4,8 +4,11 @@ import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import sentia.aryamba.clinic_mgmt.constants.EntityConst;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserTypeConverter;
+
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = AuditConst.TBL_AUDIT)
@@ -43,4 +46,30 @@ public class AuditEntity {
 
     @Column(name = AuditConst.COL_NEW_VALUE, columnDefinition = "TEXT")
     private String newValue;
+
+    @Column(name = EntityConst.COL_CREATED_BY)
+    private Long createdBy;
+
+    @Column(name = EntityConst.COL_CREATED_AT)
+    private LocalDateTime createdAt;
+
+    @Column(name = EntityConst.COL_UPDATED_BY)
+    private Long updatedBy;
+
+    @Column(name = EntityConst.COL_UPDATED_AT)
+    private LocalDateTime updatedAt;
+
+
+    @PrePersist
+    protected void onCreate() {
+
+        this.createdAt = LocalDateTime.now();
+        this.updatedAt = LocalDateTime.now();
+
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        this.updatedAt = LocalDateTime.now();
+    }
 }

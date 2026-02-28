@@ -18,6 +18,7 @@ import sentia.aryamba.clinic_mgmt.modules.doctor_availability.repository.TimeSlo
 import sentia.aryamba.clinic_mgmt.modules.doctor_nonworking_days.repository.DoctorNonWorkingDayRepository;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.repository.DoctorTimeslotRepository;
 import sentia.aryamba.clinic_mgmt.modules.facility_holiday.repository.FacilityHolidayRepository;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 
@@ -116,7 +117,7 @@ public class TimeSlotGenerationService {
 
 
                     generateSlotsForDate(
-                            availability, actor.getId(), availability.getEffectiveFrom(), availability.getEffectiveTo());
+                            availability,availability.getEffectiveFrom(), availability.getEffectiveTo(),actor);
                 }
 
                 TimeslotsMetadataEntity newMeta = new TimeslotsMetadataEntity();
@@ -138,7 +139,7 @@ public class TimeSlotGenerationService {
         }
     }
 
-    void generateSlotsForDate(DoctorAvailability availability, Long staffId, LocalDate startDate, LocalDate endDate) {
+    void generateSlotsForDate(DoctorAvailability availability, LocalDate startDate, LocalDate endDate, CurrentActor actor) {
 
         // Fetch Holidays
         List<LocalDate> holidays = holidayRepo
@@ -235,7 +236,10 @@ public class TimeSlotGenerationService {
                         .isBooked(false)
                         .status("Available")
 //                            .isActive(true)
-                        .createdBy(staffId)
+                        .createdBy(actor.getId())
+                                .createdByUserType(actor.getType())
+                                .updatedByUserType(actor.getType())
+                                .updatedBy(actor.getId())
                         .build());
 
                 // BATCH SAVE (prevents OOM)
@@ -359,7 +363,7 @@ public class TimeSlotGenerationService {
             slot.setInactivatedAt(LocalDateTime.now());
             slot.setInactivatedReason("Doctor Leave");
             slot.setUpdatedBy(actor.getId());
-            ;
+            slot.setUpdatedByUserType(actor.getType());
             slot.setUpdatedAt(LocalDateTime.now());
 
             // 4. Save slot

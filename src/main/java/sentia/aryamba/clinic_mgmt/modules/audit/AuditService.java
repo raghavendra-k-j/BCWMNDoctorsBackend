@@ -23,6 +23,8 @@ public class AuditService {
             audit.setRecordId(req.getRecordId());
             audit.setOldValue(change.getOldValue());
             audit.setNewValue(change.getNewValue());
+            audit.setCreatedBy(req.getCreatedBy());
+            audit.setUpdatedBy(req.getUpdatedBy());
             auditEntities.add(audit);
         }
         auditRepo.saveAll(auditEntities);

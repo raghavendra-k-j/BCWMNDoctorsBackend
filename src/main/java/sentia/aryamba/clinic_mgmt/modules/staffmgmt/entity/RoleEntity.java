@@ -52,6 +52,9 @@ public class RoleEntity implements AuditTrackable<RoleEntity>, Cloneable {
     @Column(name = EntityConst.COL_IS_ACTIVE)
     private Boolean isActive;
 
+    @Column(name = EntityConst.COL_ACTIVATED_AT)
+    private LocalDateTime activatedAt;
+
     @Column(name = EntityConst.COL_INACTIVATED_AT)
     private LocalDateTime inactivatedAt;
 
@@ -77,6 +80,8 @@ public class RoleEntity implements AuditTrackable<RoleEntity>, Cloneable {
         if (isActive == null) isActive = Boolean.TRUE;
         this.createdAt = LocalDateTime.now();
         this.updatedAt = LocalDateTime.now();
+        this.activatedAt = LocalDateTime.now(); //27Feb2026 Arpitha
+
     }
 
     @PreUpdate
