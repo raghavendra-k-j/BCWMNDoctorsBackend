@@ -96,13 +96,15 @@ public class PatientMedHistoryController {
             HttpServletRequest request,
             @PathVariable String patientId,
             @PathVariable VisitCategory visitCategory,
-            @PathVariable MedHistoryCategory medHistoryCategory
+            @PathVariable MedHistoryCategory medHistoryCategory,
+            @RequestParam(required = false) Long excludeVisitId
     ) {
         currentActorService.requireStaffFromRequest(request);
         List<VisitCategoryMedHistorySummary> result = visitCategoryMedHistorySummaryApi.queryVisitCategoryMedHistorySummary(
                 patientId,
                 visitCategory,
-                medHistoryCategory
+                medHistoryCategory,
+                excludeVisitId
         );
         return ResponseEntity.ok(result);
     }
@@ -113,10 +115,11 @@ public class PatientMedHistoryController {
     @Operation(summary = "Query summary of patient prescriptions aggregated by visit")
     public ResponseEntity<List<VisitPrescriptionSummary>> queryPrescriptionSummary(
             HttpServletRequest request,
-            @PathVariable String patientId
+            @PathVariable String patientId,
+            @RequestParam(required = true) Long excludeVisitId
     ) {
         currentActorService.requireStaffFromRequest(request);
-        List<VisitPrescriptionSummary> result = visitPrescriptionSummaryApi.queryPrescriptionSummary(patientId);
+        List<VisitPrescriptionSummary> result = visitPrescriptionSummaryApi.queryPrescriptionSummary(patientId, excludeVisitId);
         return ResponseEntity.ok(result);
     }
     //#endregion

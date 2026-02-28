@@ -3,7 +3,7 @@
 
 -- Create med_history_master table
 CREATE TABLE IF NOT EXISTS med_history_master (
-    med_history_master_id BIGINT NOT NULL,
+    med_history_master_id BIGINT NOT NULL AUTO_INCREMENT,
     facility_id BIGINT NOT NULL,
     mdhm_category VARCHAR(50) NOT NULL,
     mdhm_name VARCHAR(255) NOT NULL,
@@ -27,7 +27,7 @@ CREATE TABLE IF NOT EXISTS med_history_master (
 
 -- Create med_history_master_option table
 CREATE TABLE IF NOT EXISTS med_history_master_option (
-    med_history_master_option_id BIGINT NOT NULL,
+    med_history_master_option_id BIGINT NOT NULL AUTO_INCREMENT,
     med_history_master_id BIGINT NOT NULL,
     mhmo_name VARCHAR(255) NOT NULL,
     mhmo_display_order INT NOT NULL,
@@ -50,7 +50,7 @@ CREATE TABLE IF NOT EXISTS med_history_master_option (
 
 -- Create patient_med_history table
 CREATE TABLE IF NOT EXISTS patient_med_history (
-    patient_med_history_id BIGINT NOT NULL,
+    patient_med_history_id BIGINT NOT NULL AUTO_INCREMENT,
     med_history_master_id BIGINT NOT NULL,
     patient_id VARCHAR(20) NOT NULL,
     visit_category VARCHAR(50) NOT NULL,
@@ -79,7 +79,7 @@ CREATE TABLE IF NOT EXISTS patient_med_history (
 
 -- Create patient_med_history_option table (join table)
 CREATE TABLE IF NOT EXISTS patient_med_history_option (
-    patient_med_history_option_id BIGINT NOT NULL,
+    patient_med_history_option_id BIGINT NOT NULL AUTO_INCREMENT,
     med_history_master_option_id BIGINT NOT NULL,
     patient_med_history_id BIGINT NOT NULL,
     PRIMARY KEY (patient_med_history_option_id),

@@ -6,15 +6,17 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import sentia.aryamba.clinic_mgmt.constants.EntityConst;
 import sentia.aryamba.clinic_mgmt.core.validations.TrimmedSize;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.constants.MedHistoryMasterOptionConst;
 
 /**
  * Request DTO for creating or updating a medical history master option.
- * - medHistoryMasterOptionId: null for create, not null for update
- * - medHistoryMasterId: required only when creating a new medical history master, null otherwise
- * <p>
- * Code Review: COMPLETED
+ * <ul>
+ *   <li>medHistoryMasterOptionId: null for create, not null for update</li>
+ *   <li>medHistoryMasterId: required only when creating a new medical history master, null otherwise</li>
+ *   <li>isActive: null defaults to true on create; explicitly set for activate/deactivate</li>
+ * </ul>
  */
 @AllArgsConstructor
 @NoArgsConstructor
@@ -46,4 +48,17 @@ public class MedHistoryMasterOptionUpsertReq {
     @NotNull
     @PositiveOrZero
     private Integer displayOrder;
+
+    /**
+     * Whether the option is active.
+     * Null defaults to true on create.
+     * Explicitly set to false to deactivate, true to reactivate.
+     */
+    private Boolean isActive;
+
+    /**
+     * Reason for deactivation (only used when isActive is set to false).
+     */
+    @TrimmedSize(max = EntityConst.INACTIVE_REASON_MAX_LEN)
+    private String inactiveReason;
 }

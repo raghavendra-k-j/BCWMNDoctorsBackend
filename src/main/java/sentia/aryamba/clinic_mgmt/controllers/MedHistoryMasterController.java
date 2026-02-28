@@ -1,25 +1,32 @@
 package sentia.aryamba.clinic_mgmt.controllers;
 
+import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
-import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
-import sentia.aryamba.clinic_mgmt.modules.commons.models.DeactivateEntityReq;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.entities.MedHistoryCategory;
-import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.exceptions.MedHistoryMasterNotFoundException;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.exceptions.MedHistoryMasterOptionDuplicateException;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.exceptions.MedHistoryMasterUpsertException;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.MedHistoryMasterDetails;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.MedHistoryMasterListItem;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.MedHistoryMasterUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.QueryMedHistoryReq;
+import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
+import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.exceptions.MedHistoryMasterDuplicateException;
+import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.exceptions.MedHistoryMasterNotFoundException;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.services.QueryMedicalHistoryMasterService;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.services.UpsertMedicalHistoryMasterApi;
 
@@ -46,10 +53,20 @@ public class MedHistoryMasterController {
     public ResponseEntity<MedHistoryMasterDetails> createMedHistoryMaster(
             HttpServletRequest request,
             @Valid @RequestBody MedHistoryMasterUpsertReq req
-    ) throws MedHistoryMasterUpsertException, MedHistoryMasterOptionDuplicateException {
+    ) {
         CurrentStaff staff = currentActorService.requireStaffFromRequest(request);
-        MedHistoryMasterDetails details = upsertMedicalHistoryMasterApi.upsert(staff.getId(), staff.getFacilityId(), req);
-        return ResponseEntity.ok(details);
+        try {
+            MedHistoryMasterDetails details = upsertMedicalHistoryMasterApi.upsert(staff.getId(), staff.getFacilityId(), req);
+            return ResponseEntity.ok(details);
+        } catch (MedHistoryMasterDuplicateException e) {
+            throw HttpException.badRequest("Duplicate Medical History Name", e.getMessage());
+        } catch (MedHistoryMasterOptionDuplicateException e) {
+            throw HttpException.badRequest("Duplicate Option Name", e.getMessage());
+        } catch (MedHistoryMasterUpsertException e) {
+            throw HttpException.badRequest("Failed to create medical history master", e.getMessage());
+        } catch (IllegalArgumentException e) {
+            throw HttpException.badRequest("Invalid request", e.getMessage());
+        }
     }
 
     @PostMapping("/{medHistoryMasterId}")
@@ -58,27 +75,24 @@ public class MedHistoryMasterController {
             HttpServletRequest request,
             @PathVariable Long medHistoryMasterId,
             @Valid @RequestBody MedHistoryMasterUpsertReq req
-    ) throws MedHistoryMasterUpsertException, MedHistoryMasterOptionDuplicateException {
+    ) {
         CurrentStaff staff = currentActorService.requireStaffFromRequest(request);
         req.setMedHistoryMasterId(medHistoryMasterId);
-        MedHistoryMasterDetails details = upsertMedicalHistoryMasterApi.upsert(staff.getId(), staff.getFacilityId(), req);
-        return ResponseEntity.ok(details);
+        try {
+            MedHistoryMasterDetails details = upsertMedicalHistoryMasterApi.upsert(staff.getId(), staff.getFacilityId(), req);
+            return ResponseEntity.ok(details);
+        } catch (MedHistoryMasterDuplicateException e) {
+            throw HttpException.badRequest("Duplicate Medical History Name", e.getMessage());
+        } catch (MedHistoryMasterOptionDuplicateException e) {
+            throw HttpException.badRequest("Duplicate Option Name", e.getMessage());
+        } catch (MedHistoryMasterNotFoundException e) {
+            throw HttpException.notFound("Medical History Master Not Found", e.getMessage());
+        } catch (MedHistoryMasterUpsertException e) {
+            throw HttpException.badRequest("Failed to update medical history master", e.getMessage());
+        } catch (IllegalArgumentException e) {
+            throw HttpException.badRequest("Invalid request", e.getMessage());
+        }
     }
-
-    //#endregion
-
-    //#region Deactivate
-    @PostMapping("/{medHistoryMasterId}/deactivate")
-    @Operation(summary = "Deactivate a medical history master")
-    public ResponseEntity<Void> deactivateMedHistoryMaster(
-            HttpServletRequest request,
-            @PathVariable Long medHistoryMasterId,
-            @Valid @RequestBody DeactivateEntityReq req) throws MedHistoryMasterNotFoundException {
-        CurrentStaff staff = currentActorService.requireStaffFromRequest(request);
-        upsertMedicalHistoryMasterApi.deactivate(staff.getId(), staff.getFacilityId(), medHistoryMasterId, req.getReason());
-        return ResponseEntity.ok().build();
-    }
-
     //#endregion
 
     //#region Query & Details

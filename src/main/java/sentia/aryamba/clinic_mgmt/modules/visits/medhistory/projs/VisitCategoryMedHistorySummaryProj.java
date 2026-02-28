@@ -17,7 +17,7 @@ import java.time.LocalDate;
 @Getter
 @Setter
 public class VisitCategoryMedHistorySummaryProj {
-    private Long visitId;
+    private Long visitHeaderId;
     private Long visitNo;
     private LocalDate visitDate;
     private String medHistoryNamesJson;

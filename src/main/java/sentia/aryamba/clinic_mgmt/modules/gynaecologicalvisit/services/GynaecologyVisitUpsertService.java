@@ -498,7 +498,7 @@ public class GynaecologyVisitUpsertService {
             // PERSONAL_HISTORY: pass visitId (visit-specific)
             // Other categories: null visitId (patient-level for GYNAE)
             if (MedHistoryCategory.PERSONAL_HISTORY.equals(req.getCategory())) {
-                req.setVisitId(visit.getVisitId() != null ? visit.getVisitId().longValue() : null);
+                req.setVisitId(visit.getVisitHeaderId() != null ? visit.getVisitHeaderId() : null);
             } else {
                 req.setVisitId(null);
             }
@@ -520,7 +520,7 @@ public class GynaecologyVisitUpsertService {
 
         for (MedHistoryCategory category : MedHistoryCategory.values()) {
             Long visitIdForQuery = MedHistoryCategory.PERSONAL_HISTORY.equals(category)
-                    ? visit.getVisitId().longValue()
+                    ? visit.getVisitHeaderId()
                     : null;
 
             QueryPatientMedHistoryReq queryReq = new QueryPatientMedHistoryReq(
