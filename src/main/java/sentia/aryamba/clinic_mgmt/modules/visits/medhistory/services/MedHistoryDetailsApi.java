@@ -1,11 +1,14 @@
 package sentia.aryamba.clinic_mgmt.modules.visits.medhistory.services;
 
-import jakarta.validation.constraints.NotNull;
-import lombok.RequiredArgsConstructor;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
-import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
+
+import jakarta.validation.constraints.NotNull;
+import lombok.RequiredArgsConstructor;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.entities.MedHistoryInputType;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.entities.MedHistoryMasterEntity;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.entities.MedHistoryMasterOptionEntity;
@@ -15,10 +18,6 @@ import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.repos.MedHistoryMast
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.repos.MedHistoryMasterRepo;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.repos.PatientMedHistoryOptionRepo;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.repos.PatientMedHistoryRepo;
-
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 
 @Service
 @RequiredArgsConstructor

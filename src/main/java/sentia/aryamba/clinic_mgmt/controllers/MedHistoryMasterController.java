@@ -24,6 +24,9 @@ import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.MedHistoryMas
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.MedHistoryMasterListItem;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.MedHistoryMasterUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.QueryMedHistoryReq;
+import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
+import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.exceptions.MedHistoryMasterDuplicateException;
+import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.exceptions.MedHistoryMasterNotFoundException;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.services.QueryMedicalHistoryMasterService;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.services.UpsertMedicalHistoryMasterApi;
 
@@ -50,10 +53,20 @@ public class MedHistoryMasterController {
     public ResponseEntity<MedHistoryMasterDetails> createMedHistoryMaster(
             HttpServletRequest request,
             @Valid @RequestBody MedHistoryMasterUpsertReq req
-    ) throws MedHistoryMasterUpsertException, MedHistoryMasterOptionDuplicateException {
+    ) {
         CurrentStaff staff = currentActorService.requireStaffFromRequest(request);
-        MedHistoryMasterDetails details = upsertMedicalHistoryMasterApi.upsert(staff.getId(), staff.getFacilityId(), req);
-        return ResponseEntity.ok(details);
+        try {
+            MedHistoryMasterDetails details = upsertMedicalHistoryMasterApi.upsert(staff.getId(), staff.getFacilityId(), req);
+            return ResponseEntity.ok(details);
+        } catch (MedHistoryMasterDuplicateException e) {
+            throw HttpException.badRequest("Duplicate Medical History Name", e.getMessage());
+        } catch (MedHistoryMasterOptionDuplicateException e) {
+            throw HttpException.badRequest("Duplicate Option Name", e.getMessage());
+        } catch (MedHistoryMasterUpsertException e) {
+            throw HttpException.badRequest("Failed to create medical history master", e.getMessage());
+        } catch (IllegalArgumentException e) {
+            throw HttpException.badRequest("Invalid request", e.getMessage());
+        }
     }
 
     @PostMapping("/{medHistoryMasterId}")
@@ -62,11 +75,23 @@ public class MedHistoryMasterController {
             HttpServletRequest request,
             @PathVariable Long medHistoryMasterId,
             @Valid @RequestBody MedHistoryMasterUpsertReq req
-    ) throws MedHistoryMasterUpsertException, MedHistoryMasterOptionDuplicateException {
+    ) {
         CurrentStaff staff = currentActorService.requireStaffFromRequest(request);
         req.setMedHistoryMasterId(medHistoryMasterId);
-        MedHistoryMasterDetails details = upsertMedicalHistoryMasterApi.upsert(staff.getId(), staff.getFacilityId(), req);
-        return ResponseEntity.ok(details);
+        try {
+            MedHistoryMasterDetails details = upsertMedicalHistoryMasterApi.upsert(staff.getId(), staff.getFacilityId(), req);
+            return ResponseEntity.ok(details);
+        } catch (MedHistoryMasterDuplicateException e) {
+            throw HttpException.badRequest("Duplicate Medical History Name", e.getMessage());
+        } catch (MedHistoryMasterOptionDuplicateException e) {
+            throw HttpException.badRequest("Duplicate Option Name", e.getMessage());
+        } catch (MedHistoryMasterNotFoundException e) {
+            throw HttpException.notFound("Medical History Master Not Found", e.getMessage());
+        } catch (MedHistoryMasterUpsertException e) {
+            throw HttpException.badRequest("Failed to update medical history master", e.getMessage());
+        } catch (IllegalArgumentException e) {
+            throw HttpException.badRequest("Invalid request", e.getMessage());
+        }
     }
     //#endregion
 
