@@ -305,10 +305,10 @@ public class GynaeVisitHistoryService {
                 .orElse(null);*/
 
       Optional<GynaecologyEntity> gynaecologyEntity =   gynaecologyRepository
-                .findTopByPatientIdAndMenarcheIsNotNullAndMenarcheOrderByCreatedByAsc(patientId);
+                .findTopByPatientIdAndMenarcheIsNotNullOrderByCreatedByAsc(patientId);
 
         BigDecimal height = examinationRepository
-                .findTopByPatientIdAndExamHeightIsNotNullAndExamHeightOrderByCreatedByAsc(patientId)
+                .findTopByPatientIdAndExamHeightIsNotNullOrderByCreatedByAsc(patientId)
                 .map(ExaminationEntity::getExamHeight)
                 .orElse(null);
 
