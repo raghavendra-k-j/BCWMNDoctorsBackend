@@ -24,9 +24,7 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 
 import java.math.BigDecimal;
 import java.util.*;
-import java.util.function.Function;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 @Service
 @RequiredArgsConstructor
@@ -301,16 +299,16 @@ public class GynaeVisitHistoryService {
             Integer visitId
     ) {
 
-        Integer menarche = gynaecologyRepository
+        /*Integer menarche = gynaecologyRepository
                 .findTopByPatientIdOrderByCreatedByDesc(patientId)
                 .map(GynaecologyEntity::getMenarche)
-                .orElse(null);
+                .orElse(null);*/
 
       Optional<GynaecologyEntity> gynaecologyEntity =   gynaecologyRepository
-                .findTopByPatientIdOrderByCreatedByDesc(patientId);
+                .findTopByPatientIdAndMenarcheIsNotNullAndMenarcheOrderByCreatedByAsc(patientId);
 
         BigDecimal height = examinationRepository
-                .findTopByPatientIdOrderByCreatedByDesc(patientId)
+                .findTopByPatientIdAndExamHeightIsNotNullAndExamHeightOrderByCreatedByAsc(patientId)
                 .map(ExaminationEntity::getExamHeight)
                 .orElse(null);
 

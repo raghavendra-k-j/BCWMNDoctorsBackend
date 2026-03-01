@@ -37,6 +37,7 @@ import sentia.aryamba.clinic_mgmt.modules.usertoken.UserTokenNotificationService
 import sentia.aryamba.clinic_mgmt.modules.usertoken.UserTokenService;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 /**
  * Handles Patient Create, Update and Deactivate operations.
@@ -87,8 +88,10 @@ public class PatientUpsertService2 {
 
         // For updates, fetch existing patient
         PatientEntity existingPatient = null;
+        PatientEntity oldPatientEntity = null;
         if (isUpdate) {
             existingPatient = patientHelperService.findActiveByIdInScopeOrThrow(actor, req.getPatientId());
+            oldPatientEntity = existingPatient.clone();
         }
 
         // Validate uniqueness
@@ -98,7 +101,7 @@ public class PatientUpsertService2 {
         PatientEntity patientEntity = buildPatientEntity(req, isUpdate, existingPatient, actor);
 
         // Persist to database
-        patientEntity = persistPatient(patientEntity, isUpdate, existingPatient, actor);
+        patientEntity = persistPatient(patientEntity, isUpdate, oldPatientEntity, actor);
 
         // Create and send user token (new patients only)
         if (!isUpdate) {
@@ -223,15 +226,17 @@ public class PatientUpsertService2 {
         entity.setRegDate(req.getRegDate());
         entity.setRegTime(req.getRegTime());
 
+        entity.setUpdatedAt(LocalDateTime.now());
+
         return entity;
     }
 
-    private PatientEntity persistPatient(PatientEntity patientEntity, boolean isUpdate, PatientEntity existingPatient, CurrentActor actor) {
+    private PatientEntity persistPatient(PatientEntity patientEntity, boolean isUpdate, PatientEntity oldPatientEntity, CurrentActor actor) {
         // Clone for audit (update only)
-        PatientEntity oldPatientEntity = null;
-        if (isUpdate && existingPatient != null) {
+//        PatientEntity oldPatientEntity = null;
+       /* if (isUpdate && existingPatient != null) {
             oldPatientEntity = existingPatient.clone();
-        }
+        }*/
 
         // Save to database
         PatientEntity savedEntity = patientRepo.save(patientEntity);

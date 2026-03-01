@@ -19,5 +19,7 @@ public class AuditReq {
     private String tableName;
     private String recordId;
     private String action;
+    private Long createdBy;//27Feb20256 Arpitha
+    private Long updatedBy;//27Feb20256 Arpitha
     private List<AuditValue> changes;
 }
