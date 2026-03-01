@@ -138,6 +138,7 @@ public class ApptMeetingService {
             // Update started at only if it's not already set
             if (meeting.getStartedAt() == null) {
                 meeting.setStartedAt(now);
+                meeting.setSessionFirstStartedAt(now);
             }
             // Update ended at to null if it's set, allowing staff to rejoin and continue the meeting
             if (meeting.getEndedAt() != null) {
@@ -169,6 +170,7 @@ public class ApptMeetingService {
         token.setSessionToken(participant.getSessionToken());
         String zoomToken = zoomTokenGenerator.generateMeetingToken(participant.getApptMeetingId(), UserType.STAFF.equals(participant.getUserType()) ? ZoomRoleType.HOST : ZoomRoleType.PARTICIPANT, participant.getUserId(), now.plusHours(6));
         token.setVideoProviderToken(zoomToken);
+        token.setSessionStartedAt(meeting.getStartedAt());
         return token;
     }
 

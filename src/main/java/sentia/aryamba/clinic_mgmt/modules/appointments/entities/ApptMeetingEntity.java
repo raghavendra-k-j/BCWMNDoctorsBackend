@@ -38,6 +38,9 @@ public class ApptMeetingEntity implements AuditTrackable<ApptMeetingEntity>, Clo
     @Column(name = ApptMeetingConst.COL_APPT_ID)
     private Long apptId;
 
+    @Column(name = ApptMeetingConst.COL_SESSION_FIRST_STARTED_AT)
+    private LocalDateTime sessionFirstStartedAt;
+
     @Column(name = ApptMeetingConst.COL_STARTED_AT)
     private LocalDateTime startedAt;
 

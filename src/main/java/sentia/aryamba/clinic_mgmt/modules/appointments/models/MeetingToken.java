@@ -1,5 +1,7 @@
 package sentia.aryamba.clinic_mgmt.modules.appointments.models;
 
+import java.time.LocalDateTime;
+
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import lombok.AllArgsConstructor;
@@ -17,5 +19,6 @@ public class MeetingToken {
     private String sessionId;
     private String sessionToken;
     private String videoProviderToken;
+    private LocalDateTime sessionStartedAt;
 }
 
