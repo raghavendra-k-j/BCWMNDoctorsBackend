@@ -19,7 +19,7 @@ public interface GynaecologyRepository  extends JpaRepository<GynaecologyEntity,
 
 //    Optional<GynaecologyEntity> findTopByPatientIdOrderByCreatedByAsc(String patientId);
 
-    Optional<GynaecologyEntity> findTopByPatientIdAndMenarcheIsNotNullAndMenarcheOrderByCreatedByAsc(String patientId);
+    Optional<GynaecologyEntity> findTopByPatientIdAndMenarcheIsNotNullOrderByCreatedAtAsc(String patientId);
 
 
     @Query("""
