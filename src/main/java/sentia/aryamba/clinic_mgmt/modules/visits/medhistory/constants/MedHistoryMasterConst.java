@@ -20,7 +20,10 @@ public class MedHistoryMasterConst {
     public static final String COL_INPUT_TYPE = "mdhm_input_type";
     public static final String COL_DISPLAY_DEFAULT = "mdhm_display_default";
     public static final String COL_DISPLAY_ORDER = "mdhm_display_order";
+    public static final String COL_NO_OPTION_LABEL    = "mdhm_no_option_label";
+    public static final String COL_NO_OPTION_POSITION = "mdhm_no_option_position";
 
     // Length Constants
     public static final int NAME_MAX_LEN = 255;
+    public static final int NO_OPTION_LABEL_MAX_LEN   = 100;
 }

@@ -123,6 +123,9 @@ public class UpsertMedicalHistoryMasterApi {
             if (!CollectionUtils.isEmpty(req.getOptions())) {
                 throw new IllegalArgumentException("Options cannot be provided for FREE_TEXT input type");
             }
+            if (req.getNoOptionLabel() != null || req.getNoOptionPosition() != null) {
+                throw new IllegalArgumentException("NoOption feature is only available for select-based input types");
+            }
         } else {
             // SINGLE_SELECT or MULTI_SELECT require at least one option
             if (CollectionUtils.isEmpty(req.getOptions())) {
@@ -188,6 +191,8 @@ public class UpsertMedicalHistoryMasterApi {
         entity.setName(req.getName());
         entity.setDisplayDefault(req.getDisplayDefault());
         entity.setDisplayOrder(req.getDisplayOrder());
+        entity.setNoOptionLabel(req.getNoOptionLabel());
+        entity.setNoOptionPosition(req.getNoOptionPosition());
         entity.setUpdatedBy(staffId);
 
         // Handle isActive status

@@ -51,6 +51,13 @@ public class MedHistoryMasterEntity implements AuditTrackable<MedHistoryMasterEn
     @Column(name = MedHistoryMasterConst.COL_DISPLAY_ORDER, nullable = false)
     private Integer displayOrder;
 
+    @Column(name = MedHistoryMasterConst.COL_NO_OPTION_LABEL, length = MedHistoryMasterConst.NO_OPTION_LABEL_MAX_LEN)
+    private String noOptionLabel;
+
+    @Column(name = MedHistoryMasterConst.COL_NO_OPTION_POSITION)
+    @Convert(converter = NoOptionPositionConverter.class)
+    private NoOptionPosition noOptionPosition;
+
     @Column(name = EntityConst.COL_IS_ACTIVE, nullable = false)
     private Boolean isActive;
 

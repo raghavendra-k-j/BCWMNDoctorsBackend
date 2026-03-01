@@ -50,6 +50,8 @@ public class MedHistoryDtoMapper {
         details.setInputType(masterEntity.getInputType());
         details.setDisplayDefault(masterEntity.getDisplayDefault());
         details.setDisplayOrder(masterEntity.getDisplayOrder());
+        details.setNoOptionLabel(masterEntity.getNoOptionLabel());
+        details.setNoOptionPosition(masterEntity.getNoOptionPosition());
         details.setIsActive(masterEntity.getIsActive());
         details.setInactivatedAt(masterEntity.getInactivatedAt());
         details.setInactiveReason(masterEntity.getInactiveReason());
