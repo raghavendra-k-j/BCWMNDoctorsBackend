@@ -26,7 +26,8 @@ public class QueryMedHistoryMasterRepoImpl implements QueryMedHistoryMasterRepo 
     private static final String DATA_QUERY_TEMPLATE = """
             SELECT new sentia.aryamba.clinic_mgmt.modules.visits.medhistory.projs.MedHistoryMasterListProj(
                 m.medHistoryMasterId, m.category, m.name, m.inputType,
-                m.displayDefault, m.displayOrder, m.isActive, m.createdAt
+                m.displayDefault, m.displayOrder, m.noOptionLabel, m.noOptionPosition,
+                m.isActive, m.createdAt
             )
             FROM MedHistoryMasterEntity m
             WHERE m.facilityId = :facilityId

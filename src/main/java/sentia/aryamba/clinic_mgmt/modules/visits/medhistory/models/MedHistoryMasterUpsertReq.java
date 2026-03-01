@@ -12,6 +12,7 @@ import sentia.aryamba.clinic_mgmt.core.validations.TrimmedSize;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.constants.MedHistoryMasterConst;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.entities.MedHistoryCategory;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.entities.MedHistoryInputType;
+import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.entities.NoOptionPosition;
 
 import java.util.List;
 
@@ -72,6 +73,19 @@ public class MedHistoryMasterUpsertReq {
     @NotNull
     @PositiveOrZero
     private Integer displayOrder;
+
+    /**
+     * Custom label for the "no option" choice rendered in the selector.
+     * Only valid for SINGLE_SELECT / MULTI_SELECT input types.
+     */
+    @TrimmedSize(max = MedHistoryMasterConst.NO_OPTION_LABEL_MAX_LEN)
+    private String noOptionLabel;
+
+    /**
+     * Where the "no option" entry appears in the rendered list.
+     * Only valid for SINGLE_SELECT / MULTI_SELECT input types.
+     */
+    private NoOptionPosition noOptionPosition;
 
     /**
      * Whether the medical history master is active.

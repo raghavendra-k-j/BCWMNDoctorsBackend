@@ -6,6 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.entities.MedHistoryCategory;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.entities.MedHistoryInputType;
+import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.entities.NoOptionPosition;
 
 import java.time.LocalDateTime;
 
@@ -24,6 +25,8 @@ public class MedHistoryMasterListProj {
     private MedHistoryInputType inputType;
     private Boolean displayDefault;
     private Integer displayOrder;
+    private String noOptionLabel;
+    private NoOptionPosition noOptionPosition;
     private Boolean isActive;
     private LocalDateTime createdAt;
 }

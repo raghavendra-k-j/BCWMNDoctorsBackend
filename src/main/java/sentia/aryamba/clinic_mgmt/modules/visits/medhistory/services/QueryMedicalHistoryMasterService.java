@@ -103,6 +103,8 @@ public class QueryMedicalHistoryMasterService {
         item.setOptions(optionItems);
         item.setDisplayDefault(proj.getDisplayDefault());
         item.setDisplayOrder(proj.getDisplayOrder());
+        item.setNoOptionLabel(proj.getNoOptionLabel());
+        item.setNoOptionPosition(proj.getNoOptionPosition());
         item.setIsActive(proj.getIsActive());
         item.setCreatedAt(proj.getCreatedAt());
         return item;
