@@ -141,8 +141,10 @@ public class ApptMeetingService {
                 meeting.setSessionFirstStartedAt(now);
             }
             // Update ended at to null if it's set, allowing staff to rejoin and continue the meeting
+            // Also update startedAt to now since this is a new session
             if (meeting.getEndedAt() != null) {
                 meeting.setEndedAt(null);
+                meeting.setStartedAt(now);
             }
             meeting.setUpdatedAt(now);
             meeting.setUpdatedBy(participant.getUserId());
