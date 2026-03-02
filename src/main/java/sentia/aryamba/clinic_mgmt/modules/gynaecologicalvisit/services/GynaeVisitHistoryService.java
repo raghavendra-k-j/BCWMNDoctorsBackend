@@ -80,8 +80,9 @@ public class GynaeVisitHistoryService {
         List<PrescriptionDetailsEntity> prescriptions = prescriptionDetailsRepository.findByVisitId(patientId,visitId,visit.getVisitType());
         prescriptions.addAll(prescriptionDetailsRepository.findByPatientIdAndVisitIdAndVisitTypeAndIsCurrentMedicationTrue(patientId,visitId,visit.getVisitType()));
         List<InvestigationHistoryEntity> investigations = investigationHistoryRepository.findByVisitId(patientId,visitId,visit.getVisitType());
-        List<MedicalHistoryData> medicalHistoryDataList = medicalHistoryDataRepository.findMedHistoryByPatientIdAndVisitType(patientId,visit.getVisitType());
-        medicalHistoryDataList.addAll(medicalHistoryDataRepository.findPersonalHistoryByPatientIdAndVisitIdAndVisitType(patientId,visit.getVisitType(),visitId));
+        
+        // List<MedicalHistoryData> medicalHistoryDataList = medicalHistoryDataRepository.findMedHistoryByPatientIdAndVisitType(patientId,visit.getVisitType());
+        // medicalHistoryDataList.addAll(medicalHistoryDataRepository.findPersonalHistoryByPatientIdAndVisitIdAndVisitType(patientId,visit.getVisitType(),visitId));
 
         List<DiagnosisEntity> diagnosisEntityList = diagnosisRepository.findByVisitId(patientId,visitId);
         List<DiagnosisFollowupEntity> diagnosisFollowupEntityList = diagnosisFollowUpReposistory.findByVisitId(patientId,visitId);
