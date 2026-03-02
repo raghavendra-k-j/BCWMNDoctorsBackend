@@ -5,14 +5,18 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
+import sentia.aryamba.clinic_mgmt.constants.DBConstants;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MPatientUploadedReport;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
+import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.DeactivateEntityReq;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
+import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.DoctorTimeslot;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.BranchEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.BranchRepo;
 import sentia.aryamba.clinic_mgmt.modules.patientreports.context.PatientUploadedReportUpsertContext;
@@ -42,6 +46,7 @@ public class PatientUploadedReportUpsertServices {
     private final PatientUploadedReportDetailService patientUploadedReportDetailService;
     private final PatientUploadedReportRepository patientUploadedReportRepository;
     private final BranchRepo branchRepo;
+    private final ApptRepo apptRepo;
 
 
     public List<PatientUploadedReportDetails> upsertPatientUploadedReport(
@@ -269,11 +274,15 @@ public class PatientUploadedReportUpsertServices {
                 if (old != null) {
                     auditHelperService.auditUpdates(saved, old, actor);
                 }
+
+                updateAppointment(actor,saved.getAppointmentId());
             }
         }
 
         return ResEither.value(savedEntities);
     }
+
+
 
 
     private List<PatientUploadedReport> buildPatientUploadedReports(
@@ -331,6 +340,30 @@ public class PatientUploadedReportUpsertServices {
         }
 
         return entities;
+    }
+
+    private void updateAppointment(CurrentActor actor, Long apptId) {
+
+        ApptEntity oldEntity;
+        ApptEntity aptmnt = apptRepo
+                .findById(apptId)
+                .orElseThrow(() -> new RuntimeException("Appointment not found"));
+
+        // Clone for audit BEFORE changes
+
+        oldEntity = aptmnt.clone();
+
+        // 3. Apply update
+        aptmnt.setIsMedicalRecordsUploaded(true);
+        aptmnt.setUpdatedByUserType(actor.getType());
+        aptmnt.setUpdatedBy(actor.getActorId());
+        aptmnt.setUpdatedAt(LocalDateTime.now());
+
+        // 4. Save
+        ApptEntity saved = apptRepo.save(aptmnt);
+
+        // 5. Audit changes
+        auditHelperService.auditUpdates(saved, oldEntity, actor);
     }
 
 }
