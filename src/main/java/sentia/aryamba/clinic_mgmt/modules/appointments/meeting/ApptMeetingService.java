@@ -175,7 +175,7 @@ public class ApptMeetingService {
 
         // For STAFF: Update startedAt at the last moment to minimize delay for frontend
         if (UserType.STAFF.equals(participant.getUserType())) {
-            LocalDateTime freshNow = LocalDateTime.now();
+            LocalDateTime freshNow = LocalDateTime.now().plusSeconds(4);
             meeting.setStartedAt(freshNow);
             meeting.setUpdatedAt(freshNow);
             apptMeetingRepo.save(meeting);
