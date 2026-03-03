@@ -172,7 +172,17 @@ public class ApptMeetingService {
         token.setSessionToken(participant.getSessionToken());
         String zoomToken = zoomTokenGenerator.generateMeetingToken(participant.getApptMeetingId(), UserType.STAFF.equals(participant.getUserType()) ? ZoomRoleType.HOST : ZoomRoleType.PARTICIPANT, participant.getUserId(), now.plusHours(6));
         token.setVideoProviderToken(zoomToken);
-        token.setSessionStartedAt(meeting.getStartedAt());
+
+        // For STAFF: Update startedAt at the last moment to minimize delay for frontend
+        if (UserType.STAFF.equals(participant.getUserType())) {
+            LocalDateTime freshNow = LocalDateTime.now();
+            meeting.setStartedAt(freshNow);
+            meeting.setUpdatedAt(freshNow);
+            apptMeetingRepo.save(meeting);
+            token.setSessionStartedAt(freshNow);
+        } else {
+            token.setSessionStartedAt(meeting.getStartedAt());
+        }
         return token;
     }
 
