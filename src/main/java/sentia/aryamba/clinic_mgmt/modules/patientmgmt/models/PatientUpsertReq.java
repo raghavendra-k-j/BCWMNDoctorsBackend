@@ -69,15 +69,15 @@ public class PatientUpsertReq {
     @Size(min = EntityConst.CITY_NAME_MIN_LEN, max = EntityConst.CITY_NAME_MAX_LEN)
     private String city;
 
-    @NotBlank
+   // @NotBlank
     @Size(min = EntityConst.STATE_NAME_MIN_LEN, max = EntityConst.STATE_NAME_MAX_LEN)
     private String state;
 
-    @NotBlank
+   // @NotBlank
     @Size(min = EntityConst.COUNTRY_NAME_MIN_LEN, max = EntityConst.COUNTRY_NAME_MAX_LEN)
     private String country;
 
-    @NotBlank
+   // @NotBlank
     @Size(min = EntityConst.PINCODE_LEN, max = EntityConst.PINCODE_LEN)
     private String pincode;
 
