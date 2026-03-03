@@ -246,6 +246,11 @@ public class PatientUploadedReportUpsertServices {
 
         // Audit Changes
         auditHelperService.auditUpdates(patientUploadedReportEntity, oldEntity, actor);
+
+        List<PatientUploadedReport> reports = patientUploadedReportRepository.findByAppointmentIdAndIsActiveTrueOrderByCreatedAtAsc(patientUploadedReportEntity.getAppointmentId());
+        if(reports == null || (reports != null && reports.size()<=0))
+            updateAppointment(actor,patientUploadedReportEntity.getAppointmentId(), false);
+
         return patientUploadedReportDetailService.buildPatientUploadedReport(patientUploadedReportEntity);
     }
 
@@ -274,10 +279,12 @@ public class PatientUploadedReportUpsertServices {
                 if (old != null) {
                     auditHelperService.auditUpdates(saved, old, actor);
                 }
-
-                updateAppointment(actor,saved.getAppointmentId());
             }
         }
+
+        if(!ctx.isUpdate())
+        updateAppointment(actor,savedEntities.get(0).getAppointmentId(), true);
+
 
         return ResEither.value(savedEntities);
     }
@@ -342,7 +349,7 @@ public class PatientUploadedReportUpsertServices {
         return entities;
     }
 
-    private void updateAppointment(CurrentActor actor, Long apptId) {
+    private void updateAppointment(CurrentActor actor, Long apptId, Boolean isUploaded) {
 
         ApptEntity oldEntity;
         ApptEntity aptmnt = apptRepo
@@ -354,7 +361,7 @@ public class PatientUploadedReportUpsertServices {
         oldEntity = aptmnt.clone();
 
         // 3. Apply update
-        aptmnt.setIsMedicalRecordsUploaded(true);
+        aptmnt.setIsMedicalRecordsUploaded(isUploaded);
         aptmnt.setUpdatedByUserType(actor.getType());
         aptmnt.setUpdatedBy(actor.getActorId());
         aptmnt.setUpdatedAt(LocalDateTime.now());
