@@ -46,28 +46,14 @@ public class PatientUploadedReportController {
     private final ReportMapper reportMapper;
 
 
-   /* @PostMapping
-    @Operation(summary = "Create Patient Uploaded Report", description = "Create a Patient Uploaded Report")
-    public ResponseEntity<PatientUploadedReportDetails> createPatientUploadedReport(HttpServletRequest request, @Valid @RequestBody PatientUploadedReportReq req) {
-        CurrentStaff actor = currentActorService.requireFromRequest(request);
-        PatientUploadedReportDetails docAvailabilityDetails = patientUploadedReportUpsertServices.upsertPatientUploadedReport(actor, req);
-        return ResponseEntity.ok(docAvailabilityDetails);
-    }*/
-
     @PostMapping
     @Operation(summary = "Create Patient Uploaded Reports", description = "Create multiple Patient Uploaded Reports")
     public ResponseEntity<List<PatientUploadedReportDetails>> createPatientUploadedReport(
             HttpServletRequest request,
             @Valid @RequestBody List<PatientUploadedReportReq> reqList) {
-
-//        CurrentActor actor = currentActorService.requireActorFromRequest(request);
-//        CurrentActor currentPatient =  currentActorService.patientFromRequest(request);
-
         CurrentActor currentActor  = currentActorService.requireActorFromRequest(request);
-
         List<PatientUploadedReportDetails> details =
                 patientUploadedReportUpsertServices.upsertPatientUploadedReport(currentActor, reqList);
-
         return ResponseEntity.ok(details);
     }
 
@@ -75,8 +61,6 @@ public class PatientUploadedReportController {
     @PostMapping("/{id}/update")
     @Operation(summary = "Update Patient Uploaded Report", description = "Update an existing patient  Uploaded Report record by ID")
     public ResponseEntity<PatientUploadedReportDetails> updatePatientUploadedReport(HttpServletRequest request, @PathVariable("id") Long id, @Valid @RequestBody PatientUploadedReportReq req) {
-//        CurrentPatient staff = currentActorService.requirePatientFromRequest(request);
-//        CurrentPatient currentPatient =  currentActorService.patientFromRequest(request);
         CurrentActor currentActor  = currentActorService.requireActorFromRequest(request);
         req.setPatientUploadedReportId(id);
         PatientUploadedReportDetails patientUploadedReportDetails = patientUploadedReportUpsertServices.upsertPatientUploadedReport(currentActor, req);
@@ -86,8 +70,6 @@ public class PatientUploadedReportController {
     @Operation(summary = "delete patient report")
     @PostMapping("/{id}/delete")
     public ResponseEntity<PatientUploadedReportDetails> deletePatientReport(HttpServletRequest request, @PathVariable("id") Long id, @RequestBody(required = false) DeactivateEntityRequestPatientReport req) {
-//        CurrentStaff staff = currentActorService.requireFromRequest(request);
-//        CurrentPatient currentPatient =  currentActorService.patientFromRequest(request);
         CurrentActor currentActor  = currentActorService.requireActorFromRequest(request);
         PatientUploadedReportDetails res = patientUploadedReportUpsertServices.deactivatePatientReport(currentActor, id, req);
         return ResponseEntity.ok(res);

@@ -63,4 +63,13 @@ public interface DiagnosisRepository  extends
     List<DiagnosisEntity> findByPatientIdAndVisitDiagnosisIdIn(String  patientId, Set<Long> visitDiagnosisIds);
 
 
+    @Query("""
+    SELECT d
+    FROM DiagnosisEntity d
+    WHERE d.patientId = :patientId and
+    (( d.diagnosisFinalStatus IS NULL OR d.diagnosisFinalStatus = '' )  
+       or (  ( d.diagnosisFinalStatus = 'RESOLVED' or d.diagnosisFinalStatus = 'Ruled-Out') and d.diagnosisFinalVisitId is not null and d.diagnosisFinalVisitId = :visitId )  )
+      ORDER BY d.visitDiagnosisId
+""")
+    List<DiagnosisEntity> findDiagnosisByPatientIdAndVisitId(String patientId, Integer visitId);
 }

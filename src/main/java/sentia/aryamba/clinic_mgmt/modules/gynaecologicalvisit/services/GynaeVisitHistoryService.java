@@ -365,7 +365,7 @@ public class GynaeVisitHistoryService {
         GynaecologyEntity gynaecologyEntity = gynaecologyRepository.findByVisitId(patientId, visitId);
 
         List<DiagnosisEntity> diagnosisEntityList =
-                diagnosisRepository.findActiveDiagnosisByPatientId(patientId, visitId);
+                diagnosisRepository.findDiagnosisByPatientIdAndVisitId(patientId, visitId);
 
         Optional<PatientEntity> patientEntity = patientRepo.findByPatientId(patientId);
 
