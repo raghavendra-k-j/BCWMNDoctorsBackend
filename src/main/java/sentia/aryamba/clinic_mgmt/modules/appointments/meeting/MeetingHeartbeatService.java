@@ -17,7 +17,9 @@ import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MApptMgmt;
 import sentia.aryamba.clinic_mgmt.modules.appointments.config.MeetingConstants;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.*;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptMeetingRepo;
+import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.MeetingParticipantRepo;
 
 import java.time.LocalDateTime;
@@ -36,6 +38,7 @@ public class MeetingHeartbeatService {
     private final MeetingParticipantRepo participantRepo;
     private final AppMessageSource ms;
     private final ApptMeetingRepo meetingRepo;
+    private final ApptRepo apptRepo;
 
     @Transactional
     public MeetingStatusRes heartbeat(@NotBlank String meetingId, @NonNull @Valid HeartbeatReq req) {
@@ -118,6 +121,15 @@ public class MeetingHeartbeatService {
                 .anyMatch(p -> AttendeeRole.DOCTOR.equals(p.getRole()) && PresenceLocation.IN_CALL.equals(p.getEffectivePresenceLocation()));
 
         response.setIsLiveNow(isLiveNow);
+
+        // Fetch appointment status and include in response so clients can detect completion
+        ApptStatus apptStatus = apptRepo.findById(meeting.getApptId())
+                .map(appt -> appt.getStatus())
+                .orElseThrow(() -> new DataIntegrityException("Appointment not found for meetingId: " + finalMeetingId)
+                        .addDataItem("meetingId", finalMeetingId)
+                        .addDataItem("apptId", meeting.getApptId()));
+        response.setApptStatus(apptStatus);
+
         return response;
     }
 }
