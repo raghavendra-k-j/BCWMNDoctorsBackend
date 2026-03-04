@@ -3,6 +3,7 @@ package sentia.aryamba.clinic_mgmt.modules.appointments.repos;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptVisitEntity;
+import sentia.aryamba.clinic_mgmt.modules.visitmgmt.models.VisitInternalCategory;
 
 import java.util.Optional;
 
@@ -13,5 +14,5 @@ import java.util.Optional;
 public interface ApptVisitRepo extends JpaRepository<ApptVisitEntity, Long> {
     Optional<ApptVisitEntity> findByApptId(Long apptId);
 
-    Optional<ApptVisitEntity> findByVisitId(Long visitId);
+    Optional<ApptVisitEntity> findByVisitIdAndVisitInternalCategory(Long visitId, VisitInternalCategory visitInternalCategory);
 }

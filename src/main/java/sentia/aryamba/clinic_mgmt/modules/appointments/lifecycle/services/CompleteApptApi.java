@@ -189,7 +189,7 @@ public class CompleteApptApi {
             }
 
             // Check if the visit is already linked to a different appointment
-            Optional<ApptVisitEntity> visitLink = apptVisitRepo.findByVisitId(visitId);
+            Optional<ApptVisitEntity> visitLink = apptVisitRepo.findByVisitIdAndVisitInternalCategory(visitId, visitInternalCategory);
             if (visitLink.isPresent() && !visitLink.get().getApptId().equals(apptId)) {
                 throw new VisitAlreadyLinkedException(String.format("Visit ID %d is already linked to appointment %d. Cannot link to appointment %d", visitId, visitLink.get().getApptId(), apptId), visitId, visitLink.get().getApptId(), apptId);
             }
