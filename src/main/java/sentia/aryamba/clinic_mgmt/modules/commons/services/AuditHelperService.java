@@ -30,7 +30,7 @@ public class AuditHelperService {
         if (!CollectionUtils.isEmpty(changes)) {
             AuditReq auditReq = new AuditReq();
             if (actor != null) {
-                auditReq.setUserName(actor.getType().name());
+                auditReq.setUserName(actor.getId().toString());
                 auditReq.setUserType(actor.getType());
                 auditReq.setCreatedBy(actor.getId());//27Feb20256 Arpitha
                 auditReq.setUpdatedBy(actor.getId());//27Feb20256 Arpitha

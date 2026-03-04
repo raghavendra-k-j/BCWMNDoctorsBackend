@@ -5,7 +5,12 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import sentia.aryamba.clinic_mgmt.constants.EntityConst;
 import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ClinicalCategoryConst;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserTypeConverter;
+
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = ClinicalCategoryConst.TBL_NAME)
@@ -22,4 +27,17 @@ public class ClinicalCategoryEntity {
 
     @Column(name = ClinicalCategoryConst.COL_NAME)
     private String name;
+
+    //#region Audit
+    @Column(name = EntityConst.COL_CREATED_AT)
+    private LocalDateTime createdAt;
+
+    @Column(name = EntityConst.COL_CREATED_BY)
+    private String createdBy;
+
+    @Column(name = EntityConst.COL_UPDATED_AT)
+    private LocalDateTime updatedAt;
+
+    @Column(name = EntityConst.COL_UPDATED_BY)
+    private String updatedBy;
 }
