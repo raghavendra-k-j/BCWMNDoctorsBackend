@@ -30,4 +30,9 @@ public enum ApptDerivedStatus {
      * Appointment is cancelled
      */
     CANCELLED,
+
+    /**
+     * Appointment was confirmed but expired
+     */
+    EXPIRED,
 }

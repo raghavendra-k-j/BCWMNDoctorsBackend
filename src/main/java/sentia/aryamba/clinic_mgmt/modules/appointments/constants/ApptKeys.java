@@ -70,6 +70,14 @@ public class ApptKeys {
      */
     public static final String SLOT_HOLD_DURATION_MINUTES = "appointments.slot-hold-duration-minutes";
 
+
+    /**
+     * Buffer time in minutes for confirmed appointments before they are auto-expired.
+     * Example: 180 mins(3 hours) -> If an appointment is confirmed but not completed within 3 hours wrt end time, it
+     * will be auto-expired. Set to -1 to disable auto-expiry.
+     * */
+    public static final String APPT_AUTO_EXPIRY_BUFFER_MINUTES = "appointments.auto-expiry-buffer-minutes";
+
     //#endregion
 
     //#region Refunds

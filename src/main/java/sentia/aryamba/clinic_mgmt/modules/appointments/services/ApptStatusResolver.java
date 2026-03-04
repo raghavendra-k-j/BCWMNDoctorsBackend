@@ -22,14 +22,20 @@ public class ApptStatusResolver {
     );
 
     /**
-     * Resolves the derived status based on appointment status and expiry time.
+     * Resolves the derived status based on appointment status, expiry time, and expired flag.
      * Code Review: COMPLETED
      */
     public ApptDerivedStatus resolveApptStatus(
             @NotNull ApptStatus apptStatus,
             LocalDateTime slotExpiresAt,
-            @NotNull LocalDateTime now
+            @NotNull LocalDateTime now,
+            Boolean isExpired
     ) {
+        // Handle expired CONFIRMED appointments
+        if (apptStatus == ApptStatus.CONFIRMED && Boolean.TRUE.equals(isExpired)) {
+            return ApptDerivedStatus.EXPIRED;
+        }
+
         // Direct mapping for simple statuses
         ApptDerivedStatus directStatus = DIRECT_STATUS_MAPPING.get(apptStatus);
         if (directStatus != null) {
@@ -47,13 +53,14 @@ public class ApptStatusResolver {
     }
 
     /**
-     * Convenience method that uses current time
+     * Convenience method with isExpired flag that uses current time
      */
     public ApptDerivedStatus resolveApptStatus(
             @NotNull ApptStatus apptStatus,
-            LocalDateTime slotExpiresAt
+            LocalDateTime slotExpiresAt,
+            Boolean isExpired
     ) {
-        return resolveApptStatus(apptStatus, slotExpiresAt, LocalDateTime.now());
+        return resolveApptStatus(apptStatus, slotExpiresAt, LocalDateTime.now(), isExpired);
     }
 
 

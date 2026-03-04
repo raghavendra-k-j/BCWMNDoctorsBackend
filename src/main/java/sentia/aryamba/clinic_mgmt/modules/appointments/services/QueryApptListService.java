@@ -1,19 +1,11 @@
 package sentia.aryamba.clinic_mgmt.modules.appointments.services;
 
-import java.time.LocalDateTime;
-import java.util.List;
-
-import org.springframework.stereotype.Service;
-import org.springframework.validation.annotation.Validated;
-
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDerivedPaymentStatus;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDerivedStatus;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptListItem;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.QueryApptListReq;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.QueryApptListRes;
+import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.*;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.QueryApptListRes.ApptDerivedStatusCount;
 import sentia.aryamba.clinic_mgmt.modules.appointments.projs.ApptListItemProj;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.QueryApptListRepo;
@@ -21,6 +13,9 @@ import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedDbRes;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
+
+import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * Service for querying appointments with advanced filtering.
@@ -108,9 +103,12 @@ public class QueryApptListService {
         ApptDerivedStatus derivedStatus = apptStatusResolver.resolveApptStatus(
                 proj.getStatus(),
                 proj.getHoldExpiresAt(),
-                now
+                proj.getIsExpired()
         );
         dto.setDerivedStatus(derivedStatus);
+        dto.setIsExpired(proj.getIsExpired());
+        dto.setExpiredAt(proj.getExpiredAt());
+
 
         // Patient Info
         dto.setPatientId(proj.getPatientId());

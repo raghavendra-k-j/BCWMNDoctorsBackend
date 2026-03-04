@@ -1,8 +1,8 @@
 package sentia.aryamba.clinic_mgmt.modules.appointments.repos;
 
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.text.StringSubstitutor;
 import org.springframework.stereotype.Repository;
@@ -29,14 +29,15 @@ import java.util.Map;
  */
 @Repository
 @Slf4j
+@RequiredArgsConstructor
 public class QueryApptListRepoImpl implements QueryApptListRepo {
 
-    @PersistenceContext
-    private EntityManager em;
+    private final EntityManager em;
 
     private static final String DATA_QUERY_TEMPLATE = """
             SELECT new sentia.aryamba.clinic_mgmt.modules.appointments.projs.ApptListItemProj(
                 a.apptId, a.status, a.holdExpiresAt,
+                a.isExpired, a.expiredAt,
                 a.patientId, p.name, p.profilePictureUrl,
                 a.doctorId, s.salutation, s.firstName, s.lastName, s.profilePictureUrl, d.speciality,
                 ds.startsAt, ds.endsAt,
@@ -604,7 +605,7 @@ public class QueryApptListRepoImpl implements QueryApptListRepo {
         return params;
     }
 
-    private Long executeStatusCountQuery(Map<String, String> basePlaceholders, Map<String, Object> baseParams, 
+    private Long executeStatusCountQuery(Map<String, String> basePlaceholders, Map<String, Object> baseParams,
                                           String statusCondition, Map<String, Object> statusParams) {
         Map<String, String> placeholders = new HashMap<>(basePlaceholders);
         placeholders.put("statusCondition", statusCondition);

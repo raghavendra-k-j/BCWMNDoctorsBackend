@@ -139,6 +139,15 @@ public class ApptConfigHelper {
         return configService.getIntegerValue(facilityId, ApptKeys.SLOT_HOLD_DURATION_MINUTES).orElse(15);
     }
 
+
+    /**
+     * Gets the appointment auto-expiry buffer time in minutes.
+     * Default: 180 minutes (3 hours)
+     * Code Review: COMPLETED
+     */
+    public int getApptAutoExpiryBufferMinutes(@NotNull Long facilityId) {
+        return configService.getIntegerValue(facilityId, ApptKeys.APPT_AUTO_EXPIRY_BUFFER_MINUTES).orElse(180);
+    }
     //#endregion
 
     //#region Refund Configuration
