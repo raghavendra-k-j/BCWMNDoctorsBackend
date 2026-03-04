@@ -153,6 +153,7 @@ public class ApptEntity implements AuditTrackable<ApptEntity>, Cloneable {
     protected void onCreate() {
         if (createdAt == null) createdAt = LocalDateTime.now();
         if (updatedAt == null) updatedAt = LocalDateTime.now();
+        if(isExpired == null) isExpired = false;
     }
 
     @PreUpdate

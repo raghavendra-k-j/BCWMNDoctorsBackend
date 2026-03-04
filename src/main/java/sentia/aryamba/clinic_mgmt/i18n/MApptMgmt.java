@@ -196,11 +196,14 @@ public enum MApptMgmt implements Msg {
     heartbeat_meeting_status_not_found_detail("This meeting link appears to be invalid or expired. Please recheck the link."),
     heartbeat_meeting_session_token_invalid_title("Meeting Disconnected"),
     heartbeat_meeting_session_token_invalid_detail("This connection was closed because you may have joined from another device or the session timed out. Please rejoin to resume."),
+    heartbeat_appt_completed_title("Appointment Completed"),
+    heartbeat_appt_completed_detail("This meeting has ended because the appointment has been completed."),
     //#endregion
     ;
 
 
     public static final String MEETING_SESSION_TOKEN_NOT_FOUND = "MEETING_SESSION_TOKEN_NOT_FOUND";
+    public static final String MEETING_APPT_COMPLETED = "MEETING_APPT_COMPLETED";
 
 
     public static final String PREFIX = "appt-mgmt.";
