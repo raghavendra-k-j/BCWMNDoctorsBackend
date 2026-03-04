@@ -1,8 +1,8 @@
 package sentia.aryamba.clinic_mgmt.modules.appointments.repos;
 
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.text.StringSubstitutor;
 import org.springframework.stereotype.Repository;
@@ -29,14 +29,15 @@ import java.util.Map;
  */
 @Repository
 @Slf4j
+@RequiredArgsConstructor
 public class QueryApptListRepoImpl implements QueryApptListRepo {
 
-    @PersistenceContext
-    private EntityManager em;
+    private final EntityManager em;
 
     private static final String DATA_QUERY_TEMPLATE = """
             SELECT new sentia.aryamba.clinic_mgmt.modules.appointments.projs.ApptListItemProj(
                 a.apptId, a.status, a.holdExpiresAt,
+                a.isExpired, a.expiredAt,
                 a.patientId, p.name, p.profilePictureUrl,
                 a.doctorId, s.salutation, s.firstName, s.lastName, s.profilePictureUrl, d.speciality,
                 ds.startsAt, ds.endsAt,
@@ -241,9 +242,10 @@ public class QueryApptListRepoImpl implements QueryApptListRepo {
             switch (filter) {
                 case PAYMENT_PENDING -> sb.append("(a.status = :tentative AND a.holdExpiresAt > :now)");
                 case RESERVATION_EXPIRED -> sb.append("(a.status = :tentative AND a.holdExpiresAt < :now)");
-                case CONFIRMED -> sb.append("a.status = :confirmed");
+                case CONFIRMED -> sb.append("(a.status = :confirmed AND (a.isExpired = false OR a.isExpired IS NULL))");
                 case COMPLETED -> sb.append("a.status = :completed");
                 case CANCELLED -> sb.append("a.status = :cancelled");
+                case EXPIRED -> sb.append("(a.status = :confirmed AND a.isExpired = true)");
             }
         }
         sb.append(")");
@@ -456,7 +458,7 @@ public class QueryApptListRepoImpl implements QueryApptListRepo {
                 Map.of("statusParam", ApptStatus.TENTATIVE, "now", now));
 
         Long confirmedCount = executeStatusCountQuery(basePlaceholders, baseParams,
-                "AND a.status = :statusParam",
+                "AND a.status = :statusParam AND (a.isExpired = false OR a.isExpired IS NULL)",
                 Map.of("statusParam", ApptStatus.CONFIRMED));
 
         Long completedCount = executeStatusCountQuery(basePlaceholders, baseParams,
@@ -467,12 +469,17 @@ public class QueryApptListRepoImpl implements QueryApptListRepo {
                 "AND a.status = :statusParam",
                 Map.of("statusParam", ApptStatus.CANCELLED));
 
+        Long expiredCount = executeStatusCountQuery(basePlaceholders, baseParams,
+                "AND a.status = :statusParam AND a.isExpired = true",
+                Map.of("statusParam", ApptStatus.CONFIRMED));
+
         return new ApptDerivedStatusCount(
                 paymentPendingCount,
                 reservationExpiredCount,
                 confirmedCount,
                 cancelledCount,
-                completedCount
+                completedCount,
+                expiredCount
         );
     }
 
@@ -604,7 +611,7 @@ public class QueryApptListRepoImpl implements QueryApptListRepo {
         return params;
     }
 
-    private Long executeStatusCountQuery(Map<String, String> basePlaceholders, Map<String, Object> baseParams, 
+    private Long executeStatusCountQuery(Map<String, String> basePlaceholders, Map<String, Object> baseParams,
                                           String statusCondition, Map<String, Object> statusParams) {
         Map<String, String> placeholders = new HashMap<>(basePlaceholders);
         placeholders.put("statusCondition", statusCondition);

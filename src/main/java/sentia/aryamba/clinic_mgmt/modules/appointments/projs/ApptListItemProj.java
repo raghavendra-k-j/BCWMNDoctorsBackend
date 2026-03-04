@@ -29,6 +29,9 @@ public class ApptListItemProj {
     private ApptStatus status;
     private LocalDateTime holdExpiresAt;
 
+    private Boolean isExpired;
+    private LocalDateTime expiredAt;
+
     // Patient Info
     private String patientId;
     private String patientName;

@@ -17,7 +17,9 @@ import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MApptMgmt;
 import sentia.aryamba.clinic_mgmt.modules.appointments.config.MeetingConstants;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.*;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptMeetingRepo;
+import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.MeetingParticipantRepo;
 
 import java.time.LocalDateTime;
@@ -36,6 +38,7 @@ public class MeetingHeartbeatService {
     private final MeetingParticipantRepo participantRepo;
     private final AppMessageSource ms;
     private final ApptMeetingRepo meetingRepo;
+    private final ApptRepo apptRepo;
 
     @Transactional
     public MeetingStatusRes heartbeat(@NotBlank String meetingId, @NonNull @Valid HeartbeatReq req) {
@@ -49,6 +52,9 @@ public class MeetingHeartbeatService {
         String sessionToken = req.getSessionToken();
         PresenceLocation location = req.getLocation();
 
+        // Introduce finalMeetingId for use in lambdas (meetingId was reassigned during trim, making it non-effectively-final)
+        final String finalMeetingId = meetingId;
+
         // Fetch Participant using meetingId, participantId and password
         var participant = participantRepo.findByApptMeetingIdAndMeetingParticipantIdAndPassword(meetingId, participantId, password).orElseThrow(() -> {
             String title = ms.get(MApptMgmt.heartbeat_meeting_status_failed_title);
@@ -56,6 +62,29 @@ public class MeetingHeartbeatService {
             error.setCanRetry(false);
             return HttpException.fromError(title, error);
         });
+
+        // Fetch meeting early so appointment status can be checked before session token validation
+        var meeting = meetingRepo.findById(meetingId).orElseThrow(() -> {
+            String message = String.format("Meeting with ID: %s not found for participantId: %s", finalMeetingId, participantId);
+            return new DataIntegrityException(message).addDataItem("meetingId", finalMeetingId).addDataItem("participantId", participantId);
+        });
+
+        // Fetch appointment status early
+        ApptStatus apptStatus = apptRepo.findById(meeting.getApptId())
+                .map(appt -> appt.getStatus())
+                .orElseThrow(() -> new DataIntegrityException("Appointment not found for meetingId: " + finalMeetingId)
+                        .addDataItem("meetingId", finalMeetingId)
+                        .addDataItem("apptId", meeting.getApptId()));
+
+        // If the appointment is already completed, reject with a distinct error code so the client
+        // can differentiate this from a session conflict (MEETING_SESSION_TOKEN_NOT_FOUND)
+        if (ApptStatus.COMPLETED.equals(apptStatus)) {
+            String title = ms.get(MApptMgmt.heartbeat_appt_completed_title);
+            HttpError error = HttpError.unauthorized(ms.get(MApptMgmt.heartbeat_appt_completed_detail));
+            error.setErrorCode(MApptMgmt.MEETING_APPT_COMPLETED);
+            error.setCanRetry(false);
+            throw HttpException.fromError(title, error);
+        }
 
         // If the participant is trying to set presence to IN_CALL, validate session token to ensure only one active session per participant
         if (PresenceLocation.IN_CALL.equals(location)) {
@@ -76,13 +105,6 @@ public class MeetingHeartbeatService {
         participant.setLastActiveAt(now);
         participant.setUpdatedAt(now);
         participantRepo.save(participant);
-
-        // Fetch meeting
-        final String finalMeetingId = meetingId;
-        var meeting = meetingRepo.findById(meetingId).orElseThrow(() -> {
-            String message = String.format("Meeting with ID: %s not found for participantId: %s", finalMeetingId, participantId);
-            return new DataIntegrityException(message).addDataItem("meetingId", finalMeetingId).addDataItem("participantId", participantId);
-        });
 
         // Build response
         MeetingStatusRes response = new MeetingStatusRes();
@@ -118,6 +140,10 @@ public class MeetingHeartbeatService {
                 .anyMatch(p -> AttendeeRole.DOCTOR.equals(p.getRole()) && PresenceLocation.IN_CALL.equals(p.getEffectivePresenceLocation()));
 
         response.setIsLiveNow(isLiveNow);
+
+        // Set appointment status so clients can detect completion
+        response.setApptStatus(apptStatus);
+
         return response;
     }
 }

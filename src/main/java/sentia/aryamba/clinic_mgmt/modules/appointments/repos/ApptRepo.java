@@ -113,6 +113,19 @@ public interface ApptRepo extends JpaRepository<ApptEntity, Long> {
     List<Long> findExpiredTentativeAppointmentIds(@Param("currentTime") LocalDateTime currentTime);
 
     /**
+     * Finds IDs of CONFIRMED appointments that should be auto-expired.
+     * Returns appointments where end time has passed beyond the expiry buffer.
+     */
+    @Query("""
+            SELECT a.apptId FROM ApptEntity a
+            WHERE a.status = 'CONFIRMED'
+            AND (a.isExpired IS NULL OR a.isExpired = false)
+            AND a.endsAt < :cutoffTime
+            ORDER BY a.endsAt ASC
+            """)
+    List<Long> findExpiredConfirmedAppointmentIds(@Param("cutoffTime") LocalDateTime cutoffTime);
+
+    /**
      * Fetches a single appointment by ID with PESSIMISTIC_WRITE lock.
      * Used for per-appointment processing to prevent race conditions.
      */
@@ -143,4 +156,36 @@ public interface ApptRepo extends JpaRepository<ApptEntity, Long> {
 
 
     Optional<ApptEntity> findByApptIdAndPatientId(Long appId, String patientId);
+
+    /**
+     * Fetch the currently ongoing confirmed appointments for a doctor based on the current time.
+     * Code Review: COMPLETED
+     */
+    @Query("""
+            SELECT a FROM ApptEntity a
+            WHERE a.doctorId = :doctorId
+            AND a.status = 'CONFIRMED'
+            AND a.startsAt <= :currentTime
+            AND a.endsAt >= :currentTime
+            ORDER BY a.startsAt ASC
+            """)
+    List<ApptEntity> findOngoingAppointments(
+        @Param("doctorId") Long doctorId, 
+        @Param("currentTime") LocalDateTime currentTime);
+
+    /**
+     * Fetch the currently ongoing confirmed appointments for a patient based on the current time.
+     * CODE REVIEW: COMPLETED
+     */
+    @Query("""
+            SELECT a FROM ApptEntity a
+            WHERE a.patientId = :patientId
+            AND a.status = 'CONFIRMED'
+            AND a.startsAt <= :currentTime
+            AND a.endsAt >= :currentTime
+            ORDER BY a.startsAt ASC
+            """)
+    List<ApptEntity> findOngoingAppointmentsForPatient(
+        @Param("patientId") String patientId, 
+        @Param("currentTime") LocalDateTime currentTime);
 }

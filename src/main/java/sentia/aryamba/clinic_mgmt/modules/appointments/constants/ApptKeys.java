@@ -70,6 +70,14 @@ public class ApptKeys {
      */
     public static final String SLOT_HOLD_DURATION_MINUTES = "appointments.slot-hold-duration-minutes";
 
+
+    /**
+     * Buffer time in minutes for confirmed appointments before they are auto-expired.
+     * Example: 180 mins(3 hours) -> If an appointment is confirmed but not completed within 3 hours wrt end time, it
+     * will be auto-expired. Set to -1 to disable auto-expiry.
+     * */
+    public static final String APPT_AUTO_EXPIRY_BUFFER_MINUTES = "appointments.auto-expiry-buffer-minutes";
+
     //#endregion
 
     //#region Refunds
@@ -140,6 +148,13 @@ public class ApptKeys {
      * Example: "EMAIL,WHATSAPP"
      */
     public static final String APPOINTMENT_COMPLETED_CHANNELS = "appointments.notifications.completed.channels";
+
+    /**
+     * Active channels for appointment expiration events.
+     * Purpose: Configures which adapters are triggered when an appointment is expired.
+     * Example: "EMAIL,WHATSAPP"
+     */
+    public static final String APPOINTMENT_EXPIRED_CHANNELS = "appointments.notifications.expired.channels";
 
     //#endregion
 

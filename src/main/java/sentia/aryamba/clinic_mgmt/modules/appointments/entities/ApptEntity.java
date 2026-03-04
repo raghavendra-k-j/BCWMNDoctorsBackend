@@ -117,6 +117,12 @@ public class ApptEntity implements AuditTrackable<ApptEntity>, Cloneable {
     @Column(name = ApptConst.COL_COMPLETED_BY_ID)
     private String completedById;
 
+    @Column(name = ApptConst.COL_IS_EXPIRED)
+    private Boolean isExpired;
+
+    @Column(name = ApptConst.COL_EXPIRED_AT)
+    private LocalDateTime expiredAt;
+
     //#region Audit and Versioning Fields
     @Column(name = EntityConst.COL_CREATED_AT)
     private LocalDateTime createdAt;
@@ -147,6 +153,7 @@ public class ApptEntity implements AuditTrackable<ApptEntity>, Cloneable {
     protected void onCreate() {
         if (createdAt == null) createdAt = LocalDateTime.now();
         if (updatedAt == null) updatedAt = LocalDateTime.now();
+        if(isExpired == null) isExpired = false;
     }
 
     @PreUpdate

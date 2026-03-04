@@ -3,6 +3,8 @@ package sentia.aryamba.clinic_mgmt.modules.appointments.models;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
+
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -37,4 +39,10 @@ public class MeetingStatusRes {
      * Whether the doctor/host is currently in the call room (IN_CALL presence location).
      */
     private Boolean isLiveNow;
+
+    /**
+     * Current status of the appointment linked to this meeting.
+     * Clients can use this to detect appointment completion and show appropriate messages.
+     */
+    private ApptStatus apptStatus;
 }

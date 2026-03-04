@@ -63,6 +63,7 @@ public class AppointmentsController {
     private final RazorpayWebhookDTOMapper razorpayWebhookDTOMapper;
     private final QueryApptListService queryApptListService;
     private final MeetingParticipantsService meetingParticipantsService;
+    private final ApptOngoingService apptOngoingService;
 
 
     //#region Scheduling Policy
@@ -149,6 +150,17 @@ public class AppointmentsController {
         CurrentActor actor = currentActorService.requireActorFromRequest(request);
         QueryApptListRes result = queryApptListService.queryApptList(actor, req);
         return ResponseEntity.ok(result);
+    }
+
+    @GetMapping("/ongoing")
+    @Operation(summary = "Get the ongoing appointment for the current user (doctor or patient)")
+    public ResponseEntity<ApptDetails> getOngoingAppointment(HttpServletRequest request) {
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
+        ApptDetails apptDetails = apptOngoingService.getOngoingAppointment(actor);
+        if (apptDetails == null) {
+            return ResponseEntity.noContent().build();
+        }
+        return ResponseEntity.ok(apptDetails);
     }
 
     @GetMapping("/{apptId}")

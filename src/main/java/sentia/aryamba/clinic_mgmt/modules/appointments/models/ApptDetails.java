@@ -20,6 +20,8 @@ public class ApptDetails {
     private ApptStatus status;
     private ApptDerivedStatus derivedStatus;
     private ApptDerivedPaymentStatus derivedPaymentStatus;
+    private Boolean isExpired;
+    private LocalDateTime expiredAt;
 
     private ApptPatientInfo patientInfo;
     private ApptDoctorInfo doctorInfo;

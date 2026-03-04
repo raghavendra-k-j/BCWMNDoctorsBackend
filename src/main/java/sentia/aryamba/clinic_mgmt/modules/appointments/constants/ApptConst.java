@@ -56,6 +56,10 @@ public class ApptConst {
     public static final String COL_COMPLETED_AT = "apts_completed_at";
     public static final String COL_COMPLETED_BY_ID = "apts_completed_by_id";
 
+    // Expiration Tracking
+    public static final String COL_IS_EXPIRED = "apts_is_expired";
+    public static final String COL_EXPIRED_AT = "apts_expired_at";
+
     // Data Length Constants
     public static final int REASON_MAX_LENGTH = 500;
     public static final int SYMPTOMS_MAX_LENGTH = 500;

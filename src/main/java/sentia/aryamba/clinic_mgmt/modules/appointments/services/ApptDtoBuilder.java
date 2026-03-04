@@ -86,7 +86,8 @@ public class ApptDtoBuilder {
         apptDetails.setDerivedStatus(apptStatusResolver.resolveApptStatus(
                 appt.getStatus(),
                 appt.getHoldExpiresAt(),
-                now
+                now,
+                appt.getIsExpired()
         ));
         apptDetails.setDerivedPaymentStatus(apptStatusResolver.resolveApptPaymentStatus(
                 appt.getHoldExpiresAt(),
@@ -95,6 +96,8 @@ public class ApptDtoBuilder {
                 apptPayment != null ? apptPayment.getStatus() : null,
                 apptPayment != null ? apptPayment.getRefundedAmount() : null
         ));
+        apptDetails.setIsExpired(Boolean.TRUE.equals(appt.getIsExpired()));
+        apptDetails.setExpiredAt(appt.getExpiredAt());
 
         apptDetails.setPatientInfo(apptPersonInfoBuilder.buildAndAssertPatientInfo(appt.getPatientId()));
         apptDetails.setDoctorInfo(apptPersonInfoBuilder.buildApptDoctorInfo(appt.getDoctorId()));
@@ -336,14 +339,18 @@ public class ApptDtoBuilder {
         // Fetch Appointment context for ownership checks
         ApptEntity appt = apptRepo.findById(apptId).orElse(null);
         if (appt == null) {
-            String error = String.format("Appointment with id %d not found while building meeting details for appt meeting id %d", apptId, apptMeetingEntity.getApptMeetingId());
+            String error = String.format(
+                    "Appointment with id %d not found while building meeting details for appt meeting id %s",
+                    apptId,
+                    apptMeetingEntity.getApptMeetingId()
+            );
             throw new DataIntegrityException(error);
         }
 
         ApptMeetingDetails meetingDetails = new ApptMeetingDetails();
         meetingDetails.setApptMeetingId(apptMeetingEntity.getApptMeetingId());
         meetingDetails.setApptId(apptMeetingEntity.getApptId());
-        
+
         // Fetch all participants
         var participants = meetingParticipantRepo.findAllByApptMeetingId(apptMeetingEntity.getApptMeetingId());
         List<MeetingParticipantInfo> participantInfoList = new ArrayList<>();
@@ -378,7 +385,7 @@ public class ApptDtoBuilder {
             } else if (isPatientOwner) {
                 // Patient sees ONLY their own password
                 if (UserType.PATIENT.equals(p.getUserType()) && p.getUserId().equals(actor.getActorId())) {
-                     info.setPassword(p.getPassword());
+                    info.setPassword(p.getPassword());
                 } else {
                     info.setPassword(null);
                 }
