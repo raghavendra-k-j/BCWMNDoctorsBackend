@@ -36,5 +36,6 @@ public class QueryApptListRes extends PagedRes<ApptListItem> {
         private Long confirmed;
         private Long cancelled;
         private Long completed;
+        private Long expired;
     }
 }
