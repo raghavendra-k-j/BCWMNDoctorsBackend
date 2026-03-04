@@ -146,7 +146,7 @@ public class ApptConfigHelper {
      * Code Review: COMPLETED
      */
     public int getApptAutoExpiryBufferMinutes(@NotNull Long facilityId) {
-        return configService.getIntegerValue(facilityId, ApptKeys.APPT_AUTO_EXPIRY_BUFFER_MINUTES).orElse(180);
+        return configService.getIntegerValue(facilityId, ApptKeys.APPT_AUTO_EXPIRY_BUFFER_MINUTES).orElse(0);
     }
     //#endregion
 
@@ -197,6 +197,10 @@ public class ApptConfigHelper {
 
     public List<Channel> getCompletedNotificationChannels(Long facilityId) {
         return getNotificationChannels(facilityId, ApptKeys.APPOINTMENT_COMPLETED_CHANNELS);
+    }
+
+    public List<Channel> getExpiredNotificationChannels(Long facilityId) {
+        return getNotificationChannels(facilityId, ApptKeys.APPOINTMENT_EXPIRED_CHANNELS);
     }
 
     //#region Helpers

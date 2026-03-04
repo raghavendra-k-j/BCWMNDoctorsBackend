@@ -149,6 +149,13 @@ public class ApptKeys {
      */
     public static final String APPOINTMENT_COMPLETED_CHANNELS = "appointments.notifications.completed.channels";
 
+    /**
+     * Active channels for appointment expiration events.
+     * Purpose: Configures which adapters are triggered when an appointment is expired.
+     * Example: "EMAIL,WHATSAPP"
+     */
+    public static final String APPOINTMENT_EXPIRED_CHANNELS = "appointments.notifications.expired.channels";
+
     //#endregion
 
     //#region System Messages

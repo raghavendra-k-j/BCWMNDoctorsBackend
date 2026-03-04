@@ -11,6 +11,7 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptMeetingDto;
 import sentia.aryamba.clinic_mgmt.modules.appointments.notification.models.ApptBaseNotificationDto;
 import sentia.aryamba.clinic_mgmt.modules.appointments.notification.models.ApptCancelledPatientDto;
+import sentia.aryamba.clinic_mgmt.modules.appointments.notification.models.ApptExpiredPatientDto;
 import sentia.aryamba.clinic_mgmt.modules.appointments.notification.models.ApptRescheduledPatientDto;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AppAmtUtils;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AppLinkService;
@@ -174,6 +175,25 @@ public class ApptNotificationDtoMapper {
         // Reschedule metadata
         dto.setRescheduledByUserType(rescheduledByUserType.getValue());
         dto.setRescheduleReason(rescheduleReason);
+        return dto;
+    }
+
+    /**
+     * Builds the expired patient notification DTO for notification rendering.
+     * Code Review: COMPLETED
+     */
+    public ApptExpiredPatientDto buildExpiredPatientDto(
+            @NotNull ApptEntity appt,
+            @NotNull PatientEntity patient,
+            @NotNull StaffEntity staff,
+            @NotNull DoctorEntity doctor) {
+
+        ApptExpiredPatientDto dto = new ApptExpiredPatientDto();
+
+        // Build Base DTO
+        ApptBaseNotificationDto baseDto = buildBaseDto(appt, patient, staff, doctor, null, null);
+        dto.setBaseNotificationDto(baseDto);
+
         return dto;
     }
 }

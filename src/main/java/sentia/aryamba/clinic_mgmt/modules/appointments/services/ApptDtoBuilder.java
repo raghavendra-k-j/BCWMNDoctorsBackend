@@ -96,6 +96,8 @@ public class ApptDtoBuilder {
                 apptPayment != null ? apptPayment.getStatus() : null,
                 apptPayment != null ? apptPayment.getRefundedAmount() : null
         ));
+        apptDetails.setIsExpired(Boolean.TRUE.equals(appt.getIsExpired()));
+        apptDetails.setExpiredAt(appt.getExpiredAt());
 
         apptDetails.setPatientInfo(apptPersonInfoBuilder.buildAndAssertPatientInfo(appt.getPatientId()));
         apptDetails.setDoctorInfo(apptPersonInfoBuilder.buildApptDoctorInfo(appt.getDoctorId()));
