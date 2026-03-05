@@ -70,12 +70,12 @@ public class ConsentAcceptanceService {
             acceptConsentForPatient(actor, currentVersion);
         }
 
-        log.info("Consent accepted successfully: userId={}, userType={}, version={}", actor.getId(), userType.getValue(), currentVersion);
+        log.info("Consent accepted successfully: userId={}, userType={}, version={}", actor.getActorId(), userType.getValue(), currentVersion);
     }
 
     private void acceptConsentForStaff(CurrentActor actor, Integer currentVersion) {
         // Find staff entity
-        var staffEither = staffHelperService.findActiveSelfEither(actor.getFacilityId(), actor.getId());
+        var staffEither = staffHelperService.findActiveSelfEither(actor.getFacilityId(), Long.parseLong(actor.getActorId()));
         if (staffEither.isError()) {
             throw failAcceptConsent(staffEither.getError());
         }
@@ -86,14 +86,14 @@ public class ConsentAcceptanceService {
 
         // Check if already accepted for current version
         if (staffEntity.getConsentAcceptedAt() != null && staffEntity.getConsentAcceptedVersion() != null && staffEntity.getConsentAcceptedVersion().equals(currentVersion)) {
-            log.debug("Consent already accepted for staff: staffId={}, version={}", actor.getId(), currentVersion);
+            log.debug("Consent already accepted for staff: staffId={}, version={}", actor.getActorId(), currentVersion);
             return; // Already accepted, ignore silently
         }
 
         // Update consent fields
         staffEntity.setConsentAcceptedAt(LocalDateTime.now());
         staffEntity.setConsentAcceptedVersion(currentVersion);
-        staffEntity.setUpdatedBy(actor.getActorId());;
+        staffEntity.setUpdatedBy(actor.getActorId());
         staffEntity.setUpdatedAt(LocalDateTime.now());
 
         // Save and audit
