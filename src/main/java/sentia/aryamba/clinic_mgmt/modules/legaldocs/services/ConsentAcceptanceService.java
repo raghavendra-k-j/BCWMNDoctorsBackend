@@ -86,14 +86,14 @@ public class ConsentAcceptanceService {
 
         // Check if already accepted for current version
         if (staffEntity.getConsentAcceptedAt() != null && staffEntity.getConsentAcceptedVersion() != null && staffEntity.getConsentAcceptedVersion().equals(currentVersion)) {
-            log.debug("Consent already accepted for staff: staffId={}, version={}", actor.getId(), currentVersion);
+            log.debug("Consent already accepted for staff: staffId={}, version={}", actor.getActorId(), currentVersion);
             return; // Already accepted, ignore silently
         }
 
         // Update consent fields
         staffEntity.setConsentAcceptedAt(LocalDateTime.now());
         staffEntity.setConsentAcceptedVersion(currentVersion);
-        staffEntity.setUpdatedBy(actor.getActorId());;
+        staffEntity.setUpdatedBy(actor.getActorId());
         staffEntity.setUpdatedAt(LocalDateTime.now());
 
         // Save and audit
