@@ -70,12 +70,12 @@ public class ConsentAcceptanceService {
             acceptConsentForPatient(actor, currentVersion);
         }
 
-        log.info("Consent accepted successfully: userId={}, userType={}, version={}", actor.getId(), userType.getValue(), currentVersion);
+        log.info("Consent accepted successfully: userId={}, userType={}, version={}", actor.getActorId(), userType.getValue(), currentVersion);
     }
 
     private void acceptConsentForStaff(CurrentActor actor, Integer currentVersion) {
         // Find staff entity
-        var staffEither = staffHelperService.findActiveSelfEither(actor.getFacilityId(), actor.getId());
+        var staffEither = staffHelperService.findActiveSelfEither(actor.getFacilityId(), Long.parseLong(actor.getActorId()));
         if (staffEither.isError()) {
             throw failAcceptConsent(staffEither.getError());
         }
