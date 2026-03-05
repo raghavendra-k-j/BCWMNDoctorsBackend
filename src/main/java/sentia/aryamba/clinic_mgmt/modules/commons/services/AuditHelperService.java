@@ -30,10 +30,18 @@ public class AuditHelperService {
         if (!CollectionUtils.isEmpty(changes)) {
             AuditReq auditReq = new AuditReq();
             if (actor != null) {
-                auditReq.setUserName(actor.getId().toString());
+                if(actor.getType().isStaff()) {
+                    auditReq.setUserName(actor.getId().toString());
+                    auditReq.setCreatedBy(actor.getId());//27Feb20256 Arpitha
+                    auditReq.setUpdatedBy(actor.getId());//27Feb20256 Arpitha
+                }else {
+
+                        auditReq.setUserName(actor.getActorId());
+                        //auditReq.setCreatedBy(actor.getActorId()); //TODO - Arpitha - change column type to string
+                        //auditReq.setUpdatedBy(actor.getActorId());//TODO - Arpitha - change column type to string
+                }
                 auditReq.setUserType(actor.getType());
-                auditReq.setCreatedBy(actor.getId());//27Feb20256 Arpitha
-                auditReq.setUpdatedBy(actor.getId());//27Feb20256 Arpitha
+
             } else {
                 auditReq.setUserName(null);
                 auditReq.setUserType(null);
