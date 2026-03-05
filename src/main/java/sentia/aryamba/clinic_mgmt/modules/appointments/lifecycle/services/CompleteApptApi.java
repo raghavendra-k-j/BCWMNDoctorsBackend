@@ -81,9 +81,10 @@ public class CompleteApptApi {
             @NotNull String actorId,
             @NotNull String errorTitle,
             Long visitId,
-            VisitInternalCategory visitInternalCategory
+            VisitInternalCategory visitInternalCategory,
+            String patientId
     ) throws CompleteNotAllowedInThisStatusException, VisitAlreadyLinkedException, VisitNotExistsException {
-        return completeInternal(apptId, facilityId, actorType, actorId, errorTitle, visitId, visitInternalCategory);
+        return completeInternal(apptId, facilityId, actorType, actorId, errorTitle, visitId, visitInternalCategory, patientId);
     }
 
 
@@ -98,7 +99,8 @@ public class CompleteApptApi {
             @NotNull String actorId,
             @NotNull String errorTitle,
             Long visitId,
-            VisitInternalCategory visitInternalCategory
+            VisitInternalCategory visitInternalCategory,
+            String patientId
     ) throws CompleteNotAllowedInThisStatusException, VisitAlreadyLinkedException, VisitNotExistsException {
         LocalDateTime now = LocalDateTime.now();
 
@@ -111,8 +113,11 @@ public class CompleteApptApi {
         // Refresh entity to ensure we have the latest state after acquiring lock
         entityManager.refresh(apptEntity);
 
+        // Resolve patientId from appointment if not provided by caller
+        String resolvedPatientId = patientId != null ? patientId : apptEntity.getPatientId();
+
         // Handle visit validation and creation
-        handleVisit(apptId, visitId, visitInternalCategory, actorId);
+        handleVisit(apptId, visitId, visitInternalCategory, actorId, resolvedPatientId);
 
         // Validate status
         validateCompletionAllowed(apptEntity);
@@ -175,7 +180,8 @@ public class CompleteApptApi {
             Long apptId,
             Long visitId,
             VisitInternalCategory visitInternalCategory,
-            String actorId
+            String actorId,
+            String patientId
     ) throws VisitAlreadyLinkedException, VisitNotExistsException {
         // Check if appointment already has a visit link
         Optional<ApptVisitEntity> existingApptVisit = apptVisitRepo.findByApptId(apptId);
@@ -188,8 +194,8 @@ public class CompleteApptApi {
                 throw new IllegalArgumentException("visitInternalCategory is required when visitId is provided");
             }
 
-            // Check if the visit is already linked to a different appointment
-            Optional<ApptVisitEntity> visitLink = apptVisitRepo.findByVisitIdAndVisitInternalCategory(visitId, visitInternalCategory);
+            // Check if the visit is already linked to a different appointment (scoped by patient)
+            Optional<ApptVisitEntity> visitLink = apptVisitRepo.findByPatientIdAndVisitIdAndVisitInternalCategory(patientId, visitId, visitInternalCategory);
             if (visitLink.isPresent() && !visitLink.get().getApptId().equals(apptId)) {
                 throw new VisitAlreadyLinkedException(String.format("Visit ID %d is already linked to appointment %d. Cannot link to appointment %d", visitId, visitLink.get().getApptId(), apptId), visitId, visitLink.get().getApptId(), apptId);
             }
@@ -201,9 +207,9 @@ public class CompleteApptApi {
 
             // If no visit exists for this appointment, create the link
             if (existingApptVisit.isEmpty()) {
-                // Inline visit link creation (was: apptVisitPersistenceHelper.createVisitLink())
                 ApptVisitEntity apptVisit = new ApptVisitEntity();
                 apptVisit.setApptId(apptId);
+                apptVisit.setPatientId(patientId);
                 apptVisit.setVisitId(visitId);
                 apptVisit.setVisitInternalCategory(visitInternalCategory);
                 apptVisit.setCreatedBy(Long.parseLong(actorId));

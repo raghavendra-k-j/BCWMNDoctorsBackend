@@ -59,6 +59,7 @@ public class ApptCompleteService {
                     actor.getActorId(),
                     ms.get(MApptMgmt.complete_appt_failed_title),
                     null,
+                    null,
                     null);
             return apptDetailsService.getApptDetailsById(actor, apptId);
         } catch (CompleteNotAllowedInThisStatusException e) {

@@ -137,8 +137,9 @@ public class VisitHistoryUpsertService {
                         VisitInternalCategory.ANC_PNC,
                         Boolean.TRUE.equals(req.getCompleteAppt()),
                         actor.getActorId(),
-                        ms.get(MVisitHistory.create_visit_failed_title
-                        ));
+                        ms.get(MVisitHistory.create_visit_failed_title),
+                        req.getPatientId()
+                        );
             } catch (CompleteApptException e) {
                 //TODO: (RKJ) Handle this properly based on the exception details. For now, just rethrowing as
                 throw new RuntimeException(e);
@@ -415,7 +416,8 @@ public class VisitHistoryUpsertService {
                             VisitInternalCategory.ANC_PNC,
                             Boolean.TRUE.equals(req.getCompleteAppt()),
                             actor.getActorId(),
-                            ms.get(MVisitHistory.update_visit_failed_title)
+                            ms.get(MVisitHistory.update_visit_failed_title),
+                            req.getPatientId()
                     );
                 } catch (CompleteApptException e) {
                     //TODO: (RKJ) Handle this properly based on the exception details. For now, just rethrowing as

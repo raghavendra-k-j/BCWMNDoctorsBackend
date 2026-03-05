@@ -13,6 +13,5 @@ import java.util.Optional;
 @Repository
 public interface ApptVisitRepo extends JpaRepository<ApptVisitEntity, Long> {
     Optional<ApptVisitEntity> findByApptId(Long apptId);
-
-    Optional<ApptVisitEntity> findByVisitIdAndVisitInternalCategory(Long visitId, VisitInternalCategory visitInternalCategory);
+    Optional<ApptVisitEntity> findByPatientIdAndVisitIdAndVisitInternalCategory(String patientId, Long visitId, VisitInternalCategory visitInternalCategory);
 }

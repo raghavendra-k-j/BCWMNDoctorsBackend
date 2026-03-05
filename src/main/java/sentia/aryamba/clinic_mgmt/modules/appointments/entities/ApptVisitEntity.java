@@ -36,6 +36,9 @@ public class ApptVisitEntity implements AuditTrackable<ApptVisitEntity>, Cloneab
     @Column(name = ApptVisitConst.COL_APPT_ID)
     private Long apptId;
 
+    @Column(name = ApptVisitConst.COL_PATIENT_ID)
+    private String patientId;
+
     @Column(name = ApptVisitConst.COL_VISIT_INTERNAL_CATEGORY)
     @Convert(converter = VisitInternalCategoryConverter.class)
     private VisitInternalCategory visitInternalCategory;

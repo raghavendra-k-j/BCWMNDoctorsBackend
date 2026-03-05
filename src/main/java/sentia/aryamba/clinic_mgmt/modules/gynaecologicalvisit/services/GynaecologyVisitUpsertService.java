@@ -209,7 +209,8 @@ public class GynaecologyVisitUpsertService {
                         VisitInternalCategory.GYNAE,
                         Boolean.TRUE.equals(req.getVisitHeaderReq().getCompleteAppt()),
                         actor.getActorId(),
-                        ms.get(MVisitHistory.create_visit_failed_title)
+                        ms.get(MVisitHistory.create_visit_failed_title),
+                        req.getVisitHeaderReq().getPatientId()
                 );
             } catch (CompleteApptException e) {
                 //TODO: (RKJ) - Handle different types of CompleteApptException and return appropriate error messages
@@ -414,7 +415,8 @@ public class GynaecologyVisitUpsertService {
                             VisitInternalCategory.GYNAE,
                             req.getVisitHeaderReq().getCompleteAppt(),
                             actor.getActorId(),
-                            ms.get(MVisitHistory.update_visit_failed_title)
+                            ms.get(MVisitHistory.update_visit_failed_title),
+                            req.getVisitHeaderReq().getPatientId()
                     );
                 } catch (CompleteApptException e) {
                     //TODO: (RKJ) - Handle different types of CompleteApptException and return appropriate error messages

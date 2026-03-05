@@ -1,11 +1,12 @@
 package sentia.aryamba.clinic_mgmt.modules.appointments.services;
 
-import jakarta.validation.constraints.NotNull;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
+
+import jakarta.validation.constraints.NotNull;
+import lombok.RequiredArgsConstructor;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptVisitEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.CompleteApptException;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.services.CompleteApptApi;
@@ -44,9 +45,11 @@ public class ApptVisitPersistenceHelper {
             @NotNull Long apptId,
             @NotNull Integer visitId,
             @NotNull VisitInternalCategory visitInternalCategory,
-            @NotNull String actorId) {
+            @NotNull String actorId,
+            @NotNull String patientId) {
         ApptVisitEntity apptVisit = new ApptVisitEntity();
         apptVisit.setApptId(apptId);
+        apptVisit.setPatientId(patientId);
         apptVisit.setVisitId(visitId.longValue());
         apptVisit.setVisitInternalCategory(visitInternalCategory);
         apptVisit.setCreatedBy(Long.parseLong(actorId));
@@ -65,12 +68,9 @@ public class ApptVisitPersistenceHelper {
             @NotNull VisitInternalCategory visitInternalCategory,
             boolean completeAppt,
             @NotNull String actorId,
-            @NotNull String errorTitle
+            @NotNull String errorTitle,
+            @NotNull String patientId
     ) throws CompleteApptException {
-        // Create the visit link
-        createVisitLink(apptId, visitId, visitInternalCategory, actorId);
-
-        // Optionally complete the appointment
         if (completeAppt) {
             completeApptApi.completeInExistingTxn(
                     apptId,
@@ -79,8 +79,11 @@ public class ApptVisitPersistenceHelper {
                     String.valueOf(actorId),
                     errorTitle,
                     visitId.longValue(),
-                    visitInternalCategory
+                    visitInternalCategory,
+                    patientId
             );
+        } else {
+            createVisitLink(apptId, visitId, visitInternalCategory, actorId, patientId);
         }
     }
 }
