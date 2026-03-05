@@ -20,10 +20,12 @@ import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
+import sentia.aryamba.clinic_mgmt.modules.appointments.config.MeetingConstants;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptMeetingEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ConsultationMode;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.MeetingParticipantEntity;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.ActiveMeetingFetchPurpose;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptMeetingDto;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.PresenceLocation;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptMeetingRepo;
@@ -146,10 +148,18 @@ public class ApptMeetingHelper {
     // #region Get Active Meeting for Staff
 
     /**
-     * Get the currently active meeting for a staff member.
+     * Get the currently active meeting for a staff member using the default threshold.
      * Code Review: COMPLETED
      */
     public ApptMeetingEntity getActiveMeetingForStaff(@NotNull Long staffId) {
+        return getActiveMeetingForStaff(staffId, ActiveMeetingFetchPurpose.ACTIVE_MEETING);
+    }
+
+    /**
+     * Get the currently active meeting for a staff member for a specific purpose.
+     * Code Review: COMPLETED
+     */
+    public ApptMeetingEntity getActiveMeetingForStaff(@NotNull Long staffId, @NotNull ActiveMeetingFetchPurpose purpose) {
         String userId = String.valueOf(staffId);
         Optional<MeetingParticipantEntity> participantOpt;
 
@@ -163,8 +173,20 @@ public class ApptMeetingHelper {
             return null;
         }
 
-        // Fetch meeting
         MeetingParticipantEntity participant = participantOpt.get();
+
+        long thresholdSeconds = MeetingConstants.ACTIVE_MEETING_FETCH_PRESENCE_THRESHOLD_SECONDS;
+        if (purpose == ActiveMeetingFetchPurpose.UNCLOSED_NOTIFICATION) {
+            thresholdSeconds = MeetingConstants.UNCLOSED_MEETING_FETCH_THRESHOLD_SECONDS;
+        }
+
+        // Interpret as not active if the last active time is older than the threshold
+        LocalDateTime threshold = LocalDateTime.now().minusSeconds(thresholdSeconds);
+        if (participant.getLastActiveAt() == null || participant.getLastActiveAt().isBefore(threshold)) {
+            return null;
+        }
+
+        // Fetch meeting
         return apptMeetingRepo.findById(participant.getApptMeetingId()).orElseThrow(() -> {
             String message = String.format("Appointment meeting not found for apptMeetingId: %s",
                     participant.getApptMeetingId());

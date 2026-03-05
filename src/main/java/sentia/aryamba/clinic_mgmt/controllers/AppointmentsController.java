@@ -191,9 +191,13 @@ public class AppointmentsController {
 
     @GetMapping("/meeting/active")
     @Operation(summary = "Checks if the staff member is already in a live meeting elsewhere")
-    public ResponseEntity<ActiveMeetingInfo> getActiveMeetingForStaff(HttpServletRequest request) {
+    public ResponseEntity<ActiveMeetingInfo> getActiveMeetingForStaff(
+            HttpServletRequest request,
+            @RequestParam(required = false, defaultValue = "ACTIVE_MEETING") ActiveMeetingFetchPurpose purpose) {
         CurrentStaff staff = currentActorService.requireStaffFromRequest(request);
-        ActiveMeetingInfo info = apptMeetingService.getActiveMeetingForStaff(staff);
+
+        ActiveMeetingInfo info = apptMeetingService.getActiveMeetingForStaff(staff, purpose);
+
         if (info == null) {
             return ResponseEntity.noContent().build();
         }

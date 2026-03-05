@@ -62,11 +62,19 @@ public class ApptMeetingService {
     //#region Join Meeting
 
     /**
-     * Get the active meeting info for the staff member if they have an active meeting.
+     * Get the active meeting info for the staff member if they have an active meeting using the default threshold.
      * Code Review: COMPLETED
      */
     public ActiveMeetingInfo getActiveMeetingForStaff(@NotNull CurrentStaff staff) {
-        var activeMeeting = meetingHelper.getActiveMeetingForStaff(staff.getId());
+        return getActiveMeetingForStaff(staff, ActiveMeetingFetchPurpose.ACTIVE_MEETING);
+    }
+
+    /**
+     * Get the active meeting info for the staff member if they have an active meeting for a specific purpose.
+     * Code Review: COMPLETED
+     */
+    public ActiveMeetingInfo getActiveMeetingForStaff(@NotNull CurrentStaff staff, @NotNull ActiveMeetingFetchPurpose purpose) {
+        var activeMeeting = meetingHelper.getActiveMeetingForStaff(staff.getId(), purpose);
         if (activeMeeting == null) {
             return null;
         }
@@ -75,11 +83,7 @@ public class ApptMeetingService {
         info.setApptMeetingId(activeMeeting.getApptMeetingId());
 
         // Fetch appointment to get patient ID
-        var appt = apptRepo.findById(activeMeeting.getApptId()).orElse(null);
-        if (appt != null) {
-            info.setPatientId(appt.getPatientId());
-        }
-
+        apptRepo.findById(activeMeeting.getApptId()).ifPresent(appt -> info.setPatientId(appt.getPatientId()));
         return info;
     }
 
