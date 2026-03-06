@@ -31,8 +31,8 @@ public class VisitPrescriptionSummaryRepoImpl implements VisitPrescriptionSummar
                     + " ON p." + PrescriptionNotesConstants.COL_VISIT_ID + " = v." + VisitHeaderConstants.COL_VISIT_ID
                     + " AND v." + VisitHeaderConstants.COL_PATIENT_ID + " = :patientId"
                     + " WHERE p." + PrescriptionNotesConstants.COL_PATIENT_ID + " = :patientId"
-                    + " AND v." + VisitHeaderConstants.COL_VISIT_ID + " != :excludeVisitId"
-                    + " AND p." + PrescriptionNotesConstants.COL_VISIT_TYPE + " = 'Gynae'"   // ← fixed: was v.vhea_visit_category
+                    + " AND v." + VisitHeaderConstants.COL_VISIT_ID + " < :excludeVisitId"
+                    + " AND p." + PrescriptionNotesConstants.COL_VISIT_TYPE + " = 'Gynae'"
                     + " AND p." + PrescriptionNotesConstants.COL_IsCurrentMedication + " = 1"
                     + " GROUP BY v." + VisitHeaderConstants.COL_VISIT_HEADER_ID + ", v." + VisitHeaderConstants.COL_VISIT_ID + ", v." + VisitHeaderConstants.COL_VISIT_DATE
                     + " ORDER BY v." + VisitHeaderConstants.COL_VISIT_DATE + " DESC, v." + VisitHeaderConstants.COL_VISIT_ID + " DESC";
