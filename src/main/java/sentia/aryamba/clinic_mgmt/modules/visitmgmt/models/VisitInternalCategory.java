@@ -13,7 +13,7 @@ import java.util.stream.Stream;
 @Getter
 public enum VisitInternalCategory {
     GYNAE("GYNAE", "Gynaecology Visit"),
-    ANC_PNC("ANC_PNC", "ANC/PNC Visit"),
+    ANC_PNC("OBSTETRICS", "ANC/PNC Visit"),
     ;
 
     private final String value;
