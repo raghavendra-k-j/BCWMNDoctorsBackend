@@ -1,4 +1,4 @@
-package sentia.aryamba.clinic_mgmt.modules.notification.services;
+package sentia.aryamba.clinic_mgmt.modules.notification.templateengine;
 
 import java.lang.reflect.Field;
 import java.util.ArrayDeque;

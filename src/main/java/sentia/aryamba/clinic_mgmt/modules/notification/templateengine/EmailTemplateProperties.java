@@ -3,7 +3,6 @@ package sentia.aryamba.clinic_mgmt.modules.notification.templateengine;
 import lombok.Getter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
-import org.springframework.stereotype.Component;
 
 /**
  * Configuration properties for email template processing.
@@ -17,7 +16,6 @@ import org.springframework.stereotype.Component;
  * Code Review: COMPLETED
  */
 @Getter
-@Component
 @ConfigurationProperties(prefix = "app.email.templates")
 public class EmailTemplateProperties {
 

@@ -1,9 +1,11 @@
 package sentia.aryamba.clinic_mgmt.modules.notification.senders;
 
-import jakarta.mail.MessagingException;
-import jakarta.mail.internet.MimeMessage;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import java.io.IOException;
+import java.io.UnsupportedEncodingException;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Properties;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -12,12 +14,12 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 import org.thymeleaf.context.Context;
 import org.thymeleaf.spring6.SpringTemplateEngine;
-import sentia.aryamba.clinic_mgmt.modules.notification.services.NotificationContextBuilder;
 
-import java.io.IOException;
-import java.io.UnsupportedEncodingException;
-import java.nio.charset.StandardCharsets;
-import java.util.Properties;
+import jakarta.mail.MessagingException;
+import jakarta.mail.internet.MimeMessage;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import sentia.aryamba.clinic_mgmt.modules.notification.templateengine.NotificationContextBuilder;
 
 /**
  * Local implementation of EmailSender that uses Spring's JavaMailSender.
@@ -210,6 +212,74 @@ public class LocalEmailSender implements EmailSender {
                 .protocol("smtp")
                 .properties(props)
                 .build();
+    }
+
+    
+    @Override
+    public EmailSenderRes sendEmail(String to, String subject, String body, List<EmailAttachment> attachments) {
+        EmailConfig defaultConfig = getDefaultEmailConfig();
+        return sendEmail(defaultConfig, to, subject, body, attachments);
+    }
+
+    @Override
+    public EmailSenderRes sendEmail(EmailConfig config, String to, String subject, String body, List<EmailAttachment> attachments) {
+        try {
+            log.debug("Attempting to send email with {} attachment(s) to: {}", attachments != null ? attachments.size() : 0, to);
+            JavaMailSender mailSender = createMailSender(config);
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = getMimeMessageHelper(config, to, subject, message);
+            helper.setText(body, true);
+            addAttachments(helper, attachments);
+            mailSender.send(message);
+            log.debug("Email with attachments sent successfully to: {}", to);
+            return EmailSenderRes.success();
+        } catch (MessagingException e) {
+            log.error("Failed to send email to {}: {}", to, e.getMessage(), e);
+            return EmailSenderRes.failure();
+        } catch (Exception e) {
+            log.error("Unexpected error while sending email: {}", e.getMessage(), e);
+            return EmailSenderRes.failure();
+        }
+    }
+
+    @Override
+    public EmailSenderRes sendEmailFromTemplate(String to, String templateId, Context context, List<EmailAttachment> attachments) {
+        EmailConfig defaultConfig = getDefaultEmailConfig();
+        return sendEmailFromTemplate(defaultConfig, to, templateId, context, attachments);
+    }
+
+    @Override
+    public EmailSenderRes sendEmailFromTemplate(EmailConfig config, String to, String templateId, Context context, List<EmailAttachment> attachments) {
+        try {
+            log.debug("Attempting to send email from template '{}' with {} attachment(s) to: {}", templateId, attachments != null ? attachments.size() : 0, to);
+
+            String subjectTemplate = loadTemplateFile(templateId, "subject.txt");
+            String bodyTemplate = loadTemplateFile(templateId, "content.html");
+
+            String subject = templateEngine.process(subjectTemplate, context);
+            String body = templateEngine.process(bodyTemplate, context);
+
+            return sendEmail(config, to, subject, body, attachments);
+
+        } catch (IOException e) {
+            log.error("Failed to load email template '{}': {}", templateId, e.getMessage(), e);
+            return EmailSenderRes.failure();
+        } catch (Exception e) {
+            log.error("Failed to send email to '{}' from template '{}': {}", to, templateId, e.getMessage(), e);
+            return EmailSenderRes.failure();
+        }
+    }
+
+    /**
+     * Adds attachments to the MimeMessageHelper.
+     * Code Review: COMPLETED
+     */
+    private void addAttachments(MimeMessageHelper helper, List<EmailAttachment> attachments) throws MessagingException {
+        if (attachments != null && !attachments.isEmpty()) {
+            for (EmailAttachment attachment : attachments) {
+                helper.addAttachment(attachment.getFilename(), attachment.getResource());
+            }
+        }
     }
 
 }

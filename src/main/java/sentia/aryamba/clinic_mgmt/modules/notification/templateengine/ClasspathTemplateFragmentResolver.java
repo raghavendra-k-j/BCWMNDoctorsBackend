@@ -1,6 +1,5 @@
 package sentia.aryamba.clinic_mgmt.modules.notification.templateengine;
 
-import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
@@ -24,7 +23,7 @@ public class ClasspathTemplateFragmentResolver implements TemplateFragmentResolv
     private final EmailTemplateProperties properties;
 
     @Override
-    public String resolve(@NotBlank String fragmentName) {
+    public String resolve(String fragmentName) {
         String basePath = properties.getBasePath();
         String resourcePath = basePath + "/" + fragmentName + ".html";
         try {

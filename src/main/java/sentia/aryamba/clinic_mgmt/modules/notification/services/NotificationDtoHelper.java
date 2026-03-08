@@ -8,6 +8,8 @@ import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.FacilityRepo;
 import sentia.aryamba.clinic_mgmt.modules.notification.models.NotificationBaseDto;
 
 import java.time.Year;
+import java.util.ArrayList;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -19,7 +21,9 @@ public class NotificationDtoHelper {
     /**
      * Builds the base dto required for all notifications
      * Code Review: COMPLETED
-     * TODO: Implement caching since this info changes very rarely and is used in all notifications
+     *
+     * @param facilityId The facility ID to fetch details for
+     * @return {@link NotificationBaseDto} populated with facility details and contact info
      */
     public NotificationBaseDto buildBaseDto(@NotNull Long facilityId) {
         var facility = facilityRepo.findById(facilityId).orElseThrow();
@@ -29,8 +33,11 @@ public class NotificationDtoHelper {
         baseDto.setFacilityWebsiteLink(facility.getWebsite());
         baseDto.setSupportEmailLabel(facility.getEmail());
         baseDto.setSupportEmailLink("mailto:" + facility.getEmail());
-        baseDto.setSupportPhoneLabel(facility.getContactNumber());
-        baseDto.setSupportPhoneLink("tel:" + facility.getContactNumber());
+        List<String> phoneNumbers = new ArrayList<>();
+        if (facility.getContactNumber() != null) {
+            phoneNumbers.add(facility.getContactNumber());
+        }
+        baseDto.setSupportPhoneNumbers(phoneNumbers);
         baseDto.setCurrentYear(Year.now().getValue());
         return baseDto;
     }

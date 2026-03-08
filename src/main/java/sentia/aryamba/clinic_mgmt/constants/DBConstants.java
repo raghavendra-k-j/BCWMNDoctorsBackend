@@ -236,6 +236,7 @@ public class DBConstants {
         public static final String SMS_TEMPLATE_NAME = "ntcm_sms_template_name";
         public static final String SMS_TEMPLATE_ID = "ntcm_sms_template_id";
         public static final String TEMPLATE_PARAMS_PATH = "ntcm_template_params_path";
+        public static final String EMAIL_TEMPLATE_ID = "ntcm_email_template_id";
         /*public static final String IS_ACTIVE = "is_active";
         public static final String INACTIVATED_AT = "inactivated_at";
         public static final String CREATED_BY = "created_by";
