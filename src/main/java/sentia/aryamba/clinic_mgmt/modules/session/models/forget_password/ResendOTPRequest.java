@@ -9,7 +9,6 @@ import lombok.Setter;
 @Setter
 @AllArgsConstructor
 @NoArgsConstructor
-public class VerifyForgetPasswordRequest {
+public class ResendOTPRequest {
     private String otpSessionId;
-    private String otp;
 }

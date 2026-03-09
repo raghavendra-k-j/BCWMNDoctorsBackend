@@ -25,7 +25,7 @@ import sentia.aryamba.clinic_mgmt.modules.verification.services.EmailVerificatio
 @RequestMapping("/verification")
 @RequiredArgsConstructor
 @Validated
-public class VerificationController {
+public class EmailVerificationController {
 
     private final EmailVerificationService emailVerificationService;
     private final RequestMetaDataHelper requestMetaDataHelper;

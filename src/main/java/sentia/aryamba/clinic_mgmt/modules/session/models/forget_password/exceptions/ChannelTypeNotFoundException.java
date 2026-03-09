@@ -3,7 +3,9 @@ package sentia.aryamba.clinic_mgmt.modules.session.models.forget_password.except
 public class ChannelTypeNotFoundException extends ForgetPasswordException {
 
     public ChannelTypeNotFoundException() {
-        super("CHANNEL_TYPE_NOT_FOUND", "Channel Type is not found the otpSessionId");
+        super("CHANNEL_TYPE_NOT_FOUND", "Channel Type is not found");
     }
 
 }
+
+

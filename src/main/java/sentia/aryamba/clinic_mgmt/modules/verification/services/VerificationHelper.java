@@ -4,6 +4,7 @@ import jakarta.validation.constraints.NotNull;
 import lombok.*;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
@@ -207,11 +208,11 @@ public class VerificationHelper {
         }
     }
 
-    public VerificationEntity createEntityWithoutActor(VerificationEntityPrerequisite prerequisite) {
+    public VerificationEntity createEntityWithoutActor(VerificationEntityPrerequisite prerequisite,VerificationIntent intent) {
         VerificationEntity entity = new VerificationEntity();
 
         entity.setActionId(uidService.generateUID());
-        entity.setIntent(VerificationIntent.FORGET_PASSWORD);
+        entity.setIntent(intent);
         entity.setFacilityId(prerequisite.getFacilityId());
         // Set user ID based on type
         if (prerequisite.getUserType().isStaff()) {
@@ -281,9 +282,14 @@ public class VerificationHelper {
         return optionalOtpEntity.get();
     }
 
-    public void updateStatus(VerificationEntity verificationEntity) {
+    @Transactional
+    public void updateStatus(VerificationEntity verificationEntity, OtpEntity otpEntity) {
+        LocalDateTime now = LocalDateTime.now();
         verificationEntity.setStatus(VerificationStatus.VERIFIED);
-        verificationEntity.setVerifiedAt(LocalDateTime.now());
+        verificationEntity.setVerifiedAt(now);
         verificationRepo.save(verificationEntity);
+        otpEntity.setStatus(OtpStatus.VERIFIED);
+        otpEntity.setVerifiedAt(now);
+        otpRepo.save(otpEntity);
     }
 }

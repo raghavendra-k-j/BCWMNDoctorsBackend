@@ -4,9 +4,6 @@ import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import sentia.aryamba.clinic_mgmt.modules.commons.models.PhoneOtpChannel;
-import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.handler.NotificationMessageHandler;
-import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.use_case.NotificationUseCase;
 import sentia.aryamba.clinic_mgmt.modules.passwordreset.models.VerificationEntityPrerequisite;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
@@ -15,12 +12,12 @@ import sentia.aryamba.clinic_mgmt.modules.security.services.PasswordService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.RequestMetadata;
 import sentia.aryamba.clinic_mgmt.modules.session.models.forget_password.*;
 import sentia.aryamba.clinic_mgmt.modules.session.models.forget_password.exceptions.*;
-import sentia.aryamba.clinic_mgmt.modules.session.services.IDAConfigHelper;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 import sentia.aryamba.clinic_mgmt.modules.verification.entities.OtpEntity;
 import sentia.aryamba.clinic_mgmt.modules.verification.entities.VerificationEntity;
+import sentia.aryamba.clinic_mgmt.modules.verification.models.VerificationIntent;
 import sentia.aryamba.clinic_mgmt.modules.verification.models.VerificationStatus;
 import sentia.aryamba.clinic_mgmt.modules.verification.services.VerificationHelper;
 
@@ -30,37 +27,36 @@ import java.util.Optional;
 @Slf4j
 @Service
 public class ForgetPasswordService {
-    private final Long facilityId = 0L;
     private final StaffRepo staffRepo;
     private final PatientRepo patientRepo;
     private final OtpGenerator otpGenerator;
     private final VerificationHelper verificationHelper;
     private final PasswordService passwordService;
-    private final NotificationMessageHandler notificationMessageHandler;
-    private final IDAConfigHelper idaConfigHelper;
+    private final OtpVerificationService otpVerificationService;
 
     public ForgetPasswordService(StaffRepo staffRepo, PatientRepo patientRepo, OtpGenerator otpGenerator, VerificationHelper verificationHelper, PasswordService passwordService,
-                                 NotificationMessageHandler notificationMessageHandler, IDAConfigHelper idaConfigHelper) {
+                                 OtpVerificationService otpVerificationService) {
         this.staffRepo = staffRepo;
         this.patientRepo = patientRepo;
         this.otpGenerator = otpGenerator;
         this.verificationHelper = verificationHelper;
         this.passwordService = passwordService;
-        this.notificationMessageHandler = notificationMessageHandler;
-        this.idaConfigHelper = idaConfigHelper;
+        this.otpVerificationService = otpVerificationService;
     }
 
-    public ForgetPasswordResponse initiateForgetPassword(RequestMetadata requestMetadata, @Valid ForgetPasswordRequest request) {
+    public OTPSessionResponse initiateForgetPassword(RequestMetadata requestMetadata, @Valid ForgetPasswordRequest request) {
         ChannelType channelType = request.getChannelType();
         String recipient = request.getRecipient();
         UserType userType = request.getUserType();
         log.debug("Initiating Forget Password with {} {} {}", recipient, userType.getValue(), channelType);
+        //[Note], have hardcoded the facilityId as 0L by default,
+        // if facilityId need to consider for logic, parameter to be added in the Request Model.
+        Long facilityId = 0L;
         if (userType.isStaff()) {
             Optional<StaffEntity> optionalStaffEntity = staffRepo.findFirstByEmailOrPhone(recipient, recipient);
             if (optionalStaffEntity.isPresent()) {
                 Long staffId = optionalStaffEntity.get().getStaffId();
                 String otp = otpGenerator.generateOtp();
-                System.out.println("Generated OTP is" + otp);
                 VerificationEntityPrerequisite prerequisite = new VerificationEntityPrerequisite();
                 prerequisite.setOtp(otp);
                 prerequisite.setRecipient(recipient);
@@ -69,13 +65,13 @@ public class ForgetPasswordService {
                 prerequisite.setStaffId(staffId);
                 prerequisite.setFacilityId(facilityId);
                 prerequisite.setMetadata(requestMetadata);
-                Boolean isSuccess = sendOtpToRecipient(prerequisite);
+                Boolean isSuccess = otpVerificationService.sendOtpToRecipient(prerequisite);
                 if (isSuccess) {
                     log.info("OTP is sent to Staff {}", recipient);
                     String otpSessionId = writeNewRowInVerification(prerequisite);
-                    return new ForgetPasswordResponse(otpSessionId);
+                    return new OTPSessionResponse(otpSessionId);
                 } else {
-                    System.out.println("OTP failed to send " + recipient);
+                    log.error("OTP failed to send for {}", recipient);
                 }
             } else {
                 log.error("Staff not found with recipient : {}", recipient);
@@ -86,7 +82,6 @@ public class ForgetPasswordService {
             if (optionalPatientEntity.isPresent()) {
                 String patientId = optionalPatientEntity.get().getPatientId();
                 String otp = otpGenerator.generateOtp();
-                System.out.println("Generated OTP is" + otp);
                 VerificationEntityPrerequisite prerequisite = new VerificationEntityPrerequisite();
                 prerequisite.setOtp(otp);
                 prerequisite.setRecipient(recipient);
@@ -95,11 +90,11 @@ public class ForgetPasswordService {
                 prerequisite.setPatientId(patientId);
                 prerequisite.setFacilityId(facilityId);
                 prerequisite.setMetadata(requestMetadata);
-                Boolean isSuccess = sendOtpToRecipient(prerequisite);
+                Boolean isSuccess = otpVerificationService.sendOtpToRecipient(prerequisite);
                 if (isSuccess) {
                     log.info("OTP is sent to Patient {}", recipient);
                     String otpSessionId = writeNewRowInVerification(prerequisite);
-                    return new ForgetPasswordResponse(otpSessionId);
+                    return new OTPSessionResponse(otpSessionId);
                 } else {
                     System.out.println("OTP failed to send " + recipient);
                 }
@@ -115,7 +110,7 @@ public class ForgetPasswordService {
 
     @Transactional
     private String writeNewRowInVerification(VerificationEntityPrerequisite prerequisite) {
-        VerificationEntity savedEntity = verificationHelper.createEntityWithoutActor(prerequisite);
+        VerificationEntity savedEntity = verificationHelper.createEntityWithoutActor(prerequisite, VerificationIntent.FORGET_PASSWORD);
         verificationHelper.createAndSaveOtp(savedEntity, prerequisite);
         String otpSessionId = savedEntity.getActionId();
         if (otpSessionId!=null) {
@@ -127,50 +122,9 @@ public class ForgetPasswordService {
         }
     }
 
-    private Boolean sendOtpToRecipient(VerificationEntityPrerequisite prerequisite) {
-        try {
-            ForgetPasswordMessageData messageData = new ForgetPasswordMessageData();
-            messageData.setOtp(prerequisite.getOtp());
-            messageData.setUserIdentifier(prerequisite.getRecipient());
-            boolean isSuccess = false;
-            if (prerequisite.getChannelType()==ChannelType.sms) {
-                int expiryInMinute = idaConfigHelper.getPhoneVerificationOtpExpiryMinutes(prerequisite.getFacilityId());
-                messageData.setOtpValidityMinutes(expiryInMinute);
-                isSuccess = notificationMessageHandler.triggerNotification(messageData, NotificationUseCase.ForgotPassword, prerequisite.getRecipient(), null);
-            } else if (prerequisite.getChannelType()==ChannelType.whatsapp) {
-                int expiryInMinute = idaConfigHelper.getPhoneVerificationOtpExpiryMinutes(prerequisite.getFacilityId());
-                messageData.setOtpValidityMinutes(expiryInMinute);
-                isSuccess = notificationMessageHandler.triggerNotification(messageData, NotificationUseCase.ForgotPassword, null, prerequisite.getRecipient());
-            } else if (prerequisite.getChannelType()==ChannelType.email) {
-                int expiryInMinute = idaConfigHelper.getEmailVerificationOtpExpiryMinutes(prerequisite.getFacilityId());
-                messageData.setOtpValidityMinutes(expiryInMinute);
-                //todo Email Notification to be implemented
-            }
-            if (!isSuccess) {
-                throw new Exception("Failed to Send OTP");
-            }
-            return true;
-        } catch (Exception e) {
-            log.error("Failed to Send OTP to recipient {}", prerequisite.getRecipient());
-            throw new OTPFailedException();
-        }
-    }
-
     @Transactional
-    public void verifyOTP(VerifyForgetPasswordRequest request) {
-        String otpSessionId = request.getOtpSessionId();
-        VerificationEntity verificationEntity = verificationHelper.fetchEntityByActionId(otpSessionId);
-        OtpEntity otpEntity = verificationHelper.fetchOtpDataByVerificationId(verificationEntity.getVerificationId());
-        boolean expired = otpEntity.isExpired();
-        if (expired) {
-            throw new OTPExpiredException();
-        }
-        boolean isOTPMatching = otpGenerator.verifyOtp(request.getOtp(), otpEntity.getOtp());
-        if (isOTPMatching) {
-            verificationHelper.updateStatus(verificationEntity);
-        } else {
-            throw new OTPInvalidException();
-        }
+    public void verifyOTP(VerifyOTPRequest request) {
+        otpVerificationService.verifyOTP(request);
     }
 
     @Transactional
@@ -212,36 +166,8 @@ public class ForgetPasswordService {
     }
 
     @Transactional
-    public void resendOTP(@Valid ForgotPasswordResendOTPRequest request) {
-        String otpSessionId = request.getOtpSessionId();
-        VerificationEntity verificationEntity = verificationHelper.fetchEntityByActionId(otpSessionId);
-        OtpEntity otpEntity = verificationHelper.fetchOtpDataByVerificationId(verificationEntity.getVerificationId());
-        Integer attempt = otpEntity.getAttempts();
-        boolean expired = otpEntity.isExpired();
-        if (expired) {
-            throw new OTPExpiredException();
-        }
-        attempt = attempt + 1;
-        int maxAttemptForOTP = 3;
-        if (attempt <= maxAttemptForOTP) {
-            otpEntity.setAttempts(attempt);
-            ChannelType channelType = getChannelTypeFromEntity(verificationEntity);
-            String recipient = getRecipientFromEntity(verificationEntity);
-            String otp = otpGenerator.generateOtp();
-            System.out.println("Generated OTP is " + otp);
-            VerificationEntityPrerequisite prerequisite = new VerificationEntityPrerequisite();
-            prerequisite.setOtp(otp);
-            prerequisite.setRecipient(recipient);
-            prerequisite.setChannelType(channelType);
-            prerequisite.setFacilityId(facilityId);
-            boolean isSuccess = sendOtpToRecipient(prerequisite);
-            if (isSuccess) {
-                verificationHelper.updateOtpForResend(verificationEntity, prerequisite, otpEntity);
-                log.info("Resent the Notification {}", verificationEntity.getActionId());
-            }
-        } else {
-            throw new OTPAttemptExceedException();
-        }
+    public void resendOTP(@Valid ResendOTPRequest request) {
+        otpVerificationService.resendOTP(request, null);
     }
 
     private UserType getUserTypeFromEntity(VerificationEntity verificationEntity) {
@@ -252,31 +178,6 @@ public class ForgetPasswordService {
         } else {
             log.error("UserType now found for the otpSessionId {}", verificationEntity.getActionId());
             throw new UserTypeInvalidException();
-        }
-    }
-
-    private ChannelType getChannelTypeFromEntity(VerificationEntity verificationEntity) {
-        if (verificationEntity.getEmail()!=null) {
-            return ChannelType.email;
-        } else if (verificationEntity.getPhone()!=null) {
-            if (verificationEntity.getPhoneOtpChannel()==PhoneOtpChannel.SMS) {
-                return ChannelType.sms;
-            } else if (verificationEntity.getPhoneOtpChannel()==PhoneOtpChannel.WHATSAPP) {
-                return ChannelType.whatsapp;
-            } else {
-                throw new ChannelTypeNotFoundException();
-            }
-        } else {
-            throw new ChannelTypeNotFoundException();
-        }
-    }
-
-    private String getRecipientFromEntity(VerificationEntity entity) {
-        ChannelType channelType = getChannelTypeFromEntity(entity);
-        if (channelType==ChannelType.email) {
-            return entity.getEmail();
-        } else {
-            return entity.getPhone();
         }
     }
 }

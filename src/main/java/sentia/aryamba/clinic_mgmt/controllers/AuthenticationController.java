@@ -161,12 +161,11 @@ public class AuthenticationController {
 
                             required = true)})
     @PostMapping("/forget-password/initiate")
-    public ResponseEntity<ForgetPasswordResponse> initiateForgetPassword(HttpServletRequest servletRequest, @Valid @RequestBody ForgetPasswordRequest request) {
+    public ResponseEntity<OTPSessionResponse> initiateForgetPassword(HttpServletRequest servletRequest, @Valid @RequestBody ForgetPasswordRequest request) {
         RequestMetadata metadata = requestMetaDataHelper.getRequestMetaData(servletRequest);
-        final ForgetPasswordResponse result;
+        final OTPSessionResponse result;
         result = forgetPasswordService.initiateForgetPassword(metadata, request);
         return ResponseEntity.ok(result);
-
     }
 
     @Operation(
@@ -182,7 +181,7 @@ public class AuthenticationController {
                             description = "otpSessionId from the initiate Endpoint response",
                             required = true)})
     @PostMapping("/verify-otp")
-    public ResponseEntity<ForgetPasswordCommonResponse> verifyOTP(@Valid @RequestBody VerifyForgetPasswordRequest request) {
+    public ResponseEntity<ForgetPasswordCommonResponse> verifyOTP(@Valid @RequestBody VerifyOTPRequest request) {
         forgetPasswordService.verifyOTP(request);
         ForgetPasswordCommonResponse response = new ForgetPasswordCommonResponse();
         response.setMessage("OTP Verified Successfully");
@@ -219,7 +218,7 @@ public class AuthenticationController {
                             description = "OTP session identifier",
                             required = true)})
     @PostMapping("/resend-otp")
-    public ResponseEntity<ForgetPasswordCommonResponse> resendOTP(@Valid @RequestBody ForgotPasswordResendOTPRequest request) {
+    public ResponseEntity<ForgetPasswordCommonResponse> resendOTP(@Valid @RequestBody ResendOTPRequest request) {
         forgetPasswordService.resendOTP(request);
         ForgetPasswordCommonResponse response = new ForgetPasswordCommonResponse();
         response.setMessage("OTP is sent");
