@@ -43,19 +43,19 @@ public class NotificationMessageHandler {
      * @param notificationUseCase Enum representing the notification use case defined in NotificationChannelMaster table
      * @param phoneNumber         Recipient phone number (10 or 12 digits)
      */
-    public void triggerNotification(AbstractNotifiableData entity, NotificationUseCase notificationUseCase, String phoneNumber, String whatsAppPhoneNumber) {
+    public Boolean triggerNotification(AbstractNotifiableData entity, NotificationUseCase notificationUseCase, String phoneNumber, String whatsAppPhoneNumber) {
 
         try {
             /// Get record from NTCM table using the useCase Name
             NotificationChannelDTO notificationChannelDto = notificationTemplateCacheManager.getByUseCase(notificationUseCase);
             if (notificationChannelDto == null) {
                 log.warn("Notification Data is not found for useCase {}", notificationUseCase);
-                return;
+                return false;
             }
 
             if ((phoneNumber == null || phoneNumber.isEmpty()) && (whatsAppPhoneNumber == null || whatsAppPhoneNumber.isEmpty())) {
                 log.info("PhoneNumber was not available to send Notification");
-                return;
+                return false;
             }
 
             List<NotificationMode> notificationModeList = new ArrayList<>();
@@ -75,11 +75,13 @@ public class NotificationMessageHandler {
             NotificationManager manager = new NotificationManager(notificationModeList);
             if (notificationModeList.isEmpty()) {
                 log.info("No Platform was enabled for the Notification for {}", notificationUseCase.name());
-                return;
+                return false;
             }
             manager.notifyUser();
+            return  true;
         } catch (Exception e) {
             log.error("Error when triggering Notification for UseCase {} | Exception {}", notificationUseCase.name(), e.toString());
+            return false;
         }
     }
 

@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
 
 import java.time.LocalDate;
 import java.util.Optional;
@@ -63,4 +64,6 @@ public interface PatientRepo extends JpaRepository<PatientEntity, String>, Query
     Optional<PatientEntity> findByPatientId(String patientId);
 
     boolean existsByFacilityIdAndPatientId(Long facilityId, String patientId);
+
+    Optional<PatientEntity> findFirstByEmailOrPhone(String recipient, String recipient1);
 }

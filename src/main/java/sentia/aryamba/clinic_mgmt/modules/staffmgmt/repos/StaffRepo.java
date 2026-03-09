@@ -63,6 +63,7 @@ public interface StaffRepo extends JpaRepository<StaffEntity, Long>, QueryStaffs
     Optional<StaffEntity> findByStaffIdAndIsActiveTrue(@NotNull Long staffId);
 
 
+    Optional<StaffEntity> findFirstByEmailOrPhone(String email,String phone);
 
     /**
      * Finds which of the given IDs already exist in the database.
