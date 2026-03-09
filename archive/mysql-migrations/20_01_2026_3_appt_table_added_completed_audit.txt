@@ -1,3 +1,0 @@
-ALTER TABLE `appointment`
-ADD COLUMN `apts_completed_at` DATETIME DEFAULT NULL AFTER `apts_hold_expires_at`,
-ADD COLUMN `apts_completed_by_id` BIGINT DEFAULT NULL AFTER `apts_completed_at`;
