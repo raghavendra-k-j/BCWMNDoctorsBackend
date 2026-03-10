@@ -54,11 +54,8 @@ public class QueryPatientsRepoImpl implements QueryPatientsRepo {
         String searchQuery = StringUtils.trimToNull(specs.getSearchQuery());
         if (StringUtils.isNotBlank(searchQuery)) {
             List<String> searchConditions = new ArrayList<>();
-            String patientId = searchQuery;
-            if (patientId != null) {
-                searchConditions.add("p.patientId = :patientId");
-                builder.param("patientId", patientId);
-            }
+            searchConditions.add("p.patientId = :patientId");
+            builder.param("patientId", searchQuery);
             searchConditions.add("LOWER(p.name) LIKE LOWER(CONCAT('%', :searchQuery, '%'))");
             searchConditions.add("LOWER(p.email) LIKE LOWER(CONCAT('%', :searchQuery, '%'))");
             searchConditions.add("LOWER(p.phone) LIKE LOWER(CONCAT('%', :searchQuery, '%'))");
@@ -84,7 +81,7 @@ public class QueryPatientsRepoImpl implements QueryPatientsRepo {
                 .selectNew(
                         PatientListItem.class,
                         "p.patientId", "p.facilityId", "p.branchId",
-                        "p.hospitalNo", "p.name", "p.profilePictureUrl",
+                        "p.hospitalNo", "p.salutation", "p.name", "p.profilePictureUrl",
                         "p.dob", "p.age", "p.phone", "p.email",
                         "p.hasRisks",
                         "p.isActive", "p.createdAt"

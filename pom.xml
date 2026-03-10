@@ -14,7 +14,7 @@
 
     <groupId>sentia.aryamba</groupId>
     <artifactId>wmn</artifactId>
-    <version>09-03-2026</version>
+    <version>10-03-2026</version>
     <name>clinic_mgmt</name>
     <description>Backend for the Aryamba Clinic Management Project</description>
 
