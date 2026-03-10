@@ -13,15 +13,20 @@ import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
-import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
+import sentia.aryamba.clinic_mgmt.core.utils.AppStrFormatter;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MStaffMgmt;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.services.AccountSetupHelper;
+import sentia.aryamba.clinic_mgmt.modules.authentication.notification.models.AccountCreatedStaffDto;
+import sentia.aryamba.clinic_mgmt.modules.commons.services.AppLinkService;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.commons.utils.DateFns;
+import sentia.aryamba.clinic_mgmt.modules.notification.constants.NotificationUseCases;
+import sentia.aryamba.clinic_mgmt.modules.notification.models.NotificationRecipient;
+import sentia.aryamba.clinic_mgmt.modules.notification.services.NotificationDtoHelper;
+import sentia.aryamba.clinic_mgmt.modules.notification.services.NotificationSender;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.handler.NotificationMessageHandler;
-import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.use_case.NotificationUseCase;
 import sentia.aryamba.clinic_mgmt.modules.security.services.PasswordService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.IDAConfigHelper;
@@ -33,9 +38,6 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.*;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.DoctorRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
-import sentia.aryamba.clinic_mgmt.modules.userpassword.UserPasswordEntity;
-import sentia.aryamba.clinic_mgmt.modules.userpassword.UserPasswordHelper;
-import sentia.aryamba.clinic_mgmt.modules.userpassword.UserPasswordRepo;
 import sentia.aryamba.clinic_mgmt.modules.usertoken.UserTokenEntity;
 import sentia.aryamba.clinic_mgmt.modules.usertoken.UserTokenNotificationService;
 import sentia.aryamba.clinic_mgmt.modules.usertoken.UserTokenService;
@@ -43,6 +45,7 @@ import sentia.aryamba.clinic_mgmt.modules.usertoken.UserTokenService;
 /**
  * Service for creating and updating staff members.
  * Handles both regular staff and doctors with their specialized information.
+ * Code Review: COMPLETED
  */
 @Service
 @RequiredArgsConstructor
@@ -59,16 +62,18 @@ public class StaffUpsertService {
     private final PasswordService passwordService;
     private final RoleHelperService roleHelperService;
     private final StaffHelperService staffHelperService;
-    private final UserPasswordHelper userPasswordHelper;
-    private final UserPasswordRepo userPasswordRepo;
     private final AccountSetupHelper accountSetupHelper;
     private final UserTokenService userTokenService;
     private final UserTokenNotificationService userTokenNotificationService;
     private final IDAConfigHelper idaConfigHelper;
-
     private final NotificationMessageHandler notificationMessageHandler;
+    private final NotificationDtoHelper notificationDtoHelper;
+    private final AppStrFormatter appStrFormatter;
+    private final AppLinkService appLinkService;
+    private final NotificationSender notificationSender;
 
-    //#region Create Staff
+
+    //#region Public API - Create
 
     /**
      * Creates a new staff member with the provided information.
@@ -78,6 +83,7 @@ public class StaffUpsertService {
      * @param req   Staff creation request with all required information
      * @return Details of the created staff member
      * @throws HttpException if creation fails due to validation or database errors
+     *                       Code Review: COMPLETED
      */
     @Transactional
     public StaffDetails createStaff(@NotNull CurrentStaff actor, @NotNull @Valid StaffUpsertReq req) {
@@ -87,75 +93,29 @@ public class StaffUpsertService {
         // Trim all string fields to null
         StringTrimmer.trimAllStringsToNull(req);
 
-        // Perform the create operation
-        var resEither = doCreateStaff(actor, req);
-        if (resEither.isError()) {
-            throw HttpException.fromError(ms.get(MStaffMgmt.create_staff_failed_title), resEither.getError());
+        // Resolve role and validate uniqueness
+        RoleEntity roleEntity = roleHelperService.findActiveInScopeByIdOrThrow(actor, req.getRoleId());
+        assertUniqueness(actor.getFacilityId(), req, null);
+
+        // Create and persist staff entity
+        StaffEntity staffEntity = buildAndSaveStaffEntity(actor, req, roleEntity);
+
+        // Handle doctor entity if role is doctor
+        if (roleEntity.getType().isDoctor()) {
+            DoctorEntity doctorEntity = buildDoctorEntity(Long.parseLong(actor.getActorId()), staffEntity, req.getDoctorDetails());
+            doctorRepo.save(doctorEntity);
         }
 
-        // Return staff details
-        StaffEntity staffEntity = resEither.getValue();
-
-        // Create UserPassword token for account setup
-        UserPasswordEntity savedToken = userPasswordHelper.createToken(UserType.STAFF, staffEntity.getFacilityId(), staffEntity.getStaffId(), null);
-        userPasswordRepo.save(savedToken);
-
-        // Create initial login token
-        int tokenExpiryMinutes = idaConfigHelper.getInitAccountSetupTokenExpiryMinutes(actor.getFacilityId());
-        UserTokenEntity userToken = userTokenService.createToken(UserType.STAFF, staffEntity.getFacilityId(), staffEntity.getStaffId(), null, tokenExpiryMinutes, false);
-
-        // Send notification after transaction commits successfully
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                userTokenNotificationService.sendToStaff(staffEntity.getStaffId(), userToken);
-
-                notificationMessageHandler.triggerNotification(staffEntity, NotificationUseCase.DoctorStaffRegistrationSuccess, staffEntity.getPhone(), staffEntity.getPhone()); // todo staff whatsapp no to be captured
-
-            }
-        });
+        // Create account setup tokens and send notifications
+        initiateAccountSetupAndNotify(staffEntity);
 
         return staffDetailsHelper.buildStaffDetailsFromId(staffEntity.getStaffId());
-    }
-
-    /**
-     * Core logic for creating a staff member.
-     */
-    private ResEither<HttpError, StaffEntity> doCreateStaff(CurrentStaff actor, StaffUpsertReq req) {
-        // Prepare context for the operation
-        StaffUpsertContext ctx = new StaffUpsertContext();
-        ctx.setUpdate(false);
-        ctx.setActor(actor);
-
-        // Check uniqueness of username, email, and phone
-        HttpError dbUniquenessError = performUniquenessCheck(req, ctx);
-        if (dbUniquenessError != null) {
-            return ResEither.error(dbUniquenessError);
-        }
-
-        // Fetch active role and update context
-        RoleEntity roleEntity = roleHelperService.findActiveInScopeByIdOrThrow(actor, req.getRoleId());
-        ctx.setRoleEntity(roleEntity);
-
-        // Create empty entities and update context
-        StaffEntity staffEntity = new StaffEntity();
-        DoctorEntity doctorEntity = null;
-        if (roleEntity.getType().isDoctor()) {
-            doctorEntity = new DoctorEntity();
-        }
-        ctx.setStaffEntity(staffEntity);
-        ctx.setDoctorEntity(doctorEntity);
-
-        // Prepare and persist entities
-        staffEntity = prepareAndPersist(req, ctx);
-
-        return ResEither.value(staffEntity);
     }
 
     //#endregion
 
 
-    //#region Update Staff
+    //#region Public API - Update
 
     /**
      * Updates an existing staff member's information.
@@ -165,6 +125,7 @@ public class StaffUpsertService {
      * @param req   Staff update request with modified information
      * @return Details of the updated staff member
      * @throws HttpException if update fails due to validation or database errors
+     *                       Code Review: COMPLETED
      */
     @Transactional
     public StaffDetails updateStaff(@NotNull CurrentStaff actor, @NotNull @Valid StaffUpsertReq req) {
@@ -176,78 +137,42 @@ public class StaffUpsertService {
         // Trim all string fields to null
         StringTrimmer.trimAllStringsToNull(req);
 
-        // Perform the update operation
-        var resEither = doUpdateStaff(actor, req);
-        if (resEither.isError()) {
-            HttpError error = resEither.getError();
-            throw HttpException.fromError(ms.get(MStaffMgmt.update_staff_failed_title), error);
-        }
-
-        // Return updated staff details
-        StaffEntity updatedStaffEntity = resEither.getValue();
-        return staffDetailsHelper.buildStaffDetailsFromId(updatedStaffEntity.getStaffId());
-    }
-
-    /**
-     * Core logic for updating a staff member.
-     */
-    private ResEither<HttpError, StaffEntity> doUpdateStaff(CurrentStaff actor, StaffUpsertReq req) {
-        // Prepare context for the operation
-        StaffUpsertContext ctx = new StaffUpsertContext();
-        ctx.setUpdate(true);
-        ctx.setStaffId(req.getStaffId());
-        ctx.setActor(actor);
-
-        // Fetch active staff entity
+        // Fetch existing staff and validate
         StaffEntity staffEntity = staffHelperService.findActiveByIdInScopeOrThrow(actor, req.getStaffId());
-
-        // Check uniqueness of username, email, and phone
-        HttpError dbUniquenessError = performUniquenessCheck(req, ctx);
-        if (dbUniquenessError != null) {
-            return ResEither.error(dbUniquenessError);
-        }
-
-        // Fetch existing role
         RoleEntity roleEntity = roleHelperService.findInScopeByIdOrThrow(actor, staffEntity.getRoleId());
 
-        // If current role is doctor, fetch doctor entity
-        DoctorEntity doctorEntity = null;
-        if (roleEntity.getType().isDoctor()) {
-            doctorEntity = doctorRepo.findById(req.getStaffId()).orElse(null);
-            if (doctorEntity == null) {
-                throw new DataIntegrityException("Doctor entity not found for staffId: " + req.getStaffId() + " with doctor role id: " + roleEntity.getRoleId());
-            }
-        }
+        // Validate uniqueness excluding current staff
+        assertUniqueness(actor.getFacilityId(), req, req.getStaffId());
 
-        // Update context with fetched entities
-        ctx.setRoleEntity(roleEntity);
-        ctx.setStaffEntity(staffEntity);
-        ctx.setDoctorEntity(doctorEntity);
-
-        // Clone entities for audit trail
+        // Clone for audit trail
         StaffEntity oldStaffEntity = staffEntity.clone();
-        DoctorEntity oldDoctorEntity = doctorEntity != null ? doctorEntity.clone() : null;
 
-        // Prepare and persist entities
-        staffEntity = prepareAndPersist(req, ctx);
+        // Update staff entity
+        applyStaffBasicInfo(staffEntity, req);
+        if (req.getPassword() != null) {
+            staffEntity.setPasswordHash(passwordService.encode(req.getPassword()));
+        }
+        staffEntity.setUpdatedBy(actor.getActorId());
+        staffEntity = staffRepo.save(staffEntity);
 
-        // Audit staff changes
-        auditHelperService.auditUpdates(staffEntity, oldStaffEntity, actor);
-
-        // Audit doctor changes if applicable
-        if (oldDoctorEntity != null && ctx.getDoctorEntity() != null) {
-            auditHelperService.auditUpdates(ctx.getDoctorEntity(), oldDoctorEntity, actor);
+        // Handle doctor entity if role is doctor
+        DoctorEntity doctorEntity = null;
+        DoctorEntity oldDoctorEntity = null;
+        if (roleEntity.getType().isDoctor()) {
+            doctorEntity = fetchDoctorEntityOrThrow(req.getStaffId(), roleEntity.getRoleId());
+            oldDoctorEntity = doctorEntity.clone();
+            updateDoctorEntity(doctorEntity, staffEntity, req.getDoctorDetails(), actor);
+            doctorEntity = doctorRepo.save(doctorEntity);
         }
 
-        log.info("Staff updated successfully: staffId={}, actorId={}", staffEntity.getStaffId(), actor.getId());
+        // Audit changes
+        auditHelperService.auditUpdates(staffEntity, oldStaffEntity, actor);
+        if (oldDoctorEntity != null) {
+            auditHelperService.auditUpdates(doctorEntity, oldDoctorEntity, actor);
+        }
 
-        return ResEither.value(staffEntity);
+        return staffDetailsHelper.buildStaffDetailsFromId(staffEntity.getStaffId());
     }
-
-    //#endregion
-
-
-    //#region Update Doctor Profile
 
     /**
      * Updates doctor's profile with the provided information.
@@ -258,9 +183,14 @@ public class StaffUpsertService {
      * @param req     Doctor profile update request
      * @return Updated doctor profile details
      * @throws HttpException if update fails
+     *                       Code Review: COMPLETED
      */
     @Transactional
-    public DoctorDetails updateDoctorProfile(@NotNull CurrentStaff actor, @NotNull Long staffId, @NotNull @Valid DoctorProfileUpdateReq req) {
+    public DoctorDetails updateDoctorProfile(
+            @NotNull CurrentStaff actor,
+            @NotNull Long staffId,
+            @NotNull @Valid DoctorProfileUpdateReq req
+    ) {
         // Check permissions if updating another staff member
         if (!actor.getId().equals(staffId)) {
             staffAccessService.checkPermission(actor, Permissions.STAFF_EDIT);
@@ -269,18 +199,12 @@ public class StaffUpsertService {
         // Trim all string fields to null
         StringTrimmer.trimAllStringsToNull(req);
 
-        // Fetch active staff entity to ensure it exists
-        var staffEither = staffHelperService.findActiveEither(actor, staffId);
-        if (staffEither.isError()) {
-            throw failUpdateDoctorProfile(staffEither.getError());
-        }
-        var staffEntity = staffEither.getValue();
+        // Fetch and validate staff entity
+        staffRepo.findByFacilityIdAndStaffId(actor.getFacilityId(), staffId).orElseThrow();
+        DoctorEntity doctorEntity = doctorRepo.findById(staffId).orElseThrow();
 
-        // Fetch Doctor Entity
-        var doctorEntity = staffHelperService.requireDoctorEntityDoctor(staffEntity);
-
-        // Clone for Audit
-        var oldDoctorEntity = doctorEntity.clone();
+        // Clone for audit
+        DoctorEntity oldDoctorEntity = doctorEntity.clone();
 
         // Update doctor profile fields
         doctorEntity.setQualification(req.getQualification());
@@ -292,94 +216,96 @@ public class StaffUpsertService {
         doctorEntity.setUpdatedBy(actor.getId());
         doctorEntity = doctorRepo.save(doctorEntity);
 
-        // Audit doctor changes
+        // Audit changes
         auditHelperService.auditUpdates(doctorEntity, oldDoctorEntity, actor);
 
-        // Build response
         return staffDetailsHelper.buildDoctorDetailsRawFromEntity(doctorEntity);
     }
 
-    private HttpException failUpdateDoctorProfile(HttpError error) {
-        throw HttpException.fromError(ms.get(MStaffMgmt.update_doctor_profile_failed_title), error);
-    }
     //#endregion
 
 
-    //#region Validations
+    //#region Validation Helpers
 
     /**
-     * Checks uniqueness of username, email, and phone within the facility.
-     * For updates, excludes the current staff ID from the check.
+     * Consolidated uniqueness validation for both create and update operations.
+     *
+     * @param excludeStaffId null for create, staffId for update (to exclude current record)
      */
-    private HttpError performUniquenessCheck(StaffUpsertReq req, StaffUpsertContext ctx) {
-        CurrentStaff actor = ctx.getActor();
+    private void assertUniqueness(Long facilityId, StaffUpsertReq req, Long excludeStaffId) {
+        boolean isUpdate = excludeStaffId != null;
 
-        // Check username uniqueness
-        boolean usernameExists;
-        if (!ctx.isUpdate()) {
-            usernameExists = staffRepo.existsByFacilityIdAndUsernameIgnoreCase(actor.getFacilityId(), req.getUsername());
-        } else {
-            usernameExists = staffRepo.existsByFacilityIdAndUsernameIgnoreCaseAndStaffIdNot(actor.getFacilityId(), req.getUsername(), ctx.getStaffId());
+        if (checkUsernameExists(facilityId, req.getUsername(), excludeStaffId, isUpdate)) {
+            throw failUniqueness(isUpdate, MStaffMgmt.upsert_staff_username_conflict_details);
         }
-        if (usernameExists) {
-            return HttpError.conflict(ms.get(MStaffMgmt.upsert_staff_username_conflict_details));
+        if (checkEmailExists(facilityId, req.getEmail(), excludeStaffId, isUpdate)) {
+            throw failUniqueness(isUpdate, MStaffMgmt.upsert_staff_email_conflict_details);
         }
+        if (req.getPhone() != null && checkPhoneExists(facilityId, req.getPhone(), excludeStaffId, isUpdate)) {
+            throw failUniqueness(isUpdate, MStaffMgmt.upsert_staff_phone_conflict_details);
+        }
+    }
 
-        // Check email uniqueness
-        boolean emailExists;
-        if (!ctx.isUpdate()) {
-            emailExists = staffRepo.existsByFacilityIdAndEmail(actor.getFacilityId(), req.getEmail());
-        } else {
-            emailExists = staffRepo.existsByFacilityIdAndEmailAndStaffIdNot(actor.getFacilityId(), req.getEmail(), ctx.getStaffId());
-        }
-        if (emailExists) {
-            return HttpError.conflict(ms.get(MStaffMgmt.upsert_staff_email_conflict_details));
-        }
+    private boolean checkUsernameExists(Long facilityId, String username, Long excludeStaffId, boolean isUpdate) {
+        return isUpdate
+                ? staffRepo.existsByFacilityIdAndUsernameIgnoreCaseAndStaffIdNot(facilityId, username, excludeStaffId)
+                : staffRepo.existsByFacilityIdAndUsernameIgnoreCase(facilityId, username);
+    }
 
-        // Check phone uniqueness if provided
-        if (req.getPhone() != null) {
-            boolean phoneExists;
-            if (!ctx.isUpdate()) {
-                phoneExists = staffRepo.existsByFacilityIdAndPhone(actor.getFacilityId(), req.getPhone());
-            } else {
-                phoneExists = staffRepo.existsByFacilityIdAndPhoneAndStaffIdNot(actor.getFacilityId(), req.getPhone(), ctx.getStaffId());
-            }
-            if (phoneExists) {
-                return HttpError.conflict(ms.get(MStaffMgmt.upsert_staff_phone_conflict_details));
-            }
-        }
-        return null;
+    private boolean checkEmailExists(Long facilityId, String email, Long excludeStaffId, boolean isUpdate) {
+        return isUpdate
+                ? staffRepo.existsByFacilityIdAndEmailAndStaffIdNot(facilityId, email, excludeStaffId)
+                : staffRepo.existsByFacilityIdAndEmail(facilityId, email);
+    }
+
+    private boolean checkPhoneExists(Long facilityId, String phone, Long excludeStaffId, boolean isUpdate) {
+        return isUpdate
+                ? staffRepo.existsByFacilityIdAndPhoneAndStaffIdNot(facilityId, phone, excludeStaffId)
+                : staffRepo.existsByFacilityIdAndPhone(facilityId, phone);
+    }
+
+    private HttpException failUniqueness(boolean isUpdate, MStaffMgmt messageKey) {
+        HttpError error = HttpError.conflict(ms.get(messageKey));
+        return isUpdate ? failUpdateStaff(error) : failCreateStaff(error);
     }
 
     //#endregion
 
 
-    //#region Helpers
+    //#region Entity Builders - Staff
 
     /**
-     * Prepares staff and doctor entities with data from the request and persists them.
-     * Handles both creation and update scenarios.
+     * Creates and persists a new staff entity from the request.
      */
-    private StaffEntity prepareAndPersist(StaffUpsertReq req, StaffUpsertContext ctx) {
-        // Extract context values
-        CurrentStaff actor = ctx.getActor();
-        StaffEntity staffEntity = ctx.getStaffEntity();
-        RoleEntity roleEntity = ctx.getRoleEntity();
-        DoctorEntity doctorEntity = ctx.getDoctorEntity();
-        StaffUpsertReq.DoctorDetails doctorDetails = req.getDoctorDetails();
+    private StaffEntity buildAndSaveStaffEntity(CurrentStaff actor, StaffUpsertReq req, RoleEntity roleEntity) {
+        StaffEntity staffEntity = new StaffEntity();
 
-        // Initialize staff entity for creation
-        if (!ctx.isUpdate()) {
-            staffEntity.setFacilityId(actor.getFacilityId());
-            staffEntity.setBranchId(actor.getBranchId());
-            // TODO: Branch id is not assigned here and should be handled once branch feature is confirmed
-            staffEntity.setRoleId(roleEntity.getRoleId());
-            staffEntity.setIsActive(true);
-            staffEntity.setCreatedBy(actor.getId());
+        // Set core identifiers
+        staffEntity.setFacilityId(actor.getFacilityId());
+        staffEntity.setBranchId(actor.getBranchId());
+        // TODO: Branch id assignment should be handled once branch feature is confirmed
+        staffEntity.setRoleId(roleEntity.getRoleId());
+        staffEntity.setIsActive(true);
+
+        // Set basic information
+        applyStaffBasicInfo(staffEntity, req);
+
+        // Set password if provided
+        if (req.getPassword() != null) {
+            staffEntity.setPasswordHash(passwordService.encode(req.getPassword()));
         }
+
+        // Set audit fields
+        staffEntity.setCreatedBy(actor.getId());
         staffEntity.setUpdatedBy(actor.getActorId());
 
-        // Update basic staff information
+        return staffRepo.save(staffEntity);
+    }
+
+    /**
+     * Applies basic staff information fields from the request.
+     */
+    private void applyStaffBasicInfo(StaffEntity staffEntity, StaffUpsertReq req) {
         staffEntity.setFirstName(req.getFirstName());
         staffEntity.setLastName(req.getLastName());
         staffEntity.setUsername(req.getUsername());
@@ -387,57 +313,136 @@ public class StaffUpsertService {
         staffEntity.setPhone(req.getPhone());
         staffEntity.setGender(req.getGender());
         staffEntity.setShowProfilePicture(req.getShowProfilePicture());
+    }
 
-        // Update password if provided
-        if (req.getPassword() != null) {
-            String hashedPassword = passwordService.encode(req.getPassword());
-            staffEntity.setPasswordHash(hashedPassword);
+    //#endregion
+
+
+    //#region Entity Builders - Doctor
+
+    /**
+     * Creates a new doctor entity linked to the staff member.
+     */
+    private DoctorEntity buildDoctorEntity(Long actorId, StaffEntity staffEntity,
+                                           StaffUpsertReq.DoctorDetails doctorDetails) {
+        DoctorEntity doctorEntity = new DoctorEntity();
+
+        doctorEntity.setStaffId(staffEntity.getStaffId());
+        doctorEntity.setCreatedBy(actorId);
+        doctorEntity.setUpdatedBy(actorId);
+
+        // Set doctor-specific fields if provided
+        applyDoctorDetails(doctorEntity, staffEntity, doctorDetails);
+
+        return doctorEntity;
+    }
+
+    /**
+     * Fetches doctor entity or throws DataIntegrityException if not found.
+     */
+    private DoctorEntity fetchDoctorEntityOrThrow(Long staffId, Long roleId) {
+        return doctorRepo.findById(staffId).orElseThrow(() ->
+                new DataIntegrityException("Doctor entity not found for staffId: " + staffId + " with doctor role id: " + roleId));
+    }
+
+    /**
+     * Updates doctor entity with request data.
+     */
+    private void updateDoctorEntity(DoctorEntity doctorEntity, StaffEntity staffEntity,
+                                    StaffUpsertReq.DoctorDetails doctorDetails, CurrentStaff actor) {
+        doctorEntity.setUpdatedBy(actor.getId());
+        applyDoctorDetails(doctorEntity, staffEntity, doctorDetails);
+        updateDoctorProfileCompletionStatus(doctorEntity);
+    }
+
+    /**
+     * Applies doctor details from the request to the entity.
+     * Shared between create and update operations.
+     */
+    private void applyDoctorDetails(DoctorEntity doctorEntity, StaffEntity staffEntity,
+                                    StaffUpsertReq.DoctorDetails doctorDetails) {
+        if (doctorDetails == null) {
+            return;
         }
 
-        // Persist staff entity
-        staffEntity = staffRepo.save(staffEntity);
-
-        // Handle doctor entity if role is doctor
-        if (roleEntity.getType().isDoctor() && doctorEntity != null) {
-            // Initialize doctor entity for creation
-            if (!ctx.isUpdate()) {
-                doctorEntity.setStaffId(staffEntity.getStaffId());
-                doctorEntity.setCreatedBy(actor.getId());
-            }
-            doctorEntity.setUpdatedBy(actor.getId());
-
-            // Update doctor-specific fields if provided
-            if (doctorDetails != null) {
-                if (StringUtils.isBlank(staffEntity.getSalutation())) {
-                    staffEntity.setSalutation("Dr.");
-                }
-                staffEntity.setSalutation("Dr.");
-                doctorEntity.setSpeciality(doctorDetails.getSpeciality());
-                doctorEntity.setQualification(doctorDetails.getQualification());
-                doctorEntity.setRegistrationNo(doctorDetails.getRegistrationNo());
-                doctorEntity.setCareerStartDate(doctorDetails.getCareerStartDate());
-
-                // Calculate years of experience from career start date
-                Integer years = doctorDetails.getCareerStartDate() != null ? DateFns.years(doctorDetails.getCareerStartDate()) : null;
-                doctorEntity.setYearsOfExperience(years);
-            }
-
-            // Compute doctor professional details completion status
-            boolean professionalDetailsCompleted = accountSetupHelper.computeDoctorProfileSetupStatusBasedOnValues(doctorEntity);
-            // If the status is completed, and it is different from previous, set completed flag
-            if (professionalDetailsCompleted && !Boolean.TRUE.equals(doctorEntity.getDoctorProfileCompleted())) {
-                doctorEntity.setDoctorProfileCompleted(true);
-                doctorEntity.setDoctorProfileSetupSkippedAt(null);
-            }
-
-            // Persist doctor entity
-            doctorEntity = doctorRepo.save(doctorEntity);
-
-            // Update context with persisted doctor entity
-            ctx.setDoctorEntity(doctorEntity);
+        if (StringUtils.isBlank(staffEntity.getSalutation())) {
+            staffEntity.setSalutation("Dr.");
         }
+        doctorEntity.setSpeciality(doctorDetails.getSpeciality());
+        doctorEntity.setQualification(doctorDetails.getQualification());
+        doctorEntity.setRegistrationNo(doctorDetails.getRegistrationNo());
+        doctorEntity.setCareerStartDate(doctorDetails.getCareerStartDate());
+        doctorEntity.setYearsOfExperience(doctorDetails.getCareerStartDate() != null
+                ? DateFns.years(doctorDetails.getCareerStartDate())
+                : null);
+    }
 
-        return staffEntity;
+    /**
+     * Updates doctor profile completion status based on current values.
+     */
+    private void updateDoctorProfileCompletionStatus(DoctorEntity doctorEntity) {
+        boolean professionalDetailsCompleted = accountSetupHelper.computeDoctorProfileSetupStatusBasedOnValues(doctorEntity);
+        if (professionalDetailsCompleted && !Boolean.TRUE.equals(doctorEntity.getDoctorProfileCompleted())) {
+            doctorEntity.setDoctorProfileCompleted(true);
+            doctorEntity.setDoctorProfileSetupSkippedAt(null);
+        }
+    }
+
+    //#endregion
+
+
+    //#region Notification Helpers
+
+    /**
+     * Creates account setup tokens and schedules notifications after transaction commit.
+     */
+    private void initiateAccountSetupAndNotify(StaffEntity staffEntity) {
+        // Create initial login token
+        int tokenExpiryMinutes = idaConfigHelper.getInitAccountSetupTokenExpiryMinutes(staffEntity.getFacilityId());
+        UserTokenEntity userToken = userTokenService.createToken(
+                UserType.STAFF,
+                staffEntity.getFacilityId(),
+                staffEntity.getStaffId(), null,
+                tokenExpiryMinutes, false
+        );
+        AccountCreatedStaffDto accountCreatedStaffDto = new AccountCreatedStaffDto();
+        accountCreatedStaffDto.setBase(notificationDtoHelper.buildBaseDto(staffEntity.getFacilityId()));
+        accountCreatedStaffDto.setStaffFullName(appStrFormatter.fullName(staffEntity.getFirstName(), staffEntity.getLastName(), staffEntity.getSalutation()));
+        accountCreatedStaffDto.setLoginLink(appLinkService.getTokenLoginUrl(staffEntity.getFacilityId(), userToken.getToken()));
+
+        // Send notification after transaction commits successfully
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                NotificationRecipient notificationRecipient = new NotificationRecipient();
+                notificationRecipient.setEmail(staffEntity.getEmail());
+                notificationRecipient.setPhoneNumber(staffEntity.getPhone());
+                notificationRecipient.setWhatsappNumber(staffEntity.getPhone());
+                notificationSender.sendNotificationAsync(
+                        NotificationUseCases.ACCOUNT_CREATED_STAFF,
+                        notificationRecipient,
+                        accountCreatedStaffDto
+                );
+            }
+        });
+    }
+    //#endregion
+
+
+    //#region Error Helpers
+
+    /**
+     * Helper method to wrap HttpError into an HttpException with create staff title.
+     */
+    private HttpException failCreateStaff(HttpError error) {
+        return HttpException.fromError(ms.get(MStaffMgmt.create_staff_failed_title), error);
+    }
+
+    /**
+     * Helper method to wrap HttpError into an HttpException with update staff title.
+     */
+    private HttpException failUpdateStaff(HttpError error) {
+        return HttpException.fromError(ms.get(MStaffMgmt.update_staff_failed_title), error);
     }
 
     //#endregion

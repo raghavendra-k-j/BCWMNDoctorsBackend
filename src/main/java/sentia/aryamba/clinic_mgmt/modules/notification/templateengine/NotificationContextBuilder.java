@@ -1,4 +1,4 @@
-package sentia.aryamba.clinic_mgmt.modules.notification.services;
+package sentia.aryamba.clinic_mgmt.modules.notification.templateengine;
 
 import jakarta.validation.constraints.NotNull;
 import lombok.extern.slf4j.Slf4j;
