@@ -81,7 +81,7 @@ public class QueryPatientsRepoImpl implements QueryPatientsRepo {
                 .selectNew(
                         PatientListItem.class,
                         "p.patientId", "p.facilityId", "p.branchId",
-                        "p.hospitalNo", "p.salutation", "p.name", "p.profilePictureUrl",
+                        "p.hospitalNo", "p.name", "p.salutation", "p.profilePictureUrl",
                         "p.dob", "p.age", "p.phone", "p.email",
                         "p.hasRisks",
                         "p.isActive", "p.createdAt"

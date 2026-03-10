@@ -1,5 +1,6 @@
 package sentia.aryamba.clinic_mgmt.modules.appointments.services;
 
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -15,6 +16,9 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptPaymentInfo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
+
+import java.util.Optional;
 
 /**
  * Service for getting appointment details.
@@ -50,6 +54,31 @@ public class ApptDetailsService {
             throw HttpException.fromError(HttpError.badRequest(ms.get(MError.invalid_request_reasoned_detail, "Free appointments do not have payment info")));
         }
         return apptDtoBuilder.buildApptPaymentInfo(appt.getApptPaymentId(), appt.getStatus());
+    }
+
+    /**
+     * Gets the last completed (successful) appointment for a patient.
+     * Staff can query for any patient; patients can only query their own data.
+     * Returns null if no completed appointment exists.
+     */
+    public ApptDetails getLastSuccessfulAppointment(CurrentActor actor, @NotBlank String patientId) {
+        // Validate patient access - patients can only query their own data
+        if (actor != null && UserType.PATIENT.equals(actor.getType())) {
+            if (!actor.getActorId().equals(patientId)) {
+                throw HttpException.fromError(HttpError.forbidden(
+                    ms.get(MApptMgmt.common_appt_not_found_detail)
+                ));
+            }
+        }
+
+        // Find last completed appointment
+        Optional<ApptEntity> apptOpt = apptRepo.findLastCompletedAppointmentByPatientId(patientId);
+
+        if (apptOpt.isEmpty()) {
+            return null;
+        }
+
+        return apptDtoBuilder.buildApptDetails(apptOpt.get(), actor);
     }
 
     /**

@@ -184,6 +184,22 @@ public class AppointmentsController {
         return ResponseEntity.ok(details);
     }
 
+    @GetMapping("/last-successful")
+    @Operation(summary = "Get the last successful (completed) appointment for a patient")
+    public ResponseEntity<ApptDetails> getLastSuccessfulAppointment(
+            HttpServletRequest request,
+            @Parameter(description = "Patient ID to query")
+            @RequestParam @NotBlank String patientId) {
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
+        ApptDetails apptDetails = apptDetailsService.getLastSuccessfulAppointment(actor, patientId);
+
+        if (apptDetails == null) {
+            return ResponseEntity.noContent().build();
+        }
+
+        return ResponseEntity.ok(apptDetails);
+    }
+
 
     //#endregion
 

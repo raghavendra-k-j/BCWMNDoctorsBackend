@@ -57,7 +57,6 @@ public class QueryApptListRepoImpl implements QueryApptListRepo {
             LEFT JOIN ClinicalCategoryEntity cc ON a.clinicalCategoryId = cc.clinicalCategoryId
             LEFT JOIN AppointmentTypeMasterEntity at ON a.apptTypeId = at.id
             WHERE a.facilityId = :facilityId
-            AND (s.accountSetupCompleted = true OR s.accountSetupCompleted IS NULL)
             ${additionalWhere}
             ORDER BY ${orderBy}
             """;
@@ -73,7 +72,6 @@ public class QueryApptListRepoImpl implements QueryApptListRepo {
             LEFT JOIN ClinicalCategoryEntity cc ON a.clinicalCategoryId = cc.clinicalCategoryId
             LEFT JOIN AppointmentTypeMasterEntity at ON a.apptTypeId = at.id
             WHERE a.facilityId = :facilityId
-            AND (s.accountSetupCompleted = true OR s.accountSetupCompleted IS NULL)
             ${additionalWhere}
             """;
 
@@ -438,7 +436,6 @@ public class QueryApptListRepoImpl implements QueryApptListRepo {
             LEFT JOIN ClinicalCategoryEntity cc ON a.clinicalCategoryId = cc.clinicalCategoryId
             LEFT JOIN AppointmentTypeMasterEntity at ON a.apptTypeId = at.id
             WHERE a.facilityId = :facilityId
-            AND (s.accountSetupCompleted = true OR s.accountSetupCompleted IS NULL)
             ${additionalWhere}
             ${statusCondition}
             """;

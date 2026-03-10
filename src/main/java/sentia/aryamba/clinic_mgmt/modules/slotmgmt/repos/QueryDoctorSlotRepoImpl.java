@@ -14,6 +14,7 @@ import sentia.aryamba.clinic_mgmt.modules.slotmgmt.specs.QueryDoctorSlotsSpecs;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.DoctorConst;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.StaffConst;
 import sentia.aryamba.clinic_mgmt.constants.EntityConst;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.constants.PatientConst;
 
 import java.util.HashMap;
 import java.util.List;
@@ -64,6 +65,7 @@ public class QueryDoctorSlotRepoImpl implements QueryDoctorSlotRepo {
               AND ds.${startsAt} >= :startsAt
               AND ds.${endsAt} < :endsAt
               AND s.${isActive} = :isActive
+              AND s.${accountSetupCompleted} = true
               ${additionalWhere}
             GROUP BY s.${staffId}, s.${salutation}, s.${firstName}, s.${lastName},
                      s.${profilePictureUrl}, s.${showProfilePicture},
@@ -83,6 +85,7 @@ public class QueryDoctorSlotRepoImpl implements QueryDoctorSlotRepo {
               AND ds.${startsAt} >= :startsAt
               AND ds.${endsAt} < :endsAt
               AND s.${isActive} = :isActive
+              AND s.${accountSetupCompleted} = true
               ${additionalWhere}
             """;
 
@@ -99,6 +102,7 @@ public class QueryDoctorSlotRepoImpl implements QueryDoctorSlotRepo {
             Map.entry("facilityId", StaffConst.COL_FACILITY_ID),
             Map.entry("email", StaffConst.COL_EMAIL),
             Map.entry("phone", StaffConst.COL_PHONE),
+            Map.entry("accountSetupCompleted", PatientConst.COL_ACCOUNT_SETUP_COMPLETED),
             Map.entry("doctorTbl", DoctorConst.TBL_DOCTOR),
             Map.entry("staffTbl", StaffConst.TBL_STAFF),
             Map.entry("doctorId", DoctorConst.COL_DOCTOR_ID),

@@ -123,10 +123,9 @@ public class PatientUpsertService2 {
                     : patientRepo.existsByFacilityIdAndHospitalNo(facilityId, req.getHospitalNo());
 
             if (exists) {
-                HttpException exception = isUpdate
+                throw isUpdate
                         ? failUpdatePatient(HttpError.conflict(ms.get(MPatientMgmt.upsert_patient_hospital_no_conflict_details)))
                         : failCreatePatient(HttpError.conflict(ms.get(MPatientMgmt.upsert_patient_hospital_no_conflict_details)));
-                throw exception;
             }
         }
 
@@ -137,10 +136,9 @@ public class PatientUpsertService2 {
                     : patientRepo.existsByFacilityIdAndEmail(facilityId, req.getEmail());
 
             if (exists) {
-                HttpException exception = isUpdate
+                throw isUpdate
                         ? failUpdatePatient(HttpError.conflict(ms.get(MPatientMgmt.upsert_patient_email_conflict_details)))
                         : failCreatePatient(HttpError.conflict(ms.get(MPatientMgmt.upsert_patient_email_conflict_details)));
-                throw exception;
             }
         }
 
@@ -166,7 +164,7 @@ public class PatientUpsertService2 {
             String patientId = generateNewPatientId(req.getBranchId(), req.getFacilityId());
             entity.setPatientId(patientId);
             entity.setFacilityId(req.getFacilityId());
-            entity.setCreatedBy(actor != null ? actor.getActorId().toString() : patientId);
+            entity.setCreatedBy(actor != null ? actor.getActorId() : patientId);
         }
 
         // Set updater
@@ -259,10 +257,9 @@ public class PatientUpsertService2 {
         int nextSequence = 1;
 
         if (maxPatientId != null) {
-            String strMax = maxPatientId.toString();
 
-            if (strMax.startsWith(prefix)) {
-                String seqPart = strMax.substring(prefix.length());
+            if (maxPatientId.startsWith(prefix)) {
+                String seqPart = maxPatientId.substring(prefix.length());
                 nextSequence = Integer.parseInt(seqPart) + 1;
             }
         }
