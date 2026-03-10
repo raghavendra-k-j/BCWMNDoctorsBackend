@@ -1,17 +1,22 @@
 package sentia.aryamba.clinic_mgmt.modules.verification.services;
 
 import jakarta.validation.constraints.NotNull;
-import lombok.RequiredArgsConstructor;
+import lombok.*;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
+import sentia.aryamba.clinic_mgmt.modules.commons.models.PhoneOtpChannel;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.UIDService;
+import sentia.aryamba.clinic_mgmt.modules.passwordreset.models.VerificationEntityPrerequisite;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.PatientHelperService;
 import sentia.aryamba.clinic_mgmt.modules.security.services.OtpGenerator;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.RequestMetadata;
+import sentia.aryamba.clinic_mgmt.modules.session.models.forget_password.exceptions.OTPDetailsNotFoundException;
+import sentia.aryamba.clinic_mgmt.modules.session.models.forget_password.exceptions.OTPSessionNotFoundException;
 import sentia.aryamba.clinic_mgmt.modules.session.services.IDAConfigHelper;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.UserEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
@@ -23,6 +28,7 @@ import sentia.aryamba.clinic_mgmt.modules.verification.repo.OtpRepo;
 import sentia.aryamba.clinic_mgmt.modules.verification.repo.VerificationRepo;
 
 import java.time.LocalDateTime;
+import java.util.Optional;
 
 /**
  * Shared helper for verification operations.
@@ -201,5 +207,89 @@ public class VerificationHelper {
             otpRepo.save(previousOtp);
         }
     }
-}
 
+    public VerificationEntity createEntityWithoutActor(VerificationEntityPrerequisite prerequisite,VerificationIntent intent) {
+        VerificationEntity entity = new VerificationEntity();
+
+        entity.setActionId(uidService.generateUID());
+        entity.setIntent(intent);
+        entity.setFacilityId(prerequisite.getFacilityId());
+        // Set user ID based on type
+        if (prerequisite.getUserType().isStaff()) {
+            entity.setStaffId(prerequisite.getStaffId());
+        } else if (prerequisite.getUserType().isPatient()) {
+            entity.setPatientId(prerequisite.getPatientId());
+        } else {
+            throw new IllegalArgumentException("Unsupported user type");
+        }
+        PhoneOtpChannel channel = null;
+        if (prerequisite.getChannelType().name().equalsIgnoreCase(PhoneOtpChannel.SMS.getValue())) {
+            channel = PhoneOtpChannel.SMS;
+            entity.setPhone(prerequisite.getRecipient());
+        } else if (prerequisite.getChannelType().name().equalsIgnoreCase(PhoneOtpChannel.WHATSAPP.getValue())) {
+            channel = PhoneOtpChannel.WHATSAPP;
+            entity.setPhone(prerequisite.getRecipient());
+        } else {
+            entity.setEmail(prerequisite.getRecipient());
+        }
+        entity.setStatus(VerificationStatus.PENDING);
+        entity.setIpAddress(prerequisite.getMetadata().getIpAddress());
+        entity.setUserAgent(prerequisite.getMetadata().getUserAgent());
+        entity.setPhoneOtpChannel(channel);
+        entity.setExpiresAt(LocalDateTime.now().plusMinutes(15));
+        return verificationRepo.saveAndFlush(entity);
+    }
+
+    public void createAndSaveOtp(VerificationEntity verification, VerificationEntityPrerequisite prerequisite) {
+
+        int otpExpiryMinutes = verification.getIntent().isPhoneVerification() ? idaConfigHelper.getPhoneVerificationOtpExpiryMinutes(
+                prerequisite.getFacilityId()):idaConfigHelper.getEmailVerificationOtpExpiryMinutes(prerequisite.getFacilityId());
+
+        OtpEntity otpEntity = new OtpEntity();
+        otpEntity.setVerificationId(verification.getVerificationId());
+        otpEntity.setOtp(prerequisite.getOtp());
+        otpEntity.setOtpExpiresAt(LocalDateTime.now().plusMinutes(otpExpiryMinutes));
+        otpEntity.setStatus(OtpStatus.SENT);
+        otpEntity.setDeliveryStatus(OtpDeliveryStatus.PENDING);
+
+        otpRepo.saveAndFlush(otpEntity);
+    }
+    public void updateOtpForResend(VerificationEntity verification, VerificationEntityPrerequisite prerequisite,OtpEntity otpEntity) {
+
+        int otpExpiryMinutes = verification.getIntent().isPhoneVerification() ? idaConfigHelper.getPhoneVerificationOtpExpiryMinutes(
+                prerequisite.getFacilityId()):idaConfigHelper.getEmailVerificationOtpExpiryMinutes(prerequisite.getFacilityId());
+
+        otpEntity.setOtp(prerequisite.getOtp());
+        otpEntity.setOtpExpiresAt(LocalDateTime.now().plusMinutes(otpExpiryMinutes));
+        otpEntity.setStatus(OtpStatus.SENT);
+        otpEntity.setDeliveryStatus(OtpDeliveryStatus.PENDING);
+        otpRepo.saveAndFlush(otpEntity);
+    }
+
+    public VerificationEntity fetchEntityByActionId(String otpSessionId) {
+        Optional<VerificationEntity> optionalEntity = verificationRepo.findByActionId(otpSessionId);
+        if (optionalEntity.isEmpty()) {
+            throw new OTPSessionNotFoundException();
+        }
+        return optionalEntity.get();
+    }
+
+    public OtpEntity fetchOtpDataByVerificationId(Long verificationId) {
+        Optional<OtpEntity> optionalOtpEntity = otpRepo.findFirstByVerificationIdOrderByCreatedAtDesc(verificationId);
+        if (optionalOtpEntity.isEmpty()) {
+            throw new OTPDetailsNotFoundException();
+        }
+        return optionalOtpEntity.get();
+    }
+
+    @Transactional
+    public void updateStatus(VerificationEntity verificationEntity, OtpEntity otpEntity) {
+        LocalDateTime now = LocalDateTime.now();
+        verificationEntity.setStatus(VerificationStatus.VERIFIED);
+        verificationEntity.setVerifiedAt(now);
+        verificationRepo.save(verificationEntity);
+        otpEntity.setStatus(OtpStatus.VERIFIED);
+        otpEntity.setVerifiedAt(now);
+        otpRepo.save(otpEntity);
+    }
+}
