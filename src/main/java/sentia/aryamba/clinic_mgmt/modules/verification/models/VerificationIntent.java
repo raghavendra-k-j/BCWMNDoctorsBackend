@@ -24,6 +24,8 @@ public enum VerificationIntent {
      * Update Phone Number or Add New Phone Number for the user
      */
     UPDATE_PHONE,
+    FORGET_PASSWORD,
+    TWO_FACTOR_VERIFY
     ;
 
 

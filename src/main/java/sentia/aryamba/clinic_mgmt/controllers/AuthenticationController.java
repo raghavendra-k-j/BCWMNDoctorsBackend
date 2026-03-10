@@ -1,6 +1,8 @@
 package sentia.aryamba.clinic_mgmt.controllers;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -10,7 +12,9 @@ import org.springframework.web.bind.annotation.*;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.RequestMetaDataHelper;
 import sentia.aryamba.clinic_mgmt.modules.passwordreset.models.ChangePasswordReq;
 import sentia.aryamba.clinic_mgmt.modules.passwordreset.services.ChangePasswordService;
+import sentia.aryamba.clinic_mgmt.modules.passwordreset.services.ForgetPasswordService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.*;
+import sentia.aryamba.clinic_mgmt.modules.session.models.forget_password.*;
 import sentia.aryamba.clinic_mgmt.modules.session.services.*;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 
@@ -30,6 +34,7 @@ public class AuthenticationController {
     private final ChangePasswordService changePasswordService;
     private final CurrentActorService currentActorService;
     private final TokenAuthService tokenAuthService;
+    private final ForgetPasswordService forgetPasswordService;
 
     //#region Staff Authentication
 
@@ -127,12 +132,96 @@ public class AuthenticationController {
     @PostMapping("/check-identifier")
     public ResponseEntity<Map<String, Boolean>> checkIdentifier(@Valid @RequestBody CheckIdentifierReq req) {
         boolean exists = false;
-        if (req.getUserType() == UserType.STAFF) {
+        if (req.getUserType()==UserType.STAFF) {
             exists = staffAuthService.doesIdentifierExist(req.getFacilityId(), req.getIdentifier());
-        } else if (req.getUserType() == UserType.PATIENT) {
+        } else if (req.getUserType()==UserType.PATIENT) {
             exists = patientAuthService.doesIdentifierExist(req.getFacilityId(), req.getIdentifier());
         }
 
         return ResponseEntity.ok(Collections.singletonMap("exists", exists));
+    }
+
+    //#region Forget Password
+    @Operation(
+            summary = "Forget Password Initiate",
+            description = "To initiate the Forget Password, Required Params [Recipient, UserType, ChannelType]",
+            parameters = {
+                    @Parameter(
+                            name = "recipient",
+                            description = "Recipient - mail or phone ",
+                            required = true,
+                            schema = @Schema(type = "String")),
+                    @Parameter(
+                            name = "userType",
+                            description = "Staff or Patient",
+                            required = true),
+                    @Parameter(
+                            name = "channelType",
+                            description = "ChannelType - mail , sms, whatsapp",
+
+                            required = true)})
+    @PostMapping("/forget-password/initiate")
+    public ResponseEntity<OTPSessionResponse> initiateForgetPassword(HttpServletRequest servletRequest, @Valid @RequestBody ForgetPasswordRequest request) {
+        RequestMetadata metadata = requestMetaDataHelper.getRequestMetaData(servletRequest);
+        final OTPSessionResponse result;
+        result = forgetPasswordService.initiateForgetPassword(metadata, request);
+        return ResponseEntity.ok(result);
+    }
+
+    @Operation(
+            summary = "Verify OTP",
+            description = "To Verify the OTP from the Client side",
+            parameters = {
+                    @Parameter(
+                            name = "otp",
+                            description = "OTP from the SMS or Email ",
+                            required = true),
+                    @Parameter(
+                            name = "otpSessionId",
+                            description = "otpSessionId from the initiate Endpoint response",
+                            required = true)})
+    @PostMapping("/verify-otp")
+    public ResponseEntity<ForgetPasswordCommonResponse> verifyOTP(@Valid @RequestBody VerifyOTPRequest request) {
+        forgetPasswordService.verifyOTP(request);
+        ForgetPasswordCommonResponse response = new ForgetPasswordCommonResponse();
+        response.setMessage("OTP Verified Successfully");
+        return ResponseEntity.ok(response);
+
+    }
+
+    @Operation(
+            summary = "Set Password",
+            description = "To Update the new Password after the OTP is verified",
+            parameters = {
+                    @Parameter(
+                            name = "password",
+                            description = "New password which want to updated after OTP verification",
+                            required = true),
+                    @Parameter(
+                            name = "otpSessionId",
+                            description = "otpSessionId from the initiate Endpoint response",
+                            required = true)})
+    @PostMapping("/set-password")
+    public ResponseEntity<ForgetPasswordCommonResponse> setPassword(@Valid @RequestBody ForgotPasswordSetPasswordRequest request) {
+        forgetPasswordService.setPassword(request);
+        ForgetPasswordCommonResponse response = new ForgetPasswordCommonResponse();
+        response.setMessage("Password is updated Successfully");
+        return ResponseEntity.ok(response);
+    }
+
+    @Operation(
+            summary = "Resend OTP",
+            description = "To resend the OTP within the Same Session",
+            parameters = {
+                    @Parameter(
+                            name = "otpSessionId",
+                            description = "OTP session identifier",
+                            required = true)})
+    @PostMapping("/resend-otp")
+    public ResponseEntity<ForgetPasswordCommonResponse> resendOTP(@Valid @RequestBody ResendOTPRequest request) {
+        forgetPasswordService.resendOTP(request);
+        ForgetPasswordCommonResponse response = new ForgetPasswordCommonResponse();
+        response.setMessage("OTP is sent");
+        return ResponseEntity.ok(response);
     }
 }
