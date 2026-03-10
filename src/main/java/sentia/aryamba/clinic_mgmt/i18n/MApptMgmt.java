@@ -28,6 +28,11 @@ public enum MApptMgmt implements Msg {
     create_appt_amount_not_within_pg_limits("The payment amount must be between %s and %s to proceed."),
     //#endregion
 
+    //#region Slot Availability Verification Errors
+    // Code Review: COMPLETED
+    verify_slot_availability_failed_title("Unable to verify slot availability"),
+    //#endregion
+
     //#region Common Slot Errors
     // Code Review: COMPLETED
     common_slot_not_found_detail("We couldn't find this appointment slot. It may have been removed or is no longer available."),

@@ -6,6 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 /**
  * Success Result of Accept Payment Operation
@@ -19,4 +20,5 @@ import java.math.BigDecimal;
 public class AcceptPaymentSuccessResult extends AcceptPaymentResult {
     private String pgPaymentId;
     private BigDecimal pgFee;
+    private LocalDateTime paidAt;
 }

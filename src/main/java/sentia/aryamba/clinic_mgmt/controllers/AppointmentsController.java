@@ -36,7 +36,9 @@ import sentia.aryamba.clinic_mgmt.modules.slotmgmt.models.DoctorSlotListItem;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.models.QueryDoctorSlotsReq;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.services.QueryDoctorSlotsService;
 
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/appointments")
@@ -64,6 +66,7 @@ public class AppointmentsController {
     private final QueryApptListService queryApptListService;
     private final MeetingParticipantsService meetingParticipantsService;
     private final ApptOngoingService apptOngoingService;
+    private final SlotAvailabilityService slotAvailabilityService;
 
 
     //#region Scheduling Policy
@@ -86,6 +89,16 @@ public class AppointmentsController {
         CurrentActor actor = currentActorService.requireActorFromRequest(request);
         PagedRes<DoctorSlotListItem> result = queryDoctorSlotsService.queryDoctorSlots(actor, req);
         return ResponseEntity.ok(result);
+    }
+
+    @PostMapping("/slot-availability/verify")
+    @Operation(summary = "Verify if a slot is still available for booking")
+    public ResponseEntity<Map<String, Boolean>> verifySlotAvailability(
+            HttpServletRequest request,
+            @Valid @RequestBody VerifySlotAvailabilityReq req) {
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
+        boolean isAvailable = slotAvailabilityService.verifySlotAvailability(actor, req);
+        return ResponseEntity.ok(Collections.singletonMap("isAvailable", isAvailable));
     }
     //#endregion
 

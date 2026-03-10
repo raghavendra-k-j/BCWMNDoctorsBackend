@@ -207,6 +207,7 @@ public class AcceptPaymentApi {
                 apptEntity, apptPayment, entities.slot(),
                 entities.staff(), entities.patient(), now,
                 apptPayment.getPgOrderId(), result.getPgPaymentId(), result.getPgFee(),
+                result.getPaidAt(),
                 null, null);
 
         // Schedule confirmation notification after commit
@@ -355,12 +356,13 @@ public class AcceptPaymentApi {
 
     /**
      * Builds the success result for the accept payment operation.
-     * Returns result containing payment ID and fee amount.
+     * Returns result containing payment ID, fee amount, and payment date.
      */
     private AcceptPaymentSuccessResult buildAcceptPaymentResult(PgPayment pgPayment) {
         AcceptPaymentSuccessResult result = new AcceptPaymentSuccessResult();
         result.setPgPaymentId(pgPayment.getPgPaymentId());
         result.setPgFee(pgPayment.getFee());
+        result.setPaidAt(pgPayment.getPaidAt());
         return result;
     }
 

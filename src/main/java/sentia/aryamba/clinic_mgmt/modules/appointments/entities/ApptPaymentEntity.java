@@ -107,6 +107,12 @@ public class ApptPaymentEntity implements AuditTrackable<ApptPaymentEntity>, Clo
     private LocalDateTime lastPgSyncedAt;
 
     /**
+     * Timestamp when the payment was actually made (from payment gateway).
+     */
+    @Column(name = ApptPaymentConst.COL_PAID_AT)
+    private LocalDateTime paidAt;
+
+    /**
      * In case of any discrepancies or issues with the payment, this flag indicates
      * whether human review is needed to resolveApptStatus the issue.
      */

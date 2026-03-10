@@ -315,6 +315,7 @@ public class ApptDtoBuilder {
         paymentInfo.setPgOrderId(apptPayment.getPgOrderId());
         paymentInfo.setPgPaymentId(apptPayment.getPgPaymentId());
         paymentInfo.setLastPgSyncedAt(apptPayment.getLastPgSyncedAt());
+        paymentInfo.setPaidAt(apptPayment.getPaidAt());
         paymentInfo.setNeedsHumanReview(apptPayment.getNeedsHumanReview());
         paymentInfo.setHumanReviewReason(apptPayment.getHumanReviewReason());
 

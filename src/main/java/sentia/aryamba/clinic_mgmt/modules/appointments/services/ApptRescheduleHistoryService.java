@@ -15,18 +15,17 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.models.RescheduleHistoryI
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.RescheduleSlotInfo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRescheduleRepo;
+import sentia.aryamba.clinic_mgmt.modules.commons.models.Actor;
+import sentia.aryamba.clinic_mgmt.modules.commons.models.ActorReference;
+import sentia.aryamba.clinic_mgmt.modules.commons.services.ActorService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentPatient;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffActor;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 
 import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 
 /**
  * Service for retrieving appointment reschedule history.
@@ -38,7 +37,7 @@ public class ApptRescheduleHistoryService {
 
     private final ApptRescheduleRepo rescheduleRepo;
     private final ApptRepo apptRepo;
-    private final StaffRepo staffRepo;
+    private final ActorService actorService;
     private final StaffAccessService staffAccessService;
     private final AppMessageSource ms;
     private final ApptPersonInfoBuilder apptPersonInfoBuilder;
@@ -71,8 +70,12 @@ public class ApptRescheduleHistoryService {
         }
 
         List<ApptRescheduleEntity> entities = rescheduleRepo.findByApptIdOrderByRescheduledAtDesc(apptId);
+
+        // Batch load actors using ActorService (handles both staff and patients)
+        Map<String, Actor> actorMap = batchLoadActors(entities);
+
         return entities.stream()
-                .map(this::toRescheduleHistoryItem)
+                .map(entity -> toRescheduleHistoryItem(entity, actorMap))
                 .toList();
     }
 
@@ -104,7 +107,17 @@ public class ApptRescheduleHistoryService {
 
     // #region Helper Methods
 
-    private RescheduleHistoryItem toRescheduleHistoryItem(ApptRescheduleEntity entity) {
+    private Map<String, Actor> batchLoadActors(List<ApptRescheduleEntity> entities) {
+        List<ActorReference> references = entities.stream()
+                .filter(e -> e.getRescheduledBy() != null && e.getRescheduledByUserType() != null)
+                .map(e -> ActorReference.of(e.getRescheduledByUserType(), e.getRescheduledBy()))
+                .distinct()
+                .toList();
+
+        return actorService.getActors(references);
+    }
+
+    private RescheduleHistoryItem toRescheduleHistoryItem(ApptRescheduleEntity entity, Map<String, Actor> actorMap) {
         RescheduleHistoryItem item = new RescheduleHistoryItem();
         item.setApptRescheduleId(entity.getApptRescheduleId());
         item.setApptId(entity.getApptId());
@@ -124,10 +137,18 @@ public class ApptRescheduleHistoryService {
         ));
 
         item.setRescheduleReason(entity.getRescheduleReason());
-//        item.setRescheduledBy(buildStaffActor(entity.getRescheduledBy()));
+        item.setRescheduledBy(getActor(entity, actorMap));
         item.setRescheduledAt(entity.getRescheduledAt());
 
         return item;
+    }
+
+    private Actor getActor(ApptRescheduleEntity entity, Map<String, Actor> actorMap) {
+        if (entity.getRescheduledBy() == null || entity.getRescheduledByUserType() == null) {
+            return null;
+        }
+        String key = entity.getRescheduledByUserType().getValue() + ":" + entity.getRescheduledBy();
+        return actorMap.get(key);
     }
 
     private RescheduleSlotInfo buildSlotInfo(Long slotId, LocalDateTime startsAt,
@@ -138,23 +159,6 @@ public class ApptRescheduleHistoryService {
         slotInfo.setEndsAt(endsAt);
         slotInfo.setDoctorInfo(apptPersonInfoBuilder.buildApptDoctorInfo(doctorId));
         return slotInfo;
-    }
-
-    private StaffActor buildStaffActor(Long staffId) {
-        if (staffId == null) return null;
-
-        Optional<StaffEntity> staffOpt = staffRepo.findById(staffId);
-        if (staffOpt.isEmpty()) {
-            return null;
-        }
-
-        StaffEntity staff = staffOpt.get();
-        StaffActor actor = new StaffActor();
-        actor.setStaffId(staff.getStaffId());
-        actor.setFirstName(staff.getFirstName());
-        actor.setLastName(staff.getLastName());
-        actor.setEmail(staff.getEmail());
-        return actor;
     }
 
     // #endregion

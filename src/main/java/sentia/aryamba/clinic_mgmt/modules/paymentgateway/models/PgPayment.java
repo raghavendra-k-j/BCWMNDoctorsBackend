@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 /**
  * Domain model representing a single payment transaction.
@@ -30,4 +31,9 @@ public class PgPayment {
 
 
     private BigDecimal fee;
+
+    /**
+     * Timestamp when the payment was actually made (from payment gateway).
+     */
+    private LocalDateTime paidAt;
 }

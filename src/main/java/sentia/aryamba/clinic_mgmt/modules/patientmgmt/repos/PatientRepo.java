@@ -8,6 +8,8 @@ import org.springframework.stereotype.Repository;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 
 import java.time.LocalDate;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -63,4 +65,11 @@ public interface PatientRepo extends JpaRepository<PatientEntity, String>, Query
     Optional<PatientEntity> findByPatientId(String patientId);
 
     boolean existsByFacilityIdAndPatientId(Long facilityId, String patientId);
+
+    /**
+     * Find all patients by their IDs, returning only patientId and name.
+     * Used for batch loading patient actors to avoid N+1 queries.
+     */
+    @Query("SELECT p FROM PatientEntity p WHERE p.patientId IN :patientIds")
+    List<PatientEntity> findAllByPatientIdIn(@Param("patientIds") Collection<String> patientIds);
 }

@@ -29,6 +29,7 @@ public class ApptPaymentConst {
     public static final String COL_PG_ORDER_ID = "appy_pg_order_id";
     public static final String COL_PG_PAYMENT_ID = "appy_pg_payment_id";
     public static final String COL_LAST_PG_SYNCED_AT = "appy_last_pg_synced_at";
+    public static final String COL_PAID_AT = "appy_paid_at";
 
     // Human Review Tracking
     public static final String COL_NEEDS_HUMAN_REVIEW = "appy_needs_human_review";
