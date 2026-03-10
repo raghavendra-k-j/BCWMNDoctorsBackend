@@ -14,7 +14,7 @@ import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.AccountSetupPolicy
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.AccountSetupStatus;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.services.AccountSetupHelper;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.services.AccountSetupService;
-import sentia.aryamba.clinic_mgmt.modules.legaldocs.services.ConsentAcceptanceService;
+import sentia.aryamba.clinic_mgmt.modules.accountsetup.services.ConsentAcceptanceService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;

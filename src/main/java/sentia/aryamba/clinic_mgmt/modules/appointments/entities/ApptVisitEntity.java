@@ -11,8 +11,8 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptVisitConst;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
-import sentia.aryamba.clinic_mgmt.modules.visitmgmt.models.VisitInternalCategory;
-import sentia.aryamba.clinic_mgmt.modules.visitmgmt.models.VisitInternalCategoryConverter;
+import sentia.aryamba.clinic_mgmt.modules.visits.common.entities.VisitInternalCategory;
+import sentia.aryamba.clinic_mgmt.modules.visits.common.entities.VisitInternalCategoryConverter;
 
 import java.time.LocalDateTime;
 import java.util.List;

@@ -1,4 +1,4 @@
-package sentia.aryamba.clinic_mgmt.modules.visitmgmt.models;
+package sentia.aryamba.clinic_mgmt.modules.visits.common.entities;
 
 import jakarta.persistence.AttributeConverter;
 import jakarta.persistence.Converter;

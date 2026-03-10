@@ -1,4 +1,4 @@
-package sentia.aryamba.clinic_mgmt.modules.visitmgmt.models;
+package sentia.aryamba.clinic_mgmt.modules.visits.common.entities;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;

@@ -3,7 +3,7 @@ package sentia.aryamba.clinic_mgmt.modules.session.services;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
-import sentia.aryamba.clinic_mgmt.modules.legaldocs.services.ConsentAcceptanceService;
+import sentia.aryamba.clinic_mgmt.modules.accountsetup.services.ConsentAcceptanceService;
 import sentia.aryamba.clinic_mgmt.modules.passwordreset.services.PasswordChangeRequirementService;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.session.models.*;

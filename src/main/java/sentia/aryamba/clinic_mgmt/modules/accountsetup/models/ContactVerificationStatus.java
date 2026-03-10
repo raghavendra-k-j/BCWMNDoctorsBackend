@@ -1,4 +1,4 @@
-package sentia.aryamba.clinic_mgmt.modules.identityverification.models;
+package sentia.aryamba.clinic_mgmt.modules.accountsetup.models;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;

@@ -9,6 +9,11 @@ import sentia.aryamba.clinic_mgmt.modules.notification.models.NotificationBaseDt
 
 import java.time.Year;
 
+
+/**
+ * Service file for building the base notification dto
+ * Code Review: COMPLETED
+ * */
 @Service
 @RequiredArgsConstructor
 @Validated

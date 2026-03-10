@@ -1,4 +1,4 @@
-package sentia.aryamba.clinic_mgmt.modules.legaldocs.services;
+package sentia.aryamba.clinic_mgmt.modules.accountsetup.services;
 
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;

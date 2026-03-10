@@ -1,32 +1,27 @@
 package sentia.aryamba.clinic_mgmt.modules.notification.services;
 
-import java.lang.reflect.Field;
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.Deque;
-import java.util.HashMap;
-import java.util.IdentityHashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.TreeMap;
-import java.util.concurrent.ConcurrentHashMap;
-
+import jakarta.validation.constraints.NotNull;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 import org.thymeleaf.context.Context;
-
-import jakarta.validation.constraints.NotNull;
-import lombok.extern.slf4j.Slf4j;
 import sentia.aryamba.clinic_mgmt.modules.notification.aop.EmailParam;
 import sentia.aryamba.clinic_mgmt.modules.notification.aop.NestedNotificationObject;
 import sentia.aryamba.clinic_mgmt.modules.notification.aop.SmsParam;
 import sentia.aryamba.clinic_mgmt.modules.notification.aop.WhatsappParam;
 
+import java.lang.reflect.Field;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+
+
+/**
+ * Service for building notification contexts for different channels
+ * Email: Object -> Thymeleaf Context (key-value pairs)
+ * SMS: Object -> Map<String, String> (var1, var2, var3... based on position)
+ * Whatsapp: Object -> List<Map<String, String>> (each map has "type" and "text" based on position)
+ * Code Review: COMPLETED
+ */
 @Service
 @Validated
 @Slf4j
@@ -35,6 +30,11 @@ public class NotificationContextBuilder {
     // Cache for reflection performance
     private final Map<Class<?>, List<Field>> fieldCache = new ConcurrentHashMap<>();
 
+
+    /**
+     * Build Thymeleaf Context for email templates by scanning the object graph for fields annotated with @EmailParam.
+     * Code Review: COMPLETED
+     */
     public Context buildEmailContext(@NotNull Object rootObject) {
         Context context = new Context();
         traverseObject(rootObject, (field, value) -> {
@@ -129,8 +129,7 @@ public class NotificationContextBuilder {
                     }
 
                 } catch (IllegalAccessException e) {
-                    log.error("Failed to access field: {} on class: {}", field.getName(),
-                            currentObject.getClass().getName(), e);
+                    log.error("Failed to access field: {} on class: {}", field.getName(), currentObject.getClass().getName(), e);
                 }
             }
         }

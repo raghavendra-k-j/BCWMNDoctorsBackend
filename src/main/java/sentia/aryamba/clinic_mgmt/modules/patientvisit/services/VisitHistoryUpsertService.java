@@ -26,7 +26,7 @@ import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.VisitHistoryRe
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
-import sentia.aryamba.clinic_mgmt.modules.visitmgmt.models.VisitInternalCategory;
+import sentia.aryamba.clinic_mgmt.modules.visits.common.entities.VisitInternalCategory;
 
 import java.time.LocalDate;
 import java.util.ArrayList;

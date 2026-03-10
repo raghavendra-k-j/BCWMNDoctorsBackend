@@ -20,7 +20,7 @@ import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.entity.DoctorSlotEntity;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.repos.DoctorSlotRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
-import sentia.aryamba.clinic_mgmt.modules.visitmgmt.models.VisitInternalCategory;
+import sentia.aryamba.clinic_mgmt.modules.visits.common.entities.VisitInternalCategory;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
