@@ -18,6 +18,8 @@ import sentia.aryamba.clinic_mgmt.modules.verification.entities.OtpEntity;
 import sentia.aryamba.clinic_mgmt.modules.verification.entities.VerificationEntity;
 import sentia.aryamba.clinic_mgmt.modules.verification.services.VerificationHelper;
 
+import java.util.List;
+
 @Slf4j
 @Service
 public class OtpVerificationService {
@@ -109,31 +111,41 @@ public class OtpVerificationService {
             return entity.getPhone();
         }
     }
+
     public Boolean sendOtpToRecipient(VerificationEntityPrerequisite prerequisite) {
         try {
             ForgetPasswordMessageData messageData = new ForgetPasswordMessageData();
             messageData.setOtp(prerequisite.getOtp());
             messageData.setUserIdentifier(prerequisite.getRecipient());
             boolean isSuccess = true;
-//            if (prerequisite.getChannelType()==ChannelType.sms) {
-//                int expiryInMinute = idaConfigHelper.getPhoneVerificationOtpExpiryMinutes(prerequisite.getFacilityId());
-//                messageData.setOtpValidityMinutes(expiryInMinute);
-//                isSuccess = notificationMessageHandler.triggerNotification(messageData, NotificationUseCase.ForgotPassword, prerequisite.getRecipient(), null);
-//            } else if (prerequisite.getChannelType()==ChannelType.whatsapp) {
-//                int expiryInMinute = idaConfigHelper.getPhoneVerificationOtpExpiryMinutes(prerequisite.getFacilityId());
-//                messageData.setOtpValidityMinutes(expiryInMinute);
-//                isSuccess = notificationMessageHandler.triggerNotification(messageData, NotificationUseCase.ForgotPassword, null, prerequisite.getRecipient());
-//            } else if (prerequisite.getChannelType()==ChannelType.email) {
-//                int expiryInMinute = idaConfigHelper.getEmailVerificationOtpExpiryMinutes(prerequisite.getFacilityId());
-//                messageData.setOtpValidityMinutes(expiryInMinute);
-//                //todo Email Notification to be implemented
-//            }
+            if (prerequisite.getChannelType()==ChannelType.sms) {
+                int expiryInMinute = idaConfigHelper.getPhoneVerificationOtpExpiryMinutes(prerequisite.getFacilityId());
+                messageData.setOtpValidityMinutes(expiryInMinute);
+                isSuccess = notificationMessageHandler.triggerNotification(messageData,
+                                                                           NotificationUseCase.ForgotPassword,
+                                                                           prerequisite.getRecipient(),
+                                                                           null,
+                                                                           List.of(ChannelType.sms));
+            } else if (prerequisite.getChannelType()==ChannelType.whatsapp) {
+                int expiryInMinute = idaConfigHelper.getPhoneVerificationOtpExpiryMinutes(prerequisite.getFacilityId());
+                messageData.setOtpValidityMinutes(expiryInMinute);
+                isSuccess = notificationMessageHandler.triggerNotification(messageData,
+                                                                           NotificationUseCase.ForgotPassword,
+                                                                           null,
+                                                                           prerequisite.getRecipient(),
+                                                                           List.of(ChannelType.whatsapp));
+            } else if (prerequisite.getChannelType()==ChannelType.email) {
+                int expiryInMinute = idaConfigHelper.getEmailVerificationOtpExpiryMinutes(prerequisite.getFacilityId());
+                messageData.setOtpValidityMinutes(expiryInMinute);
+                //todo Email Notification to be implemented
+            }
             if (!isSuccess) {
                 throw new Exception("Failed to Send OTP");
             }
             return true;
         } catch (Exception e) {
-            log.error("Failed to Send OTP to recipient {}", prerequisite.getRecipient());
+            log.error("Failed to Send OTP to recipient {}",
+                      prerequisite.getRecipient());
             throw new OTPFailedException();
         }
     }
