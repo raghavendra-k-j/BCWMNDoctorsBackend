@@ -51,16 +51,19 @@ public class ApptCancellationHelper {
             @NotNull LocalDateTime wrtDateTime
     ) {
         int leadTimeMinutes = apptConfigHelper.getCancellationMinLeadTimeMinutes(facilityId, userType);
-        // If lead time is zero, cancellation is allowed anytime
-        if (leadTimeMinutes == 0) {
+
+        // Negative value means cancellation is allowed at any time (even after appointment starts)
+        if (leadTimeMinutes < 0) {
             return new ApptCancellationWindow(true, leadTimeMinutes, null, wrtDateTime);
         }
 
         // Calculate cancellation deadline
+        // For leadTimeMinutes == 0: deadline is appointment start time (can cancel up to start)
+        // For leadTimeMinutes > 0: deadline is leadTimeMinutes before appointment start
         // Example:
         // apptStartsAt = 01 Jan 2026 10:00 AM
         // leadTimeMinutes = 60
-        // cancellationDeadline must be 60 minutes before apptStartsAt = 01 Jan 2026 09:00 AM
+        // cancellationDeadline = 01 Jan 2026 09:00 AM (60 minutes before)
         LocalDateTime cancellationDeadline = apptStartsAt.minusMinutes(leadTimeMinutes);
 
         // Determine if cancellation is allowed at wrtDateTime
