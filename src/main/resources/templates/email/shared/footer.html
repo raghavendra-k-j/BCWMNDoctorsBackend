@@ -1,0 +1,20 @@
+<tr>
+  <td style="padding: 20px 28px 16px 28px; text-align: left; border-top: 1px solid #e0e0e0;">
+    <p style="margin: 0 0 8px 0; color: #333333; font-size: 15px;">
+      Best regards,<br>
+      <strong th:text="${facilityName}">Facility Name</strong> Team
+    </p>
+    <p style="margin: 10px 0; color: #666666; font-size: 13px;">
+      Need help? Reach us at <a th:href="${supportEmailLink}" th:text="${supportEmailLabel}" href="mailto:support@example.com" style="color: #2563eb; text-decoration: none;">support@example.com</a>
+      <span th:if="${supportPhoneNumbers != null and !supportPhoneNumbers.empty}">
+        or <span th:text="${#strings.listJoin(supportPhoneNumbers, ', ')}">+91 9876543210</span>
+      </span>
+    </p>
+    <p style="margin: 10px 0;">
+      <a th:href="${facilityWebsiteLink}" th:text="${facilityWebsiteLabel}" href="https://example.com" style="color: #2563eb; text-decoration: none; font-size: 13px;">example.com</a>
+    </p>
+    <p style="margin: 12px 0 0 0; color: #999999; font-size: 11px;">
+      © <span th:text="${currentYear}">2026</span> <span th:text="${facilityName}">Facility Name</span>. All rights reserved.
+    </p>
+  </td>
+</tr>
