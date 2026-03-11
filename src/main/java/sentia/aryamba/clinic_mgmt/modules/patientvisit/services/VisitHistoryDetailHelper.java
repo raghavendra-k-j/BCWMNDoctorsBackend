@@ -167,6 +167,7 @@ public class VisitHistoryDetailHelper {
 
         entity.setCreatedAt(req.getCreatedAt());
         entity.setUpdatedAt(req.getUpdatedAt());
+        entity.setParentVisitId(req.getParentVisitId());
 
         Long createdById = req.getCreatedBy();
         Long updatedById = req.getUpdatedBy();

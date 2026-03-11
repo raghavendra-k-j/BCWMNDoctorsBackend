@@ -15,6 +15,8 @@ public class VisitHistoryDetails {
 
     private Integer visitHistoryId;
     private Integer visitId;
+    private Integer parentVisitId;
+
 
 
     @NotNull

@@ -17,6 +17,7 @@ public class VisitHistoryDTO {
     private String visitType;
     private String visitCategory;
     private Integer visitId;
+    private Integer parentVisitId;
     private LocalDate visitDate;
     private LocalTime visitTime;
     private String patientStatus;
@@ -72,6 +73,7 @@ public class VisitHistoryDTO {
         dto.setVisitDate(entity.getVisitDate());
         dto.setVisitId(entity.getVisitId());
         dto.setPatientStatus(entity.getVisitPatientStatus());
+        dto.setParentVisitId(entity.getParentVisitId());
 
         return  dto;
     }

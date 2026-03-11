@@ -46,6 +46,8 @@ public class VisitHistoryEntity extends AuditableEntity
     @Column(name = VisitHistoryConstants.COL_VHIS_VISIT_ID)
     private Integer visitId;
 
+    @Column(name = VisitHistoryConstants.COL_VHIS_PARENT_VISIT_ID)
+    private Integer parentVisitId;
 
     @Column(name = VisitHistoryConstants.COL_VHIS_VISIT_DATE)
     private LocalDate visitDate;

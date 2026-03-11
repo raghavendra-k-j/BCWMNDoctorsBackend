@@ -322,6 +322,7 @@ public class VisitHistoryUpsertService {
         entity.setVisitDate(req.getVisitDate());
         entity.setVisitTime(req.getVisitTime());
         entity.setVisitType(req.getVisitType());
+        entity.setParentVisitId(req.getParentVisitId());
 
 
         return entity;

@@ -1,6 +1,5 @@
 package sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.services;
 
-import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.context.GynaecologyVisitUpsertContext;
@@ -320,7 +319,7 @@ public class GynaeHelperService {
             }
 
 
-                diagnosisEntity.setDiagId(req.getDiagId());
+                diagnosisEntity.setDiagCode(req.getDiagCode());
                 diagnosisEntity.setDiagnosisName(req.getDiagnosisName());
                 diagnosisEntity.setIcdCode(req.getIcdCode());
                 diagnosisEntity.setDiagnosisInitialStatus(req.getDiagnosisInitialStatus());
