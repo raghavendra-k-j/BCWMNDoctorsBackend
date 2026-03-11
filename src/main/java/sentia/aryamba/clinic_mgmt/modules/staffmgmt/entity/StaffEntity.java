@@ -11,6 +11,7 @@ import sentia.aryamba.clinic_mgmt.core.utils.AppStrFormatter;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
+import sentia.aryamba.clinic_mgmt.modules.commons.conveters.MapStringObjectJsonConverter;
 import sentia.aryamba.clinic_mgmt.modules.commons.entities.Gender;
 import sentia.aryamba.clinic_mgmt.modules.commons.entities.GenderConverter;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.message_builder.AbstractNotifiableData;
@@ -19,6 +20,7 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.StaffConst;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 @Entity
 @Table(name = StaffConst.TBL_STAFF)
@@ -103,11 +105,18 @@ public class StaffEntity extends AbstractNotifiableData implements AuditTrackabl
     //#endregion
 
     //#region Consent
+    @Column(name = EntityConst.COL_CONSENT_ACCEPTED)
+    private Boolean consentAccepted;
+
     @Column(name = EntityConst.COL_CONSENT_ACCEPTED_VERSION)
     private Integer consentAcceptedVersion;
 
     @Column(name = EntityConst.COL_CONSENT_ACCEPTED_AT)
     private LocalDateTime consentAcceptedAt;
+
+    @Lob
+    @Convert(converter = MapStringObjectJsonConverter.class)
+    private Map<String, Object> consentAcceptedMetaData;
     //#endregion
 
     //#region Computed Account Setup and Onboarding

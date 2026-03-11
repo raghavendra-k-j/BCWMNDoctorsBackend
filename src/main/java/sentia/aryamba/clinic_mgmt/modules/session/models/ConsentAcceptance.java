@@ -22,9 +22,25 @@ public class ConsentAcceptance {
     private Integer currentDocumentVersion;
 
     /**
-     * Version of the consent document accepted by the user.
+     * Indicates if user has accepted consent.
+     */
+    private Boolean consentAccepted;
+
+    /**
+     * Version of consent document accepted by user.
      */
     private Integer userAcceptedVersion;
+
+    /**
+     * Timestamp when consent was accepted.
+     */
+    private LocalDateTime consentAcceptedAt;
+
+    /**
+     * Metadata about when/how consent was accepted (IP, User-Agent, etc.)
+     */
+    private Map<String, Object> consentAcceptedMetaData;
+
 
     /**
      * Determines if the user needs to accept the consent document.

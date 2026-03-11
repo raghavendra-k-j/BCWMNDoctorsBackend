@@ -17,6 +17,7 @@ import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.PatientHelperService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.ConsentAcceptance;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
+import sentia.aryamba.clinic_mgmt.modules.session.models.RequestMetadata;
 import sentia.aryamba.clinic_mgmt.modules.session.services.IDAConfigHelper;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
@@ -24,6 +25,8 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffHelperService;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Service for handling consent acceptance logic for patients and staff.
@@ -44,7 +47,7 @@ public class ConsentAcceptanceService {
 
     //#region Accept Consent
     @Transactional
-    public void acceptConsent(@NotNull CurrentActor actor) {
+    public void acceptConsent(@NotNull CurrentActor actor, @NotNull RequestMetadata requestMetadata) {
         ConsentDocument consentDocument;
         UserType userType = actor.getType();
 
@@ -65,15 +68,15 @@ public class ConsentAcceptanceService {
         Integer currentVersion = consentDocument.getVersion();
 
         if (userType.isStaff()) {
-            acceptConsentForStaff(actor, currentVersion);
+            acceptConsentForStaff(actor, currentVersion, requestMetadata);
         } else {
-            acceptConsentForPatient(actor, currentVersion);
+            acceptConsentForPatient(actor, currentVersion, requestMetadata);
         }
 
         log.info("Consent accepted successfully: userId={}, userType={}, version={}", actor.getActorId(), userType.getValue(), currentVersion);
     }
 
-    private void acceptConsentForStaff(CurrentActor actor, Integer currentVersion) {
+    private void acceptConsentForStaff(CurrentActor actor, Integer currentVersion, RequestMetadata requestMetadata) {
         // Find staff entity
         var staffEither = staffHelperService.findActiveSelfEither(actor.getFacilityId(), Long.parseLong(actor.getActorId()));
         if (staffEither.isError()) {
@@ -85,14 +88,22 @@ public class ConsentAcceptanceService {
         StaffEntity oldStaff = staffEntity.clone();
 
         // Check if already accepted for current version
-        if (staffEntity.getConsentAcceptedAt() != null && staffEntity.getConsentAcceptedVersion() != null && staffEntity.getConsentAcceptedVersion().equals(currentVersion)) {
+        if (staffEntity.getConsentAccepted() != null && staffEntity.getConsentAcceptedVersion() != null && staffEntity.getConsentAcceptedVersion().equals(currentVersion)) {
             log.debug("Consent already accepted for staff: staffId={}, version={}", actor.getActorId(), currentVersion);
             return; // Already accepted, ignore silently
         }
 
+        // Get request metadata
+        Map<String, Object> consentMetaData = new HashMap<>();
+        consentMetaData.put("ipAddress", requestMetadata.getIpAddress());
+        consentMetaData.put("userAgent", requestMetadata.getUserAgent());
+        consentMetaData.put("acceptanceMode", "checkbox");
+
         // Update consent fields
-        staffEntity.setConsentAcceptedAt(LocalDateTime.now());
+        staffEntity.setConsentAccepted(Boolean.TRUE);
         staffEntity.setConsentAcceptedVersion(currentVersion);
+        staffEntity.setConsentAcceptedAt(LocalDateTime.now());
+        staffEntity.setConsentAcceptedMetaData(consentMetaData);
         staffEntity.setUpdatedBy(actor.getActorId());
         staffEntity.setUpdatedAt(LocalDateTime.now());
 
@@ -101,7 +112,7 @@ public class ConsentAcceptanceService {
         auditHelperService.auditUpdates(staffEntity, oldStaff, actor);
     }
 
-    private void acceptConsentForPatient(CurrentActor actor, Integer currentVersion) {
+    private void acceptConsentForPatient(CurrentActor actor, Integer currentVersion, RequestMetadata requestMetadata) {
         // Find patient entity
         var patientEither = patientHelperService.findActiveSelfEither(actor.getFacilityId(), actor.getActorId());
         if (patientEither.isError()) {
@@ -113,14 +124,22 @@ public class ConsentAcceptanceService {
         PatientEntity oldPatient = patientEntity.clone();
 
         // Check if already accepted for current version
-        if (patientEntity.getConsentAcceptedAt() != null && patientEntity.getConsentAcceptedVersion() != null && patientEntity.getConsentAcceptedVersion().equals(currentVersion)) {
+        if (patientEntity.getConsentAccepted() != null && patientEntity.getConsentAcceptedVersion() != null && patientEntity.getConsentAcceptedVersion().equals(currentVersion)) {
             log.debug("Consent already accepted for patient: patientId={}, version={}", actor.getActorId(), currentVersion);
             return; // Already accepted, ignore silently
         }
 
+        // Get request metadata
+        Map<String, Object> consentMetaData = new HashMap<>();
+        consentMetaData.put("ipAddress", requestMetadata.getIpAddress());
+        consentMetaData.put("userAgent", requestMetadata.getUserAgent());
+        consentMetaData.put("acceptanceMode", "checkbox");
+
         // Update consent fields
-        patientEntity.setConsentAcceptedAt(LocalDateTime.now());
+        patientEntity.setConsentAccepted(Boolean.TRUE);
         patientEntity.setConsentAcceptedVersion(currentVersion);
+        patientEntity.setConsentAcceptedAt(LocalDateTime.now());
+        patientEntity.setConsentAcceptedMetaData(consentMetaData);
         patientEntity.setUpdatedAt(LocalDateTime.now());
 
         // Save and audit
@@ -147,7 +166,12 @@ public class ConsentAcceptanceService {
      * Retrieves consent acceptance details for a patient.
      */
     public ConsentAcceptance getConsentAcceptanceForPatient(@NotNull PatientEntity patient) {
-        return getConsentAcceptance(patient.getFacilityId(), UserType.PATIENT, patient.getConsentAcceptedVersion());
+        ConsentAcceptance acceptance = new ConsentAcceptance();
+        acceptance.setConsentAccepted(patient.getConsentAccepted());
+        acceptance.setUserAcceptedVersion(patient.getConsentAcceptedVersion());
+        acceptance.setConsentAcceptedAt(patient.getConsentAcceptedAt());
+        acceptance.setConsentAcceptedMetaData(patient.getConsentAcceptedMetaData());
+        return acceptance;
     }
 
     /**
@@ -162,22 +186,16 @@ public class ConsentAcceptanceService {
      * Retrieves consent acceptance details for a staff member.
      */
     public ConsentAcceptance getConsentAcceptanceForStaff(@NotNull StaffEntity staff) {
-        return getConsentAcceptance(staff.getFacilityId(), UserType.STAFF, staff.getConsentAcceptedVersion());
+        ConsentAcceptance acceptance = new ConsentAcceptance();
+        acceptance.setConsentAccepted(staff.getConsentAccepted());
+        acceptance.setUserAcceptedVersion(staff.getConsentAcceptedVersion());
+        acceptance.setConsentAcceptedAt(staff.getConsentAcceptedAt());
+        acceptance.setConsentAcceptedMetaData(staff.getConsentAcceptedMetaData());
+        return acceptance;
     }
     //#endregion
 
     //#region Private Helpers
-
-    /**
-     * Builds a consent acceptance object with current and user-accepted versions.
-     */
-    private ConsentAcceptance getConsentAcceptance(Long facilityId, UserType userType, Integer userAcceptedVersion) {
-        Integer currentVersion = getCurrentDocumentVersionForUserType(facilityId, userType);
-        ConsentAcceptance acceptance = new ConsentAcceptance();
-        acceptance.setCurrentDocumentVersion(currentVersion);
-        acceptance.setUserAcceptedVersion(userAcceptedVersion);
-        return acceptance;
-    }
 
     /**
      * Retrieves the current version number of the consent document for a user type.
