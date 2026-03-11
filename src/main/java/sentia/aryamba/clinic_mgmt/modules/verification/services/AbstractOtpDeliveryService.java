@@ -21,7 +21,7 @@ import sentia.aryamba.clinic_mgmt.modules.verification.repo.OtpRepo;
  * 3. Execute channel-specific delivery (implemented by subclass)
  * 4. Set status to DELIVERED (or FAILED on exception)
  * 
- * Subclasses: EmailOtpDeliveryService, PhoneOtpDeliveryService
+ * Subclasses: PhoneOtpDeliveryService
  */
 @Slf4j
 @RequiredArgsConstructor

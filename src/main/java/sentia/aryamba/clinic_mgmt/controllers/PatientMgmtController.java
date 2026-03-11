@@ -18,7 +18,7 @@ import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientSignUpRespon
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.QueryPatientsReq;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.PatientProfilePictureService;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.PatientUpsertService2;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.PatientUpsertService;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.QueryPatientsService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
@@ -33,7 +33,7 @@ public class PatientMgmtController {
 
     private final CurrentActorService currentActorService;
     private final QueryPatientsService queryPatientsService;
-    private final PatientUpsertService2 patientUpsertService2;
+    private final PatientUpsertService patientUpsertService;
     private final PatientProfilePictureService patientProfilePictureService;
     private final PasswordChangeService passwordChangeService;
 
@@ -49,7 +49,7 @@ public class PatientMgmtController {
     @Operation(summary = "Create Patient", description = "Create a new patient record")
     public ResponseEntity<PatientDetails> createPatient(HttpServletRequest request, @Valid @RequestBody PatientUpsertReq req) {
         CurrentActor actor = currentActorService.actorFromRequest(request);
-        PatientDetails patientDetails = patientUpsertService2.upsertPatient(actor, req);
+        PatientDetails patientDetails = patientUpsertService.upsertPatient(actor, req);
         return ResponseEntity.ok(patientDetails);
     }
 
@@ -57,7 +57,7 @@ public class PatientMgmtController {
     @Operation(summary = "Patient Sign Up", description = "Patient self-registration with token returned")
     public ResponseEntity<PatientSignUpResponse> patientSignUp(HttpServletRequest request, @Valid @RequestBody PatientUpsertReq req) {
         CurrentActor actor = currentActorService.actorFromRequest(request);
-        PatientSignUpResponse response = patientUpsertService2.signUpPatient(actor, req);
+        PatientSignUpResponse response = patientUpsertService.signUpPatient(actor, req);
         return ResponseEntity.ok(response);
     }
 
@@ -83,7 +83,7 @@ public class PatientMgmtController {
     public ResponseEntity<PatientDetails> updatePatient(HttpServletRequest request, @PathVariable("patientId") String patientId, @Valid @RequestBody PatientUpsertReq req) {
         CurrentActor actor = currentActorService.requireActorFromRequest(request);
         req.setPatientId(patientId);
-        PatientDetails patientDetails = patientUpsertService2.upsertPatient(actor, req);
+        PatientDetails patientDetails = patientUpsertService.upsertPatient(actor, req);
         return ResponseEntity.ok(patientDetails);
     }
 
@@ -91,7 +91,7 @@ public class PatientMgmtController {
     @Operation(summary = "Deactivate Patient", description = "Deactivate a patient with a reason")
     public ResponseEntity<PatientDetails> deactivatePatient(HttpServletRequest request, @PathVariable("patientId") String patientId, @Valid @RequestBody DeactivateEntityReq req) {
         CurrentActor actor = currentActorService.requireActorFromRequest(request);
-        var patientDetails = patientUpsertService2.deactivatePatient(actor, patientId, req.getReason());
+        var patientDetails = patientUpsertService.deactivatePatient(actor, patientId, req.getReason());
         return ResponseEntity.ok(patientDetails);
     }
 

@@ -13,7 +13,6 @@ import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
-import sentia.aryamba.clinic_mgmt.core.utils.AppStrFormatter;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MStaffMgmt;
@@ -22,7 +21,7 @@ import sentia.aryamba.clinic_mgmt.modules.authentication.notification.models.Acc
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AppLinkService;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.commons.utils.DateFns;
-import sentia.aryamba.clinic_mgmt.modules.notification.constants.NotificationUseCases;
+import sentia.aryamba.clinic_mgmt.modules.notification.config.MessageTemplateKeys;
 import sentia.aryamba.clinic_mgmt.modules.notification.models.NotificationRecipient;
 import sentia.aryamba.clinic_mgmt.modules.notification.services.NotificationDtoHelper;
 import sentia.aryamba.clinic_mgmt.modules.notification.services.NotificationSender;
@@ -39,7 +38,6 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.*;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.DoctorRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 import sentia.aryamba.clinic_mgmt.modules.usertoken.UserTokenEntity;
-import sentia.aryamba.clinic_mgmt.modules.usertoken.UserTokenNotificationService;
 import sentia.aryamba.clinic_mgmt.modules.usertoken.UserTokenService;
 
 /**
@@ -64,11 +62,9 @@ public class StaffUpsertService {
     private final StaffHelperService staffHelperService;
     private final AccountSetupHelper accountSetupHelper;
     private final UserTokenService userTokenService;
-    private final UserTokenNotificationService userTokenNotificationService;
     private final IDAConfigHelper idaConfigHelper;
     private final NotificationMessageHandler notificationMessageHandler;
     private final NotificationDtoHelper notificationDtoHelper;
-    private final AppStrFormatter appStrFormatter;
     private final AppLinkService appLinkService;
     private final NotificationSender notificationSender;
 
@@ -407,7 +403,7 @@ public class StaffUpsertService {
         );
         AccountCreatedStaffDto accountCreatedStaffDto = new AccountCreatedStaffDto();
         accountCreatedStaffDto.setBase(notificationDtoHelper.buildBaseDto(staffEntity.getFacilityId()));
-        accountCreatedStaffDto.setStaffFullName(appStrFormatter.fullName(staffEntity.getFirstName(), staffEntity.getLastName(), staffEntity.getSalutation()));
+        accountCreatedStaffDto.setStaffFullName(staffEntity.getFullName());
         accountCreatedStaffDto.setLoginLink(appLinkService.getTokenLoginUrl(staffEntity.getFacilityId(), userToken.getToken()));
 
         // Send notification after transaction commits successfully
@@ -419,7 +415,7 @@ public class StaffUpsertService {
                 notificationRecipient.setPhoneNumber(staffEntity.getPhone());
                 notificationRecipient.setWhatsappNumber(staffEntity.getPhone());
                 notificationSender.sendNotificationAsync(
-                        NotificationUseCases.ACCOUNT_CREATED_STAFF,
+                        MessageTemplateKeys.ACCOUNT_CREATED_STAFF,
                         notificationRecipient,
                         accountCreatedStaffDto
                 );

@@ -313,7 +313,7 @@ public class PatientUpsertService {
                             recipient,
                             accountCreatedPatientDto
                     );
-                    log.info("Account setup email sent to patient: {}", patientEntity.getPatientId());
+                    log.info("Account setup email sent to patient after commit: {}", patientEntity.getPatientId());
                 } catch (Exception e) {
                     log.error("Failed to send account setup email to patient {}: {}", patientEntity.getPatientId(), e.getMessage(), e);
                 }
