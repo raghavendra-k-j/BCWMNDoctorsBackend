@@ -16,9 +16,14 @@ import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MPatientMgmt;
+import sentia.aryamba.clinic_mgmt.modules.authentication.notification.models.AccountCreatedPatientDto;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AppLinkService;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.commons.utils.DateFns;
+import sentia.aryamba.clinic_mgmt.modules.notification.config.MessageTemplateKeys;
+import sentia.aryamba.clinic_mgmt.modules.notification.models.NotificationRecipient;
+import sentia.aryamba.clinic_mgmt.modules.notification.services.NotificationDtoHelper;
+import sentia.aryamba.clinic_mgmt.modules.notification.services.NotificationSender;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.handler.NotificationMessageHandler;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.use_case.NotificationUseCase;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
@@ -33,7 +38,6 @@ import sentia.aryamba.clinic_mgmt.modules.userpassword.UserPasswordEntity;
 import sentia.aryamba.clinic_mgmt.modules.userpassword.UserPasswordHelper;
 import sentia.aryamba.clinic_mgmt.modules.userpassword.UserPasswordRepo;
 import sentia.aryamba.clinic_mgmt.modules.usertoken.UserTokenEntity;
-import sentia.aryamba.clinic_mgmt.modules.usertoken.UserTokenNotificationService;
 import sentia.aryamba.clinic_mgmt.modules.usertoken.UserTokenService;
 
 import java.time.LocalDate;
@@ -46,7 +50,7 @@ import java.time.LocalDateTime;
 @RequiredArgsConstructor
 @Validated
 @Slf4j
-public class PatientUpsertService2 {
+public class PatientUpsertService {
 
 
     private final AuditHelperService auditHelperService;
@@ -58,9 +62,10 @@ public class PatientUpsertService2 {
     private final UserPasswordHelper userPasswordHelper;
     private final UserPasswordRepo userPasswordRepo;
     private final UserTokenService userTokenService;
-    private final UserTokenNotificationService userTokenNotificationService;
     private final IDAConfigHelper idaConfigHelper;
     private final NotificationMessageHandler notificationMessageHandler;
+    private final NotificationDtoHelper notificationDtoHelper;
+    private final NotificationSender notificationSender;
 
     //#region Error Handlers
     private HttpException failCreatePatient(HttpError error) {
@@ -288,13 +293,26 @@ public class PatientUpsertService2 {
                 false
         );
 
+        // Build notification DTO
+        AccountCreatedPatientDto accountCreatedPatientDto = new AccountCreatedPatientDto();
+        accountCreatedPatientDto.setBase(notificationDtoHelper.buildBaseDto(patientEntity.getFacilityId()));
+        accountCreatedPatientDto.setPatientId(patientEntity.getPatientId());
+        accountCreatedPatientDto.setPatientFullName(patientEntity.getName());
+        accountCreatedPatientDto.setLoginLink(appLinkService.getTokenLoginUrl(patientEntity.getFacilityId(), userToken.getToken()));
+
         // Send notification after transaction commits
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                // Send email with login token
+                // Send email notification via NotificationSender
                 try {
-                    userTokenNotificationService.sendToPatient(patientEntity.getPatientId(), userToken);
+                    NotificationRecipient recipient = new NotificationRecipient();
+                    recipient.setEmail(patientEntity.getEmail());
+                    notificationSender.sendNotificationAsync(
+                            MessageTemplateKeys.ACCOUNT_CREATED_PATIENT,
+                            recipient,
+                            accountCreatedPatientDto
+                    );
                     log.info("Account setup email sent to patient: {}", patientEntity.getPatientId());
                 } catch (Exception e) {
                     log.error("Failed to send account setup email to patient {}: {}", patientEntity.getPatientId(), e.getMessage(), e);
@@ -351,15 +369,27 @@ public class PatientUpsertService2 {
         // Get full account setup URL from AppLinkService
         String accountSetupUrl = appLinkService.getTokenLoginUrl(patientEntity.getFacilityId(), userToken.getToken());
 
+        // Build notification DTO
+        AccountCreatedPatientDto accountCreatedPatientDto = new AccountCreatedPatientDto();
+        accountCreatedPatientDto.setBase(notificationDtoHelper.buildBaseDto(patientEntity.getFacilityId()));
+        accountCreatedPatientDto.setPatientId(patientEntity.getPatientId());
+        accountCreatedPatientDto.setPatientFullName(patientEntity.getName());
+        accountCreatedPatientDto.setLoginLink(accountSetupUrl);
+
         // Send email notification with login token after transaction commits
         final String patientId = patientEntity.getPatientId();
-        final UserTokenEntity token = userToken;
         final PatientEntity patientEntityForNotification = patientEntity;
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
                 try {
-                    userTokenNotificationService.sendToPatient(patientId, token);
+                    NotificationRecipient recipient = new NotificationRecipient();
+                    recipient.setEmail(patientEntityForNotification.getEmail());
+                    notificationSender.sendNotificationAsync(
+                            MessageTemplateKeys.ACCOUNT_CREATED_PATIENT,
+                            recipient,
+                            accountCreatedPatientDto
+                    );
                     log.info("Account setup email sent to patient: {}", patientId);
                 } catch (Exception e) {
                     log.error("Failed to send account setup email to patient {}: {}", patientId, e.getMessage(), e);
