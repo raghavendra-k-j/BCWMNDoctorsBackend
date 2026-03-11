@@ -7,6 +7,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.constants.EntityConst;
+import sentia.aryamba.clinic_mgmt.core.utils.AppStrFormatter;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
@@ -189,7 +190,7 @@ public class StaffEntity extends AbstractNotifiableData implements AuditTrackabl
     //#endregion
 
     public String getFullName() {
-        return String.format("%s %s", firstName != null ? firstName : "", lastName != null ? lastName : "").trim();
+        return AppStrFormatter.fullName(firstName, lastName, salutation);
     }
 
     public String getStaffIdString() {

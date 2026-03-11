@@ -9,6 +9,7 @@ import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 import org.apache.commons.lang3.StringUtils;
 import sentia.aryamba.clinic_mgmt.constants.EntityConst;
+import sentia.aryamba.clinic_mgmt.core.utils.AppStrFormatter;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
@@ -306,5 +307,10 @@ public class PatientEntity extends AbstractNotifiableData implements AuditTracka
         } else {
             return this.phone;
         }
+    }
+
+
+    public String getFullName() {
+        return AppStrFormatter.fullName(this.name, null, this.salutation);
     }
 }

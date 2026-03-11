@@ -28,4 +28,5 @@ public interface UserEntity {
     // Audit
     void setUpdatedBy(String updatedBy);
     void setUpdatedAt(LocalDateTime updatedAt);
+    String getFullName();
 }

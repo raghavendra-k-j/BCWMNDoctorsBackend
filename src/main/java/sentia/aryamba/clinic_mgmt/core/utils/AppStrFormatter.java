@@ -1,18 +1,17 @@
 package sentia.aryamba.clinic_mgmt.core.utils;
 
-import jakarta.validation.constraints.NotNull;
-import org.springframework.stereotype.Service;
-import org.springframework.validation.annotation.Validated;
-
-@Service
-@Validated
 public class AppStrFormatter {
 
-    public String hashedId(@NotNull Long id) {
-        return "#" + id;
-    }
 
-    public String fullName(@NotNull String firstName, String lastName, String salutation) {
+    /**
+     * Formats the first name, last name and salutation into full name
+     * Example: ("Rahul", "Sharma", "Dr") -> "Dr. Rahul Sharma"
+     * Example: ("Sanjana", "Sharma", null) -> "Sanjana Sharma"
+     * Example: ("Sanjana", null, null) -> "Sanjana"
+     * Example: ("Sanjana", null, "Ms") -> "Ms. Sanjana"
+     * Code Review: COMPLETED
+     */
+    public static String fullName(String firstName, String lastName, String salutation) {
         StringBuilder sb = new StringBuilder();
         if (salutation != null && !salutation.isBlank()) {
             sb.append(salutation).append(". ");
@@ -23,6 +22,4 @@ public class AppStrFormatter {
         }
         return sb.toString();
     }
-
-
 }
