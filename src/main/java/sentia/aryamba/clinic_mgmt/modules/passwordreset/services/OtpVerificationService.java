@@ -77,7 +77,7 @@ public class OtpVerificationService {
             prerequisite.setRecipient(recipient);
             prerequisite.setChannelType(channelType);
             prerequisite.setFacilityId(facilityId);
-            boolean isSuccess = sendOtpToRecipient(prerequisite);
+            boolean isSuccess = sendOtpToRecipient(prerequisite, "ForgetPwd");
             if (isSuccess) {
                 verificationHelper.updateOtpForResend(verificationEntity, prerequisite, otpEntity);
                 log.info("Resent the Notification {}", verificationEntity.getActionId());
@@ -112,7 +112,7 @@ public class OtpVerificationService {
         }
     }
 
-    public Boolean sendOtpToRecipient(VerificationEntityPrerequisite prerequisite) {
+    public Boolean sendOtpToRecipient(VerificationEntityPrerequisite prerequisite, String useCase) {
         try {
             ForgetPasswordMessageData messageData = new ForgetPasswordMessageData();
             messageData.setOtp(prerequisite.getOtp());
@@ -121,16 +121,24 @@ public class OtpVerificationService {
             if (prerequisite.getChannelType()==ChannelType.sms) {
                 int expiryInMinute = idaConfigHelper.getPhoneVerificationOtpExpiryMinutes(prerequisite.getFacilityId());
                 messageData.setOtpValidityMinutes(expiryInMinute);
-                isSuccess = notificationMessageHandler.triggerNotification(messageData,
-                                                                           NotificationUseCase.ForgotPassword,
-                                                                           prerequisite.getRecipient(),
-                                                                           null,
-                                                                           List.of(ChannelType.sms));
+
+                // todo usecase - 2FA auth - handle all usecases
+                NotificationUseCase notificationUseCase =
+                        useCase.equalsIgnoreCase("MobileVerification")
+                                ? NotificationUseCase.MobileNumberVerification
+                                : NotificationUseCase.ForgotPassword;
+                isSuccess = notificationMessageHandler.triggerNotification(
+                        messageData,
+                        notificationUseCase,
+                        prerequisite.getRecipient(),
+                        null,
+                        List.of(ChannelType.sms)
+                );
             } else if (prerequisite.getChannelType()==ChannelType.whatsapp) {
                 int expiryInMinute = idaConfigHelper.getPhoneVerificationOtpExpiryMinutes(prerequisite.getFacilityId());
                 messageData.setOtpValidityMinutes(expiryInMinute);
                 isSuccess = notificationMessageHandler.triggerNotification(messageData,
-                                                                           NotificationUseCase.ForgotPassword,
+                                                                           NotificationUseCase.MobileNumberVerification,
                                                                            null,
                                                                            prerequisite.getRecipient(),
                                                                            List.of(ChannelType.whatsapp));

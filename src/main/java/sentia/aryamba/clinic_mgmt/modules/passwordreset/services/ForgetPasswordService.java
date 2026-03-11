@@ -65,7 +65,7 @@ public class ForgetPasswordService {
                 prerequisite.setStaffId(staffId);
                 prerequisite.setFacilityId(facilityId);
                 prerequisite.setMetadata(requestMetadata);
-                Boolean isSuccess = otpVerificationService.sendOtpToRecipient(prerequisite);
+                Boolean isSuccess = otpVerificationService.sendOtpToRecipient(prerequisite,"ForgetPwd");
                 if (isSuccess) {
                     log.info("OTP is sent to Staff {}", recipient);
                     String otpSessionId = writeNewRowInVerification(prerequisite);
@@ -90,7 +90,7 @@ public class ForgetPasswordService {
                 prerequisite.setPatientId(patientId);
                 prerequisite.setFacilityId(facilityId);
                 prerequisite.setMetadata(requestMetadata);
-                Boolean isSuccess = otpVerificationService.sendOtpToRecipient(prerequisite);
+                Boolean isSuccess = otpVerificationService.sendOtpToRecipient(prerequisite, "ForgetPwd");
                 if (isSuccess) {
                     log.info("OTP is sent to Patient {}", recipient);
                     String otpSessionId = writeNewRowInVerification(prerequisite);
