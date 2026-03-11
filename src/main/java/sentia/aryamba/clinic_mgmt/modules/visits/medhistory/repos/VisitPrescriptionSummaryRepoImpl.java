@@ -14,8 +14,8 @@ import java.util.List;
 
 
 /*
-* Code Review: COMPLETED
-*/
+ * Code Review: COMPLETED
+ */
 @Repository
 @RequiredArgsConstructor
 public class VisitPrescriptionSummaryRepoImpl implements VisitPrescriptionSummaryRepo {
@@ -31,7 +31,9 @@ public class VisitPrescriptionSummaryRepoImpl implements VisitPrescriptionSummar
                     + " ON p." + PrescriptionNotesConstants.COL_VISIT_ID + " = v." + VisitHeaderConstants.COL_VISIT_ID
                     + " AND v." + VisitHeaderConstants.COL_PATIENT_ID + " = :patientId"
                     + " WHERE p." + PrescriptionNotesConstants.COL_PATIENT_ID + " = :patientId"
-                    + " AND v." + VisitHeaderConstants.COL_VISIT_ID + " != :excludeVisitId"
+                    + " AND v." + VisitHeaderConstants.COL_VISIT_ID + " < :excludeVisitId"
+                    + " AND p." + PrescriptionNotesConstants.COL_VISIT_TYPE + " = 'Gynae'"
+                    + " AND p." + PrescriptionNotesConstants.COL_IsCurrentMedication + " = 1"
                     + " GROUP BY v." + VisitHeaderConstants.COL_VISIT_HEADER_ID + ", v." + VisitHeaderConstants.COL_VISIT_ID + ", v." + VisitHeaderConstants.COL_VISIT_DATE
                     + " ORDER BY v." + VisitHeaderConstants.COL_VISIT_DATE + " DESC, v." + VisitHeaderConstants.COL_VISIT_ID + " DESC";
 
@@ -55,7 +57,6 @@ public class VisitPrescriptionSummaryRepoImpl implements VisitPrescriptionSummar
             proj.setMedicationNamesJson(row[3] != null ? row[3].toString() : null);
             results.add(proj);
         }
-
         return results;
     }
 }

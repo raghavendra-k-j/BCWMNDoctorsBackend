@@ -20,7 +20,7 @@ import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.entity.DoctorSlotEntity;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.repos.DoctorSlotRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
-import sentia.aryamba.clinic_mgmt.modules.visitmgmt.models.VisitInternalCategory;
+import sentia.aryamba.clinic_mgmt.modules.visits.common.entities.VisitInternalCategory;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -315,6 +315,7 @@ public class ApptDtoBuilder {
         paymentInfo.setPgOrderId(apptPayment.getPgOrderId());
         paymentInfo.setPgPaymentId(apptPayment.getPgPaymentId());
         paymentInfo.setLastPgSyncedAt(apptPayment.getLastPgSyncedAt());
+        paymentInfo.setPaidAt(apptPayment.getPaidAt());
         paymentInfo.setNeedsHumanReview(apptPayment.getNeedsHumanReview());
         paymentInfo.setHumanReviewReason(apptPayment.getHumanReviewReason());
 
@@ -408,18 +409,21 @@ public class ApptDtoBuilder {
         return rescheduleHistoryService.getLastRescheduleInfo(apptId);
     }
 
+
     /**
      * Resolves medical records status based on whether records need to be uploaded
      * and if any active reports exist for the appointment.
      * Code Review: COMPLETED
      */
     public MedicalRecordsStatus resolveMedicalRecordsStatus(Long apptId, Boolean hasMedicalRecordsToUpload) {
-        if (!Boolean.TRUE.equals(hasMedicalRecordsToUpload)) {
-            return MedicalRecordsStatus.NO;
-        }
-
         long count = patientUploadedReportRepository.countByAppointmentIdAndIsActiveTrue(apptId);
-        return count > 0 ? MedicalRecordsStatus.UPLOADED : MedicalRecordsStatus.PENDING;
+        if (count > 0) {
+            return MedicalRecordsStatus.UPLOADED;
+        }
+        if (Boolean.TRUE.equals(hasMedicalRecordsToUpload)) {
+            return MedicalRecordsStatus.PENDING;
+        }
+        return MedicalRecordsStatus.NO;
     }
 
     /**

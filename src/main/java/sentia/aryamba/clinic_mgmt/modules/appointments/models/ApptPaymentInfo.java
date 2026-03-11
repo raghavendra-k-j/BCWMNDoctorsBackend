@@ -37,6 +37,7 @@ public class ApptPaymentInfo {
     private String pgOrderId;
     private String pgPaymentId;
     private LocalDateTime lastPgSyncedAt;
+    private LocalDateTime paidAt;
     private Boolean needsHumanReview;
     private HumanReviewReason humanReviewReason;
 

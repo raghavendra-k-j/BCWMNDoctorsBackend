@@ -8,6 +8,8 @@ import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AppAmtUtils;
 import sentia.aryamba.clinic_mgmt.modules.paymentgateway.models.*;
 
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -86,6 +88,7 @@ public class RazorpayDtoHelper {
         rzpPayment.setAmountRefunded(rzpEntityHelper.getInteger(rzpEntity, "amount_refunded"));
         rzpPayment.setRefundStatus(RazorpayPaymentRefundStatus.fromValue(rzpEntityHelper.getStringNullable(rzpEntity, "refund_status")));
         rzpPayment.setFee(rzpEntityHelper.getIntegerNullable(rzpEntity, "fee"));
+        rzpPayment.setCreatedAt(rzpEntityHelper.getLongNullable(rzpEntity, "created_at"));
         return rzpPayment;
     }
 
@@ -132,6 +135,10 @@ public class RazorpayDtoHelper {
         pgPayment.setRefundStatus(pgPaymentRefundStatusFromRazorpayPaymentRefundStatus(rzpPayment.getRefundStatus()));
         pgPayment.setCaptured(rzpPayment.isCaptured());
         pgPayment.setFee(appAmtUtils.amountMinorToMajorNullable(rzpPayment.getFee()));
+        // Convert Unix timestamp to LocalDateTime (IST timezone)
+        if (rzpPayment.getCreatedAt() != null) {
+            pgPayment.setPaidAt(LocalDateTime.ofEpochSecond(rzpPayment.getCreatedAt(), 0, ZoneOffset.of("+05:30")));
+        }
         return pgPayment;
     }
     //#endregion

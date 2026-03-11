@@ -108,7 +108,19 @@ public class RazorpayEntityHelper {
         if (value instanceof Number numValue) {
             return numValue.longValue();
         }
-        throw new IllegalArgumentException("Razorpay entity key is not a long: " + key);
+        if (value instanceof String strValue) {
+            try {
+                return Long.parseLong(strValue);
+            } catch (NumberFormatException e) {
+                throw new IllegalArgumentException("Razorpay entity key cannot be converted to Long: " + key, e);
+            }
+        }
+        if (value instanceof java.util.Date dateValue) {
+            // Razorpay SDK may return timestamps as Date objects
+            // getTime() returns milliseconds, convert to seconds for Unix timestamp
+            return dateValue.getTime() / 1000;
+        }
+        throw new IllegalArgumentException("Razorpay entity key is not a long: " + key + " (actual type: " + value.getClass().getSimpleName() + ")");
     }
 
     /**

@@ -9,9 +9,11 @@ import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 import org.apache.commons.lang3.StringUtils;
 import sentia.aryamba.clinic_mgmt.constants.EntityConst;
+import sentia.aryamba.clinic_mgmt.core.utils.AppStrFormatter;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
+import sentia.aryamba.clinic_mgmt.modules.commons.conveters.MapStringObjectJsonConverter;
 import sentia.aryamba.clinic_mgmt.modules.commons.entities.*;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.message_builder.AbstractNotifiableData;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.constants.PatientConst;
@@ -21,6 +23,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Map;
 
 @Entity
 @Table(name = PatientConst.TBL_PATIENT)
@@ -196,11 +199,19 @@ public class PatientEntity extends AbstractNotifiableData implements AuditTracka
     //#endregion
 
     //#region Consent
+    @Column(name = EntityConst.COL_CONSENT_ACCEPTED)
+    private Boolean consentAccepted;
+
     @Column(name = EntityConst.COL_CONSENT_ACCEPTED_VERSION)
     private Integer consentAcceptedVersion;
 
     @Column(name = EntityConst.COL_CONSENT_ACCEPTED_AT)
     private LocalDateTime consentAcceptedAt;
+
+    @Lob
+    @Convert(converter = MapStringObjectJsonConverter.class)
+    @Column(name = EntityConst.COL_CONSENT_ACCEPTED_META_DATA)
+    private Map<String, Object> consentAcceptedMetaData;
     //#endregion
 
     //#region Computed Account Setup and Onboarding
@@ -306,5 +317,10 @@ public class PatientEntity extends AbstractNotifiableData implements AuditTracka
         } else {
             return this.phone;
         }
+    }
+
+
+    public String getFullName() {
+        return AppStrFormatter.fullName(this.name, null, this.salutation);
     }
 }

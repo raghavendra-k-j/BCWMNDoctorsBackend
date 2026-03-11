@@ -64,7 +64,6 @@ public class DBConstants {
             public static final String PROFILE_PHOTO = "profile_photo";
             public static final String DISPLAY_PROFILE_PICTURE = "display_profilepic";
             public static final String USER_ROLE = "user_role";
-            public static final String USER_TAC_ACCEPT = "user_TAC_accept";
         }
     }
 
@@ -236,6 +235,7 @@ public class DBConstants {
         public static final String SMS_TEMPLATE_NAME = "ntcm_sms_template_name";
         public static final String SMS_TEMPLATE_ID = "ntcm_sms_template_id";
         public static final String TEMPLATE_PARAMS_PATH = "ntcm_template_params_path";
+        public static final String EMAIL_TEMPLATE_ID = "ntcm_email_template_id";
         /*public static final String IS_ACTIVE = "is_active";
         public static final String INACTIVATED_AT = "inactivated_at";
         public static final String CREATED_BY = "created_by";
@@ -311,8 +311,6 @@ public class DBConstants {
             public static final String WEIGHT = "weight";
             public static final String BASIC_COMMENTS = "basic_comments";
             public static final String CONSULTANT_INCHARGE = "consultant_incharge";
-            public static final String WOMAN_TAC_ACCEPT = "woman_TAC_accept";
-            public static final String TAC_ACCEPTEDAT = "TAC_acceptedat";
             public static final String WOMAN_ISACTIVE = "woman_isactive";
             public static final String INACTIVATED_AT = "inactivated_at";
             public static final String INACTIVATED_REASON = "inactivated_reason";

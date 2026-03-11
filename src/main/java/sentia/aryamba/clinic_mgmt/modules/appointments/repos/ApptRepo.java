@@ -186,6 +186,19 @@ public interface ApptRepo extends JpaRepository<ApptEntity, Long> {
             ORDER BY a.startsAt ASC
             """)
     List<ApptEntity> findOngoingAppointmentsForPatient(
-        @Param("patientId") String patientId, 
+        @Param("patientId") String patientId,
         @Param("currentTime") LocalDateTime currentTime);
+
+    /**
+     * Finds the most recent COMPLETED appointment for a patient.
+     * Returns appointments sorted by appointment date and start time descending.
+     */
+    @Query("""
+            SELECT a FROM ApptEntity a
+            WHERE a.patientId = :patientId
+            AND a.status = 'COMPLETED'
+            ORDER BY a.apptDate DESC, a.startsAt DESC
+            LIMIT 1
+            """)
+    Optional<ApptEntity> findLastCompletedAppointmentByPatientId(@Param("patientId") String patientId);
 }

@@ -12,7 +12,6 @@ import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.*;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.ConsentDocument;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.UIDService;
-import sentia.aryamba.clinic_mgmt.modules.legaldocs.services.ConsentAcceptanceService;
 import sentia.aryamba.clinic_mgmt.modules.passwordreset.services.PasswordChangeRequirementService;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;

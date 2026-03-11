@@ -1,51 +1,50 @@
 package sentia.aryamba.clinic_mgmt.modules.patientmgmt.services;
 
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.validation.annotation.Validated;
-
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import lombok.RequiredArgsConstructor;
-import lombok.SneakyThrows;
-import lombok.extern.slf4j.Slf4j;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
-import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MPatientMgmt;
+import sentia.aryamba.clinic_mgmt.modules.authentication.notification.models.AccountCreatedPatientDto;
+import sentia.aryamba.clinic_mgmt.modules.commons.services.AppLinkService;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.commons.utils.DateFns;
-import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.BranchRepo;
+import sentia.aryamba.clinic_mgmt.modules.notification.config.MessageTemplateKeys;
+import sentia.aryamba.clinic_mgmt.modules.notification.models.NotificationRecipient;
+import sentia.aryamba.clinic_mgmt.modules.notification.services.NotificationDtoHelper;
+import sentia.aryamba.clinic_mgmt.modules.notification.services.NotificationSender;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.handler.NotificationMessageHandler;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.use_case.NotificationUseCase;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientDetails;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientUpsertContext;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientSignUpResponse;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.services.IDAConfigHelper;
-import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 import sentia.aryamba.clinic_mgmt.modules.userpassword.UserPasswordEntity;
 import sentia.aryamba.clinic_mgmt.modules.userpassword.UserPasswordHelper;
 import sentia.aryamba.clinic_mgmt.modules.userpassword.UserPasswordRepo;
 import sentia.aryamba.clinic_mgmt.modules.usertoken.UserTokenEntity;
-import sentia.aryamba.clinic_mgmt.modules.usertoken.UserTokenNotificationService;
 import sentia.aryamba.clinic_mgmt.modules.usertoken.UserTokenService;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 /**
  * Handles Patient Create, Update and Deactivate operations.
- * All are written in a single service for simplicity, can be split later if needed.
  */
 @Service
 @RequiredArgsConstructor
@@ -53,213 +52,133 @@ import sentia.aryamba.clinic_mgmt.modules.usertoken.UserTokenService;
 @Slf4j
 public class PatientUpsertService {
 
-    private final StaffAccessService staffAccessService;
+
     private final AuditHelperService auditHelperService;
     private final AppMessageSource ms;
+    private final AppLinkService appLinkService;
     private final PatientHelperService patientHelperService;
     private final PatientDetailHelper patientDetailHelper;
     private final PatientRepo patientRepo;
     private final UserPasswordHelper userPasswordHelper;
     private final UserPasswordRepo userPasswordRepo;
     private final UserTokenService userTokenService;
-    private final UserTokenNotificationService userTokenNotificationService;
     private final IDAConfigHelper idaConfigHelper;
-    private final BranchRepo branchRepo;
     private final NotificationMessageHandler notificationMessageHandler;
+    private final NotificationDtoHelper notificationDtoHelper;
+    private final NotificationSender notificationSender;
 
+    //#region Error Handlers
+    private HttpException failCreatePatient(HttpError error) {
+        return HttpException.fromError(ms.get(MPatientMgmt.create_patient_failed_title), error);
+    }
 
-    //#region Upsert Patient
-    @SneakyThrows
+    private HttpException failUpdatePatient(HttpError error) {
+        return HttpException.fromError(ms.get(MPatientMgmt.update_patient_failed_title), error);
+    }
+    //#endregion
+
+    //#region Upsert Patient Operations
+
+    /**
+     * Creates or updates a patient record.
+     * For new patients, also creates and sends user token for account setup.
+     */
     @Transactional
     public PatientDetails upsertPatient(CurrentActor actor, @Valid PatientUpsertReq req) {
-        // Trim All String Fields
+        // Trim input
         StringTrimmer.trimAllStringsToNull(req);
 
-        // Prepare Context
-        PatientUpsertContext ctx = new PatientUpsertContext();
-        if(actor != null)
-        ctx.setActor(actor);
-        ctx.setUpdate(req.getPatientId() != null);
+        // Determine if this is an update operation
+        boolean isUpdate = req.getPatientId() != null;
 
-       /* // Permission Check
-        if (ctx.isUpdate()) {
-            staffAccessService.checkPermission(actor, Permissions.PATIENT_EDIT);
-        } else {
-            staffAccessService.checkPermission(actor, Permissions.PATIENT_CREATE);
-        }*/
-
-        // Fetch Active Patient for Update
-        if (ctx.isUpdate()) {
-            PatientEntity existingPatient = patientHelperService.findActiveByIdInScopeOrThrow(actor, req.getPatientId());
-            ctx.setExistingPatient(existingPatient);
+        // For updates, fetch existing patient
+        PatientEntity existingPatient = null;
+        PatientEntity oldPatientEntity = null;
+        if (isUpdate) {
+            existingPatient = patientHelperService.findActiveByIdInScopeOrThrow(actor, req.getPatientId());
+            oldPatientEntity = existingPatient.clone();
         }
 
-        // Do Update
-        ResEither<HttpError, PatientEntity> upsertEither = doUpdatePatient(actor, req, ctx);
-        if (upsertEither.isError()) {
-            String title = ctx.isUpdate() ? ms.get(MPatientMgmt.update_patient_failed_title) : ms.get(MPatientMgmt.create_patient_failed_title);
-            throw HttpException.fromError(title, upsertEither.getError());
+        // Validate uniqueness
+        validatePatientUniqueness(req, isUpdate, existingPatient);
+
+        // Build entity
+        PatientEntity patientEntity = buildPatientEntity(req, isUpdate, existingPatient, actor);
+
+        // Persist to database
+        patientEntity = persistPatient(patientEntity, isUpdate, oldPatientEntity, actor);
+
+        // Create and send user token (new patients only)
+        if (!isUpdate) {
+            createUserTokenAndSendNotification(patientEntity);
         }
 
-
-        // Build and Return patient Detail
-        PatientEntity savedEntity = upsertEither.getValue();
-
-        // Create and save onboarding token within the same transaction (only for new patients)
-        if (!ctx.isUpdate()) {
-            // Create Token for Account Setup
-            UserPasswordEntity userPasswordEntity = userPasswordHelper.createToken(UserType.PATIENT, savedEntity.getFacilityId(), null, savedEntity.getPatientId());
-            userPasswordRepo.save(userPasswordEntity);
-
-            // Create initial login token
-            int expiryMinutes = idaConfigHelper.getInitAccountSetupTokenExpiryMinutes(savedEntity.getFacilityId());
-            UserTokenEntity userToken = userTokenService.createToken(UserType.PATIENT, savedEntity.getFacilityId(), null, savedEntity.getPatientId(), expiryMinutes, false);
-
-            // Send notification after transaction commits successfully
-            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                @Override
-                public void afterCommit() {
-                  //  userTokenNotificationService.sendToPatient(savedEntity.getPatientId(), userToken);
-                    //Trigger notification
-                    /// When its only Registration of the Patient - Send SMS/Whatsapp Notification
-                    if(!ctx.isUpdate()){
-                        String patientPhoneNumber = savedEntity.getPhone();
-                        String whatsAppPhoneNumber = savedEntity.getWhatsappNo();
-                        if(patientPhoneNumber == null || patientPhoneNumber.isEmpty()){
-                            patientPhoneNumber = savedEntity.getPhoneSecondary();
-                        }
-                        if(patientPhoneNumber == null || patientPhoneNumber.isEmpty()){
-                            log.error("Phone Number Not found for Patient {} So, Unable to Send SMS Notification", savedEntity.getPatientId());
-                        }
-                        if(whatsAppPhoneNumber == null || whatsAppPhoneNumber.isEmpty()){
-                            log.error("WhatsApp Number Not found for Patient {} So, Unable to Send WhatsApp Notification", savedEntity.getPatientId());
-                        }
-                        notificationMessageHandler.triggerNotification(savedEntity, NotificationUseCase.PatientRegistrationSuccess, patientPhoneNumber,whatsAppPhoneNumber);
-                    }
-                }
-            });
-        }
-
-        return patientDetailHelper.buildPatientDetailsFromEntity(savedEntity);
+        // Build and return response
+        return patientDetailHelper.buildPatientDetailsFromEntity(patientEntity);
     }
 
-    @Transactional
-    private ResEither<HttpError, PatientEntity> doUpdatePatient(CurrentActor actor, PatientUpsertReq req, PatientUpsertContext ctx) {
-//        BranchEntity branchEntity  = null;
-        // Perform Db Uniqueness Validation
-        var validationError = performUniquenessValidation(req, ctx);
-        if (validationError != null) {
-            return ResEither.error(validationError);
+    private void validatePatientUniqueness(PatientUpsertReq req, boolean isUpdate, PatientEntity existingPatient) {
+        Long facilityId = isUpdate ? existingPatient.getFacilityId() : req.getFacilityId();
+        String excludePatientId = isUpdate ? existingPatient.getPatientId() : null;
+
+        // Check Hospital No
+        if (req.getHospitalNo() != null && !req.getHospitalNo().trim().isEmpty()) {
+            boolean exists = isUpdate
+                    ? patientRepo.existsByFacilityIdAndHospitalNoAndPatientIdNot(facilityId, req.getHospitalNo(), excludePatientId)
+                    : patientRepo.existsByFacilityIdAndHospitalNo(facilityId, req.getHospitalNo());
+
+            if (exists) {
+                throw isUpdate
+                        ? failUpdatePatient(HttpError.conflict(ms.get(MPatientMgmt.upsert_patient_hospital_no_conflict_details)))
+                        : failCreatePatient(HttpError.conflict(ms.get(MPatientMgmt.upsert_patient_hospital_no_conflict_details)));
+            }
         }
 
-        // Build the Patient Entity
-        PatientEntity oldPatientEntity = ctx.isUpdate() ? ctx.getExistingPatient().clone() : null;
-
-        /*if(actor != null)
-         branchEntity = branchRepo.findFirstByFacilityId(actor.getFacilityId());
-*/
-
-//       26Nov2025 Arpitha
-        if (!ctx.isUpdate()) {
-            String patientId = generateNewPatientId(req.getBranchId(), req.getFacilityId());
-            req.setPatientId(patientId);
-        }
-
-        PatientEntity patientEntity = buildPatientEntity(req, ctx,req.getBranchId());
-
-
-        // Persist Patient Entity
-//        patientEntity = patientRepo.save(patientEntity);
-
-        // Audit Changes
-        if (ctx.isUpdate()) {
-            auditHelperService.auditUpdates(patientEntity, oldPatientEntity, actor);
-        }
-
-
-
-        return ResEither.value(patientEntity);
-    }
-
-
-    private HttpError performUniquenessValidation(PatientUpsertReq req, PatientUpsertContext ctx) {
-        // Check Hospital No Uniqueness
-        boolean existsByHospitalNo = true;
-        Long facilityId;
-        if (ctx.isUpdate()) {
-            facilityId = ctx.getExistingPatient().getFacilityId();
-            existsByHospitalNo = patientRepo.existsByFacilityIdAndHospitalNoAndPatientIdNot(
-                    facilityId,
-                    req.getHospitalNo(),
-                    ctx.getExistingPatient().getPatientId()
-            );
-        } else {
-//            facilityId = ctx.getActor().getFacilityId();
-            facilityId = req.getFacilityId();
-            existsByHospitalNo = patientRepo.existsByFacilityIdAndHospitalNo(facilityId, req.getHospitalNo());
-        }
-        if (existsByHospitalNo && req.getHospitalNo() != null && !req.getHospitalNo().trim().isEmpty()) {
-            return HttpError.conflict(ms.get(MPatientMgmt.upsert_patient_hospital_no_conflict_details));
-        }
-
-        // Check Email Uniqueness
+        // Check Email
         if (StringUtils.isNotBlank(req.getEmail())) {
-            boolean existsByEmail;
-            if (ctx.isUpdate()) {
-                existsByEmail = patientRepo.existsByFacilityIdAndEmailAndPatientIdNot(
-                        facilityId,
-                        req.getEmail(),
-                        ctx.getExistingPatient().getPatientId()
-                );
-            } else {
-                existsByEmail = patientRepo.existsByFacilityIdAndEmail(facilityId, req.getEmail());
-            }
-            if (existsByEmail) {
-                return HttpError.conflict(ms.get(MPatientMgmt.upsert_patient_email_conflict_details));
+            boolean exists = isUpdate
+                    ? patientRepo.existsByFacilityIdAndEmailAndPatientIdNot(facilityId, req.getEmail(), excludePatientId)
+                    : patientRepo.existsByFacilityIdAndEmail(facilityId, req.getEmail());
+
+            if (exists) {
+                throw isUpdate
+                        ? failUpdatePatient(HttpError.conflict(ms.get(MPatientMgmt.upsert_patient_email_conflict_details)))
+                        : failCreatePatient(HttpError.conflict(ms.get(MPatientMgmt.upsert_patient_email_conflict_details)));
             }
         }
 
-        // Check Phone Uniqueness
+        // Check Phone
         if (StringUtils.isNotBlank(req.getPhone())) {
-            boolean existsByPhone;
-            if (ctx.isUpdate()) {
-                existsByPhone = patientRepo.existsByFacilityIdAndPhoneAndPatientIdNot(
-                        facilityId,
-                        req.getPhone(),
-                        ctx.getExistingPatient().getPatientId()
-                );
-            } else {
-                existsByPhone = patientRepo.existsByFacilityIdAndPhone(facilityId, req.getPhone());
-            }
-            if (existsByPhone) {
-                return HttpError.conflict(ms.get(MPatientMgmt.upsert_patient_phone_conflict_details));
+            boolean exists = isUpdate
+                    ? patientRepo.existsByFacilityIdAndPhoneAndPatientIdNot(facilityId, req.getPhone(), excludePatientId)
+                    : patientRepo.existsByFacilityIdAndPhone(facilityId, req.getPhone());
+
+            if (exists) {
+                throw isUpdate
+                        ? failUpdatePatient(HttpError.conflict(ms.get(MPatientMgmt.upsert_patient_phone_conflict_details)))
+                        : failCreatePatient(HttpError.conflict(ms.get(MPatientMgmt.upsert_patient_phone_conflict_details)));
             }
         }
-
-        return null;
     }
 
+    private PatientEntity buildPatientEntity(PatientUpsertReq req, boolean isUpdate, PatientEntity existingPatient, CurrentActor actor) {
+        PatientEntity entity = isUpdate ? existingPatient : new PatientEntity();
 
-    // Build Patient Entity from Request and Context
-    private PatientEntity buildPatientEntity(PatientUpsertReq req, PatientUpsertContext ctx, Long branchId) {
-        PatientEntity entity = ctx.isUpdate() ? ctx.getExistingPatient() : new PatientEntity();
-
-        CurrentActor actor = ctx.getActor();
-        if (!ctx.isUpdate()) {
-            entity.setPatientId(req.getPatientId());
+        // Set IDs for new patient
+        if (!isUpdate) {
+            String patientId = generateNewPatientId(req.getBranchId(), req.getFacilityId());
+            entity.setPatientId(patientId);
             entity.setFacilityId(req.getFacilityId());
-            // TODO: Branch Id logic is not clear, so not setting it now
-
-            if(actor !=null )
-            entity.setCreatedBy(actor.getId().toString());
-            else
-                entity.setCreatedBy(req.getPatientId());
+            entity.setCreatedBy(actor != null ? actor.getActorId() : patientId);
         }
-        if(actor !=null )
-        entity.setUpdatedBy(actor.getActorId());;
+
+        // Set updater
+        if (actor != null) {
+            entity.setUpdatedBy(actor.getActorId());
+        }
 
         // Basic Fields
-        entity.setBranchId(branchId); // TODO: Remove it once branch logic is clear
+        entity.setBranchId(req.getBranchId());
         entity.setHospitalNo(req.getHospitalNo());
         entity.setRegMode(req.getRegMode());
         entity.setName(req.getName());
@@ -301,6 +220,7 @@ public class PatientUpsertService {
         entity.setEmergencyContactRelationship(req.getEmergencyContactRelationship());
         entity.setEmergencyContactPhone(req.getEmergencyContactPhone());
 
+        // Other Fields
         entity.setSalutation(req.getSalutation());
         entity.setMarriageStatus(req.getMaritalStatus());
         entity.setAuthorize(req.getAuthorize());
@@ -309,26 +229,222 @@ public class PatientUpsertService {
         entity.setRegDate(req.getRegDate());
         entity.setRegTime(req.getRegTime());
 
+        entity.setUpdatedAt(LocalDateTime.now());
+
         return entity;
+    }
+
+    private PatientEntity persistPatient(PatientEntity patientEntity, boolean isUpdate, PatientEntity oldPatientEntity, CurrentActor actor) {
+        // Clone for audit (update only)
+//        PatientEntity oldPatientEntity = null;
+       /* if (isUpdate && existingPatient != null) {
+            oldPatientEntity = existingPatient.clone();
+        }*/
+
+        // Save to database
+        PatientEntity savedEntity = patientRepo.save(patientEntity);
+
+        // Perform audit for updates
+        if (isUpdate && actor != null) {
+            auditHelperService.auditUpdates(savedEntity, oldPatientEntity, actor);
+        }
+
+        return savedEntity;
+    }
+
+    @Transactional
+    private synchronized String generateNewPatientId(Long branchId, Long facilityId) {
+        String year = String.valueOf(LocalDate.now().getYear());
+        String prefix = "WMN" + year;
+
+        String maxPatientId = patientRepo.findLatestPatientId(facilityId, prefix);
+
+        int nextSequence = 1;
+
+        if (maxPatientId != null) {
+
+            if (maxPatientId.startsWith(prefix)) {
+                String seqPart = maxPatientId.substring(prefix.length());
+                nextSequence = Integer.parseInt(seqPart) + 1;
+            }
+        }
+
+        return prefix + nextSequence;
+    }
+
+    private void createUserTokenAndSendNotification(PatientEntity patientEntity) {
+        // Create password token for account setup
+        UserPasswordEntity userPasswordEntity = userPasswordHelper.createToken(
+                UserType.PATIENT,
+                patientEntity.getFacilityId(),
+                null,
+                patientEntity.getPatientId()
+        );
+        userPasswordRepo.save(userPasswordEntity);
+
+        // Create initial login token
+        int expiryMinutes = idaConfigHelper.getInitAccountSetupTokenExpiryMinutes(patientEntity.getFacilityId());
+        UserTokenEntity userToken = userTokenService.createToken(
+                UserType.PATIENT,
+                patientEntity.getFacilityId(),
+                null,
+                patientEntity.getPatientId(),
+                expiryMinutes,
+                false
+        );
+
+        // Build notification DTO
+        AccountCreatedPatientDto accountCreatedPatientDto = new AccountCreatedPatientDto();
+        accountCreatedPatientDto.setBase(notificationDtoHelper.buildBaseDto(patientEntity.getFacilityId()));
+        accountCreatedPatientDto.setPatientId(patientEntity.getPatientId());
+        accountCreatedPatientDto.setPatientFullName(patientEntity.getFullName());
+        accountCreatedPatientDto.setLoginLink(appLinkService.getTokenLoginUrl(patientEntity.getFacilityId(), userToken.getToken()));
+
+        // Send notification after transaction commits
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                // Send email notification via NotificationSender
+                try {
+                    NotificationRecipient recipient = new NotificationRecipient();
+                    recipient.setEmail(patientEntity.getEmail());
+                    notificationSender.sendNotificationAsync(
+                            MessageTemplateKeys.ACCOUNT_CREATED_PATIENT,
+                            recipient,
+                            accountCreatedPatientDto
+                    );
+                    log.info("Account setup email sent to patient after commit: {}", patientEntity.getPatientId());
+                } catch (Exception e) {
+                    log.error("Failed to send account setup email to patient {}: {}", patientEntity.getPatientId(), e.getMessage(), e);
+                }
+
+                // Trigger SMS/WhatsApp notification for registration success
+                String patientPhoneNumber = patientEntity.getPhone();
+                String whatsAppPhoneNumber = patientEntity.getWhatsappNo();
+
+                if (patientPhoneNumber == null || patientPhoneNumber.isEmpty()) {
+                    patientPhoneNumber = patientEntity.getPhoneSecondary();
+                }
+
+                if (patientPhoneNumber == null || patientPhoneNumber.isEmpty()) {
+                    log.error("Phone Number Not found for Patient {} So, Unable to Send SMS Notification", patientEntity.getPatientId());
+                }
+
+                if (whatsAppPhoneNumber == null || whatsAppPhoneNumber.isEmpty()) {
+                    log.error("WhatsApp Number Not found for Patient {} So, Unable to Send WhatsApp Notification", patientEntity.getPatientId());
+                }
+
+                notificationMessageHandler.triggerNotification(patientEntity, NotificationUseCase.PatientRegistrationSuccess, patientPhoneNumber, whatsAppPhoneNumber);
+            }
+        });
+    }
+
+    /**
+     * Creates a new patient via self-registration/signup.
+     * Returns patient details along with the account setup URL.
+     * Also sends email notification with login token.
+     */
+    @Transactional
+    public PatientSignUpResponse signUpPatient(CurrentActor actor, @Valid PatientUpsertReq req) {
+        // Trim input
+        StringTrimmer.trimAllStringsToNull(req);
+
+        // Ensure this is a create operation (no patientId)
+        if (req.getPatientId() != null) {
+            throw failCreatePatient(HttpError.badRequest("Patient ID should not be provided for signup"));
+        }
+
+        // Validate uniqueness
+        validatePatientUniqueness(req, false, null);
+
+        // Build entity
+        PatientEntity patientEntity = buildPatientEntity(req, false, null, actor);
+
+        // Persist to database
+        patientEntity = persistPatient(patientEntity, false, null, actor);
+
+        // Create user token
+        UserTokenEntity userToken = createUserToken(patientEntity);
+
+        // Get full account setup URL from AppLinkService
+        String accountSetupUrl = appLinkService.getTokenLoginUrl(patientEntity.getFacilityId(), userToken.getToken());
+
+        // Build notification DTO
+        AccountCreatedPatientDto accountCreatedPatientDto = new AccountCreatedPatientDto();
+        accountCreatedPatientDto.setBase(notificationDtoHelper.buildBaseDto(patientEntity.getFacilityId()));
+        accountCreatedPatientDto.setPatientId(patientEntity.getPatientId());
+        accountCreatedPatientDto.setPatientFullName(patientEntity.getFullName());
+        accountCreatedPatientDto.setLoginLink(accountSetupUrl);
+
+        // Send email notification with login token after transaction commits
+        final String patientId = patientEntity.getPatientId();
+        final PatientEntity patientEntityForNotification = patientEntity;
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                try {
+                    NotificationRecipient recipient = new NotificationRecipient();
+                    recipient.setEmail(patientEntityForNotification.getEmail());
+                    notificationSender.sendNotificationAsync(
+                            MessageTemplateKeys.ACCOUNT_CREATED_PATIENT,
+                            recipient,
+                            accountCreatedPatientDto
+                    );
+                    log.info("Account setup email sent to patient: {}", patientId);
+                } catch (Exception e) {
+                    log.error("Failed to send account setup email to patient {}: {}", patientId, e.getMessage(), e);
+                }
+                try {
+                    notificationMessageHandler.triggerNotification(patientEntityForNotification, NotificationUseCase.PatientRegistrationSuccess, patientEntityForNotification.getPhone(), patientEntityForNotification.getWhatsappNo());
+                    log.info("Registration notification sent to patient: {}", patientId);
+                } catch (Exception e) {
+                    log.error("Failed to send registration notification to patient {}: {}", patientId, e.getMessage(), e);
+                }
+            }
+        });
+
+        // Build and return response with URL
+        PatientDetails patientDetails = patientDetailHelper.buildPatientDetailsFromEntity(patientEntity);
+        return new PatientSignUpResponse(patientDetails, accountSetupUrl);
+    }
+
+    @Transactional
+    private UserTokenEntity createUserToken(PatientEntity patientEntity) {
+        // Create password token for account setup
+        UserPasswordEntity userPasswordEntity = userPasswordHelper.createToken(
+                UserType.PATIENT,
+                patientEntity.getFacilityId(),
+                null,
+                patientEntity.getPatientId()
+        );
+        userPasswordRepo.save(userPasswordEntity);
+
+        // Create initial login token
+        int expiryMinutes = idaConfigHelper.getInitAccountSetupTokenExpiryMinutes(patientEntity.getFacilityId());
+        return userTokenService.createToken(
+                UserType.PATIENT,
+                patientEntity.getFacilityId(),
+                null,
+                patientEntity.getPatientId(),
+                expiryMinutes,
+                false
+        );
     }
     //#endregion
 
 
-    //#region Deactivate Patient
+    //#region Deactivate Patient Operations
 
     /**
-     * Deactivate the patient by patient ID.
+     * Deactivates a patient record.
      */
     @Transactional
     public PatientDetails deactivatePatient(@NotNull CurrentActor actor, @NotNull String patientId, @NotBlank String reason) {
-        // Permission Check
-//        staffAccessService.checkPermission(actor, Permissions.PATIENT_DEACTIVATE);
-
         // Sanitize reason
         reason = StringUtils.trimToNull(reason);
 
         // Fetch Patient
-        var patientEntity = patientHelperService.findByIdInScopeOrThrow(actor, patientId);
+        PatientEntity patientEntity = patientHelperService.findByIdInScopeOrThrow(actor, patientId);
 
         // If already inactive, silently return patient details
         if (Boolean.FALSE.equals(patientEntity.getIsActive())) {
@@ -339,16 +455,13 @@ public class PatientUpsertService {
         PatientEntity oldEntity = patientEntity.clone();
 
         // Deactivate
-        LocalDateTime now = LocalDateTime.now();
         patientEntity.setIsActive(false);
-        patientEntity.setInactivatedAt(now);
+        patientEntity.setInactivatedAt(java.time.LocalDateTime.now());
         patientEntity.setInactivatedReason(reason);
         patientEntity.setUpdatedBy(actor.getActorId());
 
         // Persist Patient
         patientEntity = patientRepo.save(patientEntity);
-
-        // TODO: Cascade deactivation to related entities if needed
 
         // Audit Changes
         auditHelperService.auditUpdates(patientEntity, oldEntity, actor);
@@ -356,73 +469,7 @@ public class PatientUpsertService {
         // Build and Return Patient Details
         return patientDetailHelper.buildPatientDetailsFromId(patientEntity.getPatientId());
     }
+
     //#endregion
-
-//    @Transactional
-//    private synchronized  Long generateNewPatientId(Long branchId,Long facilityId) {
-//
-//        Long newPatientId ;
-//        Long maxPregNo = patientRepo.findMaxPatientId(branchId);
-//
-//        String strMaxPregNo = maxPregNo.toString();
-//        int sequence = Integer.parseInt(strMaxPregNo.substring(12));
-//        sequence++;
-//
-//
-//
-
-    /// /        maxPregNo = sequence +1;
-    /// /        String strMaxNo = ""+maxPregNo;
-//
-//        String strNewPatientId = ""+facilityId + LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE)+sequence;
-//
-//        newPatientId = Long.parseLong(strNewPatientId);
-//
-//        return newPatientId;
-//    }
-//    @Transactional
-//    private synchronized Long generateNewPatientId(Long branchId, Long facilityId) {
-//        Long maxPatientId = patientRepo.findMaxPatientId(branchId);
-//
-//        int nextSequence = 1;
-//        if (maxPatientId != null) {
-//            String strMax = maxPatientId.toString();
-//            String datePrefix = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE);
-//            String prefix = facilityId + datePrefix;
-//
-//            if (strMax.startsWith(prefix) && strMax.length() > prefix.length()) {
-//                String seqPart = strMax.substring(prefix.length());
-//                nextSequence = Integer.parseInt(seqPart) + 1;
-//            }
-//        }
-//
-//        String newIdStr = facilityId + LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE) + nextSequence;
-//        return Long.parseLong(newIdStr);
-//    }
-    @Transactional
-    private synchronized String generateNewPatientId(Long branchId, Long facilityId) {
-
-//        String datePrefix = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE);
-        String year = String.valueOf(LocalDate.now().getYear());
-        String prefix = "WMN" + year;
-
-        String maxPatientId = patientRepo.findLatestPatientId(facilityId,prefix);
-
-        int nextSequence = 1;
-
-        if (maxPatientId != null) {
-            String strMax = maxPatientId.toString();
-
-            if (strMax.startsWith(prefix)) {
-                String seqPart = strMax.substring(prefix.length());
-                nextSequence = Integer.parseInt(seqPart) + 1;
-            }
-        }
-
-        // FIX: zero-pad sequence (4 digits)
-        String newIdStr = prefix +  nextSequence;
-        return newIdStr;
-    }
-
 
 }

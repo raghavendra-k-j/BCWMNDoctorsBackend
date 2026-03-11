@@ -7,9 +7,11 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.constants.EntityConst;
+import sentia.aryamba.clinic_mgmt.core.utils.AppStrFormatter;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
+import sentia.aryamba.clinic_mgmt.modules.commons.conveters.MapStringObjectJsonConverter;
 import sentia.aryamba.clinic_mgmt.modules.commons.entities.Gender;
 import sentia.aryamba.clinic_mgmt.modules.commons.entities.GenderConverter;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.message_builder.AbstractNotifiableData;
@@ -18,6 +20,7 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.StaffConst;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 @Entity
 @Table(name = StaffConst.TBL_STAFF)
@@ -102,11 +105,19 @@ public class StaffEntity extends AbstractNotifiableData implements AuditTrackabl
     //#endregion
 
     //#region Consent
+    @Column(name = EntityConst.COL_CONSENT_ACCEPTED)
+    private Boolean consentAccepted;
+
     @Column(name = EntityConst.COL_CONSENT_ACCEPTED_VERSION)
     private Integer consentAcceptedVersion;
 
     @Column(name = EntityConst.COL_CONSENT_ACCEPTED_AT)
     private LocalDateTime consentAcceptedAt;
+
+    @Lob
+    @Convert(converter = MapStringObjectJsonConverter.class)
+    @Column(name = EntityConst.COL_CONSENT_ACCEPTED_META_DATA)
+    private Map<String, Object> consentAcceptedMetaData;
     //#endregion
 
     //#region Computed Account Setup and Onboarding
@@ -189,7 +200,7 @@ public class StaffEntity extends AbstractNotifiableData implements AuditTrackabl
     //#endregion
 
     public String getFullName() {
-        return String.format("%s %s", firstName != null ? firstName : "", lastName != null ? lastName : "").trim();
+        return AppStrFormatter.fullName(firstName, lastName, salutation);
     }
 
     public String getStaffIdString() {

@@ -1,7 +1,9 @@
 package sentia.aryamba.clinic_mgmt.modules.staffmgmt.services;
 
+import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.DoctorEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
@@ -19,6 +21,7 @@ import java.util.stream.Stream;
 
 @Service
 @RequiredArgsConstructor
+@Validated
 public class StaffDetailsHelper {
 
     private final StaffRepo staffRepo;
@@ -63,10 +66,14 @@ public class StaffDetailsHelper {
         return details;
     }
 
-    public DoctorDetails buildDoctorDetailsRawFromEntity(DoctorEntity doctorEntity) {
-        if (doctorEntity == null) {
-            return null;
-        }
+    /**
+     * Builds DoctorDetails from DoctorEntity
+     * Code Review: COMPLETED
+     *
+     * @param doctorEntity the {@link DoctorEntity}
+     * @return {@link DoctorDetails} with fields mapped from the entity
+     */
+    public DoctorDetails buildDoctorDetailsRawFromEntity(@NotNull DoctorEntity doctorEntity) {
         DoctorDetails details = new DoctorDetails();
         details.setStaffId(doctorEntity.getStaffId());
         details.setSpeciality(doctorEntity.getSpeciality());

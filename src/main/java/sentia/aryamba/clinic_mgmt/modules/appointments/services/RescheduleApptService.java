@@ -253,11 +253,14 @@ public class RescheduleApptService {
         int minLeadTimeMinutes = actorType.isStaff() ? apptConfigHelper.getStaffRescheduleMinLeadTimeMinutes(facilityId)
                 : apptConfigHelper.getPatientRescheduleMinLeadTimeMinutes(facilityId);
 
-        // If min lead time is not set, allow rescheduling
-        if (minLeadTimeMinutes <= 0) {
+        // Negative value means rescheduling is allowed at any time (even after appointment starts)
+        if (minLeadTimeMinutes < 0) {
             return null;
         }
 
+        // Calculate the deadline for rescheduling
+        // For minLeadTimeMinutes == 0: deadline is appointment start time
+        // For minLeadTimeMinutes > 0: deadline is minLeadTimeMinutes before appointment start
         LocalDateTime latestRescheduleTime = appt.getStartsAt().minusMinutes(minLeadTimeMinutes);
         if (now.isAfter(latestRescheduleTime)) {
             return HttpError.badRequest(ms.get(MApptMgmt.reschedule_appt_outside_window_detail, minLeadTimeMinutes));

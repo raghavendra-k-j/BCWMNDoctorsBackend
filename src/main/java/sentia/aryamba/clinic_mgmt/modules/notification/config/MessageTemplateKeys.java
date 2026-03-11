@@ -5,6 +5,11 @@ public final class MessageTemplateKeys {
 
     private MessageTemplateKeys() {}
 
+
+    public static final String ACCOUNT_CREATED_PATIENT = "REG_PATIENT";
+    public static final String ACCOUNT_CREATED_STAFF = "REG_DOCTOR_STAFF";
+    public static final String ACCOUNT_SETUP_EMAIL_VERIFICATION = "OTP_FIRST_TIME";
+
     //#region Verification Templates
 
     public static final String EMAIL_VERIFICATION = "email.verification";

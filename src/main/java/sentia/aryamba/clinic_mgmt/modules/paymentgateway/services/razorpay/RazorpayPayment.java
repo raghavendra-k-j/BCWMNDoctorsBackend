@@ -30,4 +30,9 @@ public class RazorpayPayment {
 
 
     private Integer fee;
+
+    /**
+     * Unix timestamp when the payment was created at Razorpay.
+     */
+    private Long createdAt;
 }

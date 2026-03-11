@@ -4,7 +4,6 @@ import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
-import sentia.aryamba.clinic_mgmt.core.utils.AppStrFormatter;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptPaymentEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
@@ -33,7 +32,6 @@ import java.time.LocalDateTime;
 public class ApptNotificationDtoMapper {
 
     private final NotificationDtoHelper notificationDtoHelper;
-    private final AppStrFormatter appStrFormatter;
     private final DateTimeUtils dateTimeUtils;
     private final AppLinkService appLinkService;
     private final AppAmtUtils appAmtUtils;
@@ -60,8 +58,8 @@ public class ApptNotificationDtoMapper {
         dto.setApptId(String.valueOf(appt.getApptId()));
 
         // Patient Name, Doctor Name and Specialization
-        dto.setPatientFullName(appStrFormatter.fullName(patient.getName(), null, patient.getSalutation()));
-        dto.setDoctorFullName(appStrFormatter.fullName(staff.getFirstName(), staff.getLastName(), staff.getSalutation()));
+        dto.setPatientFullName(patient.getFullName());
+        dto.setDoctorFullName(staff.getFullName());
         dto.setDoctorSpecialization(doctorEntity.getSpeciality());
 
         // Date and Time

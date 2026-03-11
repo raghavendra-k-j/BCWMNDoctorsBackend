@@ -54,11 +54,10 @@ public class EntityConst {
     public static final String COL_UPDATED_AT = "updated_at";
     public static final String COL_UPDATED_BY_USER_TYPE = "updated_by_user_type";
 
-    public static final String COL_CONSENT_ACCEPTED_VERSION = "consent_accepted_version";
-    public static final String COL_CONSENT_ACCEPTED_AT = "consent_accepted_at";
-
-    public static final String COL_TAC_ACCEPTED = "tac_accepted";
-    public static final String COL_TAC_ACCEPTED_AT = "tac_accepted_at";
+    public static final String COL_CONSENT_ACCEPTED = "tac_accepted";
+    public static final String COL_CONSENT_ACCEPTED_VERSION = "tac_accepted_version";
+    public static final String COL_CONSENT_ACCEPTED_AT = "tac_accepted_at";
+    public static final String COL_CONSENT_ACCEPTED_META_DATA = "tac_accepted_meta_data";
 
     // Common Status Columns
     public static final String COL_IS_ACTIVE = "is_active";

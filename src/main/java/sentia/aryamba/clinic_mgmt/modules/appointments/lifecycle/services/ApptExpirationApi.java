@@ -3,11 +3,13 @@ package sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.services;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
+import sentia.aryamba.clinic_mgmt.modules.appointments.config.ApptThreadConfiguration;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ConsultationMode;
@@ -30,6 +32,7 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffHelperService;
 
 import java.time.LocalDateTime;
+import java.util.concurrent.ExecutorService;
 
 /**
  * API for expiring confirmed appointments that have passed their end time.
@@ -51,6 +54,9 @@ public class ApptExpirationApi {
     private final ApptConfigHelper apptConfigHelper;
     private final EmailSender emailSender;
     private final ApptNotificationDtoMapper notificationDtoMapper;
+
+    @Qualifier(ApptThreadConfiguration.APPT_NOTIFICATION_EXECUTOR)
+    private final ExecutorService notificationExecutor;
 
     /**
      * Expire a confirmed appointment.
@@ -95,18 +101,20 @@ public class ApptExpirationApi {
             cleanupOnlineMeeting(appt.getMeetingId(), now);
         }
 
-        // Post-commit: Send expiration notification to patient
+        // Post-commit: Send expiration notification to patient asynchronously
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                try {
-                    PatientEntity patient = patientHelperService.getByFacilityIdAndPatientId(appt.getFacilityId(), appt.getPatientId());
-                    StaffEntity staff = staffHelperService.fetchAndAssertDoctor(appt.getFacilityId(), appt.getDoctorId(), "Failed to fetch doctor for notification after expiration");
-                    DoctorEntity doctorEntity = staffHelperService.requireDoctorEntityDoctor(staff);
-                    sendNotification(appt, patient, staff, doctorEntity);
-                } catch (Exception e) {
-                    log.error("Failed to send expiration notification for apptId: {}", appt.getApptId(), e);
-                }
+                notificationExecutor.submit(() -> {
+                    try {
+                        PatientEntity patient = patientHelperService.getByFacilityIdAndPatientId(appt.getFacilityId(), appt.getPatientId());
+                        StaffEntity staff = staffHelperService.fetchAndAssertDoctor(appt.getFacilityId(), appt.getDoctorId(), "Failed to fetch doctor for notification after expiration");
+                        DoctorEntity doctorEntity = staffHelperService.requireDoctorEntityDoctor(staff);
+                        sendNotification(appt, patient, staff, doctorEntity);
+                    } catch (Exception e) {
+                        log.error("Failed to send expiration notification for apptId: {}", appt.getApptId(), e);
+                    }
+                });
             }
         });
 

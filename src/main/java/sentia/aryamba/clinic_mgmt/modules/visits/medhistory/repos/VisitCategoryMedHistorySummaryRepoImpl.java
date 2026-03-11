@@ -40,7 +40,7 @@ public class VisitCategoryMedHistorySummaryRepoImpl implements VisitCategoryMedH
                     + " AND mhm." + MedHistoryMasterConst.COL_CATEGORY + " = :category COLLATE utf8mb4_unicode_ci";
 
     private static final String EXCLUDE_VISIT_CLAUSE =
-            " AND vh." + VisitHeaderConstants.COL_VISIT_HEADER_ID + " != :excludeVisitId";
+            " AND vh." + VisitHeaderConstants.COL_VISIT_HEADER_ID + " < :excludeVisitId";
 
     private static final String GROUP_ORDER =
             " GROUP BY vh." + VisitHeaderConstants.COL_VISIT_HEADER_ID + ", vh." + VisitHeaderConstants.COL_VISIT_ID + ", vh." + VisitHeaderConstants.COL_VISIT_DATE

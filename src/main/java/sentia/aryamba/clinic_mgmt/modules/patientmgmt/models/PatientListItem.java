@@ -29,6 +29,8 @@ public class PatientListItem {
 
     private String name;
 
+    private String salutation;
+
     private String profilePictureUrl;
 
     private LocalDate dob;

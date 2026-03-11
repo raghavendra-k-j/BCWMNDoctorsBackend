@@ -289,8 +289,8 @@ public class QueryApptListRepoImpl implements QueryApptListRepo {
             if (!first) sb.append(" OR ");
             first = false;
             switch (filter) {
-                case NO -> sb.append("a.hasMedicalRecordsToUpload = false");
-                case UPLOADED -> sb.append("(a.hasMedicalRecordsToUpload = true AND EXISTS (SELECT 1 FROM PatientUploadedReport pur WHERE pur.appointmentId = a.apptId AND pur.isActive = true))");
+                case NO -> sb.append("(a.hasMedicalRecordsToUpload = false AND NOT EXISTS (SELECT 1 FROM PatientUploadedReport pur WHERE pur.appointmentId = a.apptId AND pur.isActive = true))");
+                case UPLOADED -> sb.append("(EXISTS (SELECT 1 FROM PatientUploadedReport pur WHERE pur.appointmentId = a.apptId AND pur.isActive = true))");
                 case PENDING -> sb.append("(a.hasMedicalRecordsToUpload = true AND NOT EXISTS (SELECT 1 FROM PatientUploadedReport pur WHERE pur.appointmentId = a.apptId AND pur.isActive = true))");
             }
         }

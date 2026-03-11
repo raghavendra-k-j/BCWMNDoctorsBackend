@@ -255,22 +255,24 @@ public class CancelApptApi {
             scheduleRefundExecution(refundIdForAsyncExecution);
         }
 
-        // Post-commit: Send cancellation notification to patient
+        // Post-commit: Send cancellation notification to patient asynchronously
         final boolean finalIsPaymentReceived = isPaymentReceived;
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                PatientEntity patient = patientHelperService.getByFacilityIdAndPatientId(appt.getFacilityId(), appt.getPatientId());
-                StaffEntity staff = staffHelperService.fetchAndAssertDoctor(appt.getFacilityId(), appt.getDoctorId(), "Failed to fetch doctor for notification after cancellation");
-                DoctorEntity doctorEntity = staffHelperService.requireDoctorEntityDoctor(staff);
-                sendNotification(appt, patient, staff, doctorEntity, isSystemInitiated, actorType, reason, finalIsPaymentReceived);
-                try {
-                    // Send SMS/WhatsApp notification to patient
-                    ApptMessageData apptMessageData = apptMessageDataMapper.cancelAppointment(appt, patient, staff);
-                    notificationMessageHandler.triggerNotification(apptMessageData, NotificationUseCase.AppointmentCancelledPatient, patient.getPhone(), patient.getWhatsappNo());
-                } catch (Exception e) {
-                    log.error("Failed to send cancellation notification for apptId: {}", appt.getApptId(), e);
-                }
+                notificationExecutor.submit(() -> {
+                    try {
+                        PatientEntity patient = patientHelperService.getByFacilityIdAndPatientId(appt.getFacilityId(), appt.getPatientId());
+                        StaffEntity staff = staffHelperService.fetchAndAssertDoctor(appt.getFacilityId(), appt.getDoctorId(), "Failed to fetch doctor for notification after cancellation");
+                        DoctorEntity doctorEntity = staffHelperService.requireDoctorEntityDoctor(staff);
+                        sendNotification(appt, patient, staff, doctorEntity, isSystemInitiated, actorType, reason, finalIsPaymentReceived);
+                        // Send SMS/WhatsApp notification to patient
+                        ApptMessageData apptMessageData = apptMessageDataMapper.cancelAppointment(appt, patient, staff);
+                        notificationMessageHandler.triggerNotification(apptMessageData, NotificationUseCase.AppointmentCancelledPatient, patient.getPhone(), patient.getWhatsappNo());
+                    } catch (Exception e) {
+                        log.error("Failed to send cancellation notification for apptId: {}", appt.getApptId(), e);
+                    }
+                });
             }
         });
     }

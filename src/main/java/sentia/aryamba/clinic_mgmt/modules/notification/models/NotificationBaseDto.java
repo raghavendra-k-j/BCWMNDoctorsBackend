@@ -4,6 +4,8 @@ import lombok.Getter;
 import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.modules.notification.aop.EmailParam;
 
+import java.util.List;
+
 /**
  * Base DTO for all notification types.
  * Contains common fields used across all notifications
@@ -13,27 +15,52 @@ import sentia.aryamba.clinic_mgmt.modules.notification.aop.EmailParam;
 @Getter
 public class NotificationBaseDto {
 
+
+    /**
+     * Example: "ABC Clinic"
+     */
     @EmailParam
     private String facilityName;
 
+    /**
+     * Example: example.com
+     */
     @EmailParam
     private String facilityWebsiteLabel; // Example: example.com
 
-    @EmailParam
-    private String facilityWebsiteLink; // Example: https://example.com
 
+    /**
+     * Example: https://example.com
+     */
+    @SuppressWarnings("JavadocLinkAsPlainText")
     @EmailParam
-    private String supportEmailLabel; // Example: admin@example.com
+    private String facilityWebsiteLink;
 
+
+    /**
+     * Example: admin@gmail.com
+     */
+    @EmailParam
+    private String supportEmailLabel;
+
+    /**
+     * Example: mailto:admin@example.com
+     */
     @EmailParam
     private String supportEmailLink; // Example: mailto:admin@example.com
 
-    @EmailParam
-    private String supportPhoneLabel; // Example: +91 987 654 3210
 
+    /**
+     * Example: +919876543210, +911234567890
+     */
     @EmailParam
-    private String supportPhoneLink; // Example: tel:+919876543210
+    private List<String> supportPhoneNumbers;
 
+
+    /**
+     * Example: 2026
+     * Usually used in email footers for copyright year.
+     */
     @EmailParam
     private Integer currentYear;
 }

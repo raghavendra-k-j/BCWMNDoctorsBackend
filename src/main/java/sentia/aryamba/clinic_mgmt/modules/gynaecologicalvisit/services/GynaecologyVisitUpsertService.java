@@ -27,7 +27,7 @@ import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
-import sentia.aryamba.clinic_mgmt.modules.visitmgmt.models.VisitInternalCategory;
+import sentia.aryamba.clinic_mgmt.modules.visits.common.entities.VisitInternalCategory;
 import sentia.aryamba.clinic_mgmt.modules.visits.common.entities.VisitCategory;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.entities.MedHistoryCategory;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.PatientMedHistoryItem;

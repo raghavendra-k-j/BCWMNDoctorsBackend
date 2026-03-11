@@ -15,7 +15,7 @@ import sentia.aryamba.clinic_mgmt.i18n.MIdentityAccess;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.PatientOnboardingStatus;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.StaffOnboardingStatus;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.UserOnboardingStatus;
-import sentia.aryamba.clinic_mgmt.modules.identityverification.models.ContactVerificationStatus;
+import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.ContactVerificationStatus;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.PatientHelperService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;

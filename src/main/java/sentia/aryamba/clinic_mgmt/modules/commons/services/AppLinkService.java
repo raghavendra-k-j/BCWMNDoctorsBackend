@@ -1,8 +1,10 @@
 package sentia.aryamba.clinic_mgmt.modules.commons.services;
 
+import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.utils.URLUtils;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 
@@ -10,6 +12,7 @@ import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
+@Validated
 public class AppLinkService {
 
     @Value("${app.webapp-base-url}")
@@ -61,4 +64,19 @@ public class AppLinkService {
     public String getApptPaymentUrl(Long facilityId, Long apptId) {
         return URLUtils.buildUrl(getBaseUrl(facilityId), "/pay/appointments/" + apptId, null);
     }
+
+    /**
+     * Returns the staff login URL for the given facility.
+     */
+    public String getStaffLoginUrl(@NotNull Long facilityId) {
+        return URLUtils.buildUrl(getBaseUrl(facilityId), "/admin-login", null);
+    }
+
+    /**
+     * Returns the patient login URL for the given facility.
+     */
+    public String getPatientLoginUrl(@NotNull Long facilityId) {
+        return URLUtils.buildUrl(getBaseUrl(facilityId), "/patient-login", null);
+    }
+
 }

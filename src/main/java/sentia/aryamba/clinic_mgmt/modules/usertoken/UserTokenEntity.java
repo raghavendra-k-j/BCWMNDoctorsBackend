@@ -2,8 +2,10 @@ package sentia.aryamba.clinic_mgmt.modules.usertoken;
 
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import sentia.aryamba.clinic_mgmt.constants.EntityConst;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserTypeConverter;
 
@@ -11,10 +13,12 @@ import java.time.LocalDateTime;
 
 /**
  * Entity for storing login tokens for Staff and Patients.
+ * Code Review: COMPLETED
  */
 @Entity
 @Table(name = UserTokenConst.TBL_USER_TOKEN)
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 public class UserTokenEntity {
@@ -24,7 +28,7 @@ public class UserTokenEntity {
     @Column(name = UserTokenConst.COL_USER_TOKEN_ID)
     private Long userTokenId;
 
-    @Column(name = UserTokenConst.COL_USER_TYPE)
+    @Column(name = UserTokenConst.COL_USER_TYPE, nullable = false)
     @Convert(converter = UserTypeConverter.class)
     private UserType userType;
 
@@ -49,7 +53,7 @@ public class UserTokenEntity {
     @Column(name = UserTokenConst.COL_SHOULD_EXPIRE_AFTER_USE)
     private Boolean shouldExpireAfterUse;
 
-    @Column(name = UserTokenConst.COL_CREATED_AT)
+    @Column(name = EntityConst.COL_CREATED_AT)
     private LocalDateTime createdAt;
 
     @PrePersist

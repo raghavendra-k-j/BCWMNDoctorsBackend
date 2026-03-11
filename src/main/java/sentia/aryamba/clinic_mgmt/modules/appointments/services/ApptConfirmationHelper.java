@@ -62,6 +62,7 @@ public class ApptConfirmationHelper {
             @NotNull String pgOrderId,
             @NotNull String pgPaymentId,
             @NotNull BigDecimal pgFee,
+            LocalDateTime paidAt,
             UserType actorType,
             String actorId) {
         // Mark the slot as Booked
@@ -79,7 +80,7 @@ public class ApptConfirmationHelper {
         updateApptEntityAsConfirmed(apptEntity, meetingId, now, actorType, actorId);
 
         // Update the ApptPaymentEntity as Paid
-        updateApptPaymentEntityAsPaid(apptPaymentEntity, now, pgOrderId, pgPaymentId, pgFee, actorType, actorId);
+        updateApptPaymentEntityAsPaid(apptPaymentEntity, now, pgOrderId, pgPaymentId, pgFee, paidAt, actorType, actorId);
 
         // Prepare Result DTO
         ApptConfirmResultDto apptConfirmResultDto = new ApptConfirmResultDto();
@@ -173,6 +174,7 @@ public class ApptConfirmationHelper {
             ApptPaymentEntity apptPaymentEntity,
             LocalDateTime now,
             String pgOrderId, String pgPaymentId, BigDecimal pgFee,
+            LocalDateTime paidAt,
             UserType actorType, String actorId
     ) {
         // Clone for Audit
@@ -191,6 +193,7 @@ public class ApptConfirmationHelper {
         apptPaymentEntity.setIsPaymentReceived(true);
         apptPaymentEntity.setIsPaymentApproved(true);
         apptPaymentEntity.setIsPaymentReceivedPostCancel(false);
+        apptPaymentEntity.setPaidAt(paidAt);
 
         // Update Audit Fields
         apptPaymentEntity.setUpdatedAt(now);

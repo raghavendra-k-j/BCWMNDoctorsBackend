@@ -16,7 +16,12 @@ import sentia.aryamba.clinic_mgmt.core.utils.IdentifierUtil;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MIdentityAccess;
+import sentia.aryamba.clinic_mgmt.modules.authentication.notification.models.EmailVerificationDto;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.DateTimeUtils;
+import sentia.aryamba.clinic_mgmt.modules.notification.config.MessageTemplateKeys;
+import sentia.aryamba.clinic_mgmt.modules.notification.models.NotificationRecipient;
+import sentia.aryamba.clinic_mgmt.modules.notification.services.NotificationDtoHelper;
+import sentia.aryamba.clinic_mgmt.modules.notification.services.NotificationSender;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.security.services.OtpGenerator;
@@ -44,7 +49,7 @@ import java.time.temporal.ChronoUnit;
  * - Resend: Resend OTP with rate limiting and backoff
  * - Verify: Validate OTP and update user's email verification status
  * Works with VerificationHelper for common operations
- * and EmailOtpDeliveryService for async email delivery.
+ * and NotificationSender for async email delivery.
  */
 @Slf4j
 @Service
@@ -59,10 +64,9 @@ public class EmailVerificationService {
     private final OtpRepo otpRepo;
     private final StaffRepo staffRepo;
     private final PatientRepo patientRepo;
-
-    // New services for rate limiting and async email delivery
     private final VerificationRateLimitService rateLimitService;
-    private final EmailOtpDeliveryService emailDeliveryService;
+    private final NotificationSender notificationSender;
+    private final NotificationDtoHelper notificationDtoHelper;
     private final VerificationHelper verificationHelper;
     private final DateTimeUtils dateTimeUtils;
 
@@ -107,27 +111,22 @@ public class EmailVerificationService {
         // Calculate next resend timing
         long initialDelaySeconds = rateLimitService.getInitialResendDelay(actor.getFacilityId(), req.getIntent());
 
+        // Get OTP expiry config for response
+        Long otpExpiryMinutes = (long) idaConfigHelper.getEmailVerificationOtpExpiryMinutes(actor.getFacilityId());
+
         // Prepare Response
         EmailVerificationInitRes res = new EmailVerificationInitRes();
         res.setActionId(verificationEntity.getActionId());
         res.setEmail(verificationEntity.getEmail());
         res.setExpiresAt(verificationEntity.getExpiresAt());
         res.setNextResendAt(LocalDateTime.now().plusSeconds(initialDelaySeconds));
+        res.setOtpExpiryMinutes(otpExpiryMinutes);
 
-        // Trigger async email delivery after transaction commit
-        final Long otpId = otpEntity.getVerificationOtpId();
-        final String email = verificationEntity.getEmail();
-        final String otp = otpEntity.getOtp();
-        final Long facilityId = actor.getFacilityId();
+        // Build notification and schedule after commit
+        EmailVerificationDto dto = buildEmailVerificationDto(actor, otpEntity.getOtp());
+        scheduleOtpNotification(otpEntity.getVerificationOtpId(), verificationEntity.getEmail(), dto);
 
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                emailDeliveryService.sendOtpEmailAsync(otpId, email, otp, facilityId);
-            }
-        });
-
-        log.info("Email verification initiated for actionId={} email={}", verificationEntity.getActionId(), IdentifierUtil.maskEmail(email));
+        log.info("Email verification initiated for actionId={} email={}", verificationEntity.getActionId(), IdentifierUtil.maskEmail(verificationEntity.getEmail()));
         return res;
     }
 
@@ -213,6 +212,7 @@ public class EmailVerificationService {
         verificationHelper.checkSessionExpiry(verificationEntity,
                 ms.get(MIdentityAccess.email_otp_resend_failed_title),
                 ms.get(MIdentityAccess.email_otp_request_expired_detail));
+
         // Get current OTP count and last OTP creation time
         long currentOtpCount = otpRepo.countByVerificationId(verificationEntity.getVerificationId());
         OtpEntity lastOtp = otpRepo.findFirstByVerificationIdOrderByCreatedAtDesc(verificationEntity.getVerificationId()).orElse(null);
@@ -246,27 +246,21 @@ public class EmailVerificationService {
         // Create new OTP
         OtpEntity newOtp = verificationHelper.createAndSaveOtp(verificationEntity, actor.getFacilityId());
 
-        // Trigger async email delivery after commit
-        final Long otpId = newOtp.getVerificationOtpId();
-        final String email = verificationEntity.getEmail();
-        final String otp = newOtp.getOtp();
-        final Long facilityId = actor.getFacilityId();
+        // Build notification and schedule after commit
+        EmailVerificationDto dto = buildEmailVerificationDto(actor, newOtp.getOtp());
+        scheduleOtpNotification(newOtp.getVerificationOtpId(), verificationEntity.getEmail(), dto);
 
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                emailDeliveryService.sendOtpEmailAsync(otpId, email, otp, facilityId);
-            }
-        });
+        // Get OTP expiry config for response
+        Long otpExpiryMinutes = (long) idaConfigHelper.getEmailVerificationOtpExpiryMinutes(actor.getFacilityId());
 
         // Prepare response
         EmailOtpResendRes res = new EmailOtpResendRes();
         res.setActionId(verificationEntity.getActionId());
         res.setNextResendAt(LocalDateTime.now().plusSeconds(resendCheck.getNextDelaySeconds()));
+        res.setOtpExpiryMinutes(otpExpiryMinutes);
 
         log.info("OTP resent for actionId={} attempt={}", verificationEntity.getActionId(), resendCheck.getCurrentAttempt());
         return res;
-        
     }
 
     private void failResendOtp(HttpError error) {
@@ -309,6 +303,7 @@ public class EmailVerificationService {
         verificationHelper.checkSessionExpiry(verificationEntity,
                 ms.get(MIdentityAccess.email_otp_verification_failed_title),
                 ms.get(MIdentityAccess.email_otp_request_expired_detail));
+
         // Fetch and validate latest OTP
         OtpEntity otpEntity = otpRepo.findFirstByVerificationIdOrderByCreatedAtDesc(verificationEntity.getVerificationId()).orElse(null);
         verificationHelper.validateOtpForVerification(
@@ -376,47 +371,124 @@ public class EmailVerificationService {
         }
         UserEntity userEntity = userEntityEither.getValue();
 
-        if (VerificationIntent.VERIFY_EMAIL.equals(intent)) {
-            userEntity.setIsEmailVerified(true);
-            userEntity.setEmailVerifiedAt(LocalDateTime.now());
-        } else if (VerificationIntent.UPDATE_EMAIL.equals(intent)) {
-            userEntity.setEmail(verificationEntity.getEmail());
-            userEntity.setIsEmailVerified(true);
-            userEntity.setEmailVerifiedAt(LocalDateTime.now());
-        } else {
-            throw new UnsupportedOperationException("Verification Intent " + intent + " not supported for email verification");
-        }
+        applyVerificationChanges(userEntity, intent, verificationEntity.getEmail());
 
-        // Save user entity with retry for concurrent updates
+        // Save with retry for concurrent updates
         try {
-            if (userType.isStaff()) {
-                staffRepo.save((StaffEntity) userEntity);
-            } else if (userType.isPatient()) {
-                patientRepo.save((PatientEntity) userEntity);
-            }
+            saveUserEntity(userEntity, userType);
         } catch (ObjectOptimisticLockingFailureException e) {
             log.warn("Concurrent update conflict during post-verification for userId={}, retrying...", userId);
-            // Retry once by re-fetching and re-applying
             var retryResult = verificationHelper.findUserEntity(userType, facilityId, userId);
             if (retryResult.isError()) {
                 failVerifyOtp(retryResult.getError());
             }
             UserEntity freshEntity = retryResult.getValue();
-            if (VerificationIntent.UPDATE_EMAIL.equals(intent)) {
-                freshEntity.setEmail(verificationEntity.getEmail());
-            }
-            freshEntity.setIsEmailVerified(true);
-            freshEntity.setEmailVerifiedAt(LocalDateTime.now());
-            if (userType.isStaff()) {
-                staffRepo.save((StaffEntity) freshEntity);
-            } else if (userType.isPatient()) {
-                patientRepo.save((PatientEntity) freshEntity);
-            }
+            applyVerificationChanges(freshEntity, intent, verificationEntity.getEmail());
+            saveUserEntity(freshEntity, userType);
         }
     }
 
     //#endregion
 
 
+    //#region Private Helpers
+
+    /**
+     * Builds the EmailVerificationDto for OTP notification.
+     * Throws IllegalStateException if the user entity cannot be found.
+     */
+    private EmailVerificationDto buildEmailVerificationDto(CurrentActor actor, String otp) {
+        var userRes = verificationHelper.findUserEntity(actor.getType(), actor.getFacilityId(), actor.getActorId());
+        if (userRes.isError()) {
+            throw new IllegalStateException("User entity not found for actor: " + actor.getActorId());
+        }
+        String fullName = userRes.getValue().getFullName();
+        int otpExpiryMinutes = idaConfigHelper.getEmailVerificationOtpExpiryMinutes(actor.getFacilityId());
+
+        EmailVerificationDto dto = new EmailVerificationDto();
+        dto.setBase(notificationDtoHelper.buildBaseDto(actor.getFacilityId()));
+        dto.setFullName(fullName);
+        dto.setVerificationCode(otp);
+        dto.setExpiresInMinutes(otpExpiryMinutes);
+        return dto;
+    }
+
+    /**
+     * Schedules OTP notification delivery after the current transaction commits.
+     */
+    private void scheduleOtpNotification(Long otpId, String email, EmailVerificationDto dto) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                sendOtpNotification(otpId, email, dto);
+            }
+        });
+    }
+
+    /**
+     * Sends OTP notification via NotificationSender and tracks delivery status.
+     * Updates OTP entity delivery status to SUBMITTED → DELIVERED or DELIVERY_FAILED.
+     */
+    private void sendOtpNotification(Long otpId, String email, EmailVerificationDto dto) {
+        OtpEntity otpEntity = otpRepo.findById(otpId).orElse(null);
+        if (otpEntity == null) {
+            log.error("OTP entity not found for ID: {}. Skipping delivery.", otpId);
+            return;
+        }
+
+        try {
+            otpEntity.setDeliveryStatus(OtpDeliveryStatus.SUBMITTED);
+            otpRepo.save(otpEntity);
+
+            NotificationRecipient recipient = new NotificationRecipient();
+            recipient.setEmail(email);
+            notificationSender.sendNotificationAsync(
+                    MessageTemplateKeys.ACCOUNT_SETUP_EMAIL_VERIFICATION,
+                    recipient,
+                    dto
+            );
+
+            otpEntity.setDeliveryStatus(OtpDeliveryStatus.DELIVERED);
+            otpRepo.save(otpEntity);
+            log.info("Email OTP notification delivered for OTP ID: {}", otpId);
+        } catch (Exception e) {
+            log.error("Email OTP notification failed for OTP ID: {}", otpId, e);
+            otpEntity.setDeliveryStatus(OtpDeliveryStatus.DELIVERY_FAILED);
+            otpEntity.setDeliveryFailReason(
+                    e.getMessage() != null && e.getMessage().length() > 255
+                            ? e.getMessage().substring(0, 255)
+                            : e.getMessage()
+            );
+            otpRepo.save(otpEntity);
+        }
+    }
+
+    /**
+     * Applies email verification changes to the user entity.
+     * For UPDATE_EMAIL: sets new email + marks verified.
+     * For VERIFY_EMAIL: marks existing email as verified.
+     */
+    private void applyVerificationChanges(UserEntity userEntity, VerificationIntent intent, String newEmail) {
+        if (VerificationIntent.UPDATE_EMAIL.equals(intent)) {
+            userEntity.setEmail(newEmail);
+        } else if (!VerificationIntent.VERIFY_EMAIL.equals(intent)) {
+            throw new UnsupportedOperationException("Verification Intent " + intent + " not supported for email verification");
+        }
+        userEntity.setIsEmailVerified(true);
+        userEntity.setEmailVerifiedAt(LocalDateTime.now());
+    }
+
+    /**
+     * Saves the user entity via the appropriate repository based on user type.
+     */
+    private void saveUserEntity(UserEntity userEntity, UserType userType) {
+        if (userType.isStaff()) {
+            staffRepo.save((StaffEntity) userEntity);
+        } else if (userType.isPatient()) {
+            patientRepo.save((PatientEntity) userEntity);
+        }
+    }
+
+    //#endregion
 
 }

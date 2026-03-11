@@ -12,7 +12,7 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.Comp
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.services.CompleteApptApi;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptVisitRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
-import sentia.aryamba.clinic_mgmt.modules.visitmgmt.models.VisitInternalCategory;
+import sentia.aryamba.clinic_mgmt.modules.visits.common.entities.VisitInternalCategory;
 
 /**
  * Helper service for managing ApptVisitEntity persistence.

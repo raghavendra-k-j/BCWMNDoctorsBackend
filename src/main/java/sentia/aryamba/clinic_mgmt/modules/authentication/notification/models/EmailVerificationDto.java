@@ -2,6 +2,8 @@ package sentia.aryamba.clinic_mgmt.modules.authentication.notification.models;
 
 import lombok.Getter;
 import lombok.Setter;
+import sentia.aryamba.clinic_mgmt.modules.notification.aop.EmailParam;
+import sentia.aryamba.clinic_mgmt.modules.notification.aop.NestedNotificationObject;
 import sentia.aryamba.clinic_mgmt.modules.notification.models.NotificationBaseDto;
 
 /**
@@ -12,9 +14,15 @@ import sentia.aryamba.clinic_mgmt.modules.notification.models.NotificationBaseDt
 @Getter
 public class EmailVerificationDto {
 
+    @NestedNotificationObject
     private NotificationBaseDto base;
+    
+    @EmailParam
     private String fullName;
+    
+    @EmailParam
     private String verificationCode;
-    private String verificationLink;
+    
+    @EmailParam
     private Integer expiresInMinutes;
 }

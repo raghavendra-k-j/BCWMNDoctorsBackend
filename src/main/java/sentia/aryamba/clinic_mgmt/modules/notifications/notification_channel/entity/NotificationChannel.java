@@ -64,8 +64,11 @@ public class NotificationChannel  implements AuditTrackable<NotificationChannel>
     @Column(name = DBConstants.NotificationChannelDBConstants.EMAIL_ENABLED)
     private Boolean notifEmailEnabled  = true;
 
+    @Column(name = DBConstants.NotificationChannelDBConstants.EMAIL_TEMPLATE_ID)
+    private String notifEmailTemplateId;
+
     @Column(name = DBConstants.NotificationChannelDBConstants.INAPP_ENABLED)
-    private Boolean notifInappEnabled  = true;
+    private Boolean notifInappEnabled = true;
 
     @Column(name = DBConstants.DeactivatableColumns.IS_ACTIVE)
     private Boolean isActive = true;

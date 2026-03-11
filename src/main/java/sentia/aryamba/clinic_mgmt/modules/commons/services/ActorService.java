@@ -3,11 +3,18 @@ package sentia.aryamba.clinic_mgmt.modules.commons.services;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import sentia.aryamba.clinic_mgmt.core.utils.AppStrFormatter;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.Actor;
+import sentia.aryamba.clinic_mgmt.modules.commons.models.ActorReference;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffActor;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
+
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -15,7 +22,6 @@ public class ActorService {
 
     private final StaffRepo staffRepo;
     private final PatientRepo patientRepo;
-
 
     /**
      * Get the actor by user type and user ID.
@@ -64,6 +70,74 @@ public class ActorService {
         actor.setId(patient.getPatientId());
         actor.setUserType(UserType.PATIENT);
         actor.setName(patient.getName());
+        return actor;
+    }
+
+    /**
+     * Batch load actors by their references to avoid N+1 queries.
+     * Returns a map keyed by ActorReference.getKey() (format: "userType:userId") for O(1) lookup.
+     * Missing actors are simply not included in the map.
+     */
+    public Map<String, Actor> getActors(@NotNull Collection<ActorReference> references) {
+        if (references == null || references.isEmpty()) {
+            return Collections.emptyMap();
+        }
+
+        Map<String, Actor> result = new HashMap<>();
+
+        // Group by user type for efficient batch loading
+        Map<UserType, Set<String>> idsByType = references.stream()
+                .filter(ref -> ref.getUserType() != null && ref.getUserId() != null)
+                .collect(Collectors.groupingBy(
+                        ActorReference::getUserType,
+                        Collectors.mapping(ActorReference::getUserId, Collectors.toSet())
+                ));
+
+        // Batch load staff
+        Set<String> staffIds = idsByType.get(UserType.STAFF);
+        if (staffIds != null && !staffIds.isEmpty()) {
+            Set<Long> staffLongIds = staffIds.stream()
+                    .map(Long::parseLong)
+                    .collect(Collectors.toSet());
+            List<StaffActor> staffActors = staffRepo.findAllStaffActorByIdIn(staffLongIds);
+            staffActors.forEach(sa -> {
+                Actor actor = toActor(sa);
+                result.put(UserType.STAFF.getValue() + ":" + sa.getStaffId(), actor);
+            });
+        }
+
+        // Batch load patients
+        Set<String> patientIds = idsByType.get(UserType.PATIENT);
+        if (patientIds != null && !patientIds.isEmpty()) {
+            List<PatientEntity> patients = patientRepo.findAllByPatientIdIn(patientIds);
+            patients.forEach(p -> {
+                Actor actor = toActor(p);
+                result.put(UserType.PATIENT.getValue() + ":" + p.getPatientId(), actor);
+            });
+        }
+
+        return result;
+    }
+
+    /**
+     * Convert StaffActor to Actor using AppStrFormatter for name.
+     */
+    private Actor toActor(StaffActor sa) {
+        Actor actor = new Actor();
+        actor.setId(String.valueOf(sa.getStaffId()));
+        actor.setUserType(UserType.STAFF);
+        actor.setName(AppStrFormatter.fullName(sa.getFirstName(), sa.getLastName(), null));
+        return actor;
+    }
+
+    /**
+     * Convert PatientEntity to Actor.
+     */
+    private Actor toActor(PatientEntity p) {
+        Actor actor = new Actor();
+        actor.setId(p.getPatientId());
+        actor.setUserType(UserType.PATIENT);
+        actor.setName(p.getName());
         return actor;
     }
 

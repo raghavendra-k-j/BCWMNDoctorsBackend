@@ -1,6 +1,6 @@
 -- Set environment variables for the inserts
-SET @facility_id = 10000;
-SET @created_by = 10000;
+SET @facility_id = 1001;
+SET @created_by = 1;
 SET @now = NOW();
 
 -- ==============================================================================

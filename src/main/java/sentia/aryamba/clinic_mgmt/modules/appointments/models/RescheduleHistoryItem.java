@@ -6,7 +6,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffActor;
+import sentia.aryamba.clinic_mgmt.modules.commons.models.Actor;
 
 import java.time.LocalDateTime;
 
@@ -30,6 +30,6 @@ public class RescheduleHistoryItem {
 
     private String rescheduleReason;
 
-    private StaffActor rescheduledBy;
+    private Actor rescheduledBy;
     private LocalDateTime rescheduledAt;
 }

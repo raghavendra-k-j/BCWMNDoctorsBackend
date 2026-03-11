@@ -58,7 +58,7 @@ public class TokenAuthService {
     @Transactional
     public StaffLoginRes loginStaffWithToken(RequestMetadata metadata, @NotNull @Valid TokenLoginReq req) {
         // Validate token
-        UserTokenEntity tokenEntity = userTokenService.validateToken(req.getFacilityId(), req.getToken()).filter(UserTokenEntity::isStaffToken).orElseThrow(() -> HttpException.unauthorized(ms.get(MIdentityAccess.login_failed_title), ms.get(MIdentityAccess.invalid_or_expired_token_detail)));
+        UserTokenEntity tokenEntity = userTokenService.findValidToken(req.getFacilityId(), req.getToken()).filter(UserTokenEntity::isStaffToken).orElseThrow(() -> HttpException.unauthorized(ms.get(MIdentityAccess.login_failed_title), ms.get(MIdentityAccess.invalid_or_expired_token_detail)));
 
         // Fetch and validate staff
         StaffEntity staff = staffRepo.findById(tokenEntity.getStaffId()).orElseThrow(() -> new DataIntegrityException("Staff not found: " + tokenEntity.getStaffId()));
@@ -97,7 +97,7 @@ public class TokenAuthService {
     @Transactional
     public PatientLoginRes loginPatientWithToken(RequestMetadata metadata, @NotNull @Valid TokenLoginReq req) {
         // Validate token
-        UserTokenEntity tokenEntity = userTokenService.validateToken(req.getFacilityId(), req.getToken()).filter(UserTokenEntity::isPatientToken).orElseThrow(() -> HttpException.unauthorized(ms.get(MIdentityAccess.login_failed_title), ms.get(MIdentityAccess.invalid_or_expired_token_detail)));
+        UserTokenEntity tokenEntity = userTokenService.findValidToken(req.getFacilityId(), req.getToken()).filter(UserTokenEntity::isPatientToken).orElseThrow(() -> HttpException.unauthorized(ms.get(MIdentityAccess.login_failed_title), ms.get(MIdentityAccess.invalid_or_expired_token_detail)));
 
         // Fetch and validate patient
         PatientEntity patient = patientRepo.findById(tokenEntity.getPatientId()).orElseThrow(() -> new DataIntegrityException("Patient not found: " + tokenEntity.getPatientId()));

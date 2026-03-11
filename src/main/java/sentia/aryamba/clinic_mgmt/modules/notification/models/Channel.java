@@ -8,12 +8,12 @@ import lombok.Getter;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
  * List of messaging channels
+ * Code Review: COMPLETED
  */
 @Getter
 @AllArgsConstructor
@@ -22,10 +22,9 @@ public enum Channel {
     SMS("SMS", "SMS"),
     WHATSAPP("WHATSAPP", "WhatsApp");
 
+    private static final Map<String, Channel> BY_VALUE = Stream.of(values()).collect(Collectors.toMap(Channel::getValue, c -> c));
     private final String value;
     private final String label;
-
-    private static final Map<String, Channel> BY_VALUE = Stream.of(values()).collect(Collectors.toMap(Channel::getValue, c -> c));
 
     @JsonCreator
     public static Channel fromValue(String value) {
@@ -41,11 +40,6 @@ public enum Channel {
         return channel;
     }
 
-    @JsonValue
-    public String getValue() {
-        return value;
-    }
-
     public static List<Channel> fromStrings(List<String> values) {
         if (values == null || values.isEmpty()) {
             return Collections.emptyList();
@@ -53,5 +47,10 @@ public enum Channel {
         return values.stream()
                 .map(Channel::requireFromValue)
                 .collect(Collectors.toList());
+    }
+
+    @JsonValue
+    public String getValue() {
+        return value;
     }
 }
