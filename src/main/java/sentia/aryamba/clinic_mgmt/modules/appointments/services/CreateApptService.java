@@ -20,7 +20,6 @@ import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MApptMgmt;
 import sentia.aryamba.clinic_mgmt.i18n.MError;
 import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptKeys;
-import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptTemplateKeys;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.*;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptConfirmResultDto;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDetails;
@@ -38,8 +37,9 @@ import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.BranchEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.FacilityEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.BranchHelperService;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.FacilityHelper;
-import sentia.aryamba.clinic_mgmt.modules.notification.models.Channel;
-import sentia.aryamba.clinic_mgmt.modules.notification.senders.EmailSender;
+import sentia.aryamba.clinic_mgmt.modules.notification.config.MessageTemplateKeys;
+import sentia.aryamba.clinic_mgmt.modules.notification.models.NotificationRecipient;
+import sentia.aryamba.clinic_mgmt.modules.notification.services.NotificationSender;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.handler.NotificationMessageHandler;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.use_case.NotificationUseCase;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
@@ -97,7 +97,7 @@ public class CreateApptService {
 
     private final NotificationMessageHandler notificationMessageHandler;
     private final ApptMessageDataMapper apptMessageDataMapper;
-    private final EmailSender emailSender;
+    private final NotificationSender notificationSender;
 
 
     /**
@@ -400,14 +400,13 @@ public class CreateApptService {
         // Build base notification dto with common appointment details for email
         ApptBaseNotificationDto baseNotificationDto = notificationDtoMapper.buildBaseDto(eventDto.apptEntity, patient, staff, doctor, eventDto.apptMeetingDto, eventDto.apptPaymentEntity);
 
-        // Get enabled channels for this appointment status
-        var channels = isConfirmed ? apptConfigHelper.getConfirmNotificationChannels(eventDto.apptEntity.getFacilityId()) : apptConfigHelper.getCreateNotificationChannels(eventDto.apptEntity.getFacilityId());
-
-        // Send Email notification if enabled and patient has email
-        if (channels.contains(Channel.EMAIL) && StringUtils.isNotBlank(patient.getEmail())) {
-            String templateKey = isConfirmed ? ApptTemplateKeys.EMAIL_APPT_CONFIRMED_PATIENT : ApptTemplateKeys.EMAIL_APPT_CREATED_PATIENT;
-            emailSender.sendEmailFromTemplate(patient.getEmail(), templateKey, baseNotificationDto);
-        }
+        // Send Email notification via NotificationSender (channel check is handled internally)
+        String notificationCode = isConfirmed ? MessageTemplateKeys.EMAIL_APPT_CONFIRMED_PATIENT : MessageTemplateKeys.EMAIL_APPT_CREATED_PATIENT;
+        NotificationRecipient recipient = new NotificationRecipient();
+        recipient.setEmail(patient.getEmail());
+        recipient.setPhoneNumber(patient.getPhone());
+        recipient.setWhatsappNumber(patient.getWhatsappNo());
+        notificationSender.sendNotification(notificationCode, recipient, baseNotificationDto);
 
         // Send SMS/WhatsApp notification if patient has phone or whatsapp number
         // Note: notificationMessageHandler internally checks if SMS/WhatsApp channels are enabled

@@ -41,10 +41,9 @@
               </p>
 
 
-              <p style="margin: 0 0 8px 0; color: #555555; font-size: 14px; line-height: 1.5;">
-                Access your portal at <a th:href="${loginLink}" href="#" style="color: #2563eb; text-decoration: none;">https://portal.example.com</a>
+              <p style="margin: 14px 0 8px 0; color: #555555; font-size: 14px; line-height: 1.5;">
                 <span th:if="${supportPhoneNumbers != null and !supportPhoneNumbers.empty}">
-                  or call us on <strong th:text="${#strings.listJoin(supportPhoneNumbers, ', ')}">+91 9876543210</strong>
+                  If you need assistance, call us on <strong th:text="${#strings.listJoin(supportPhoneNumbers, ', ')}">+91 9876543210</strong>
                 </span>
               </p>
             </td>

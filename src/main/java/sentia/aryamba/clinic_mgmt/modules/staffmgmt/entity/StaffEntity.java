@@ -116,6 +116,7 @@ public class StaffEntity extends AbstractNotifiableData implements AuditTrackabl
 
     @Lob
     @Convert(converter = MapStringObjectJsonConverter.class)
+    @Column(name = EntityConst.COL_CONSENT_ACCEPTED_META_DATA)
     private Map<String, Object> consentAcceptedMetaData;
     //#endregion
 

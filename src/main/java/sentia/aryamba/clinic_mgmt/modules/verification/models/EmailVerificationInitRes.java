@@ -19,4 +19,5 @@ public class EmailVerificationInitRes {
     private String email;
     private LocalDateTime expiresAt;
     private LocalDateTime nextResendAt;
+    private Long otpExpiryMinutes;
 }

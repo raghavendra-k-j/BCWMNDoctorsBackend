@@ -362,7 +362,7 @@ public class StaffUpsertService {
         }
 
         if (StringUtils.isBlank(staffEntity.getSalutation())) {
-            staffEntity.setSalutation("Dr.");
+            staffEntity.setSalutation("Dr");
         }
         doctorEntity.setSpeciality(doctorDetails.getSpeciality());
         doctorEntity.setQualification(doctorDetails.getQualification());

@@ -210,6 +210,7 @@ public class PatientEntity extends AbstractNotifiableData implements AuditTracka
 
     @Lob
     @Convert(converter = MapStringObjectJsonConverter.class)
+    @Column(name = EntityConst.COL_CONSENT_ACCEPTED_META_DATA)
     private Map<String, Object> consentAcceptedMetaData;
     //#endregion
 

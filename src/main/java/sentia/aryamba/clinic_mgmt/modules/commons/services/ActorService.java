@@ -22,8 +22,6 @@ public class ActorService {
 
     private final StaffRepo staffRepo;
     private final PatientRepo patientRepo;
-    private final AppStrFormatter appStrFormatter;
-
 
     /**
      * Get the actor by user type and user ID.
@@ -128,7 +126,7 @@ public class ActorService {
         Actor actor = new Actor();
         actor.setId(String.valueOf(sa.getStaffId()));
         actor.setUserType(UserType.STAFF);
-        actor.setName(appStrFormatter.fullName(sa.getFirstName(), sa.getLastName(), null));
+        actor.setName(AppStrFormatter.fullName(sa.getFirstName(), sa.getLastName(), null));
         return actor;
     }
 

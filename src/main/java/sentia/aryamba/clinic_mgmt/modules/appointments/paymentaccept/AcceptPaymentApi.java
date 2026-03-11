@@ -16,7 +16,6 @@ import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
 import sentia.aryamba.clinic_mgmt.core.exception.Severity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.config.ApptThreadConfiguration;
-import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptTemplateKeys;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.*;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptConfirmResultDto;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptMeetingDto;
@@ -31,11 +30,11 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.refund.services.PostCance
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.AppSlotBookingHelper;
-import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptConfigHelper;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptConfirmationHelper;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptHelper;
-import sentia.aryamba.clinic_mgmt.modules.notification.models.Channel;
-import sentia.aryamba.clinic_mgmt.modules.notification.senders.EmailSender;
+import sentia.aryamba.clinic_mgmt.modules.notification.config.MessageTemplateKeys;
+import sentia.aryamba.clinic_mgmt.modules.notification.models.NotificationRecipient;
+import sentia.aryamba.clinic_mgmt.modules.notification.services.NotificationSender;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.handler.NotificationMessageHandler;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.use_case.NotificationUseCase;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
@@ -50,7 +49,6 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffHelperService;
 
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.concurrent.ExecutorService;
 
 @Service
@@ -79,9 +77,8 @@ public class AcceptPaymentApi {
 
     private final ApptRefundExecutorService apptRefundExecutorService;
 
-    private final ApptConfigHelper apptConfigHelper;
     private final NotificationMessageHandler notificationMessageHandler;
-    private final EmailSender emailSender;
+    private final NotificationSender notificationSender;
     private final ApptNotificationDtoMapper notificationDtoMapper;
     private final ApptMessageDataMapper apptMessageDataMapper;
 
@@ -248,34 +245,20 @@ public class AcceptPaymentApi {
      * Channels are checked before sending to ensure patient has required contact details.
      */
     private void sendBookingConfirmationNotification(ApptEntity apptEntity, PatientEntity patient, StaffEntity staff, DoctorEntity doctor, ApptPaymentEntity apptPayment, ApptMeetingDto apptMeetingDto) {
-        // Get enabled channels
-        List<Channel> channels = apptConfigHelper.getConfirmNotificationChannels(apptEntity.getFacilityId());
-
         // Build base notification DTO for email (paymentTransactionId is set internally)
         ApptBaseNotificationDto baseNotificationDto = notificationDtoMapper.buildBaseDto(apptEntity, patient, staff, doctor, apptMeetingDto, apptPayment);
 
-        // Send email notification if enabled and patient has email
-        if (channels.contains(Channel.EMAIL) && StringUtils.isNotBlank(patient.getEmail())) {
-            emailSender.sendEmailFromTemplate(patient.getEmail(), ApptTemplateKeys.EMAIL_APPT_CONFIRMED_PATIENT, baseNotificationDto);
-        }
+        // Send Email notification via NotificationSender (channel check is handled internally)
+        NotificationRecipient recipient = new NotificationRecipient();
+        recipient.setEmail(patient.getEmail());
+        recipient.setPhoneNumber(patient.getPhone());
+        recipient.setWhatsappNumber(patient.getWhatsappNo());
+        notificationSender.sendNotification(MessageTemplateKeys.EMAIL_APPT_CONFIRMED_PATIENT, recipient, baseNotificationDto);
 
         // Send SMS/WhatsApp notification if patient has phone or whatsapp
         if (StringUtils.isNotBlank(patient.getPhone()) || StringUtils.isNotBlank(patient.getWhatsappNo())) {
             ApptMessageData apptMessageData = apptMessageDataMapper.bookingConfirmation(apptEntity, patient, staff);
             notificationMessageHandler.triggerNotification(apptMessageData, NotificationUseCase.AppointmentBookingConfirmationPatient, patient.getPhone(), patient.getWhatsappNo());
-        }
-    }
-
-    /**
-     * Sends email notification if channel is enabled and patient has email.
-     *
-     * @deprecated Use {@link #sendBookingConfirmationNotification} instead
-     */
-    @Deprecated
-    private void sendEmailNotificationIfApplicable(PatientEntity patient, ApptBaseNotificationDto baseNotificationDto) {
-        List<Channel> channels = apptConfigHelper.getConfirmNotificationChannels(patient.getFacilityId());
-        if (StringUtils.isNotBlank(patient.getEmail()) && channels.contains(Channel.EMAIL)) {
-            emailSender.sendEmailFromTemplate(patient.getEmail(), ApptTemplateKeys.EMAIL_APPT_CONFIRMED_PATIENT, baseNotificationDto);
         }
     }
 

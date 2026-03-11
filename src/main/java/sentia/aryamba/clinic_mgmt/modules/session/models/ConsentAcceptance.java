@@ -6,6 +6,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.LocalDateTime;
+import java.util.Map;
 
 /**
  * DTO for representing consent acceptance status.
@@ -18,8 +20,9 @@ public class ConsentAcceptance {
 
     /**
      * Current version of the consent document.
+     * TODO: Replace 1 with dynamic value from config or database when implementing consent document management.
      */
-    private Integer currentDocumentVersion;
+    private Integer currentDocumentVersion = 1;
 
     /**
      * Indicates if user has accepted consent.
@@ -58,4 +61,5 @@ public class ConsentAcceptance {
         // Acceptance is needed if the user's accepted version is less than the current document version
         return userAcceptedVersion < currentDocumentVersion;
     }
+
 }

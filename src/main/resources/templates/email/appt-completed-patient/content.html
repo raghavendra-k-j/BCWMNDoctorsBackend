@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Appointment Completed</title>
+</head>
+<body style="margin: 0; padding: 0; background-color: #ffffff; font-family: Arial, Helvetica, sans-serif;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #ffffff;">
+    <tr>
+      <td align="center" style="padding: 24px 16px;">
+        <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border: 1px solid #d4d4d4;">
+
+          <!-- Body Content -->
+          <tr>
+            <td style="padding: 24px 28px;">
+              <p style="margin: 0 0 14px 0; color: #333333; font-size: 15px; line-height: 1.5;">
+                Dear <strong th:text="${patientFullName}">Patient Name</strong>,
+              </p>
+
+              <p style="margin: 0 0 14px 0; color: #333333; font-size: 15px; line-height: 1.5;">
+                Your appointment with Dr. <strong th:text="${doctorFullName}">Doctor Name</strong>
+                on <strong th:text="${apptDate}">10 Mar, 2026</strong>
+                at <strong th:text="${apptTime}">10:30 AM</strong>
+                has been completed.
+              </p>
+
+              <p style="margin: 0 0 14px 0; color: #555555; font-size: 14px; line-height: 1.5;">
+                Thank you for visiting <strong th:text="${facilityName}">Facility Name</strong>.
+                We hope you had a good experience.
+              </p>
+
+              <!-- View Appointment CTA -->
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td align="left" style="padding: 6px 0;">
+                    <a th:href="${patientApptLink}" href="#" style="display: inline-block; padding: 10px 20px; background-color: #2563eb; color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 600;">
+                      View Appointment Summary
+                    </a>
+                  </td>
+                </tr>
+              </table>
+
+              <p style="margin: 14px 0 0 0; color: #555555; font-size: 14px; line-height: 1.5;">
+                View your appointment summary at
+                <a th:href="${patientApptLink}" href="#" style="color: #2563eb; text-decoration: none;">your appointment page</a>
+                <span th:if="${supportPhoneNumbers != null and !supportPhoneNumbers.empty}">
+                  or call us on <strong th:text="${#strings.listJoin(supportPhoneNumbers, ', ')}">+91 9876543210</strong>
+                </span>
+              </p>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          [[#include:shared/footer]]
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

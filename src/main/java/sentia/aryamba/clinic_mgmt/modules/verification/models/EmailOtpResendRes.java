@@ -17,4 +17,5 @@ import java.time.LocalDateTime;
 public class EmailOtpResendRes {
     private String actionId;
     private LocalDateTime nextResendAt;
+    private Long otpExpiryMinutes;
 }

@@ -111,12 +111,16 @@ public class EmailVerificationService {
         // Calculate next resend timing
         long initialDelaySeconds = rateLimitService.getInitialResendDelay(actor.getFacilityId(), req.getIntent());
 
+        // Get OTP expiry config for response
+        Long otpExpiryMinutes = (long) idaConfigHelper.getEmailVerificationOtpExpiryMinutes(actor.getFacilityId());
+
         // Prepare Response
         EmailVerificationInitRes res = new EmailVerificationInitRes();
         res.setActionId(verificationEntity.getActionId());
         res.setEmail(verificationEntity.getEmail());
         res.setExpiresAt(verificationEntity.getExpiresAt());
         res.setNextResendAt(LocalDateTime.now().plusSeconds(initialDelaySeconds));
+        res.setOtpExpiryMinutes(otpExpiryMinutes);
 
         // Build notification and schedule after commit
         EmailVerificationDto dto = buildEmailVerificationDto(actor, otpEntity.getOtp());
@@ -246,10 +250,14 @@ public class EmailVerificationService {
         EmailVerificationDto dto = buildEmailVerificationDto(actor, newOtp.getOtp());
         scheduleOtpNotification(newOtp.getVerificationOtpId(), verificationEntity.getEmail(), dto);
 
+        // Get OTP expiry config for response
+        Long otpExpiryMinutes = (long) idaConfigHelper.getEmailVerificationOtpExpiryMinutes(actor.getFacilityId());
+
         // Prepare response
         EmailOtpResendRes res = new EmailOtpResendRes();
         res.setActionId(verificationEntity.getActionId());
         res.setNextResendAt(LocalDateTime.now().plusSeconds(resendCheck.getNextDelaySeconds()));
+        res.setOtpExpiryMinutes(otpExpiryMinutes);
 
         log.info("OTP resent for actionId={} attempt={}", verificationEntity.getActionId(), resendCheck.getCurrentAttempt());
         return res;

@@ -23,10 +23,7 @@
               </p>
 
               <p style="margin: 0 0 14px 0; color: #555555; font-size: 14px; line-height: 1.5;">
-                You can now access your schedule, patient list, and consultation portal at
-                <a th:href="${loginLink}" href="#" style="color: #2563eb; text-decoration: none;">
-                  <span th:text="${loginLink}">https://portal.example.com</span>
-                </a>.
+                You can now access your schedule, patient list, and consultation portal.
               </p>
 
               <!-- CTA Button -->
@@ -41,9 +38,8 @@
               </table>
 
               <p style="margin: 14px 0 8px 0; color: #555555; font-size: 14px; line-height: 1.5;">
-                Access your portal at <a th:href="${loginLink}" href="#" style="color: #2563eb; text-decoration: none;">https://portal.example.com</a>
                 <span th:if="${supportPhoneNumbers != null and !supportPhoneNumbers.empty}">
-                  or call us on <strong th:text="${#strings.listJoin(supportPhoneNumbers, ', ')}">+91 9876543210</strong>
+                  If you need assistance, call us on <strong th:text="${#strings.listJoin(supportPhoneNumbers, ', ')}">+91 9876543210</strong>
                 </span>
               </p>
             </td>

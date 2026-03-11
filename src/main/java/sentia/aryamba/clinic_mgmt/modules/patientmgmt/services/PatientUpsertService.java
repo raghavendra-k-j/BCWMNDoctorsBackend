@@ -297,7 +297,7 @@ public class PatientUpsertService {
         AccountCreatedPatientDto accountCreatedPatientDto = new AccountCreatedPatientDto();
         accountCreatedPatientDto.setBase(notificationDtoHelper.buildBaseDto(patientEntity.getFacilityId()));
         accountCreatedPatientDto.setPatientId(patientEntity.getPatientId());
-        accountCreatedPatientDto.setPatientFullName(patientEntity.getName());
+        accountCreatedPatientDto.setPatientFullName(patientEntity.getFullName());
         accountCreatedPatientDto.setLoginLink(appLinkService.getTokenLoginUrl(patientEntity.getFacilityId(), userToken.getToken()));
 
         // Send notification after transaction commits
@@ -373,7 +373,7 @@ public class PatientUpsertService {
         AccountCreatedPatientDto accountCreatedPatientDto = new AccountCreatedPatientDto();
         accountCreatedPatientDto.setBase(notificationDtoHelper.buildBaseDto(patientEntity.getFacilityId()));
         accountCreatedPatientDto.setPatientId(patientEntity.getPatientId());
-        accountCreatedPatientDto.setPatientFullName(patientEntity.getName());
+        accountCreatedPatientDto.setPatientFullName(patientEntity.getFullName());
         accountCreatedPatientDto.setLoginLink(accountSetupUrl);
 
         // Send email notification with login token after transaction commits
