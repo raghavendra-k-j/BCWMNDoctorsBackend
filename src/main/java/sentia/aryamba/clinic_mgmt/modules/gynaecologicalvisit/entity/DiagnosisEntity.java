@@ -8,8 +8,6 @@ import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
 import sentia.aryamba.clinic_mgmt.modules.commons.entities.AuditableEntity;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.constants.DiagnosisConstants;
-import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.constants.ExaminationConstants;
-import sentia.aryamba.clinic_mgmt.modules.patientvisit.constants.VisitHistoryConstants;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -41,7 +39,7 @@ public class DiagnosisEntity extends AuditableEntity
     private String visitType;
 
     @Column(name = DiagnosisConstants.DIAG_ID)
-    private Integer diagId;
+    private Integer diagCode;
 
     @Column(name = DiagnosisConstants.DIAG_NAME)
     private String diagnosisName;

@@ -16,6 +16,7 @@ public class VisitHistoryConstants {
     public static final String COL_VHIS_VISIT_TYPE = "vhis_visit_type";
     public static final String COL_VHIS_VISIT_CATEGORY = "vhis_visit_category";
     public static final String COL_VHIS_VISIT_ID ="vhis_visit_id";
+    public static final String COL_VHIS_PARENT_VISIT_ID ="vhis_parent_visit_id";
     public static final String COL_VHIS_VISIT_DATE ="vhis_visit_date";
     public static final String COL_VHIS_VISIT_TIME ="vhis_visit_time";
 

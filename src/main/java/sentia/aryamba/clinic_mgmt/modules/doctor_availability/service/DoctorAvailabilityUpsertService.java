@@ -81,9 +81,11 @@ public class DoctorAvailabilityUpsertService {
     @Transactional
     private ResEither<HttpError, DoctorAvailability> doUpdatePatient(CurrentStaff actor, DoctorAvailabilityUpsertReq req, DoctorUpsertContext ctx) {
         // Perform Db Uniqueness Validation
-        var validationError = performUniquenessValidation(req);
-        if (validationError != null) {
-            return ResEither.error(validationError);
+        if(!ctx.isUpdate()) {
+            var validationError = performUniquenessValidation(req);
+            if (validationError != null) {
+                return ResEither.error(validationError);
+            }
         }
 
         // Build the Patient Entity

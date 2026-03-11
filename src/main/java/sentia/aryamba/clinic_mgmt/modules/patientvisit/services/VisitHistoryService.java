@@ -142,6 +142,7 @@ public class VisitHistoryService {
         entity.setVisitType(req.getVisitType());
         entity.setVisitDate(req.getVisitDate());
         entity.setVisitTime(req.getVisitTime());
+        entity.setParentVisitId(req.getParentVisitId());
 
 
         entity.setCreatedAt(req.getCreatedAt());
