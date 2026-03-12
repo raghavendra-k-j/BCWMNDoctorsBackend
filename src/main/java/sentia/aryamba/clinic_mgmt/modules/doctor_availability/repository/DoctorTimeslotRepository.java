@@ -57,4 +57,20 @@ WHERE d.doctorId = :doctorId
     List<DoctorTimeslot> findBySlotDateAndIsActiveTrue(LocalDate date);
 
     List<DoctorTimeslot> findBySlotDateAndIsActiveFalse(LocalDate date);
+
+
+        boolean existsByDoctorIdAndSlotStartBetweenAndIsBookedTrueAndIsActiveTrue(
+                Long doctorId,
+                LocalDateTime start,
+                LocalDateTime end
+        );
+
+    boolean existsByDoctorIdAndStatusAndIsActiveTrueAndSlotStartBetween(
+            Long doctorId,
+            String status,
+            LocalDateTime end,
+            LocalDateTime start
+    );
+
+
 }

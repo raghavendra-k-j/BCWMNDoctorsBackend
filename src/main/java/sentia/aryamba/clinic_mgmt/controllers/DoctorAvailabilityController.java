@@ -61,4 +61,6 @@ public class DoctorAvailabilityController {
         DoctorAvailabilityDetails res = doctorAvailabilityUpsertService.upsertDocAvailability(staff, req);
         return ResponseEntity.ok(res);
     }
+
+
 }
