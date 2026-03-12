@@ -33,7 +33,7 @@ public class DoctorTimeSlotController {
         return ResponseEntity.ok(res);
     }
 
-    @GetMapping("/booked-slots")
+    @GetMapping("/is-slots-booked")
     public ResponseEntity<Boolean> checkBookedSlots(
             @RequestParam Long doctorId,
             @RequestParam LocalDateTime startDateTime,
