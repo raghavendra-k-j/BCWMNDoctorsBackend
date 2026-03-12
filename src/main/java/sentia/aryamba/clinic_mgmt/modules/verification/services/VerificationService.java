@@ -8,7 +8,6 @@ import sentia.aryamba.clinic_mgmt.modules.passwordreset.services.OtpVerification
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.security.services.OtpGenerator;
-import sentia.aryamba.clinic_mgmt.modules.security.services.PasswordService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.RequestMetadata;
 import sentia.aryamba.clinic_mgmt.modules.session.models.forget_password.ChannelType;
 import sentia.aryamba.clinic_mgmt.modules.session.models.forget_password.OTPSessionResponse;
@@ -50,7 +49,7 @@ public class VerificationService {
                     throw new InvalidChannelTypeException();
                 }
             }
-            log.debug("Initiating Forget Password with {} {} {}", recipient, userType.getValue(), channelType);
+            log.debug("Initiating Mobile Verification with {} {} {}", recipient, userType.getValue(), channelType);
             //[Note], have hardcoded the facilityId as 0L by default,
             // if facilityId need to consider for logic, parameter to be added in the Request Model.
             Long facilityId = 0L;
@@ -67,7 +66,7 @@ public class VerificationService {
                     prerequisite.setStaffId(staffId);
                     prerequisite.setFacilityId(facilityId);
                     prerequisite.setMetadata(metadata);
-                    Boolean isSuccess = otpVerificationService.sendOtpToRecipient(prerequisite);
+                    Boolean isSuccess = otpVerificationService.sendOtpToRecipient(prerequisite, "MobileVerification");
                     if (isSuccess) {
                         log.info("OTP is sent to Staff {}", recipient);
                         String otpSessionId = writeNewRowInVerification(prerequisite, intent);
@@ -92,7 +91,7 @@ public class VerificationService {
                     prerequisite.setPatientId(patientId);
                     prerequisite.setFacilityId(facilityId);
                     prerequisite.setMetadata(metadata);
-                    Boolean isSuccess = otpVerificationService.sendOtpToRecipient(prerequisite);
+                    Boolean isSuccess = otpVerificationService.sendOtpToRecipient(prerequisite, "MobileVerification");
                     if (isSuccess) {
                         log.info("OTP is sent to Patient {}", recipient);
                         String otpSessionId = writeNewRowInVerification(prerequisite, intent);

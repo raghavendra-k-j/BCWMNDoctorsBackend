@@ -8,14 +8,14 @@
       {
         "varId": 1,
         "varDesc": "One-time password generated for mobile number verification",
-        "varType": "text",
+        "varType": "TEXT",
         "varRef": "ENTITY_COLUMN_NAME",
         "varValue": "otp"
       },
       {
         "varId": 2,
         "varDesc": "Copycode",
-        "varType": "button",
+        "varType": "BUTTON",
         "varRef": "ENTITY_COLUMN_NAME",
         "varValue": "otp"
       }
@@ -24,16 +24,16 @@
       {
         "varId": 1,
         "varDesc": "One-time password generated for mobile number verification",
-        "varType": "text",
+        "varType": "TEXT",
         "varRef": "ENTITY_COLUMN_NAME",
         "varValue": "otp"
       },
       {
         "varId": 2,
         "description": "Duration",
-        "varType": "button",
+        "varType": "TEXT",
         "varRef": "ENTITY_COLUMN_NAME",
-        "varValue": "duration"
+        "varValue": "otpValidityMinutes"
       }
     ]
   }
