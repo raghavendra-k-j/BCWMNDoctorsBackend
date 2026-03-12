@@ -30,7 +30,7 @@ public enum UserType {
     @JsonCreator
     public static UserType fromValue(String value) {
         if (value == null || value.isBlank()) return null;
-        return VALUES_MAP.get(value);
+        return VALUES_MAP.get(value.toUpperCase());
     }
 
     public static UserType requireFromValue(String value) {
