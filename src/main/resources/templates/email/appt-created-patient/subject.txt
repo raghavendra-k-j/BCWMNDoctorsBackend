@@ -1,1 +1,1 @@
-Appointment Confirmation - [[${facilityName}]]
+Action required – payment pending

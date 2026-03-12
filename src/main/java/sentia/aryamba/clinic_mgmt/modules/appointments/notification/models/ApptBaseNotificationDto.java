@@ -71,4 +71,10 @@ public class ApptBaseNotificationDto {
 
     @EmailParam
     private String staffJoinMeetingLink;
+
+    @EmailParam
+    private String patientReportsLink;
+
+    @EmailParam
+    private String staffReportsLink;
 }

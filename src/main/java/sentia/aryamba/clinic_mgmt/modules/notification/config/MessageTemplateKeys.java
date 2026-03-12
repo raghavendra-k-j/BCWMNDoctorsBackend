@@ -10,6 +10,11 @@ public final class MessageTemplateKeys {
     public static final String ACCOUNT_CREATED_STAFF = "REG_DOCTOR_STAFF";
     public static final String ACCOUNT_SETUP_EMAIL_VERIFICATION = "OTP_FIRST_TIME";
 
+
+    public static final String APPT_CREATED_PATIENT = "PAYMENT_INITIATE_ONLINE";
+    public static final String APPT_CONFIRMED_PATIENT = "APPT_BOOK_CONFIRM_PATIENT";
+
+
     //#region Verification Templates
 
     public static final String EMAIL_VERIFICATION = "email.verification";
