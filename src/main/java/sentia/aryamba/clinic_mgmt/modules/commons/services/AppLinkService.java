@@ -65,6 +65,14 @@ public class AppLinkService {
         return URLUtils.buildUrl(getBaseUrl(facilityId), "/pay/appointments/" + apptId, null);
     }
 
+    public String getApptStaffReportsUrl(Long facilityId, Long apptId) {
+        return URLUtils.buildUrl(getBaseUrl(facilityId), "/admin/patient-report-upload/" + apptId, null);
+    }
+
+    public String getApptPatientReportsUploadUrl(Long facilityId, Long apptId) {
+        return URLUtils.buildUrl(getBaseUrl(facilityId), "/patient/upload-report/" + apptId, null);
+    }
+
     /**
      * Returns the staff login URL for the given facility.
      */

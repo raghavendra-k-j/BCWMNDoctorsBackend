@@ -5,6 +5,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
+import sentia.aryamba.clinic_mgmt.modules.appointments.notification.models.ApptBaseNotificationDto;
 import sentia.aryamba.clinic_mgmt.modules.authentication.notification.models.AccountCreatedPatientDto;
 import sentia.aryamba.clinic_mgmt.modules.authentication.notification.models.AccountCreatedStaffDto;
 import sentia.aryamba.clinic_mgmt.modules.authentication.notification.models.EmailVerificationDto;
@@ -68,6 +69,86 @@ public class NotificationTest {
         dto.setVerificationCode("847291");
         dto.setExpiresInMinutes(15);
         notificationSender.sendNotification(MessageTemplateKeys.ACCOUNT_SETUP_EMAIL_VERIFICATION, recipient, dto);
+    }
+
+
+    @Test
+    void sendPaymentPendingNotification() {
+        NotificationRecipient recipient = new NotificationRecipient();
+        recipient.setEmail("raghavendra.kj@bluecrimson.in");
+
+        ApptBaseNotificationDto dto = new ApptBaseNotificationDto();
+        dto.setBase(notificationDtoHelper.buildBaseDto(TESTING_FACILITY_ID));
+
+        dto.setPatientFullName("Ms. Sanjana Sharma");
+        dto.setDoctorFullName("Dr. Rahul Sharma");
+        dto.setApptDate("15 Mar, 2026");
+        dto.setApptTime("11:30 AM");
+        dto.setTotalAmountDisplay("₹750.00");
+        dto.setHoldExpiresMinutes(30);
+        dto.setHoldExpiresDateTime("15 Mar, 2026 12:00 PM");
+        dto.setPaymentLink("https://example.com/pay/abc123");
+        dto.setPatientApptLink("https://example.com/appt/xyz789");
+        notificationSender.sendNotification(MessageTemplateKeys.APPT_CREATED_PATIENT, recipient, dto);
+    }
+
+
+    @Test
+    void sendAppointmentConfirmed_Paid() {
+        NotificationRecipient recipient = new NotificationRecipient();
+        recipient.setEmail("raghavendra.kj@bluecrimson.in");
+
+        ApptBaseNotificationDto dto = new ApptBaseNotificationDto();
+        dto.setBase(notificationDtoHelper.buildBaseDto(TESTING_FACILITY_ID));
+
+        // Common fields
+        dto.setPatientFullName("Ms. Sanjana Sharma");
+        dto.setDoctorFullName("Dr. Rahul Sharma");
+        dto.setApptDate("20 Mar, 2026");
+        dto.setApptTime("09:45 AM");
+        dto.setPatientApptLink("https://example.com/appt/xyz789");
+        dto.setPatientJoinMeetingLink("https://meet.example.com/abc123");
+        dto.setPatientReportsLink("https://example.com/upload/xyz789");
+
+        // Paid appointment details
+        dto.setIsFreeAppointment(false);
+        dto.setTotalAmountDisplay("₹1,250.00");
+        dto.setPaymentTransactionId("TXN987654321");
+
+        notificationSender.sendNotification(
+                MessageTemplateKeys.APPT_CONFIRMED_PATIENT,
+                recipient,
+                dto
+        );
+    }
+
+    @Test
+    void sendAppointmentConfirmed_Free() {
+        NotificationRecipient recipient = new NotificationRecipient();
+        recipient.setEmail("raghavendra.kj@bluecrimson.in");
+
+        ApptBaseNotificationDto dto = new ApptBaseNotificationDto();
+        dto.setBase(notificationDtoHelper.buildBaseDto(TESTING_FACILITY_ID));
+
+        // Common fields
+        dto.setPatientFullName("Mr. Amit Kumar");
+        dto.setDoctorFullName("Dr. Priya Singh");
+        dto.setApptDate("22 Mar, 2026");
+        dto.setApptTime("03:15 PM");
+        dto.setPatientApptLink("https://example.com/appt/abc456");
+        dto.setPatientJoinMeetingLink("https://meet.example.com/def456");
+        dto.setPatientReportsLink("https://example.com/upload/abc456");
+
+        // Free appointment – no payment fields
+        dto.setIsFreeAppointment(true);
+        dto.setTotalAmountDisplay(null);
+        dto.setPaymentTransactionId(null);
+
+        notificationSender.sendNotification(
+                MessageTemplateKeys.APPT_CONFIRMED_PATIENT,
+                recipient,
+                dto
+        );
     }
 
 }

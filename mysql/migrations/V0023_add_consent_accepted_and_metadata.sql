@@ -48,3 +48,9 @@ WHERE tac_accepted_at IS NOT NULL;
 UPDATE patient
 SET tac_accepted = 1
 WHERE tac_accepted_at IS NOT NULL;
+
+
+ALTER TABLE `patient`
+CHANGE COLUMN `tac_accepted_version` `tac_accepted_version` INT NULL DEFAULT NULL AFTER `tac_accepted`,
+CHANGE COLUMN `tac_accepted_at` `tac_accepted_at` DATETIME NULL DEFAULT NULL AFTER `tac_accepted_version`;
+

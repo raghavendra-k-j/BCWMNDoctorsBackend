@@ -85,6 +85,10 @@ public class ApptNotificationDtoMapper {
         dto.setPatientApptLink(appLinkService.getPatientApptUrl(appt.getFacilityId(), appt.getApptId()));
         dto.setStaffApptLink(appLinkService.getStaffApptUrl(appt.getFacilityId(), appt.getApptId()));
 
+        // Report Upload Links
+        dto.setStaffReportsLink(appLinkService.getApptStaffReportsUrl(appt.getFacilityId(), appt.getApptId()));
+        dto.setPatientReportsLink(appLinkService.getApptPatientReportsUploadUrl(appt.getFacilityId(), appt.getApptId()));
+
         // Meeting Links
         if (meetingDto != null) {
             var patientParticipant = meetingDto.getPatientParticipant();

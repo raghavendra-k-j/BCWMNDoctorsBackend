@@ -6,88 +6,78 @@
   <title>Appointment Confirmed</title>
 </head>
 <body style="margin: 0; padding: 0; background-color: #ffffff; font-family: Arial, Helvetica, sans-serif;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #ffffff;">
-    <tr>
-      <td align="center" style="padding: 24px 16px;">
-        <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border: 1px solid #d4d4d4;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #ffffff;">
+  <tr>
+    <td align="center" style="padding: 24px 16px;">
+      <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border: 1px solid #d4d4d4;">
 
-          <!-- Body Content -->
-          <tr>
-            <td style="padding: 24px 28px;">
-              <p style="margin: 0 0 14px 0; color: #333333; font-size: 15px; line-height: 1.5;">
-                Dear <strong th:text="${patientFullName}">Patient Name</strong>,
+        <!-- Body Content -->
+        <tr>
+          <td style="padding: 24px 28px;">
+            <!-- Salutation -->
+            <p style="margin: 0 0 14px 0; color: #333333; font-size: 15px; line-height: 1.5;">
+              Dear <strong th:text="${patientFullName}">Patient Name</strong>,
+            </p>
+
+            <!-- Appointment confirmation -->
+            <p style="margin: 0 0 14px 0; color: #333333; font-size: 15px; line-height: 1.5;">
+              Your appointment with <strong th:text="${doctorFullName}">Doctor Name</strong> on
+              <strong th:text="${apptDate}">10 Mar, 2026</strong> at
+              <strong th:text="${apptTime}">10:30 AM</strong> is confirmed.
+            </p>
+
+            <!-- Payment details section (only if payment was completed) -->
+            <th:block th:if="${!isFreeAppointment and totalAmountDisplay != null}">
+              <p style="margin: 0 0 14px 0; color: #555555; font-size: 14px; line-height: 1.5;">
+                Amount paid: <strong th:text="${totalAmountDisplay}">₹500.00</strong>
+                <span th:if="${paymentTransactionId != null}">
+                  <br/>Transaction ID: <strong th:text="${paymentTransactionId}">TXN123456</strong>
+                </span>
               </p>
+            </th:block>
 
-              <!-- Paid appointment confirmation -->
-              <th:block th:if="${!isFreeAppointment}">
-                <p style="margin: 0 0 14px 0; color: #333333; font-size: 15px; line-height: 1.5;">
-                  Your payment of <strong th:text="${totalAmountDisplay}">₹500.00</strong>
-                  for the appointment with Dr. <strong th:text="${doctorFullName}">Doctor Name</strong>
-                  on <strong th:text="${apptDate}">10 Mar, 2026</strong>
-                  at <strong th:text="${apptTime}">10:30 AM</strong>
-                  has been received successfully.
-                </p>
-
-                <p th:if="${paymentTransactionId != null}" style="margin: 0 0 14px 0; color: #555555; font-size: 14px; line-height: 1.5;">
-                  Transaction ID: <strong th:text="${paymentTransactionId}">pay_1234567890</strong>.
-                  Your appointment is confirmed.
-                </p>
-              </th:block>
-
-              <!-- Free appointment confirmation -->
-              <th:block th:if="${isFreeAppointment}">
-                <p style="margin: 0 0 14px 0; color: #333333; font-size: 15px; line-height: 1.5;">
-                  Your appointment with Dr. <strong th:text="${doctorFullName}">Doctor Name</strong>
-                  on <strong th:text="${apptDate}">10 Mar, 2026</strong>
-                  at <strong th:text="${apptTime}">10:30 AM</strong>
-                  is confirmed.
-                </p>
-              </th:block>
-
-              <!-- Meeting link button (only for online visits) -->
-              <th:block th:if="${patientJoinMeetingLink != null}">
-                <p style="margin: 0 0 6px 0; color: #555555; font-size: 14px; line-height: 1.5;">
-                  Please join a few minutes early and keep prior reports handy.
-                </p>
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-                  <tr>
-                    <td align="left" style="padding: 6px 0;">
-                      <a th:href="${patientJoinMeetingLink}" href="#" style="display: inline-block; padding: 10px 20px; background-color: #2563eb; color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 600;">
-                        Join Meeting
-                      </a>
-                    </td>
-                  </tr>
-                </table>
-              </th:block>
-
-              <!-- View Appointment CTA -->
+            <!-- Join Meeting button (only for online visits) -->
+            <th:block th:if="${patientJoinMeetingLink != null}">
+              <p style="margin: 14px 0 6px 0; color: #555555; font-size: 14px; line-height: 1.5;">
+                Please join a few minutes early and keep prior reports handy.
+              </p>
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
                 <tr>
                   <td align="left" style="padding: 6px 0;">
-                    <a th:href="${patientApptLink}" href="#" style="display: inline-block; padding: 10px 20px; background-color: #2563eb; color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 600;">
-                      View Appointment
+                    <a th:href="${patientJoinMeetingLink}" href="#" style="display: inline-block; padding: 10px 20px; background-color: #2563eb; color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 600;">
+                      Join Meeting
                     </a>
                   </td>
                 </tr>
               </table>
+            </th:block>
 
-              <p style="margin: 14px 0 0 0; color: #555555; font-size: 14px; line-height: 1.5;">
-                View your appointment at
-                <a th:href="${patientApptLink}" href="#" style="color: #2563eb; text-decoration: none;">your appointment page</a>
-                <span th:if="${supportPhoneNumbers != null and !supportPhoneNumbers.empty}">
-                  or call us on <strong th:text="${#strings.listJoin(supportPhoneNumbers, ', ')}">+91 9876543210</strong>
-                  for rescheduling or cancellations.
-                </span>
-              </p>
-            </td>
-          </tr>
+            <!-- Upload reports link (text only) – placed below the meeting button -->
+            <p th:if="${patientReportsLink != null}" style="margin: 14px 0 6px 0; color: #555555; font-size: 14px; line-height: 1.5;">
+              You may upload recent reports or scans before the visit:
+              <a th:href="${patientReportsLink}" href="#" style="color: #2563eb; text-decoration: none;">Upload here</a>.
+            </p>
 
-          <!-- Footer -->
-          [[#include:shared/footer]]
+            <!-- View appointment link (text only) -->
+            <p style="margin: 14px 0 6px 0; color: #555555; font-size: 14px; line-height: 1.5;">
+              View your appointment details at
+              <a th:href="${patientApptLink}" href="#" style="color: #2563eb; text-decoration: none;">your appointment page</a>.
+            </p>
 
-        </table>
-      </td>
-    </tr>
-  </table>
+            <!-- Rescheduling / cancellation support (text only) -->
+            <p th:if="${supportPhoneNumbers != null and !supportPhoneNumbers.empty}" style="margin: 0 0 0 0; color: #555555; font-size: 14px; line-height: 1.5;">
+              For rescheduling or cancellations, call us on
+              <strong th:text="${#strings.listJoin(supportPhoneNumbers, ', ')}">+91 9876543210</strong>.
+            </p>
+          </td>
+        </tr>
+
+        <!-- Footer -->
+        [[#include:shared/footer]]
+
+      </table>
+    </td>
+  </tr>
+</table>
 </body>
 </html>
