@@ -4,10 +4,14 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.QueryApptListRes;
+import sentia.aryamba.clinic_mgmt.modules.appointments.projs.ApptListItemProj;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.service.TimeSlotGenerationService;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.service.TimeSlotService;
 import sentia.aryamba.clinic_mgmt.modules.doctortimeslots.models.DoctorTimeSlotCancelResponse;
 import sentia.aryamba.clinic_mgmt.modules.doctortimeslots.services.DoctorTimeSlotUpsertService;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 
@@ -34,13 +38,27 @@ public class DoctorTimeSlotController {
     }
 
     @GetMapping("/is-slots-booked")
-    public ResponseEntity<Boolean> checkBookedSlots(
+    public ResponseEntity<Boolean> checkBookedSlots(HttpServletRequest request,
             @RequestParam Long doctorId,
             @RequestParam LocalDateTime startDateTime,
             @RequestParam LocalDateTime endDateTime) {
 
-        boolean booked = timeSlotService.areSlotsBooked(doctorId, startDateTime, endDateTime);
-
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
+        boolean booked = timeSlotService.areSlotsBooked(actor,doctorId, startDateTime, endDateTime);
         return ResponseEntity.ok(booked);
     }
+
+    @GetMapping("/confirmed-appointments")
+    public ResponseEntity<List<ApptListItemProj>> getConfirmedAppointments(HttpServletRequest request,
+            @RequestParam Long doctorId,
+            @RequestParam LocalDateTime startTime,
+            @RequestParam LocalDateTime endTime) {
+
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
+        List<ApptListItemProj> appts =
+                timeSlotService.getConfirmedAppointments(actor,doctorId, startTime, endTime);
+
+        return ResponseEntity.ok(appts);
+    }
+
 }

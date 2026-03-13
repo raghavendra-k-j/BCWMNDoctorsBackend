@@ -137,7 +137,7 @@ public class DoctorAvailabilityServiceImpl implements DoctorAvailabilityService 
 
             for (LocalDate date : validDates) {
 
-                List<LocalDateTime[]> breaks = parseBreakSlots(availability.getBreakSlots(),date);
+                List<BreakSlotDTO> breaks = parseBreakSlots(availability.getBreakSlots(),date);
 
 
                 LocalDateTime slotStart = date.atTime(availability.getStartTime());
@@ -175,9 +175,13 @@ public class DoctorAvailabilityServiceImpl implements DoctorAvailabilityService 
         }
     }
 
-    private boolean isInBreak(List<LocalDateTime[]> breaks, LocalDateTime start, LocalDateTime end) {
-        for (LocalDateTime[] b : breaks) {
-            if ((start.isAfter(b[0]) || start.equals(b[0])) && start.isBefore(b[1])) {
+    private boolean isInBreak(List<BreakSlotDTO> breaks, LocalDateTime start, LocalDateTime end) {
+        for (BreakSlotDTO b : breaks) {
+
+            LocalDateTime startDateTime = LocalDateTime.parse(b.getStart());
+            LocalDateTime endDateTime = LocalDateTime.parse(b.getEnd());
+
+            if ((start.isAfter(startDateTime) || start.equals(startDateTime)) && start.isBefore(endDateTime)) {
                 return true;
             }
         }
@@ -199,9 +203,10 @@ public class DoctorAvailabilityServiceImpl implements DoctorAvailabilityService 
         return breaks;
     }
 */
-    private List<LocalDateTime[]> parseBreakSlots(List<BreakSlotDTO> breakSlots,LocalDate date) {
+    private List<BreakSlotDTO> parseBreakSlots(List<BreakSlotDTO> breakSlots,LocalDate date) {
         if (breakSlots == null ) return Collections.emptyList();
-        List<LocalDateTime[]> breaks = new ArrayList<>();
+//        List<LocalDateTime[]> breaks = new ArrayList<>();
+        List<BreakSlotDTO> breaks = new ArrayList<>();
        /* for (String b : breakSlots.split(",")) {
             String[] parts = b.trim().split("-");
             if (parts.length == 2) {
@@ -215,9 +220,11 @@ public class DoctorAvailabilityServiceImpl implements DoctorAvailabilityService 
         /*breaks.add(new LocalDateTime[]{
                 LocalDateTime.parse(breakSlots.get(0).getStart()),
                 LocalDateTime.parse(breakSlots.get(0).getEnd())});*/
-        breaks.add(new LocalDateTime[]{
+      /*  breaks.add(new LocalDateTime[]{
                 date.atTime(LocalTime.parse(breakSlots.get(0).getStart())),
-                date.atTime(LocalTime.parse(breakSlots.get(0).getEnd()))});
+                date.atTime(LocalTime.parse(breakSlots.get(0).getEnd())),breakSlots.get(0).getLabel()});*/
+
+        breaks.add(new BreakSlotDTO(breaks.get(0).getDay(),breaks.get(0).getStart(),breaks.get(0).getEnd(),breaks.get(0).getLabel()));
         return breaks;
     }
 }

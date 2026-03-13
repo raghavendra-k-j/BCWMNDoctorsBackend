@@ -16,7 +16,9 @@ import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MPatientMgmt;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
 import sentia.aryamba.clinic_mgmt.modules.authentication.notification.models.AccountCreatedPatientDto;
+import sentia.aryamba.clinic_mgmt.modules.commons.entities.RhFactor;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AppLinkService;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.commons.utils.DateFns;
@@ -27,10 +29,12 @@ import sentia.aryamba.clinic_mgmt.modules.notification.services.NotificationSend
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.handler.NotificationMessageHandler;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.use_case.NotificationUseCase;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientStatusEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientDetails;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientSignUpResponse;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientStatusRepo;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.services.IDAConfigHelper;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
@@ -66,6 +70,7 @@ public class PatientUpsertService {
     private final NotificationMessageHandler notificationMessageHandler;
     private final NotificationDtoHelper notificationDtoHelper;
     private final NotificationSender notificationSender;
+    private final PatientStatusRepo patientStatusRepo;
 
     //#region Error Handlers
     private HttpException failCreatePatient(HttpError error) {
@@ -249,8 +254,12 @@ public class PatientUpsertService {
             auditHelperService.auditUpdates(savedEntity, oldPatientEntity, actor);
         }
 
+//        insert to patient status tabel if patient has risk
+        persistPatientStatus(patientEntity.getPatientId(),patientEntity.getAge(), patientEntity.getBloodRhFactor());
+
         return savedEntity;
     }
+
 
     @Transactional
     private synchronized String generateNewPatientId(Long branchId, Long facilityId) {
@@ -471,5 +480,23 @@ public class PatientUpsertService {
     }
 
     //#endregion
+
+    private void persistPatientStatus(String patientId, Integer age, RhFactor rhFactor) {
+
+        PatientStatusEntity entity = new PatientStatusEntity();
+        entity.setPatientId(patientId);
+        entity.setStatus("Reg");
+        if(age > 65 || (rhFactor != null && rhFactor.equals("RH-")))
+            entity.setHasRiks(true);
+        else
+            entity.setHasRiks(false);
+        entity.setPregnancyNumber(0);
+
+
+        // 4. Save
+        PatientStatusEntity saved = patientStatusRepo.save(entity);
+
+    }
+
 
 }

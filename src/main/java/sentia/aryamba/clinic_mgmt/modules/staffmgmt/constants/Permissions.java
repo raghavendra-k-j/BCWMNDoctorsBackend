@@ -70,6 +70,8 @@ public final class Permissions {
     // Doctor Availability Management
     public static final String DOCTOR_AVAILABILITY_VIEW = "doctor_availability_view";
     public static final String DOCTOR_AVAILABILITY_CREATE = "doctor_availability_create";
+    public static final String DOCTOR_AVAILABILITY_EDIT = "doctor_availability_edit";
+    public static final String DOCTOR_AVAILABILITY_DELETE = "doctor_availability_delete";
 
     // Doctor Unavailability
     public static final String DOCTOR_UNAVAILABILITY_VIEW = "doctor_unavailability_view";

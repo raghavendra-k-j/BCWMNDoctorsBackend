@@ -1,7 +1,6 @@
 package sentia.aryamba.clinic_mgmt.modules.doctor_availability.service;
 
 import jakarta.validation.Valid;
-import jakarta.validation.ValidationException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,6 +21,7 @@ import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 
@@ -33,9 +33,8 @@ public class DoctorAvailabilityUpsertService {
     private final StaffAccessService staffAccessService;
     private final AuditHelperService auditHelperService;
     private final AppMessageSource ms;
-    private final DoctorAvailHelperService patientHelperService;
-    private final DocAvailDetailHelper patientDetailHelper;
-    private final DoctorAvailabilityRepository patientRepo;
+    private final DocAvailDetailHelper docAvaiDetailHelper;
+    private final DoctorAvailabilityRepository doctorAvailabilityRepository;
     private final TimeSlotGenerationService timeSlotGenerationService;
     private final DoctorAvailabilityHelperService doctorAvailabilityHelperService;
 
@@ -50,7 +49,7 @@ public class DoctorAvailabilityUpsertService {
 
         // Permission Check
         if (ctx.isUpdate()) {
-//            staffAccessService.checkPermission(actor, Permissions.DOCTOR_AVAILABILITY_EDIT);
+            staffAccessService.checkPermission(actor, Permissions.DOCTOR_AVAILABILITY_EDIT);
             //TODO: Removed this permission. Since editing availability functionality is not there in UI.
         } else {
             staffAccessService.checkPermission(actor, Permissions.DOCTOR_AVAILABILITY_CREATE);
@@ -58,73 +57,65 @@ public class DoctorAvailabilityUpsertService {
 
         // Fetch Active Patient for Update
         if (ctx.isUpdate()) {
-            DoctorAvailability existingPatient = doctorAvailabilityHelperService.findActiveByIdInScopeOrThrow(actor, req.getDoctorAvailabilityId());
-            ctx.setExistingDoctorAvailability(existingPatient);
+            DoctorAvailability doctorAvailability = doctorAvailabilityHelperService.findActiveByIdInScopeOrThrow(actor, req.getDoctorAvailabilityId());
+            ctx.setExistingDoctorAvailability(doctorAvailability);
         }
 
         // Do Update
-        ResEither<HttpError, DoctorAvailability> upsertEither = doUpdatePatient(actor, req, ctx);
+        ResEither<HttpError, DoctorAvailability> upsertEither = doUpdateAvailability(actor, req, ctx);
         if (upsertEither.isError()) {
             String title = ctx.isUpdate() ? ms.get(MDoctorAvailability.update_doctor_availability_failed_title) : ms.get(MDoctorAvailability.create_doctor_availability_failed_title);
             throw HttpException.fromError(title, upsertEither.getError());
         }
 
 
-
         // Build and Return patient Detail
         DoctorAvailability savedEntity = upsertEither.getValue();
-        if(!ctx.isUpdate())
+        if (!ctx.isUpdate())
             timeSlotGenerationService.generateDoctorTimeslotsAsync(actor);
-        return patientDetailHelper.buildPatientDetailsFromEntity(savedEntity);
+        return docAvaiDetailHelper.buildPatientDetailsFromEntity(savedEntity);
     }
 
     @Transactional
-    private ResEither<HttpError, DoctorAvailability> doUpdatePatient(CurrentStaff actor, DoctorAvailabilityUpsertReq req, DoctorUpsertContext ctx) {
+    private ResEither<HttpError, DoctorAvailability> doUpdateAvailability(CurrentStaff actor, DoctorAvailabilityUpsertReq req, DoctorUpsertContext ctx) {
         // Perform Db Uniqueness Validation
-        if(!ctx.isUpdate()) {
+//        if (!ctx.isUpdate()) {
             var validationError = performUniquenessValidation(req);
             if (validationError != null) {
                 return ResEither.error(validationError);
             }
-        }
+//        }
 
         // Build the Patient Entity
-        DoctorAvailability oldPatientEntity = ctx.isUpdate() ? ctx.getExistingDoctorAvailability().clone() : null;
+        DoctorAvailability oldEntity = ctx.isUpdate() ? ctx.getExistingDoctorAvailability().clone() : null;
 
-/*//       26Nov2025 Arpitha
-        if(!ctx.isUpdate())
-        {
-            Long patientId = generateNewPatientId(actor.getBranchId(),actor.getFacilityId());
-            req.setPatientId(patientId);
-        }*/
 
-        DoctorAvailability patientEntity = buildPatientEntity(req, ctx);
+        DoctorAvailability availabilityEntity = buildAvailabilityEntity(req, ctx);
 
         // Persist Patient Entity
-        patientEntity = patientRepo.save(patientEntity);
+        availabilityEntity = doctorAvailabilityRepository.save(availabilityEntity);
 
         // Audit Changes
         if (ctx.isUpdate()) {
-            auditHelperService.auditUpdates(patientEntity, oldPatientEntity, actor);
+            auditHelperService.auditUpdates(availabilityEntity, oldEntity, actor);
         }
 
-        return ResEither.value(patientEntity);
+        return ResEither.value(availabilityEntity);
     }
 
 
     // Build Patient Entity from Request and Context
-    private DoctorAvailability buildPatientEntity(DoctorAvailabilityUpsertReq req, DoctorUpsertContext ctx) {
+    private DoctorAvailability buildAvailabilityEntity(DoctorAvailabilityUpsertReq req, DoctorUpsertContext ctx) {
         DoctorAvailability entity = ctx.isUpdate() ? ctx.getExistingDoctorAvailability() : new DoctorAvailability();
 
         CurrentStaff actor = ctx.getActor();
         if (!ctx.isUpdate()) {
-//            entity.setAvailabilityId(req.getDoctorAvailabilityId()); AUto increment column
             entity.setFacilityId(actor.getFacilityId());
             // TODO: Branch Id logic is not clear, so not setting it now
             entity.setBranchId(2000L); // TODO: Remove it once branch logic is clear
             entity.setCreatedBy(actor.getId());
         }
-        entity.setUpdatedBy(actor.getId());;
+        entity.setUpdatedBy(actor.getId());
         entity.setDoctorId(req.getDoctorId());
 
         // Basic Fields
@@ -148,27 +139,59 @@ public class DoctorAvailabilityUpsertService {
 
     private HttpError performUniquenessValidation(DoctorAvailabilityUpsertReq req) {
 
-        List<DoctorAvailability> existingAvailability = patientRepo
-                .findOverlappingAvailabilities(req.getDoctorId(), req.getEffectiveFrom(), req.getEffectiveTo(),req.getStartTime(),req.getEndTime());
+        List<DoctorAvailability> existingAvailability = doctorAvailabilityRepository
+                .findOverlappingAvailabilities(req.getDoctorId(), req.getEffectiveFrom(), req.getEffectiveTo(), req.getStartTime(), req.getEndTime(), req.getDoctorAvailabilityId());
 
-        if(existingAvailability!=null && existingAvailability.size()>0) {
+        if (existingAvailability != null && existingAvailability.size() > 0) {
             boolean dayConflict = existingAvailability.stream().anyMatch(existing ->
                     existing.getDayOfWeek()
                             .stream()
-                            .anyMatch(req.getDayOfWeek()::contains)
-            );
+                            .anyMatch(req.getDayOfWeek()::contains));
 
             if (dayConflict) {
                 return HttpError.conflict("Availability overlaps with existing schedule");
-//                throw new ValidationException("Availability overlaps with existing schedule");
             }
         }
 
-        /*if (exists) {
-            return HttpError.conflict(ms.get(MDoctorAvailability.doctoravailability_exists_for_selecteddates_details));
+        return null;
+    }
+
+
+    public DoctorAvailabilityDetails deleteDoctorAvailability(CurrentStaff actor, Long doctorId, Long availabilityId) {
+        // Permission Check
+        staffAccessService.checkPermission(actor, Permissions.DOCTOR_AVAILABILITY_DELETE);
+        DoctorAvailabilityDetails doctorAvailabilityDetails = new DoctorAvailabilityDetails();
+
+
+        // Fetch Availability
+        DoctorAvailability doctorAvailabilityEntity = doctorAvailabilityRepository.findByDoctorIdAndAvailabilityIdAndIsActiveTrue(doctorId, availabilityId);
+
+        if (Boolean.TRUE.equals(doctorAvailabilityEntity.getIsActive())) {
+
+
+            // Clone old entity for audit
+            DoctorAvailability oldEntity = doctorAvailabilityEntity.clone();
+
+            // Deactivate
+            LocalDateTime now = LocalDateTime.now();
+            doctorAvailabilityEntity.setIsActive(false);
+            doctorAvailabilityEntity.setInactivatedAt(now);
+            doctorAvailabilityEntity.setUpdatedBy(actor.getId());
+
+            // Persist Patient
+            doctorAvailabilityEntity = doctorAvailabilityRepository.save(doctorAvailabilityEntity);
+
+            // TODO: Cascade deactivation to related entities if needed
+
+            // Audit Changes
+            auditHelperService.auditUpdates(doctorAvailabilityEntity, oldEntity, actor);
+
+            // Build and Return Patient Details
+            doctorAvailabilityDetails = docAvaiDetailHelper.buildDoctorNonWorkingDaysFromId(doctorAvailabilityEntity.getDoctorId(), doctorAvailabilityEntity.getAvailabilityId());
 
         }
-*/
-        return null;
+
+        return doctorAvailabilityDetails;
+
     }
 }

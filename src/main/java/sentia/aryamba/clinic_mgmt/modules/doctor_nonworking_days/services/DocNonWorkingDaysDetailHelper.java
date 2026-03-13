@@ -191,78 +191,6 @@ public class DocNonWorkingDaysDetailHelper {
         return buildNonWorkingDetailsFromEntity(doctorNonWorkingDaysOpt.orElse(null));
     }
 
-    /*public List<DoctorNonworkingDaysDetails> buildDoctorNonWorkingDaysFromId(Long doctorId, Long batchId) {
-        if (doctorId  == null || batchId == null) {
-            return null;
-        }
-        Optional<List<DoctorNonWorkingDay>> patientOpt = doctorNonWorkingDayRepository.findByDoctorIdAndBatchId(doctorId,batchId);
-        return buildNonWorkingDetailsFromEntityList(patientOpt.orElse(null));
-    }*/
-
-/*
-    public List<DoctorNonworkingDaysDetails> buildNonWorkingDetailsFromEntityList(List<DoctorNonWorkingDay> entityList) {
-        List<DoctorNonworkingDaysDetails> nonworkingDaysDetailsList = new ArrayList<>();
-        if (entityList == null) {
-            return null;
-        }
-        for(DoctorNonWorkingDay entity : entityList)
-        {
-        DoctorNonworkingDaysDetails details = new DoctorNonworkingDaysDetails();
-
-        // IDs
-        details.setLeaveId(entity.getLeaveId());
-        details.setLeaveDate(entity.getLeaveDate());
-        details.setBranchId(entity.getBranchId());
-
-        // Basic Info
-        details.setDoctorId(entity.getDoctorId());
-        details.setFromTime(entity.getFromDateTime());
-        details.setToTime(entity.getToDateTime());
-        details.setDescription(entity.getDescription());
-
-
-       */
-/* // Audit Info
-        details.setCreatedAt(entity.getCreatedAt());
-        details.setUpdatedAt(entity.getUpdatedAt());
-
-        Long createdById = entity.getCreatedBy();
-        Long updatedById = entity.getUpdatedBy();
-
-        Set<Long> actorIds = new HashSet<>(2);
-        if (createdById != null) actorIds.add(createdById);
-        if (updatedById != null) actorIds.add(updatedById);
-        var actors = staffActorService.findAllByIds(actorIds);
-
-        details.setCreator(createdById != null ? actors.get(createdById) : null);
-        details.setUpdater(updatedById != null ? actors.get(updatedById) : null);*//*
-
-
-            nonworkingDaysDetailsList.add(details);
-
-            }
-
-        return nonworkingDaysDetailsList;
-    }
-*/
-
-
-
-    /*public List<DoctorNonworkingDaysDetails> buildPatientDetailsFromIdold(Long doctorId, Long batchId) {
-        if (doctorId == null || batchId == null) {
-            return Collections.emptyList();
-        }
-
-        Optional<List<DoctorNonWorkingDay>> daysOpt =
-                doctorNonWorkingDayRepository.findByDoctorIdAndBatchId(doctorId, batchId);
-
-        List<DoctorNonWorkingDay> days = daysOpt.orElse(Collections.emptyList());
-
-        return mergeLeaveDays(days);
-    }
-*/
-
-
     public List<DoctorNonworkingDaysDetails> buildScopedNonWorkingDaysDetailsById(Long branchId, Long doctorId,Long batchId) {
         if (  doctorId == null) {
             return null;
@@ -271,9 +199,6 @@ public class DocNonWorkingDaysDetailHelper {
                 doctorNonWorkingDayRepository.findByBranchIdAndDoctorIdAndBatchIdAndIsActiveTrue(2000L,doctorId,batchId);
 
         return mergeLeaveDays(currentNonWorkingOpt);
-       /* return currentNonWorkingOpt.stream()
-                .map(this::mapToNonWorkingDetails)
-                .collect(Collectors.toList());*/
 
     }
 

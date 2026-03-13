@@ -10,6 +10,7 @@ import sentia.aryamba.clinic_mgmt.modules.doctor_availability.models.DoctorAvail
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.models.DoctorAvailabilityUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.service.DoctorAvailabilityUpsertService;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.service.AvailabilityService;
+import sentia.aryamba.clinic_mgmt.modules.doctor_nonworking_days.models.DoctorNonworkingDaysDetails;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.CompleteVisitDetailsDTO;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.VisitHistoryUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
@@ -62,5 +63,11 @@ public class DoctorAvailabilityController {
         return ResponseEntity.ok(res);
     }
 
-
+    @PostMapping("/{doctorId}/{availabilityId}/delete")
+    @Operation(summary = "Delete doctor availability", description = "Delete doctor availability")
+    public ResponseEntity<DoctorAvailabilityDetails> deleteDoctorAvailability(HttpServletRequest request, @PathVariable("doctorId") Long doctorId, @PathVariable("availabilityId") Long availabilityId) {
+        CurrentStaff actor = currentActorService.requireFromRequest(request);
+        var doctorAvailabilityDetails = doctorAvailabilityUpsertService.deleteDoctorAvailability(actor, doctorId, availabilityId);
+        return ResponseEntity.ok(doctorAvailabilityDetails);
+    }
 }

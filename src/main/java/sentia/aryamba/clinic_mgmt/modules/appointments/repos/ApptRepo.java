@@ -201,4 +201,18 @@ public interface ApptRepo extends JpaRepository<ApptEntity, Long> {
             LIMIT 1
             """)
     Optional<ApptEntity> findLastCompletedAppointmentByPatientId(@Param("patientId") String patientId);
+
+    @Query("""
+        SELECT a
+        FROM ApptEntity a
+        WHERE a.doctorId = :doctorId
+        AND a.status = sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus.CONFIRMED
+        AND a.startsAt < :endTime
+        AND a.endsAt > :startTime
+    """)
+    List<ApptEntity> findConfirmedAppointmentsBetween(
+            Long doctorId,
+            LocalDateTime startTime,
+            LocalDateTime endTime
+    );
 }
