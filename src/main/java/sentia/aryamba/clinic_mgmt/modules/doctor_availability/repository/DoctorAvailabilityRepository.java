@@ -43,7 +43,7 @@ WHERE a.doctorId = :doctorId
   AND :endDate >= a.effectiveFrom
   AND :startTime < a.endTime
   AND :endTime > a.startTime
-  AND (a.availabilityId = null || a.availabilityId = 0 || a.availabilityId != :availabilityId)
+  AND (a.availabilityId IS NULL OR a.availabilityId = 0 OR a.availabilityId != :availabilityId)
 """)
     List<DoctorAvailability> findOverlappingAvailabilities(
             @Param("doctorId") Long doctorId,
