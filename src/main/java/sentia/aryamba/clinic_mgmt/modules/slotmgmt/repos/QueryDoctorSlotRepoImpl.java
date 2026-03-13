@@ -6,40 +6,28 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.text.StringSubstitutor;
 import org.springframework.stereotype.Repository;
+import sentia.aryamba.clinic_mgmt.constants.EntityConst;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedDbRes;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.constants.PatientConst;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.constants.DoctorSlotConst;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.entity.SlotStatus;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.projs.DoctorSlotsProj;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.specs.QueryDoctorSlotsSpecs;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.DoctorConst;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.StaffConst;
-import sentia.aryamba.clinic_mgmt.constants.EntityConst;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.constants.PatientConst;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
-/**
- * Repository implementation for querying available doctor time slots with filtering and pagination.
- *
- * <p>Retrieves doctors with their available time slots by joining doctor_timeslots, doctor, and staff tables.
- * Supports filtering by time range, facility, and search criteria. Aggregates multiple slots per doctor into JSON arrays.
- *
- * @see QueryDoctorSlotsSpecs for available filter options
- * @see DoctorSlotsProj for the projection structure
- */
 @Repository
 @RequiredArgsConstructor
 @Slf4j
 public class QueryDoctorSlotRepoImpl implements QueryDoctorSlotRepo {
 
-    private final EntityManager em;
-
-    /**
-     * Data query template that retrieves doctor information with aggregated slots.
-     * Uses JSON_ARRAYAGG to combine multiple time slots per doctor into a single row.
-     */
+    private static final Pattern SALUTATION_PATTERN = Pattern.compile("^([A-Za-z]+)\\.?\\s+(.+)$");
     private static final String DATA_QUERY_TEMPLATE = """
             SELECT
               s.${staffId} AS doctorId,
@@ -72,10 +60,6 @@ public class QueryDoctorSlotRepoImpl implements QueryDoctorSlotRepo {
                      d.${speciality}, d.${yearsOfExperience}
             ORDER BY s.${staffId}
             """;
-
-    /**
-     * Count query for pagination. Returns total number of distinct doctors matching the criteria.
-     */
     private static final String COUNT_QUERY_TEMPLATE = """
             SELECT COUNT(DISTINCT ds.${doctorId})
             FROM ${doctorSlotTbl} ds
@@ -88,10 +72,6 @@ public class QueryDoctorSlotRepoImpl implements QueryDoctorSlotRepo {
               AND s.${accountSetupCompleted} = true
               ${additionalWhere}
             """;
-
-    /**
-     * Base placeholder mappings for column and table names used in query templates.
-     */
     private static final Map<String, String> BASE_PLACEHOLDERS = Map.ofEntries(
             Map.entry("staffId", StaffConst.COL_STAFF_ID),
             Map.entry("salutation", StaffConst.COL_SALUTATION),
@@ -115,33 +95,46 @@ public class QueryDoctorSlotRepoImpl implements QueryDoctorSlotRepo {
             Map.entry("status", DoctorSlotConst.COL_STATUS),
             Map.entry("isActive", EntityConst.COL_IS_ACTIVE)
     );
-
     private static final String SEARCH_FRAGMENT = """
              AND (
+               s.${staffId} = :staffId OR
                LOWER(s.${firstName}) LIKE :searchLike OR
                LOWER(s.${lastName}) LIKE :searchLike OR
+               LOWER(CONCAT(s.${firstName}, ' ', s.${lastName})) LIKE :searchLike OR
                LOWER(s.${email}) LIKE :searchLike OR
                s.${phone} LIKE :searchLike
+               ${salutationFragment}
             )
             """;
-
+    // Appended inside the search OR block when a salutation is detected
+    private static final String SALUTATION_FRAGMENT = """
+             OR (
+               LOWER(s.${salutation}) = :detectedSalutation AND (
+                 LOWER(s.${firstName}) LIKE :nameAfterSalutationLike OR
+                 LOWER(s.${lastName}) LIKE :nameAfterSalutationLike OR
+                 LOWER(CONCAT(s.${firstName}, ' ', s.${lastName})) LIKE :nameAfterSalutationLike
+               )
+             )
+            """;
     private static final String FACILITY_FRAGMENT = " AND s.${facilityId} = :facilityId";
+    private final EntityManager em;
 
-    /**
-     * Queries available doctor slots with optional filters and pagination.
-     *
-     * @param specs query specifications including filters, time range, and pagination params
-     * @return paginated result containing doctors with their available slots
-     */
     @Override
     public PagedDbRes<DoctorSlotsProj> queryDoctorSlots(QueryDoctorSlotsSpecs specs) {
         specs.normalizePageParams();
 
-        boolean needsSearch = specs.getSearchQuery() != null && !specs.getSearchQuery().isBlank();
+        String rawSearch = specs.getSearchQuery();
+        boolean needsSearch = rawSearch != null && !rawSearch.isBlank();
         boolean hasFacilityId = specs.getFacilityId() != null;
 
-        Map<String, String> placeholders = buildPlaceholders(needsSearch, hasFacilityId);
-        Map<String, Object> queryParams = buildQueryParams(specs, needsSearch, hasFacilityId);
+        // Resolve salutation match before building placeholders
+        Matcher salutationMatcher = needsSearch
+                ? SALUTATION_PATTERN.matcher(rawSearch.trim())
+                : null;
+        boolean hasSalutation = salutationMatcher != null && salutationMatcher.matches();
+
+        Map<String, String> placeholders = buildPlaceholders(needsSearch, hasFacilityId, hasSalutation);
+        Map<String, Object> queryParams = buildQueryParams(specs, needsSearch, hasFacilityId, hasSalutation, salutationMatcher);
 
         String dataQuery = StringSubstitutor.replace(DATA_QUERY_TEMPLATE, placeholders);
         String countQuery = StringSubstitutor.replace(COUNT_QUERY_TEMPLATE, placeholders);
@@ -152,10 +145,7 @@ public class QueryDoctorSlotRepoImpl implements QueryDoctorSlotRepo {
         return new PagedDbRes<>(results, total);
     }
 
-    /**
-     * Builds placeholder map with dynamic WHERE clause fragments based on active filters.
-     */
-    private Map<String, String> buildPlaceholders(boolean needsSearch, boolean hasFacilityId) {
+    private Map<String, String> buildPlaceholders(boolean needsSearch, boolean hasFacilityId, boolean hasSalutation) {
         Map<String, String> placeholders = new HashMap<>(BASE_PLACEHOLDERS);
         StringBuilder additionalWhere = new StringBuilder();
 
@@ -163,17 +153,22 @@ public class QueryDoctorSlotRepoImpl implements QueryDoctorSlotRepo {
             additionalWhere.append(StringSubstitutor.replace(FACILITY_FRAGMENT, BASE_PLACEHOLDERS));
         }
         if (needsSearch) {
-            additionalWhere.append(StringSubstitutor.replace(SEARCH_FRAGMENT, BASE_PLACEHOLDERS));
+            // Resolve the inner salutation fragment first, then inject into SEARCH_FRAGMENT
+            Map<String, String> searchPh = new HashMap<>(BASE_PLACEHOLDERS);
+            searchPh.put("salutationFragment",
+                    hasSalutation ? StringSubstitutor.replace(SALUTATION_FRAGMENT, BASE_PLACEHOLDERS) : "");
+            additionalWhere.append(StringSubstitutor.replace(SEARCH_FRAGMENT, searchPh));
         }
 
         placeholders.put("additionalWhere", additionalWhere.toString());
         return placeholders;
     }
 
-    /**
-     * Builds query parameter map from specifications.
-     */
-    private Map<String, Object> buildQueryParams(QueryDoctorSlotsSpecs specs, boolean needsSearch, boolean hasFacilityId) {
+    private Map<String, Object> buildQueryParams(QueryDoctorSlotsSpecs specs,
+                                                 boolean needsSearch,
+                                                 boolean hasFacilityId,
+                                                 boolean hasSalutation,
+                                                 Matcher salutationMatcher) {
         Map<String, Object> params = new HashMap<>();
         params.put("status", SlotStatus.AVAILABLE.getValue());
         params.put("startsAt", specs.getStartsAt());
@@ -183,16 +178,27 @@ public class QueryDoctorSlotRepoImpl implements QueryDoctorSlotRepo {
         if (hasFacilityId) {
             params.put("facilityId", specs.getFacilityId());
         }
+
         if (needsSearch) {
-            params.put("searchLike", "%" + specs.getSearchQuery().toLowerCase() + "%");
+            String searchQuery = specs.getSearchQuery().trim();
+
+            // ID search — strip leading '#' if present
+            String staffIdQuery = searchQuery.startsWith("#")
+                    ? searchQuery.substring(1)
+                    : searchQuery;
+            params.put("staffId", staffIdQuery);
+            params.put("searchLike", "%" + searchQuery.toLowerCase() + "%");
+
+            // Salutation-aware params
+            if (hasSalutation) {
+                params.put("detectedSalutation", salutationMatcher.group(1).trim().toLowerCase());
+                params.put("nameAfterSalutationLike", "%" + salutationMatcher.group(2).trim().toLowerCase() + "%");
+            }
         }
 
         return params;
     }
 
-    /**
-     * Executes data query with pagination and maps results to projection objects.
-     */
     private List<DoctorSlotsProj> executeDataQuery(String sql, Map<String, Object> params,
                                                    QueryDoctorSlotsSpecs specs) {
         Query query = em.createNativeQuery(sql);
@@ -204,21 +210,18 @@ public class QueryDoctorSlotRepoImpl implements QueryDoctorSlotRepo {
         List<Object[]> rows = query.getResultList();
 
         return rows.stream().map(row -> new DoctorSlotsProj(
-                ((Number) row[0]).longValue(), //doctorId
-                (String) row[1], //salutation
-                (String) row[2], //firstName
-                (String) row[3], //lastName
-                (String) row[4], //profilePictureUrl
-                (Boolean) row[5], //showProfilePicture
-                (String) row[6], //specialization
-                (Integer) row[7], //yearsOfExperience
-                (String) row[8]) //slotsJson
+                ((Number) row[0]).longValue(),
+                (String) row[1],
+                (String) row[2],
+                (String) row[3],
+                (String) row[4],
+                (Boolean) row[5],
+                (String) row[6],
+                (Integer) row[7],
+                (String) row[8])
         ).toList();
     }
 
-    /**
-     * Executes count query for pagination total.
-     */
     private Long executeCountQuery(String sql, Map<String, Object> params) {
         Query query = em.createNativeQuery(sql);
         params.forEach(query::setParameter);

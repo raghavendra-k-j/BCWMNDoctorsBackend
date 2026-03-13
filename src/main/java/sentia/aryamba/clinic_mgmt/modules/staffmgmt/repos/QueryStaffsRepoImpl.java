@@ -17,6 +17,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.StringJoiner;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static sentia.aryamba.clinic_mgmt.core.utils.JPAQueries.applyPagingIfFinite;
 
@@ -25,6 +27,8 @@ import static sentia.aryamba.clinic_mgmt.core.utils.JPAQueries.applyPagingIfFini
 public class QueryStaffsRepoImpl implements QueryStaffsRepo {
 
     private final EntityManager em;
+
+    private static final Pattern SALUTATION_PATTERN = Pattern.compile("^([A-Za-z]+)\\.?\\s+(.+)$");
 
     private static final String QUERY_DATA_TPL = """
             SELECT new ${staffListItemClass}(
