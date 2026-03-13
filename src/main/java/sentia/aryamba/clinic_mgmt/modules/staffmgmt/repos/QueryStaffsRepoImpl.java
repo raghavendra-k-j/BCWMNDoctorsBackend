@@ -77,13 +77,27 @@ public class QueryStaffsRepoImpl implements QueryStaffsRepo {
 
         if (filters.containsKey("searchQuery")) {
             joiner.add("AND (")
+                    // ID search
+                    .add("s.staffId = :staffId OR")
+                    // Standard field searches
                     .add("LOWER(s.firstName) LIKE LOWER(CONCAT('%', :searchQuery, '%')) OR")
                     .add("LOWER(s.lastName) LIKE LOWER(CONCAT('%', :searchQuery, '%')) OR")
                     .add("LOWER(CONCAT(s.firstName, ' ', s.lastName)) LIKE LOWER(CONCAT('%', :searchQuery, '%')) OR")
                     .add("LOWER(s.username) LIKE LOWER(CONCAT('%', :searchQuery, '%')) OR")
                     .add("LOWER(s.email) LIKE LOWER(CONCAT('%', :searchQuery, '%')) OR")
-                    .add("LOWER(s.phone) LIKE LOWER(CONCAT('%', :searchQuery, '%'))")
-                    .add(")");
+                    .add("LOWER(s.phone) LIKE LOWER(CONCAT('%', :searchQuery, '%'))");
+
+            // Salutation-aware name search — only added when input matches "Dr Rahul", "Ms. Sanjana Sharma" etc.
+            if (filters.containsKey("detectedSalutation")) {
+                joiner.add("OR (LOWER(s.salutation) = LOWER(:detectedSalutation)")
+                        .add("AND (")
+                        .add("LOWER(s.firstName) LIKE LOWER(CONCAT('%', :nameAfterSalutation, '%')) OR")
+                        .add("LOWER(s.lastName) LIKE LOWER(CONCAT('%', :nameAfterSalutation, '%')) OR")
+                        .add("LOWER(CONCAT(s.firstName, ' ', s.lastName)) LIKE LOWER(CONCAT('%', :nameAfterSalutation, '%'))")
+                        .add("))");
+            }
+
+            joiner.add(")");
         }
 
         if (filters.containsKey("isActive")) {
@@ -115,8 +129,24 @@ public class QueryStaffsRepoImpl implements QueryStaffsRepo {
         filters.put("facilityId", req.getFacilityId());
 
         if (StringUtils.isNotBlank(req.getSearchQuery())) {
-            filters.put("searchQuery", req.getSearchQuery());
+            String searchQuery = req.getSearchQuery().trim();
+            filters.put("searchQuery", searchQuery);
+
+            // ID search — strip leading '#' if present
+            String staffIdQuery = searchQuery.startsWith("#")
+                    ? searchQuery.substring(1)
+                    : searchQuery;
+            filters.put("staffId", staffIdQuery);
+
+            // Salutation-aware name search
+            // Handles: "Dr Rahul", "Dr. Rahul Sharma", "Ms. Sanjana" etc.
+            Matcher salutationMatcher = SALUTATION_PATTERN.matcher(searchQuery);
+            if (salutationMatcher.matches()) {
+                filters.put("detectedSalutation", salutationMatcher.group(1).trim());
+                filters.put("nameAfterSalutation", salutationMatcher.group(2).trim());
+            }
         }
+
         if (req.getIsActive() != null) {
             filters.put("isActive", req.getIsActive());
         }
