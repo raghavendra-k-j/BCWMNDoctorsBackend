@@ -6,6 +6,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import sentia.aryamba.clinic_mgmt.modules.appointments.notification.models.ApptBaseNotificationDto;
+import sentia.aryamba.clinic_mgmt.modules.appointments.notification.models.ApptRescheduledPatientDto;
 import sentia.aryamba.clinic_mgmt.modules.authentication.notification.models.AccountCreatedPatientDto;
 import sentia.aryamba.clinic_mgmt.modules.authentication.notification.models.AccountCreatedStaffDto;
 import sentia.aryamba.clinic_mgmt.modules.authentication.notification.models.EmailVerificationDto;
@@ -174,6 +175,51 @@ public class NotificationTest {
 
         // Send APPT_CONFIRMED_PATIENT notification
         notificationSender.sendNotification(MessageTemplateKeys.APPT_CONFIRMED_PATIENT, recipient, dto);
+    }
+
+    /**
+     * Test: Appointment Rescheduled Event Notification
+     * Scenario: Appointment is rescheduled to a new time slot.
+     * This tests the notification sent when appointment is rescheduled with old and new timing details.
+     */
+    @Test
+    void sendAppointmentRescheduledEvent() {
+        NotificationRecipient recipient = new NotificationRecipient();
+        recipient.setEmail("raghavendra.kj@bluecrimson.in");
+        recipient.setPhoneNumber("+919876543210");
+        recipient.setWhatsappNumber("+919876543210");
+
+        // Build base appointment DTO with new appointment details
+        ApptBaseNotificationDto baseDto = new ApptBaseNotificationDto();
+        baseDto.setBase(notificationDtoHelper.buildBaseDto(TESTING_FACILITY_ID));
+
+        // Patient and Doctor details
+        baseDto.setPatientFullName("Mr. Vikram Singh");
+        baseDto.setDoctorFullName("Dr. Priya Sharma");
+
+        // New appointment timing
+        baseDto.setApptDate("05 Apr, 2026");
+        baseDto.setApptTime("03:00 PM");
+
+        // Appointment links
+        baseDto.setPatientApptLink("https://example.com/appt/rescheduled123");
+        baseDto.setPatientJoinMeetingLink("https://meet.example.com/rescheduled-session123");
+        baseDto.setPatientReportsLink("https://example.com/upload/rescheduled-reports123");
+
+        // Build rescheduled DTO
+        ApptRescheduledPatientDto rescheduledDto = new ApptRescheduledPatientDto();
+        rescheduledDto.setAppt(baseDto);
+
+        // Old appointment timing (before reschedule)
+        rescheduledDto.setOldApptDate("01 Apr, 2026");
+        rescheduledDto.setOldApptTime("10:00 AM");
+
+        // Reschedule metadata
+        rescheduledDto.setRescheduledByUserType("PATIENT");
+        rescheduledDto.setRescheduleReason("Patient requested time change due to work schedule conflict");
+
+        // Send APPT_RESCHEDULED_PATIENT notification
+        notificationSender.sendNotification(MessageTemplateKeys.APPT_RESCHEDULED_PATIENT, recipient, rescheduledDto);
     }
 
 }

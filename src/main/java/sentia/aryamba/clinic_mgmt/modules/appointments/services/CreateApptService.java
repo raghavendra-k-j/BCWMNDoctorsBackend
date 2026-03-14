@@ -400,9 +400,11 @@ public class CreateApptService {
         sendWhatsappAndSmsNotification(eventDto, patient, isConfirmed, staff);
     }
 
+    /**
+     * Send WhatsApp and SMS notifications for appointment creation or confirmation based on the appointment status and patient's contact details.
+     * Code Review: COMPLETED
+     */
     private void sendWhatsappAndSmsNotification(ApptCreatedEventDto eventDto, PatientEntity patient, boolean isConfirmed, StaffEntity staff) {
-        // Send SMS/WhatsApp notification if patient has phone or whatsapp number
-        // Note: notificationMessageHandler internally checks if SMS/WhatsApp channels are enabled
         if (StringUtils.isNotBlank(patient.getPhone()) || StringUtils.isNotBlank(patient.getWhatsappNo())) {
             ApptMessageData apptMessageData;
             NotificationUseCase useCase;
@@ -417,6 +419,10 @@ public class CreateApptService {
         }
     }
 
+    /**
+     * Send email notification for appointment creation or confirmation based on the appointment status.
+     * Code Review: COMPLETED
+     */
     private void sendEmailNotification(ApptCreatedEventDto eventDto, PatientEntity patient, StaffEntity staff, DoctorEntity doctor, boolean isConfirmed) {
         // Build base notification dto with common appointment details for email
         ApptBaseNotificationDto baseNotificationDto = notificationDtoMapper.buildBaseDto(eventDto.apptEntity, patient, staff, doctor, eventDto.apptMeetingDto, eventDto.apptPaymentEntity);
@@ -425,8 +431,6 @@ public class CreateApptService {
         String notificationCode = isConfirmed ? MessageTemplateKeys.APPT_CONFIRMED_PATIENT : MessageTemplateKeys.APPT_CREATED_PATIENT;
         NotificationRecipient recipient = new NotificationRecipient();
         recipient.setEmail(patient.getEmail());
-        recipient.setPhoneNumber(patient.getPhone());
-        recipient.setWhatsappNumber(patient.getWhatsappNo());
         notificationSender.sendNotification(notificationCode, recipient, baseNotificationDto);
     }
     //#endregion

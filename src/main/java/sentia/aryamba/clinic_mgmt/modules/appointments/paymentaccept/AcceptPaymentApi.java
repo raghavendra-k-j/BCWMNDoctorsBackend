@@ -51,6 +51,10 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffHelperService;
 import java.time.LocalDateTime;
 import java.util.concurrent.ExecutorService;
 
+/**
+ * Service for accepting payments for appointments.
+ * Handles payment capture, confirmation, and post-cancel payment states.
+ */
 @Service
 @Slf4j
 @RequiredArgsConstructor
@@ -82,6 +86,9 @@ public class AcceptPaymentApi {
     private final ApptNotificationDtoMapper notificationDtoMapper;
     private final ApptMessageDataMapper apptMessageDataMapper;
 
+
+    //#region Main Entry Point
+
     /**
      * Main entry point for accepting payment for an appointment.
      * Fetches entities, validates status and payment, processes the payment,
@@ -112,6 +119,11 @@ public class AcceptPaymentApi {
         // Process payment result
         handlePaymentResult(apptEntity, apptPayment, facilityId, pgPayment, now);
     }
+
+    //#endregion
+
+
+    //#region Entity Fetching
 
     /**
      * Fetches appointment and payment entities for the given appointment ID.
@@ -147,72 +159,6 @@ public class AcceptPaymentApi {
     }
 
     /**
-     * Handles the payment result by delegating to the appropriate handler based on result type.
-     */
-    private void handlePaymentResult(ApptEntity apptEntity, ApptPaymentEntity apptPayment, Long facilityId, PgPayment pgPayment, LocalDateTime now) throws RefundExistsBeforeAcceptException, PaymentUnknowException {
-        AcceptPaymentResult acceptPaymentResult = processPaymentByStatus(apptEntity.getStatus(), facilityId, pgPayment);
-        if (acceptPaymentResult instanceof AcceptPaymentSuccessResult successResult) {
-            handleConfirmation(apptEntity, apptPayment, successResult, now);
-        } else if (acceptPaymentResult instanceof AcceptPaymentPostCancelStateResult postCancelResult) {
-            handlePostCancelState(apptEntity, apptPayment, postCancelResult, now);
-        } else {
-            throw new PaymentUnknowException("Unhandled AcceptPaymentResult type");
-        }
-    }
-
-    /**
-     * Handles payment state after appointment cancellation.
-     * Updates payment status or initiates refund based on payment state.
-     */
-    private void handlePostCancelState(ApptEntity appt, ApptPaymentEntity apptPayment, AcceptPaymentPostCancelStateResult result, LocalDateTime now) {
-        AcceptPaymentPostCancelStateResult.Status status = result.getStatus();
-        if (AcceptPaymentPostCancelStateResult.Status.APPROVED.equals(status)) {
-            // Update the appointment payment to reflect the approved payment
-            postCancelPaymentAcceptService.updateApprovedStatus(appt.getApptId());
-        } else if (AcceptPaymentPostCancelStateResult.Status.RECEIVED.equals(status)) {
-            // Create refund record
-            Long refundId = postCancelPaymentAcceptService.createRefund(appt.getApptId());
-            // Register post-commit callback
-            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                @Override
-                public void afterCommit() {
-                    // Schedule async refund execution
-                    apptRefundExecutor.submit(() -> {
-                        try {
-                            apptRefundExecutorService.executeRefund(refundId);
-                        } catch (Exception e) {
-                            log.error("Async refund execution failed for refundId: {}", refundId, e);
-                        }
-                    });
-                }
-            });
-        }
-    }
-
-    /**
-     * Handles appointment confirmation after successful payment acceptance.
-     * Fetches related entities, persists confirmation details, and schedules notifications.
-     */
-    private void handleConfirmation(ApptEntity apptEntity, ApptPaymentEntity apptPayment, AcceptPaymentSuccessResult result, LocalDateTime now) {
-        Long facilityId = apptEntity.getFacilityId();
-
-        // Fetch confirmation-related entities
-        ConfirmationRelatedEntities entities = fetchConfirmationRelatedEntities(apptEntity, facilityId);
-
-        // Persist confirmation
-        ApptConfirmResultDto apptConfirmResultDto = confirmationHelper.persistPaidConfirmation(
-                apptEntity, apptPayment, entities.slot(),
-                entities.staff(), entities.patient(), now,
-                apptPayment.getPgOrderId(), result.getPgPaymentId(), result.getPgFee(),
-                result.getPaidAt(),
-                null, null);
-
-        // Schedule confirmation notification after commit
-        scheduleConfirmationNotification(apptEntity, entities.patient(), entities.staff(), entities.doctor(),
-                apptPayment, apptConfirmResultDto.getApptMeetingDto());
-    }
-
-    /**
      * Fetches all entities required for confirmation processing.
      */
     private ConfirmationRelatedEntities fetchConfirmationRelatedEntities(ApptEntity apptEntity, Long facilityId) {
@@ -223,44 +169,10 @@ public class AcceptPaymentApi {
         return new ConfirmationRelatedEntities(slot, staff, doctor, patient);
     }
 
-    /**
-     * Schedules booking confirmation notification to be sent after transaction commit.
-     */
-    private void scheduleConfirmationNotification(ApptEntity apptEntity, PatientEntity patient, StaffEntity staff,
-                                                  DoctorEntity doctor, ApptPaymentEntity apptPayment, ApptMeetingDto apptMeetingDto) {
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                apptNotificationExecutor.submit(() -> {
-                    sendBookingConfirmationNotification(
-                            apptEntity, patient, staff, doctor, apptPayment, apptMeetingDto);
-                    log.debug("Appointment confirmed for appointment ID: {}", apptEntity.getApptId());
-                });
-            }
-        });
-    }
+    //#endregion
 
-    /**
-     * Sends booking confirmation notifications via email and SMS/WhatsApp.
-     * Channels are checked before sending to ensure patient has required contact details.
-     */
-    private void sendBookingConfirmationNotification(ApptEntity apptEntity, PatientEntity patient, StaffEntity staff, DoctorEntity doctor, ApptPaymentEntity apptPayment, ApptMeetingDto apptMeetingDto) {
-        // Build base notification DTO for email (paymentTransactionId is set internally)
-        ApptBaseNotificationDto baseNotificationDto = notificationDtoMapper.buildBaseDto(apptEntity, patient, staff, doctor, apptMeetingDto, apptPayment);
 
-        // Send Email notification via NotificationSender (channel check is handled internally)
-        NotificationRecipient recipient = new NotificationRecipient();
-        recipient.setEmail(patient.getEmail());
-        recipient.setPhoneNumber(patient.getPhone());
-        recipient.setWhatsappNumber(patient.getWhatsappNo());
-        notificationSender.sendNotification(MessageTemplateKeys.EMAIL_APPT_CONFIRMED_PATIENT, recipient, baseNotificationDto);
-
-        // Send SMS/WhatsApp notification if patient has phone or whatsapp
-        if (StringUtils.isNotBlank(patient.getPhone()) || StringUtils.isNotBlank(patient.getWhatsappNo())) {
-            ApptMessageData apptMessageData = apptMessageDataMapper.bookingConfirmation(apptEntity, patient, staff);
-            notificationMessageHandler.triggerNotification(apptMessageData, NotificationUseCase.AppointmentBookingConfirmationPatient, patient.getPhone(), patient.getWhatsappNo());
-        }
-    }
+    //#region Validation Helpers
 
     /**
      * Validates the appointment status before accepting payment.
@@ -307,6 +219,25 @@ public class AcceptPaymentApi {
         return pgPayment;
     }
 
+    //#endregion
+
+
+    //#region Payment Processing
+
+    /**
+     * Handles the payment result by delegating to the appropriate handler based on result type.
+     */
+    private void handlePaymentResult(ApptEntity apptEntity, ApptPaymentEntity apptPayment, Long facilityId, PgPayment pgPayment, LocalDateTime now) throws RefundExistsBeforeAcceptException, PaymentUnknowException {
+        AcceptPaymentResult acceptPaymentResult = processPaymentByStatus(apptEntity.getStatus(), facilityId, pgPayment);
+        if (acceptPaymentResult instanceof AcceptPaymentSuccessResult successResult) {
+            handleConfirmation(apptEntity, apptPayment, successResult, now);
+        } else if (acceptPaymentResult instanceof AcceptPaymentPostCancelStateResult postCancelResult) {
+            handlePostCancelState(apptEntity, apptPayment, postCancelResult, now);
+        } else {
+            throw new PaymentUnknowException("Unhandled AcceptPaymentResult type");
+        }
+    }
+
     /**
      * Processes the payment based on the appointment status.
      * Captures payment for tentative appointments or handles post-cancel state.
@@ -320,6 +251,74 @@ public class AcceptPaymentApi {
 
         // Handle cancelled appointment
         return buildPostCancelResult(pgPayment);
+    }
+
+    /**
+     * Handles appointment confirmation after successful payment acceptance.
+     * Fetches related entities, persists confirmation details, and schedules notifications.
+     */
+    private void handleConfirmation(ApptEntity apptEntity, ApptPaymentEntity apptPayment, AcceptPaymentSuccessResult result, LocalDateTime now) {
+        Long facilityId = apptEntity.getFacilityId();
+
+        // Fetch confirmation-related entities
+        ConfirmationRelatedEntities entities = fetchConfirmationRelatedEntities(apptEntity, facilityId);
+
+        // Persist confirmation
+        ApptConfirmResultDto apptConfirmResultDto = confirmationHelper.persistPaidConfirmation(
+                apptEntity, apptPayment, entities.slot(),
+                entities.staff(), entities.patient(), now,
+                apptPayment.getPgOrderId(), result.getPgPaymentId(), result.getPgFee(),
+                result.getPaidAt(),
+                null, null);
+
+        // Build event dto with all fetched data
+        PaymentConfirmedEventDto eventDto = new PaymentConfirmedEventDto(
+                entities.staff(), entities.doctor(), entities.patient(),
+                apptEntity, apptPayment, apptConfirmResultDto.getApptMeetingDto());
+
+        // Schedule confirmation notification after commit
+        scheduleConfirmationNotification(eventDto);
+    }
+
+    /**
+     * Handles payment state after appointment cancellation.
+     * Updates payment status or initiates refund based on payment state.
+     */
+    private void handlePostCancelState(ApptEntity appt, ApptPaymentEntity apptPayment, AcceptPaymentPostCancelStateResult result, LocalDateTime now) {
+        AcceptPaymentPostCancelStateResult.Status status = result.getStatus();
+        if (AcceptPaymentPostCancelStateResult.Status.APPROVED.equals(status)) {
+            // Update the appointment payment to reflect the approved payment
+            postCancelPaymentAcceptService.updateApprovedStatus(appt.getApptId());
+        } else if (AcceptPaymentPostCancelStateResult.Status.RECEIVED.equals(status)) {
+            // Create refund record
+            Long refundId = postCancelPaymentAcceptService.createRefund(appt.getApptId());
+            // Register post-commit callback
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    // Schedule async refund execution
+                    apptRefundExecutor.submit(() -> {
+                        try {
+                            apptRefundExecutorService.executeRefund(refundId);
+                        } catch (Exception e) {
+                            log.error("Async refund execution failed for refundId: {}", refundId, e);
+                        }
+                    });
+                }
+            });
+        }
+    }
+
+    /**
+     * Builds the success result for the accept payment operation.
+     * Returns result containing payment ID, fee amount, and payment date.
+     */
+    private AcceptPaymentSuccessResult buildAcceptPaymentResult(PgPayment pgPayment) {
+        AcceptPaymentSuccessResult result = new AcceptPaymentSuccessResult();
+        result.setPgPaymentId(pgPayment.getPgPaymentId());
+        result.setPgFee(pgPayment.getFee());
+        result.setPaidAt(pgPayment.getPaidAt());
+        return result;
     }
 
     /**
@@ -337,16 +336,73 @@ public class AcceptPaymentApi {
         throw new PaymentUnknowException(errorMessage);
     }
 
+    //#endregion
+
+
+    //#region Post-Commit Event Handling
+
     /**
-     * Builds the success result for the accept payment operation.
-     * Returns result containing payment ID, fee amount, and payment date.
+     * Schedules booking confirmation notification to be sent after transaction commit.
      */
-    private AcceptPaymentSuccessResult buildAcceptPaymentResult(PgPayment pgPayment) {
-        AcceptPaymentSuccessResult result = new AcceptPaymentSuccessResult();
-        result.setPgPaymentId(pgPayment.getPgPaymentId());
-        result.setPgFee(pgPayment.getFee());
-        result.setPaidAt(pgPayment.getPaidAt());
-        return result;
+    private void scheduleConfirmationNotification(PaymentConfirmedEventDto eventDto) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                apptNotificationExecutor.submit(() -> {
+                    sendConfirmationEmail(eventDto);
+                    sendConfirmationSmsAndWhatsapp(eventDto);
+                    log.debug("Appointment confirmed for appointment ID: {}", eventDto.apptEntity.getApptId());
+                });
+            }
+        });
+    }
+
+    /**
+     * Sends booking confirmation email notification.
+     */
+    private void sendConfirmationEmail(PaymentConfirmedEventDto eventDto) {
+        var patient = eventDto.patientEntity;
+        var staff = eventDto.staffEntity;
+        var doctor = eventDto.doctorEntity;
+
+        // Build base notification DTO for email
+        ApptBaseNotificationDto baseNotificationDto = notificationDtoMapper.buildBaseDto(
+                eventDto.apptEntity, patient, staff, doctor,
+                eventDto.apptMeetingDto, eventDto.apptPaymentEntity);
+
+        // Send Email notification via NotificationSender
+        NotificationRecipient recipient = new NotificationRecipient();
+        recipient.setEmail(patient.getEmail());
+        notificationSender.sendNotification(MessageTemplateKeys.APPT_CONFIRMED_PATIENT, recipient, baseNotificationDto);
+    }
+
+    /**
+     * Sends booking confirmation SMS and WhatsApp notifications.
+     * Only sends if patient has phone or whatsapp number.
+     */
+    private void sendConfirmationSmsAndWhatsapp(PaymentConfirmedEventDto eventDto) {
+        var patient = eventDto.patientEntity;
+        var staff = eventDto.staffEntity;
+
+        // Send SMS/WhatsApp notification if patient has phone or whatsapp
+        if (StringUtils.isNotBlank(patient.getPhone()) || StringUtils.isNotBlank(patient.getWhatsappNo())) {
+            ApptMessageData apptMessageData = apptMessageDataMapper.bookingConfirmation(
+                    eventDto.apptEntity, patient, staff);
+            notificationMessageHandler.triggerNotification(
+                    apptMessageData, NotificationUseCase.AppointmentBookingConfirmationPatient,
+                    patient.getPhone(), patient.getWhatsappNo());
+        }
+    }
+
+    //#endregion
+
+
+    //#region Inner Records
+
+    /**
+     * Record to hold appointment and payment entities together.
+     */
+    private record AppointmentPaymentEntities(ApptEntity apptEntity, ApptPaymentEntity apptPayment) {
     }
 
     /**
@@ -357,8 +413,12 @@ public class AcceptPaymentApi {
     }
 
     /**
-     * Record to hold appointment and payment entities together.
+     * Context record containing all entities needed for payment confirmation notification.
      */
-    private record AppointmentPaymentEntities(ApptEntity apptEntity, ApptPaymentEntity apptPayment) {
+    private record PaymentConfirmedEventDto(StaffEntity staffEntity, DoctorEntity doctorEntity,
+                                            PatientEntity patientEntity, ApptEntity apptEntity,
+                                            ApptPaymentEntity apptPaymentEntity, ApptMeetingDto apptMeetingDto) {
     }
+
+    //#endregion
 }

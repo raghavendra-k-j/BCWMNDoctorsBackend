@@ -20,7 +20,6 @@ import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MApptMgmt;
 import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptKeys;
-import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptTemplateKeys;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.*;
 import sentia.aryamba.clinic_mgmt.modules.appointments.meeting.ApptMeetingHelper;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDetails;
@@ -40,8 +39,10 @@ import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.BranchEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.FacilityEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.BranchHelperService;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.FacilityHelper;
+import sentia.aryamba.clinic_mgmt.modules.notification.config.MessageTemplateKeys;
 import sentia.aryamba.clinic_mgmt.modules.notification.models.Channel;
-import sentia.aryamba.clinic_mgmt.modules.notification.senders.EmailSender;
+import sentia.aryamba.clinic_mgmt.modules.notification.models.NotificationRecipient;
+import sentia.aryamba.clinic_mgmt.modules.notification.services.NotificationSender;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.handler.NotificationMessageHandler;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.use_case.NotificationUseCase;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
@@ -95,8 +96,11 @@ public class RescheduleApptService {
 
     private final NotificationMessageHandler notificationMessageHandler;
     private final ApptMessageDataMapper apptMessageDataMapper;
-    private final EmailSender emailSender;
+    private final NotificationSender notificationSender;
     private final ApptNotificationDtoMapper notificationDtoMapper;
+
+
+    //#region Main Entry Point
 
     /**
      * Reschedules an appointment to a new time slot.
@@ -219,7 +223,10 @@ public class RescheduleApptService {
         return apptDtoBuilder.buildApptDetails(apptEntity, actor);
     }
 
-    // #region Validation Helpers
+    //#endregion
+
+
+    //#region Validation Helpers
 
     /**
      * Only TENTATIVE and CONFIRMED appointments can be rescheduled.
@@ -339,9 +346,10 @@ public class RescheduleApptService {
         return new RescheduleMeetingContext(meeting, participants);
     }
 
-    // #endregion
+    //#endregion
 
-    // #region Entity Helpers
+
+    //#region Entity Helpers
 
     /**
      * Updates appointment entity with new slot details and audit fields.
@@ -393,9 +401,10 @@ public class RescheduleApptService {
         rescheduleHistoryRepo.save(rescheduleEntity);
     }
 
-    // #endregion
+    //#endregion
 
-    // #region Meeting Participant Update
+
+    //#region Meeting Participant Update
 
     /**
      * Updates meeting participant for new doctor when doctor changes.
@@ -437,57 +446,76 @@ public class RescheduleApptService {
     //#endregion
 
 
+    //#region Post-Commit Event Handling
+
     /**
-     * Sends reschedule email notification to the patient.
+     * Send appointment rescheduled notifications to patient.
+     * Handles Email, SMS, and WhatsApp notifications based on enabled channels.
      * Code Review: COMPLETED
      */
-    private void sendRescheduleNotification(
-            ApptRescheduledEventDto eventDto
-    ) {
-        var appt = eventDto.apptEntity();
+    private void sendRescheduleNotification(ApptRescheduledEventDto eventDto) {
         var patient = eventDto.patient();
         var newStaff = eventDto.newStaff();
-        var oldStaff = eventDto.oldStaff();
+        var doctorEntity = staffHelperService.requireDoctorEntityDoctor(newStaff);
+        var meetingDto = apptMeetingHelper.buildApptMeetingDtoIfOnline(eventDto.apptEntity());
+
+        sendEmailNotification(eventDto, patient, newStaff, doctorEntity, meetingDto);
+        sendWhatsappAndSmsNotification(eventDto, patient);
+    }
+
+    /**
+     * Send email notification for appointment reschedule.
+     * Code Review: COMPLETED
+     */
+    private void sendEmailNotification(ApptRescheduledEventDto eventDto, PatientEntity patient,
+                                       StaffEntity newStaff, DoctorEntity doctorEntity, ApptMeetingDto meetingDto) {
+        var appt = eventDto.apptEntity();
         var oldSlot = eventDto.oldSlot();
-        var newSlot = eventDto.newSlot();
-        var userType = eventDto.actorType();
-        var rescheduleReason = eventDto.rescheduleReason();
 
         // Determine notification channels
         var channels = apptConfigHelper.getRescheduleNotificationChannels(appt.getFacilityId());
 
-        // Get Meeting Details if ONLINE
-        ApptMeetingDto meetingDto = apptMeetingHelper.buildApptMeetingDtoIfOnline(appt);
+        // Send email only if channel is enabled and patient has email
+        if (!channels.contains(Channel.EMAIL) || StringUtils.isBlank(patient.getEmail())) {
+            return;
+        }
 
         // Build Rescheduled Patient Dto
-        DoctorEntity doctorEntity = staffHelperService.requireDoctorEntityDoctor(newStaff);
         ApptRescheduledPatientDto rescheduledDto = notificationDtoMapper.buildRescheduledPatientDto(
                 appt, patient, newStaff, doctorEntity,
                 oldSlot, meetingDto,
-                userType, rescheduleReason);
+                eventDto.actorType(), eventDto.rescheduleReason());
 
-        // Send Email if channel is enabled and patient has email
-        if (channels.contains(Channel.EMAIL) && StringUtils.isNotBlank(patient.getEmail())) {
-            emailSender.sendEmailFromTemplate(
-                    patient.getEmail(),
-                    ApptTemplateKeys.EMAIL_APPT_RESCHEDULED_PATIENT,
-                    rescheduledDto
-            );
-        }
-
-        // Build Data for SMS/WhatsApp
-        ApptMessageData apptMessageData = apptMessageDataMapper.reScheduleAppointment(
-                appt, patient, oldStaff, newStaff, oldSlot, newSlot);
-
-        // Send SMS/WhatsApp notification
-        notificationMessageHandler.triggerNotification(
-                apptMessageData, NotificationUseCase.AppointmentReschedule,
-                patient.getPhone(), patient.getWhatsappNo());
+        // Send Email notification via NotificationSender
+        NotificationRecipient recipient = new NotificationRecipient();
+        recipient.setEmail(patient.getEmail());
+        notificationSender.sendNotification(MessageTemplateKeys.APPT_RESCHEDULED_PATIENT, recipient, rescheduledDto);
     }
 
-    // #endregion
+    /**
+     * Send WhatsApp and SMS notifications for appointment reschedule.
+     * Code Review: COMPLETED
+     */
+    private void sendWhatsappAndSmsNotification(ApptRescheduledEventDto eventDto, PatientEntity patient) {
+        var appt = eventDto.apptEntity();
+        var oldStaff = eventDto.oldStaff();
+        var newStaff = eventDto.newStaff();
+        var oldSlot = eventDto.oldSlot();
+        var newSlot = eventDto.newSlot();
 
-    // #region Error Helper
+        if (StringUtils.isNotBlank(patient.getPhone()) || StringUtils.isNotBlank(patient.getWhatsappNo())) {
+            ApptMessageData apptMessageData = apptMessageDataMapper.reScheduleAppointment(
+                    appt, patient, oldStaff, newStaff, oldSlot, newSlot);
+            notificationMessageHandler.triggerNotification(
+                    apptMessageData, NotificationUseCase.AppointmentReschedule,
+                    patient.getPhone(), patient.getWhatsappNo());
+        }
+    }
+
+    //#endregion
+
+
+    //#region Error Helper
 
     /**
      * Helper method to wrap HttpError into an HttpException with a standardized
@@ -497,9 +525,10 @@ public class RescheduleApptService {
     private HttpException failRescheduleAppt(HttpError error) {
         return HttpException.fromError(ms.get(MApptMgmt.reschedule_appt_failed_title), error);
     }
-    // #endregion
+    //#endregion
 
-    // #region Inner Records
+
+    //#region Inner Records
 
     /**
      * Context record holding validated slots, doctors, and patient entities.
@@ -533,5 +562,5 @@ public class RescheduleApptService {
             String rescheduleReason,
             UserType actorType, String actorId) {
     }
-    // #endregion
+    //#endregion
 }
