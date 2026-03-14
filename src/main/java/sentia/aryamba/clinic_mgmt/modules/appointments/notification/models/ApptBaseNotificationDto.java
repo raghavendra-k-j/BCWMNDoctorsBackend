@@ -15,6 +15,7 @@ import java.math.BigDecimal;
 @Setter
 @Getter
 public class ApptBaseNotificationDto {
+
     @NestedNotificationObject
     private NotificationBaseDto base;
 

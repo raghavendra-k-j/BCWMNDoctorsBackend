@@ -60,12 +60,12 @@
 
             <!-- View appointment link (text only) -->
             <p style="margin: 14px 0 6px 0; color: #555555; font-size: 14px; line-height: 1.5;">
-              View your appointment details at
-              <a th:href="${patientApptLink}" href="#" style="color: #2563eb; text-decoration: none;">your appointment page</a>.
+              View your appointment details
+              <a th:href="${patientApptLink}" href="#" style="color: #2563eb; text-decoration: none;">here</a>.
             </p>
 
             <!-- Rescheduling / cancellation support (text only) -->
-            <p th:if="${supportPhoneNumbers != null and !supportPhoneNumbers.empty}" style="margin: 0 0 0 0; color: #555555; font-size: 14px; line-height: 1.5;">
+            <p th:if="${supportPhoneNumbers != null and !supportPhoneNumbers.empty}" style="margin: 14px 0 6px 0; color: #555555; font-size: 14px; line-height: 1.5;">
               For rescheduling or cancellations, call us on
               <strong th:text="${#strings.listJoin(supportPhoneNumbers, ', ')}">+91 9876543210</strong>.
             </p>

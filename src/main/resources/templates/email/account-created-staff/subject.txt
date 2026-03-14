@@ -1,1 +1,1 @@
-Provider account created – [[${facilityName}]]
+[[${facilityName}]]: Provider Account Created
