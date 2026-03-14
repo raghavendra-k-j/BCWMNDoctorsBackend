@@ -459,4 +459,37 @@ public class NotificationTest {
         notificationSender.sendNotification(MessageTemplateKeys.APPT_EXPIRED_PATIENT, recipient, expiredDto);
     }
 
+    /**
+     * Test: Appointment Completed Event Notification
+     * Scenario: Confirmed appointment has been completed after consultation.
+     * This tests the notification sent when appointment status changes to COMPLETED.
+     */
+    @Test
+    void sendAppointmentCompletedEvent() {
+        NotificationRecipient recipient = new NotificationRecipient();
+        recipient.setEmail("raghavendra.kj@bluecrimson.in");
+        recipient.setPhoneNumber("+919876543210");
+        recipient.setWhatsappNumber("+919876543210");
+
+        // Build base appointment DTO
+        ApptBaseNotificationDto baseDto = new ApptBaseNotificationDto();
+        baseDto.setBase(notificationDtoHelper.buildBaseDto(TESTING_FACILITY_ID));
+
+        // Patient and Doctor details
+        baseDto.setPatientFullName("Mr. Suresh Kumar");
+        baseDto.setDoctorFullName("Dr. Anil Sharma");
+        baseDto.setDoctorSpecialization("General Physician");
+
+        // Appointment timing
+        baseDto.setApptDate("12 Mar, 2026");
+        baseDto.setApptTime("11:00 AM");
+
+        // Appointment links
+        baseDto.setPatientApptLink("https://example.com/appt/completed123");
+        baseDto.setPatientNewApptLink("https://example.com/appt/new");
+
+        // Send APPT_COMPLETED_PATIENT notification
+        notificationSender.sendNotification(MessageTemplateKeys.APPT_COMPLETED_PATIENT, recipient, baseDto);
+    }
+
 }

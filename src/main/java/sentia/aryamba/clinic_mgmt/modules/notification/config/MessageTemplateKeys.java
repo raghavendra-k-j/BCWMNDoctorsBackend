@@ -16,6 +16,7 @@ public final class MessageTemplateKeys {
     public static final String APPT_RESCHEDULED_PATIENT = "APPT_RESCHEDULE";
     public static final String APPT_CANCELLED_PATIENT = "APPT_CANCEL_PATIENT";
     public static final String APPT_EXPIRED_PATIENT = "APPT_MISSED_PATIENT";
+    public static final String APPT_COMPLETED_PATIENT = "APPT_COMPLETED_PATIENT";
 
     //#region Verification Templates
 

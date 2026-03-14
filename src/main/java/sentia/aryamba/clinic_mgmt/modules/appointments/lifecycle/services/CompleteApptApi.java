@@ -4,7 +4,6 @@ import jakarta.persistence.EntityManager;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -14,7 +13,6 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.modules.appointments.config.ApptThreadConfiguration;
-import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptTemplateKeys;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptVisitEntity;
@@ -23,15 +21,15 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.Comp
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.VisitAlreadyLinkedException;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.VisitNotExistsException;
 import sentia.aryamba.clinic_mgmt.modules.appointments.meeting.ApptMeetingHelper;
-import sentia.aryamba.clinic_mgmt.modules.appointments.notification.models.ApptBaseNotificationDto;
 import sentia.aryamba.clinic_mgmt.modules.appointments.notification.services.ApptNotificationDtoMapper;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptVisitRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptConfigHelper;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptHelper;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
-import sentia.aryamba.clinic_mgmt.modules.notification.models.Channel;
-import sentia.aryamba.clinic_mgmt.modules.notification.senders.EmailSender;
+import sentia.aryamba.clinic_mgmt.modules.notification.config.MessageTemplateKeys;
+import sentia.aryamba.clinic_mgmt.modules.notification.models.NotificationRecipient;
+import sentia.aryamba.clinic_mgmt.modules.notification.services.NotificationSender;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.DoctorEntity;
@@ -63,7 +61,7 @@ public class CompleteApptApi {
     private final PatientRepo patientRepo;
     private final StaffRepo staffRepo;
     private final DoctorRepo doctorRepo;
-    private final EmailSender emailSender;
+    private final NotificationSender notificationSender;
     private final ApptNotificationDtoMapper notificationDtoMapper;
     private final ApptConfigHelper apptConfigHelper;
     private final EntityManager entityManager;
@@ -71,6 +69,7 @@ public class CompleteApptApi {
     @Qualifier(ApptThreadConfiguration.APPT_NOTIFICATION_EXECUTOR)
     private final ExecutorService notificationExecutor;
 
+    //#region Main Entry Point
 
     @SuppressWarnings("UnusedReturnValue")
     @Transactional(propagation = Propagation.MANDATORY, isolation = Isolation.READ_COMMITTED)
@@ -172,6 +171,10 @@ public class CompleteApptApi {
         return apptEntity;
     }
 
+    //#endregion
+
+    //#region Visit Handling
+
     /**
      * Handles visit validation and creation
      * Code Review: COMPLETED
@@ -223,6 +226,10 @@ public class CompleteApptApi {
         }
     }
 
+    //#endregion
+
+    //#region Validation Helpers
+
     /**
      * Validates if the appointment can be completed.
      * Code Review: COMPLETED
@@ -241,24 +248,34 @@ public class CompleteApptApi {
         }
     }
 
+    //#endregion
+
+    //#region Post-Commit Event Handling
+
     /**
      * Sends appointment completion email notification to the patient.
      * Code Review: COMPLETED
      */
     private void sendCompletionNotification(ApptEntity appt) {
-        var channels = apptConfigHelper.getCompletedNotificationChannels(appt.getFacilityId());
-
-        // Fetch patient, staff and doctor details for notification
         PatientEntity patient = patientRepo.findById(appt.getPatientId()).orElseThrow();
         StaffEntity staff = staffRepo.findById(appt.getDoctorId()).orElseThrow();
         DoctorEntity doctorEntity = doctorRepo.findById(appt.getDoctorId()).orElseThrow();
-
-        // Build base notification DTO with common appointment details
-        ApptBaseNotificationDto baseNotificationDto = notificationDtoMapper.buildBaseDto(appt, patient, staff, doctorEntity, null, null);
-
-        // If enabled and patient has email, send completion email
-        if (channels.contains(Channel.EMAIL) && StringUtils.isNotBlank(patient.getEmail())) {
-            emailSender.sendEmailFromTemplate(patient.getEmail(), ApptTemplateKeys.EMAIL_APPT_COMPLETED_PATIENT, baseNotificationDto);
-        }
+        sendEmailNotification(appt, patient, staff, doctorEntity);
     }
+
+    /**
+     * Send email notification for appointment completion.
+     */
+    private void sendEmailNotification(
+            ApptEntity appt,
+            PatientEntity patient,
+            StaffEntity staff,
+            DoctorEntity doctor
+    ) {
+        var baseNotificationDto = notificationDtoMapper.buildBaseDto(appt, patient, staff, doctor, null, null);
+        NotificationRecipient recipient = new NotificationRecipient();
+        recipient.setEmail(patient.getEmail());
+        notificationSender.sendNotification(MessageTemplateKeys.APPT_COMPLETED_PATIENT, recipient, baseNotificationDto);
+    }
+    //#endregion
 }
