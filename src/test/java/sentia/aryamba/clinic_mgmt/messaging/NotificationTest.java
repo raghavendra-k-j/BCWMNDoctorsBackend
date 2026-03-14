@@ -6,6 +6,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import sentia.aryamba.clinic_mgmt.modules.appointments.notification.models.ApptBaseNotificationDto;
+import sentia.aryamba.clinic_mgmt.modules.appointments.notification.models.ApptCancelledPatientDto;
+import sentia.aryamba.clinic_mgmt.modules.appointments.notification.models.ApptExpiredPatientDto;
 import sentia.aryamba.clinic_mgmt.modules.appointments.notification.models.ApptRescheduledPatientDto;
 import sentia.aryamba.clinic_mgmt.modules.authentication.notification.models.AccountCreatedPatientDto;
 import sentia.aryamba.clinic_mgmt.modules.authentication.notification.models.AccountCreatedStaffDto;
@@ -220,6 +222,241 @@ public class NotificationTest {
 
         // Send APPT_RESCHEDULED_PATIENT notification
         notificationSender.sendNotification(MessageTemplateKeys.APPT_RESCHEDULED_PATIENT, recipient, rescheduledDto);
+    }
+
+    /**
+     * Test: Appointment Cancelled Event Notification
+     * Scenario: Appointment is cancelled by the patient.
+     * This tests the notification sent when appointment is cancelled with reason and refund details.
+     */
+    @Test
+    void sendAppointmentCancelledEvent() {
+        NotificationRecipient recipient = new NotificationRecipient();
+        recipient.setEmail("raghavendra.kj@bluecrimson.in");
+        recipient.setPhoneNumber("+919876543210");
+        recipient.setWhatsappNumber("+919876543210");
+
+        // Build base appointment DTO
+        ApptBaseNotificationDto baseDto = new ApptBaseNotificationDto();
+        baseDto.setBase(notificationDtoHelper.buildBaseDto(TESTING_FACILITY_ID));
+
+        // Patient and Doctor details
+        baseDto.setPatientFullName("Mr. Amit Kumar");
+        baseDto.setDoctorFullName("Dr. Sunita Rao");
+        baseDto.setDoctorSpecialization("General Physician");
+
+        // Appointment timing
+        baseDto.setApptDate("15 Apr, 2026");
+        baseDto.setApptTime("04:00 PM");
+
+        // Appointment links
+        baseDto.setPatientApptLink("https://example.com/appt/cancelled123");
+        baseDto.setPatientNewApptLink("https://example.com/appt/new");
+
+        // Build cancelled DTO
+        ApptCancelledPatientDto cancelledDto = new ApptCancelledPatientDto();
+        cancelledDto.setBaseNotificationDto(baseDto);
+
+        // Cancellation metadata
+        cancelledDto.setIsAutoCancelled(false);
+        cancelledDto.setCancelledByUserType("PATIENT");
+        cancelledDto.setCancellationReason("Patient requested cancellation due to emergency");
+        cancelledDto.setIsPaymentReceived(true);
+
+        // Send APPT_CANCELLED_PATIENT notification
+        notificationSender.sendNotification(MessageTemplateKeys.APPT_CANCELLED_PATIENT, recipient, cancelledDto);
+    }
+
+    /**
+     * Test: Free Appointment Cancelled by Patient
+     * Scenario: Patient cancels a free appointment (no payment involved).
+     * This tests the notification sent when patient cancels a free appointment without refund.
+     */
+    @Test
+    void sendAppointmentCancelled_Free_ByPatient() {
+        NotificationRecipient recipient = new NotificationRecipient();
+        recipient.setEmail("raghavendra.kj@bluecrimson.in");
+        recipient.setPhoneNumber("+919876543210");
+
+        ApptBaseNotificationDto baseDto = new ApptBaseNotificationDto();
+        baseDto.setBase(notificationDtoHelper.buildBaseDto(TESTING_FACILITY_ID));
+
+        baseDto.setPatientFullName("Ms. Kavitha R.");
+        baseDto.setDoctorFullName("Dr. Arun Sharma");
+        baseDto.setApptDate("20 Mar, 2026");
+        baseDto.setApptTime("09:30 AM");
+        baseDto.setPatientApptLink("https://example.com/appt/free-cancelled001");
+        baseDto.setPatientNewApptLink("https://example.com/appt/book-new");
+
+        ApptCancelledPatientDto cancelledDto = new ApptCancelledPatientDto();
+        cancelledDto.setBaseNotificationDto(baseDto);
+        cancelledDto.setIsAutoCancelled(false);
+        cancelledDto.setCancelledByUserType("PATIENT");
+        cancelledDto.setCancellationReason("Patient not available on the scheduled date");
+        cancelledDto.setIsPaymentReceived(false); // Free appointment - no payment
+
+        notificationSender.sendNotification(MessageTemplateKeys.APPT_CANCELLED_PATIENT, recipient, cancelledDto);
+    }
+
+    /**
+     * Test: Paid Appointment Cancelled by Patient
+     * Scenario: Patient cancels a paid appointment after payment.
+     * This tests the notification sent when patient cancels with refund information.
+     */
+    @Test
+    void sendAppointmentCancelled_Paid_ByPatient() {
+        NotificationRecipient recipient = new NotificationRecipient();
+        recipient.setEmail("raghavendra.kj@bluecrimson.in");
+        recipient.setPhoneNumber("+919876543210");
+
+        ApptBaseNotificationDto baseDto = new ApptBaseNotificationDto();
+        baseDto.setBase(notificationDtoHelper.buildBaseDto(TESTING_FACILITY_ID));
+
+        baseDto.setPatientFullName("Mr. Ramesh Kumar");
+        baseDto.setDoctorFullName("Dr. Sneha Patel");
+        baseDto.setApptDate("22 Mar, 2026");
+        baseDto.setApptTime("11:00 AM");
+        baseDto.setPatientApptLink("https://example.com/appt/paid-cancelled002");
+        baseDto.setPatientNewApptLink("https://example.com/appt/book-new");
+
+        ApptCancelledPatientDto cancelledDto = new ApptCancelledPatientDto();
+        cancelledDto.setBaseNotificationDto(baseDto);
+        cancelledDto.setIsAutoCancelled(false);
+        cancelledDto.setCancelledByUserType("PATIENT");
+        cancelledDto.setCancellationReason("Change in travel plans");
+        cancelledDto.setIsPaymentReceived(true); // Paid appointment - refund will be initiated
+
+        notificationSender.sendNotification(MessageTemplateKeys.APPT_CANCELLED_PATIENT, recipient, cancelledDto);
+    }
+
+    /**
+     * Test: Appointment Cancelled by Staff/Hospital
+     * Scenario: Hospital staff or admin cancels an appointment.
+     * This tests the notification sent when hospital initiates cancellation.
+     */
+    @Test
+    void sendAppointmentCancelled_ByStaff() {
+        NotificationRecipient recipient = new NotificationRecipient();
+        recipient.setEmail("raghavendra.kj@bluecrimson.in");
+        recipient.setPhoneNumber("+919876543210");
+
+        ApptBaseNotificationDto baseDto = new ApptBaseNotificationDto();
+        baseDto.setBase(notificationDtoHelper.buildBaseDto(TESTING_FACILITY_ID));
+
+        baseDto.setPatientFullName("Mrs. Padma Devi");
+        baseDto.setDoctorFullName("Dr. Vijay Krishna");
+        baseDto.setApptDate("25 Mar, 2026");
+        baseDto.setApptTime("02:00 PM");
+        baseDto.setPatientApptLink("https://example.com/appt/staff-cancelled003");
+        baseDto.setPatientNewApptLink("https://example.com/appt/book-new");
+
+        ApptCancelledPatientDto cancelledDto = new ApptCancelledPatientDto();
+        cancelledDto.setBaseNotificationDto(baseDto);
+        cancelledDto.setIsAutoCancelled(false);
+        cancelledDto.setCancelledByUserType("STAFF"); // Staff initiated cancellation
+        cancelledDto.setCancellationReason("Doctor unavailable due to emergency");
+        cancelledDto.setIsPaymentReceived(true); // Refund will be initiated
+
+        notificationSender.sendNotification(MessageTemplateKeys.APPT_CANCELLED_PATIENT, recipient, cancelledDto);
+    }
+
+    /**
+     * Test: Appointment Cancelled by Patient (General)
+     * Scenario: Patient initiates cancellation with detailed reason.
+     * This tests the general patient-initiated cancellation flow.
+     */
+    @Test
+    void sendAppointmentCancelled_ByPatient() {
+        NotificationRecipient recipient = new NotificationRecipient();
+        recipient.setEmail("raghavendra.kj@bluecrimson.in");
+        recipient.setPhoneNumber("+919876543210");
+
+        ApptBaseNotificationDto baseDto = new ApptBaseNotificationDto();
+        baseDto.setBase(notificationDtoHelper.buildBaseDto(TESTING_FACILITY_ID));
+
+        baseDto.setPatientFullName("Mr. Srinivas Murthy");
+        baseDto.setDoctorFullName("Dr. Lakshmi Prasad");
+        baseDto.setApptDate("28 Mar, 2026");
+        baseDto.setApptTime("04:30 PM");
+        baseDto.setPatientApptLink("https://example.com/appt/patient-cancelled004");
+        baseDto.setPatientNewApptLink("https://example.com/appt/book-new");
+
+        ApptCancelledPatientDto cancelledDto = new ApptCancelledPatientDto();
+        cancelledDto.setBaseNotificationDto(baseDto);
+        cancelledDto.setIsAutoCancelled(false);
+        cancelledDto.setCancelledByUserType("PATIENT");
+        cancelledDto.setCancellationReason("Patient recovered, consultation no longer needed");
+        cancelledDto.setIsPaymentReceived(true); // Refund will be initiated
+
+        notificationSender.sendNotification(MessageTemplateKeys.APPT_CANCELLED_PATIENT, recipient, cancelledDto);
+    }
+
+    /**
+     * Test: Appointment Auto-Cancelled by System
+     * Scenario: System automatically cancels appointment due to payment timeout.
+     * This tests the notification sent when appointment is auto-cancelled.
+     */
+    @Test
+    void sendAppointmentCancelled_AutoCancelled() {
+        NotificationRecipient recipient = new NotificationRecipient();
+        recipient.setEmail("raghavendra.kj@bluecrimson.in");
+        recipient.setPhoneNumber("+919876543210");
+
+        ApptBaseNotificationDto baseDto = new ApptBaseNotificationDto();
+        baseDto.setBase(notificationDtoHelper.buildBaseDto(TESTING_FACILITY_ID));
+
+        baseDto.setPatientFullName("Ms. Anjali Verma");
+        baseDto.setDoctorFullName("Dr. Rajesh Nair");
+        baseDto.setApptDate("30 Mar, 2026");
+        baseDto.setApptTime("10:00 AM");
+        baseDto.setPatientApptLink("https://example.com/appt/auto-cancelled005");
+        baseDto.setPatientNewApptLink("https://example.com/appt/book-new");
+
+        ApptCancelledPatientDto cancelledDto = new ApptCancelledPatientDto();
+        cancelledDto.setBaseNotificationDto(baseDto);
+        cancelledDto.setIsAutoCancelled(true); // System auto-cancelled
+        cancelledDto.setCancelledByUserType("SYSTEM"); // System initiated
+        cancelledDto.setCancellationReason("Payment not completed within 30 minutes");
+        cancelledDto.setIsPaymentReceived(false); // No payment was received
+
+        notificationSender.sendNotification(MessageTemplateKeys.APPT_CANCELLED_PATIENT, recipient, cancelledDto);
+    }
+
+    /**
+     * Test: Appointment Expired Event Notification (Missed Appointment)
+     * Scenario: Confirmed appointment has passed its end time without the patient attending.
+     * This tests the notification sent when an appointment is marked as expired/no-show.
+     */
+    @Test
+    void sendAppointmentExpiredEvent() {
+        NotificationRecipient recipient = new NotificationRecipient();
+        recipient.setEmail("raghavendra.kj@bluecrimson.in");
+        recipient.setPhoneNumber("+919876543210");
+        recipient.setWhatsappNumber("+919876543210");
+
+        // Build base appointment DTO
+        ApptBaseNotificationDto baseDto = new ApptBaseNotificationDto();
+        baseDto.setBase(notificationDtoHelper.buildBaseDto(TESTING_FACILITY_ID));
+
+        // Patient and Doctor details
+        baseDto.setPatientFullName("Mr. Ramesh Kumar");
+        baseDto.setDoctorFullName("Dr. Priya Sharma");
+        baseDto.setDoctorSpecialization("General Physician");
+
+        // Appointment timing
+        baseDto.setApptDate("10 Mar, 2026");
+        baseDto.setApptTime("10:30 AM");
+
+        // Appointment links
+        baseDto.setPatientApptLink("https://example.com/appt/expired123");
+        baseDto.setPatientNewApptLink("https://example.com/appt/new");
+
+        // Build expired DTO
+        ApptExpiredPatientDto expiredDto = new ApptExpiredPatientDto();
+        expiredDto.setBaseNotificationDto(baseDto);
+
+        // Send APPT_EXPIRED_PATIENT notification
+        notificationSender.sendNotification(MessageTemplateKeys.APPT_EXPIRED_PATIENT, recipient, expiredDto);
     }
 
 }

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Appointment Cancelled</title>
+</head>
+<body style="margin: 0; padding: 0; background-color: #ffffff; font-family: Arial, Helvetica, sans-serif;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #ffffff;">
+    <tr>
+        <td align="center" style="padding: 24px 16px;">
+            <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border: 1px solid #d4d4d4;">
+
+                <tr>
+                    <td style="padding: 24px 28px;">
+                        <!-- Salutation -->
+                        <p style="margin: 0 0 14px 0; color: #333333; font-size: 15px; line-height: 1.5;">
+                            Dear <strong th:text="${patientFullName}">Patient Name</strong>,
+                        </p>
+
+                        <!-- Cancelled by Patient -->
+                        <th:block th:if="${cancelledByUserType == 'PATIENT'}">
+                            <p style="margin: 0 0 14px 0; color: #333333; font-size: 15px; line-height: 1.5;">
+                                As per your request, we have cancelled your appointment with
+                                <strong th:text="${doctorFullName}">Doctor Name</strong> scheduled for
+                                <strong th:text="${apptDate}">10 Mar, 2026</strong> at
+                                <strong th:text="${apptTime}">10:30 AM</strong>.
+                            </p>
+                        </th:block>
+
+                        <!-- Auto-Cancelled (system initiated) -->
+                        <th:block th:if="${isAutoCancelled}">
+                            <p style="margin: 0 0 14px 0; color: #333333; font-size: 15px; line-height: 1.5;">
+                                This is an automated notice to inform you that your appointment with
+                                <strong th:text="${doctorFullName}">Doctor Name</strong> on
+                                <strong th:text="${apptDate}">10 Mar, 2026</strong> at
+                                <strong th:text="${apptTime}">10:30 AM</strong> has been automatically cancelled
+                                because the payment was not completed within the allotted time.
+                            </p>
+                        </th:block>
+
+                        <!-- Cancelled by Hospital (staff/admin) -->
+                        <th:block th:if="${!isAutoCancelled and cancelledByUserType != 'PATIENT'}">
+                            <p style="margin: 0 0 14px 0; color: #333333; font-size: 15px; line-height: 1.5;">
+                                We regret to inform you that your appointment with
+                                <strong th:text="${doctorFullName}">Doctor Name</strong> on
+                                <strong th:text="${apptDate}">10 Mar, 2026</strong> at
+                                <strong th:text="${apptTime}">10:30 AM</strong> has been cancelled by the hospital.
+                            </p>
+                        </th:block>
+
+                        <!-- Cancellation Reason (if provided) -->
+                        <p th:if="${cancellationReason != null}" style="margin: 0 0 14px 0; color: #555555; font-size: 14px; line-height: 1.5;">
+                            <strong>Reason for cancellation:</strong> <span th:text="${cancellationReason}">Reason</span>.
+                        </p>
+
+                        <!-- Refund Information (if payment was received) -->
+                        <th:block th:if="${isPaymentReceived}">
+                            <div style="background-color: #fef3c7; border-left: 4px solid #f59e0b; padding: 14px 18px; margin: 20px 0;">
+                                <p style="margin: 0; color: #92400e; font-size: 14px; line-height: 1.5;">
+                                    <strong>Refund Information:</strong> Since payment for this appointment was received,
+                                    a refund has been initiated to your original payment method. You should see the credit
+                                    in your account within 5-7 business days.
+                                </p>
+                            </div>
+                        </th:block>
+
+                        <!-- Next Steps Section -->
+                        <p style="margin: 20px 0 10px 0; color: #333333; font-size: 15px; font-weight: 600; line-height: 1.5;">
+                            Next Steps:
+                        </p>
+
+                        <!-- Book New Appointment Link -->
+                        <p th:if="${patientNewApptLink != null}" style="margin: 0 0 10px 0; color: #555555; font-size: 14px; line-height: 1.5;">
+                            To book a new appointment:
+                            <a th:href="${patientNewApptLink}" href="#" style="color: #2563eb; text-decoration: none;">Click here</a>
+                        </p>
+
+                        <!-- View Cancelled Appointment Details -->
+                        <p th:if="${patientApptLink != null}" style="margin: 0 0 10px 0; color: #555555; font-size: 14px; line-height: 1.5;">
+                            To view details of this cancelled appointment:
+                            <a th:href="${patientApptLink}" href="#" style="color: #2563eb; text-decoration: none;">Click here</a>
+                        </p>
+
+                        <!-- Support Contact -->
+                        <p th:if="${supportPhoneNumbers != null and !supportPhoneNumbers.empty}" style="margin: 14px 0 0 0; color: #555555; font-size: 14px; line-height: 1.5;">
+                            Need help? Call us at <strong th:text="${#strings.listJoin(supportPhoneNumbers, ', ')}">+91 9876543210</strong>.
+                        </p>
+                    </td>
+                </tr>
+
+                [[#include:shared/footer]]
+
+            </table>
+        </td>
+    </tr>
+</table>
+</body>
+</html>

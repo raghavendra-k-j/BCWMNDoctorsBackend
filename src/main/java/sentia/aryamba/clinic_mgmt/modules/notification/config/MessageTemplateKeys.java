@@ -14,7 +14,8 @@ public final class MessageTemplateKeys {
     public static final String APPT_CREATED_PATIENT = "PAYMENT_INITIATE_ONLINE";
     public static final String APPT_CONFIRMED_PATIENT = "APPT_BOOK_CONFIRM_PATIENT";
     public static final String APPT_RESCHEDULED_PATIENT = "APPT_RESCHEDULE";
-    public static final String APPT_CANCELLED_PATIENT = "APPT_CANCEL";
+    public static final String APPT_CANCELLED_PATIENT = "APPT_CANCEL_PATIENT";
+    public static final String APPT_EXPIRED_PATIENT = "APPT_MISSED_PATIENT";
 
     //#region Verification Templates
 
