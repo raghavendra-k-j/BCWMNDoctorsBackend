@@ -42,6 +42,7 @@ public class QueryStaffsRepoImpl implements QueryStaffsRepo {
                 s.profilePictureUrl,
                 r.name,
                 s.isActive,
+                s.accountSetupCompleted,
                 d.speciality,
                 d.qualification,
                 d.registrationNo,
@@ -77,9 +78,7 @@ public class QueryStaffsRepoImpl implements QueryStaffsRepo {
 
         if (filters.containsKey("searchQuery")) {
             joiner.add("AND (")
-                    // ID search
                     .add("s.staffId = :staffId OR")
-                    // Standard field searches
                     .add("LOWER(s.firstName) LIKE LOWER(CONCAT('%', :searchQuery, '%')) OR")
                     .add("LOWER(s.lastName) LIKE LOWER(CONCAT('%', :searchQuery, '%')) OR")
                     .add("LOWER(CONCAT(s.firstName, ' ', s.lastName)) LIKE LOWER(CONCAT('%', :searchQuery, '%')) OR")
@@ -87,7 +86,6 @@ public class QueryStaffsRepoImpl implements QueryStaffsRepo {
                     .add("LOWER(s.email) LIKE LOWER(CONCAT('%', :searchQuery, '%')) OR")
                     .add("LOWER(s.phone) LIKE LOWER(CONCAT('%', :searchQuery, '%'))");
 
-            // Salutation-aware name search — only added when input matches "Dr Rahul", "Ms. Sanjana Sharma" etc.
             if (filters.containsKey("detectedSalutation")) {
                 joiner.add("OR (LOWER(s.salutation) = LOWER(:detectedSalutation)")
                         .add("AND (")
@@ -132,14 +130,11 @@ public class QueryStaffsRepoImpl implements QueryStaffsRepo {
             String searchQuery = req.getSearchQuery().trim();
             filters.put("searchQuery", searchQuery);
 
-            // ID search — strip leading '#' if present
             String staffIdQuery = searchQuery.startsWith("#")
                     ? searchQuery.substring(1)
                     : searchQuery;
             filters.put("staffId", staffIdQuery);
 
-            // Salutation-aware name search
-            // Handles: "Dr Rahul", "Dr. Rahul Sharma", "Ms. Sanjana" etc.
             Matcher salutationMatcher = SALUTATION_PATTERN.matcher(searchQuery);
             if (salutationMatcher.matches()) {
                 filters.put("detectedSalutation", salutationMatcher.group(1).trim());
