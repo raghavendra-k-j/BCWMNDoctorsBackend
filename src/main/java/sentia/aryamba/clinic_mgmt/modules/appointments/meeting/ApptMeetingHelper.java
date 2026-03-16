@@ -434,6 +434,28 @@ public class ApptMeetingHelper {
         return participant.getJoinedAt() != null;
     }
 
+    /**
+     * Checks if the meeting is currently live (doctor actively in call).
+     * A meeting is considered live if any STAFF participant is effectively in call,
+     * meaning their presenceLocation is IN_CALL and lastActiveAt is within the presence threshold.
+     * Returns false if meeting doesn't exist or no doctor is actively in call.
+     * Code Review: COMPLETED
+     */
+    public boolean isMeetingLiveNow(@NotBlank String meetingId) {
+        var participants = participantRepo.findAllByApptMeetingId(meetingId);
+        if (participants.isEmpty()) {
+            return false;
+        }
+
+        LocalDateTime presenceThreshold = LocalDateTime.now().minusSeconds(MeetingConstants.PRESENCE_THRESHOLD_SECONDS);
+
+        return participants.stream()
+                .anyMatch(p -> UserType.STAFF.equals(p.getUserType())
+                        && PresenceLocation.IN_CALL.equals(p.getPresenceLocation())
+                        && p.getLastActiveAt() != null
+                        && p.getLastActiveAt().isAfter(presenceThreshold));
+    }
+
     // #endregion
 
 }

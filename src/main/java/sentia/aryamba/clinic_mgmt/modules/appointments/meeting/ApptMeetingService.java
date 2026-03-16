@@ -289,7 +289,7 @@ public class ApptMeetingService {
 
         var allGuests = allParticipants.stream()
                 .filter(MeetingParticipantEntity::isGuest)
-                .map(p -> new MeetingParticipantInfo(p.getMeetingParticipantId(), p.getGuestName(), includePassword ? p.getPassword() : null, p.getUserType()))
+                .map(p -> new MeetingParticipantInfo(p.getMeetingParticipantId(), p.getGuestName(), includePassword ? p.getPassword() : null, p.getUserType(), p.getJoinedAt()))
                 .toList();
         meetingDetails.setGuests(allGuests);
 

@@ -55,7 +55,7 @@ public class MeetingParticipantsService {
         var appt = apptRepo.findById(meeting.getApptId())
                 .orElseThrow(() -> failAddGuestParticipant(HttpError.notFound(ms.get(MApptMgmt.add_guest_participant_meeting_not_found_detail))));
 
-        if (!UserType.STAFF.equals(staff.getType()) || !staff.getActorId().equals(appt.getDoctorId())) {
+        if (!UserType.STAFF.equals(staff.getType()) || !staff.getActorId().equals(appt.getDoctorId().toString())) {
              throw failAddGuestParticipant(HttpError.forbidden(ms.get(MApptMgmt.add_guest_participant_doctor_only_detail)));
         }
 
@@ -87,7 +87,8 @@ public class MeetingParticipantsService {
                 participant.getMeetingParticipantId(),
                 participant.getGuestName(),
                 participant.getPassword(),
-                participant.getUserType()
+                participant.getUserType(),
+                null
         );
     }
 
@@ -104,7 +105,7 @@ public class MeetingParticipantsService {
         var appt = apptRepo.findById(meeting.getApptId())
                 .orElseThrow(() -> failRemoveGuestParticipant(HttpError.notFound(ms.get(MApptMgmt.add_guest_participant_meeting_not_found_detail))));
 
-        if (!UserType.STAFF.equals(staff.getType()) || !staff.getActorId().equals(appt.getDoctorId())) {
+        if (!UserType.STAFF.equals(staff.getType()) || !staff.getActorId().equals(appt.getDoctorId().toString())) {
              throw failRemoveGuestParticipant(HttpError.forbidden(ms.get(MApptMgmt.remove_guest_participant_doctor_only_detail)));
         }
 

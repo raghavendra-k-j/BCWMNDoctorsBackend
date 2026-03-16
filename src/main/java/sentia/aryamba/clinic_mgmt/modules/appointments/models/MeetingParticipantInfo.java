@@ -9,6 +9,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 
+import java.time.LocalDateTime;
+
 @Getter
 @Setter
 @AllArgsConstructor
@@ -19,4 +21,12 @@ public class MeetingParticipantInfo {
     private String name;
     private String password;
     private UserType userType;
+    private LocalDateTime joinedAt;
+
+    /**
+     * returns true if participant has joined the meeting.
+     */
+    public Boolean getIsJoined() {
+        return joinedAt != null;
+    }
 }
