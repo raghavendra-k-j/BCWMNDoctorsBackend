@@ -11,6 +11,7 @@ import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MApptMgmt;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.CompleteNotAllowedInThisStatusException;
+import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.KeyParticipantsNotJoinedException;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.VisitAlreadyLinkedException;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.VisitNotExistsException;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDetails;
@@ -70,6 +71,9 @@ public class ApptCompleteService {
             throw failComplete(error);
         } catch (VisitAlreadyLinkedException ex) {
             HttpError error = HttpError.conflict(ms.get(MApptMgmt.complete_appt_visit_already_linked_detail));
+            throw failComplete(error);
+        } catch (KeyParticipantsNotJoinedException e) {
+            HttpError error = HttpError.badRequest(e.getMessage());
             throw failComplete(error);
         }
     }
