@@ -47,6 +47,14 @@ public class AppApptConfig {
     @Value("${appointment.meeting.max-guest-participants:5}")
     private int maxGuestParticipants;
 
+    /**
+     * Whether to require key participants to have joined before completing online appointments.
+     * Default: true (check enabled)
+     * Set to false for testing purposes to bypass the check.
+     */
+    @Value("${appointment.completion.require-participants-joined:true}")
+    private boolean requireParticipantsJoined;
+
     //#region Scheduler Configuration
 
     /**

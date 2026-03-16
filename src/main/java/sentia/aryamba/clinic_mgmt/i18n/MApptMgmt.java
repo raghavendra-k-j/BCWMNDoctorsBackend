@@ -63,6 +63,9 @@ public enum MApptMgmt implements Msg {
     complete_appt_status_not_confirmed_detail("Only confirmed appointments can be marked as completed."),
     complete_appt_visit_already_linked_detail("This visit is already linked to another appointment."),
     complete_appt_visit_category_required_detail("Visit category is required when providing a visit ID."),
+    complete_appt_doctor_not_joined_detail("Doctor has not joined the meeting. The appointment cannot be completed."),
+    complete_appt_patient_not_joined_detail("Patient has not joined the meeting. The appointment cannot be completed."),
+    complete_appt_none_joined_detail("Neither doctor nor patient has joined the meeting. The appointment cannot be completed."),
     //#endregion
 
 

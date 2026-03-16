@@ -12,19 +12,22 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.validation.annotation.Validated;
+import sentia.aryamba.clinic_mgmt.config.AppApptConfig;
+import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
+import sentia.aryamba.clinic_mgmt.i18n.MApptMgmt;
 import sentia.aryamba.clinic_mgmt.modules.appointments.config.ApptThreadConfiguration;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptVisitEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ConsultationMode;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.CompleteNotAllowedInThisStatusException;
+import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.KeyParticipantsNotJoinedException;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.VisitAlreadyLinkedException;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.VisitNotExistsException;
 import sentia.aryamba.clinic_mgmt.modules.appointments.meeting.ApptMeetingHelper;
 import sentia.aryamba.clinic_mgmt.modules.appointments.notification.services.ApptNotificationDtoMapper;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptVisitRepo;
-import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptConfigHelper;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptHelper;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.notification.config.MessageTemplateKeys;
@@ -63,8 +66,9 @@ public class CompleteApptApi {
     private final DoctorRepo doctorRepo;
     private final NotificationSender notificationSender;
     private final ApptNotificationDtoMapper notificationDtoMapper;
-    private final ApptConfigHelper apptConfigHelper;
     private final EntityManager entityManager;
+    private final AppApptConfig appApptConfig;
+    private final AppMessageSource ms;
 
     @Qualifier(ApptThreadConfiguration.APPT_NOTIFICATION_EXECUTOR)
     private final ExecutorService notificationExecutor;
@@ -82,7 +86,7 @@ public class CompleteApptApi {
             Long visitId,
             VisitInternalCategory visitInternalCategory,
             String patientId
-    ) throws CompleteNotAllowedInThisStatusException, VisitAlreadyLinkedException, VisitNotExistsException {
+    ) throws CompleteNotAllowedInThisStatusException, VisitAlreadyLinkedException, VisitNotExistsException, KeyParticipantsNotJoinedException {
         return completeInternal(apptId, facilityId, actorType, actorId, errorTitle, visitId, visitInternalCategory, patientId);
     }
 
@@ -100,7 +104,7 @@ public class CompleteApptApi {
             Long visitId,
             VisitInternalCategory visitInternalCategory,
             String patientId
-    ) throws CompleteNotAllowedInThisStatusException, VisitAlreadyLinkedException, VisitNotExistsException {
+    ) throws CompleteNotAllowedInThisStatusException, VisitAlreadyLinkedException, VisitNotExistsException, KeyParticipantsNotJoinedException {
         LocalDateTime now = LocalDateTime.now();
 
         // Fetch appointment entity
@@ -120,6 +124,9 @@ public class CompleteApptApi {
 
         // Validate status
         validateCompletionAllowed(apptEntity);
+
+        // Validate participants joined for online appointments
+        validateParticipantsJoined(apptEntity);
 
         // Clone appointment entity for audit
         ApptEntity oldApptEntity = apptEntity.clone();
@@ -245,6 +252,53 @@ public class CompleteApptApi {
         // Only confirmed appointments can be completed
         if (!ApptStatus.CONFIRMED.equals(status)) {
             throw new CompleteNotAllowedInThisStatusException(String.format("Cannot complete appointment with status: %s. Only CONFIRMED appointments can be completed", status), status);
+        }
+    }
+
+    /**
+     * Validates that key participants have joined for online appointments.
+     * Code Review: COMPLETED
+     */
+    private void validateParticipantsJoined(ApptEntity apptEntity)
+            throws KeyParticipantsNotJoinedException {
+
+        // Only validate for ONLINE consultations
+        if (!ConsultationMode.ONLINE.equals(apptEntity.getConsultationMode())) {
+            return;
+        }
+
+        // Skip if no meeting exists
+        if (apptEntity.getMeetingId() == null) {
+            return;
+        }
+
+        // Check if config is enabled (for testing purposes)
+        if (!appApptConfig.isRequireParticipantsJoined()) {
+            return;
+        }
+
+        // Check participant attendance
+        boolean isDoctorAttended = apptMeetingHelper.isDoctorAttended(apptEntity.getApptId());
+        boolean isPatientAttended = apptMeetingHelper.isPatientAttended(apptEntity.getApptId());
+
+        // If doctor not attended or patient not attended, throw exception
+        if (!isDoctorAttended || !isPatientAttended) {
+            String message = buildParticipantsNotJoinedMessage(isDoctorAttended, isPatientAttended);
+            throw new KeyParticipantsNotJoinedException(message, isDoctorAttended, isPatientAttended);
+        }
+    }
+
+    /**
+     * Builds a descriptive error message.
+     * Code Review: COMPLETED
+     */
+    private String buildParticipantsNotJoinedMessage(boolean isDoctorAttended, boolean isPatientAttended) {
+        if (!isDoctorAttended && !isPatientAttended) {
+            return ms.get(MApptMgmt.complete_appt_none_joined_detail);
+        } else if (!isDoctorAttended) {
+            return ms.get(MApptMgmt.complete_appt_doctor_not_joined_detail);
+        } else {
+            return ms.get(MApptMgmt.complete_appt_patient_not_joined_detail);
         }
     }
 

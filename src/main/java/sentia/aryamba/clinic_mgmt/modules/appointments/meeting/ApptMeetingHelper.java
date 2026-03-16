@@ -31,6 +31,7 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.models.PresenceLocation;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptMeetingRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.MeetingParticipantRepo;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditReq;
+import sentia.aryamba.clinic_mgmt.modules.commons.services.AppLinkService;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 
@@ -47,6 +48,7 @@ public class ApptMeetingHelper {
     private final ApptMeetingRepo apptMeetingRepo;
     private final MeetingParticipantRepo participantRepo;
     private final AuditHelperService auditHelperService;
+    private final AppLinkService appLinkService;
 
     private static final char[] ALLOWED_CHARS = "0123456789abcdefghijklmnopqrstuvwxyz".toCharArray();
     private static final char[] PASSWORD_ALLOWED_CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ".toCharArray();
@@ -353,6 +355,85 @@ public class ApptMeetingHelper {
             auditHelperService.doAuditBatch(auditReqs);
         }
     }
+    // #endregion
+
+    // #region Meeting Link and Attendance Helpers
+
+    /**
+     * Gets the meeting participant for a specific user type from an appointment.
+     * Returns null if meeting doesn't exist or participant not found.
+     * Code Review: COMPLETED
+     */
+    private MeetingParticipantEntity getParticipant(Long apptId, UserType userType) {
+        var meetingOpt = apptMeetingRepo.findByApptId(apptId);
+        if (meetingOpt.isEmpty()) {
+            return null;
+        }
+        var participantOpt = participantRepo.findByApptMeetingIdAndUserType(
+                meetingOpt.get().getApptMeetingId(), userType);
+        return participantOpt.orElse(null);
+    }
+
+    /**
+     * Gets the meeting link for the doctor (staff) participant.
+     * Returns null if meeting doesn't exist or doctor participant not found.
+     * Code Review: COMPLETED
+     */
+    public String getDoctorMeetingLink(Long apptId) {
+        var participant = getParticipant(apptId, UserType.STAFF);
+        if (participant == null) {
+            return null;
+        }
+        return appLinkService.getAppointmentMeetingUrl(
+                participant.getApptMeetingId(),
+                participant.getMeetingParticipantId(),
+                participant.getPassword());
+    }
+
+    /**
+     * Gets the meeting link for the patient participant.
+     * Returns null if meeting doesn't exist or patient participant not found.
+     * Code Review: COMPLETED
+     */
+    public String getPatientMeetingLink(Long apptId) {
+        var participant = getParticipant(apptId, UserType.PATIENT);
+        if (participant == null) {
+            return null;
+        }
+        return appLinkService.getAppointmentMeetingUrl(
+                participant.getApptMeetingId(),
+                participant.getMeetingParticipantId(),
+                participant.getPassword());
+    }
+
+    /**
+     * Checks if the doctor has attended (joined) the meeting.
+     * Returns true if the doctor participant has a non-null joinedAt timestamp.
+     * Returns false if meeting doesn't exist, participant not found, or not yet joined.
+     * Code Review: COMPLETED
+     */
+    public boolean isDoctorAttended(Long apptId) {
+        var participant = getParticipant(apptId, UserType.STAFF);
+        if (participant == null) {
+            return false;
+        }
+        return participant.getJoinedAt() != null;
+    }
+
+    /**
+     * Checks if the patient has attended (joined) the meeting.
+     * Returns true if the patient participant has a non-null joinedAt timestamp.
+     * Returns false if meeting doesn't exist, participant not found, or not yet joined.
+     * Code Review: COMPLETED
+     */
+    public boolean isPatientAttended(Long apptId) {
+        var participant = getParticipant(apptId, UserType.PATIENT);
+        if (participant == null) {
+            return false;
+        }
+        return participant.getJoinedAt() != null;
+    }
+
     // #endregion
 
 }
