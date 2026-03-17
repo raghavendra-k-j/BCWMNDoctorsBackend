@@ -53,6 +53,7 @@ public enum MApptMgmt implements Msg {
     reschedule_appt_same_slot_detail("You've selected the same time slot. Please choose a different time to reschedule your appointment."),
     reschedule_appt_outside_window_detail("This appointment cannot be rescheduled at this time. Please reschedule at least {0} minutes before the appointment start time."),
     reschedule_appt_self_reschedule_disabled_detail("Self-rescheduling is currently not available. Please contact staff for assistance."),
+    reschedule_appt_meeting_live_detail("Cannot reschedule this appointment as the video consultation is currently in progress."),
     //#endregion
 
     //#region Complete Appointment Errors
@@ -74,6 +75,7 @@ public enum MApptMgmt implements Msg {
     cancel_appt_failed_title("Unable to cancel appointment"),
     cancel_appt_invalid_status_detail("This appointment cannot be cancelled at this time."),
     cancel_appt_window_expired_detail("You can no longer cancel this appointment as the deadline ({0}) has passed. This policy helps us keep our doctors' schedules running smoothly for everyone."),
+    cancel_appt_meeting_live_detail("Cannot cancel this appointment as the video consultation is currently in progress."),
     //#endregion
 
 
@@ -108,6 +110,7 @@ public enum MApptMgmt implements Msg {
     appt_cancel_preview_failed_title("Unable to get cancellation preview"),
     appt_cancel_preview_not_found_detail("We couldn't find this appointment. It may have been deleted or the appointment ID is incorrect."),
     appt_cancel_common_not_in_cancellable_status_detail("This appointment cannot be cancelled at this time."),
+    appt_cancel_preview_meeting_live_detail("This appointment cannot be cancelled as the video consultation is currently in progress."),
     //#endregion
 
 

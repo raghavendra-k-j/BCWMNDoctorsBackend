@@ -55,6 +55,20 @@ public class AppApptConfig {
     @Value("${appointment.completion.require-participants-joined:true}")
     private boolean requireParticipantsJoined;
 
+    /**
+     * Whether to block appointment modifications (cancel/reschedule) when meeting is live for staff.
+     * Default: true (validation enabled)
+     */
+    @Value("${appointment.meeting.block-modify-if-live-staff:true}")
+    private boolean blockModifyIfMeetingLiveStaff;
+
+    /**
+     * Whether to block appointment modifications (cancel/reschedule) when meeting is live for patient.
+     * Default: true (validation enabled)
+     */
+    @Value("${appointment.meeting.block-modify-if-live-patient:true}")
+    private boolean blockModifyIfMeetingLivePatient;
+
     //#region Scheduler Configuration
 
     /**

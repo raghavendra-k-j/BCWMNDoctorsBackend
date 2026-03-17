@@ -19,6 +19,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import sentia.aryamba.clinic_mgmt.config.AppApptConfig;
 import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
 import sentia.aryamba.clinic_mgmt.modules.appointments.config.MeetingConstants;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
@@ -49,6 +50,7 @@ public class ApptMeetingHelper {
     private final MeetingParticipantRepo participantRepo;
     private final AuditHelperService auditHelperService;
     private final AppLinkService appLinkService;
+    private final AppApptConfig appApptConfig;
 
     private static final char[] ALLOWED_CHARS = "0123456789abcdefghijklmnopqrstuvwxyz".toCharArray();
     private static final char[] PASSWORD_ALLOWED_CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ".toCharArray();
@@ -456,6 +458,60 @@ public class ApptMeetingHelper {
                         && p.getLastActiveAt().isAfter(presenceThreshold));
     }
 
+
+    /**
+     * Checks if modification blocking is enabled for the given user type.
+     * Code Review: COMPLETED
+     */
+    public boolean isModifyBlockedIfMeetingLive(@NotNull UserType userType) {
+        return userType.isStaff()
+                ? appApptConfig.isBlockModifyIfMeetingLiveStaff()
+                : appApptConfig.isBlockModifyIfMeetingLivePatient();
+    }
+
+    /**
+     * Checks if the appointment has an active ONLINE meeting that is currently live.
+     * Returns true only if:
+     * - Appointment has ONLINE consultation mode
+     * - Meeting ID exists
+     * - Meeting is currently live (doctor actively in call)
+     * Code Review: COMPLETED
+     */
+    public boolean isApptMeetingLive(@NotNull ApptEntity appt) {
+        // Not ONLINE - no meeting to check
+        if (!ConsultationMode.ONLINE.equals(appt.getConsultationMode())) {
+            return false;
+        }
+
+        // No meeting exists
+        String meetingId = appt.getMeetingId();
+        if (meetingId == null) {
+            return false;
+        }
+
+        // Check if meeting is live
+        return isMeetingLiveNow(meetingId);
+    }
+
+    /**
+     * Checks if the appointment modification should be blocked due to live meeting.
+     * Combines configuration check with meeting state check.
+     * Returns true if:
+     * - Modification blocking is enabled for the user type, AND
+     * - The appointment's meeting is currently live
+     * Code Review: COMPLETED
+     */
+    public boolean shouldBlockModifyForLiveMeeting(@NotNull ApptEntity appt, @NotNull UserType userType) {
+        // Check if validation is enabled for this user type
+        if (!isModifyBlockedIfMeetingLive(userType)) {
+            return false;
+        }
+
+        // Check if meeting is live
+        return isApptMeetingLive(appt);
+    }
+
     // #endregion
+
 
 }

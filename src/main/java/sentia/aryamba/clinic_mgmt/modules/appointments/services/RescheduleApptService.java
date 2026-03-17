@@ -148,6 +148,12 @@ public class RescheduleApptService {
             throw failRescheduleAppt(windowError);
         }
 
+        // Check if meeting is live before allowing rescheduling
+        if (apptMeetingHelper.shouldBlockModifyForLiveMeeting(apptEntity, actor.getType())) {
+            HttpError error = HttpError.conflict(ms.get(MApptMgmt.reschedule_appt_meeting_live_detail));
+            throw failRescheduleAppt(error);
+        }
+
         // Validate and acquire new slot and entities
         RescheduleContext rescheduleContext = resolveRescheduleContext(actor, apptEntity, req, now);
 

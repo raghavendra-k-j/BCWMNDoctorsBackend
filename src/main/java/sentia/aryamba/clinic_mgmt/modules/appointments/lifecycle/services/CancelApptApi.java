@@ -12,6 +12,10 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.validation.annotation.Validated;
+import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
+import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
+import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
+import sentia.aryamba.clinic_mgmt.i18n.MApptMgmt;
 import sentia.aryamba.clinic_mgmt.modules.appointments.config.ApptThreadConfiguration;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.*;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.CancelNotAllowedInThisStatusException;
@@ -78,6 +82,7 @@ public class CancelApptApi {
     private final PatientHelperService patientHelperService;
     private final NotificationSender notificationSender;
     private final ApptNotificationDtoMapper notificationDtoMapper;
+    private final AppMessageSource ms;
 
     //#region Main Entry Point
 
@@ -110,6 +115,12 @@ public class CancelApptApi {
         // Validate if cancellation is allowed
         validateCancellationAllowed(
                 apptStatus, isSystemInitiated, appt.getFacilityId(), actorType, appt.getStartsAt(), now);
+
+        // Check if meeting is live before allowing cancellation
+        if (apptMeetingHelper.shouldBlockModifyForLiveMeeting(appt, actorType)) {
+            HttpError error = HttpError.conflict(ms.get(MApptMgmt.cancel_appt_meeting_live_detail));
+            throw HttpException.fromError(ms.get(MApptMgmt.cancel_appt_failed_title), error);
+        }
 
         ApptPaymentEntity apptPayment = null;
 
