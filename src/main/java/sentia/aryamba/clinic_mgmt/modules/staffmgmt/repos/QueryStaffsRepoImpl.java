@@ -77,9 +77,11 @@ public class QueryStaffsRepoImpl implements QueryStaffsRepo {
         StringJoiner joiner = new StringJoiner(" ");
 
         if (filters.containsKey("searchQuery")) {
-            joiner.add("AND (")
-                    .add("s.staffId = :staffId OR")
-                    .add("LOWER(s.firstName) LIKE LOWER(CONCAT('%', :searchQuery, '%')) OR")
+            joiner.add("AND (");
+            if (filters.containsKey("staffId")) {
+                joiner.add("s.staffId = :staffId OR");
+            }
+            joiner.add("LOWER(s.firstName) LIKE LOWER(CONCAT('%', :searchQuery, '%')) OR")
                     .add("LOWER(s.lastName) LIKE LOWER(CONCAT('%', :searchQuery, '%')) OR")
                     .add("LOWER(CONCAT(s.firstName, ' ', s.lastName)) LIKE LOWER(CONCAT('%', :searchQuery, '%')) OR")
                     .add("LOWER(s.username) LIKE LOWER(CONCAT('%', :searchQuery, '%')) OR")
@@ -133,7 +135,9 @@ public class QueryStaffsRepoImpl implements QueryStaffsRepo {
             String staffIdQuery = searchQuery.startsWith("#")
                     ? searchQuery.substring(1)
                     : searchQuery;
-            filters.put("staffId", staffIdQuery);
+            if (staffIdQuery.matches("\\d+")) {
+                filters.put("staffId", Long.parseLong(staffIdQuery));
+            }
 
             Matcher salutationMatcher = SALUTATION_PATTERN.matcher(searchQuery);
             if (salutationMatcher.matches()) {
