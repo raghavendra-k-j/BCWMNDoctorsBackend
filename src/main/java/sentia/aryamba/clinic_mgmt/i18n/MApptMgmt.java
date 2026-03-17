@@ -101,8 +101,10 @@ public enum MApptMgmt implements Msg {
     //#endregion
 
     //#region Common Cancellation Messages (prefix: appt_cancel_common_)
+    appt_cancel_common_cancellation_unavailable_now_title("Cancellation unavailable right now"),
     appt_cancel_common_pg_fee_exceeds_amount("An internal error occurred while calculating refund. Please contact support."),
     appt_cancel_common_invalid_refund_percentage("An internal error occurred with refund configuration. Please contact support."),
+    appt_cancel_common_cancellation_unavailable_after_patient_joined_for_patient_detail(""),
     //#endregion
 
 
@@ -111,6 +113,7 @@ public enum MApptMgmt implements Msg {
     appt_cancel_preview_not_found_detail("We couldn't find this appointment. It may have been deleted or the appointment ID is incorrect."),
     appt_cancel_common_not_in_cancellable_status_detail("This appointment cannot be cancelled at this time."),
     appt_cancel_preview_meeting_live_detail("This appointment cannot be cancelled as the video consultation is currently in progress."),
+    appt_cancel_preview_meeting_started_detail("Cancellations aren't available once a consultation has started."),
     //#endregion
 
 
@@ -215,7 +218,9 @@ public enum MApptMgmt implements Msg {
 
     public static final String MEETING_SESSION_TOKEN_NOT_FOUND = "MEETING_SESSION_TOKEN_NOT_FOUND";
     public static final String MEETING_APPT_COMPLETED = "MEETING_APPT_COMPLETED";
-
+    public static final String MEETING_CANNOT_BE_CANCELLED_DURING_CALL = "MEETING_CANNOT_BE_CANCELLED_DURING_CALL";
+    public static final String MEETING_PATIENT_CAN_NOT_CANCEL_AFTER_JOIN = "MEETING_PATIENT_CAN_NOT_CANCEL_AFTER_JOIN";
+    public static final String MEETING_CANNOT_BE_RESCHEDULED_DURING_CALL = "MEETING_CANNOT_BE_RESCHEDULED_DURING_CALL";
 
     public static final String PREFIX = "appt-mgmt.";
 

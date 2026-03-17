@@ -1,24 +1,15 @@
 package sentia.aryamba.clinic_mgmt.modules.appointments.meeting;
 
-import java.security.SecureRandom;
-import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import java.util.Random;
-
+import com.aventrix.jnanoid.jnanoid.NanoIdUtils;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.IncorrectResultSizeDataAccessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
-
-import com.aventrix.jnanoid.jnanoid.NanoIdUtils;
-
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import sentia.aryamba.clinic_mgmt.config.AppApptConfig;
 import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
 import sentia.aryamba.clinic_mgmt.modules.appointments.config.MeetingConstants;
@@ -36,6 +27,13 @@ import sentia.aryamba.clinic_mgmt.modules.commons.services.AppLinkService;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 
+import java.security.SecureRandom;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.Random;
+
 /**
  * Helper service for managing appointment meetings.
  * Code Review: COMPLETED
@@ -46,17 +44,16 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 @RequiredArgsConstructor
 public class ApptMeetingHelper {
 
-    private final ApptMeetingRepo apptMeetingRepo;
-    private final MeetingParticipantRepo participantRepo;
-    private final AuditHelperService auditHelperService;
-    private final AppLinkService appLinkService;
-    private final AppApptConfig appApptConfig;
-
     private static final char[] ALLOWED_CHARS = "0123456789abcdefghijklmnopqrstuvwxyz".toCharArray();
     private static final char[] PASSWORD_ALLOWED_CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ".toCharArray();
     private static final int ID_LENGTH = 10;
     private static final int PASSWORD_LENGTH = 8;
     private static final Random RANDOM = new SecureRandom();
+    private final ApptMeetingRepo apptMeetingRepo;
+    private final MeetingParticipantRepo participantRepo;
+    private final AuditHelperService auditHelperService;
+    private final AppLinkService appLinkService;
+    private final AppApptConfig appApptConfig;
 
     // #region Generate Meeting ID and Password
 
@@ -90,7 +87,7 @@ public class ApptMeetingHelper {
      * Code Review: COMPLETED
      */
     public ApptMeetingDto buildApptMeetingDto(@NotNull ApptMeetingEntity meetingEntity,
-            @NotNull List<MeetingParticipantEntity> participants) {
+                                              @NotNull List<MeetingParticipantEntity> participants) {
         MeetingParticipantEntity staffParticipant = null;
         MeetingParticipantEntity patientParticipant = null;
         List<MeetingParticipantEntity> guestParticipants = new ArrayList<>();
@@ -509,6 +506,26 @@ public class ApptMeetingHelper {
 
         // Check if meeting is live
         return isApptMeetingLive(appt);
+    }
+
+    /**
+     * Check if the appointment modification(cancellation/rescheduling) is blocked because of participant(primarily
+     * patient has joined the meeting)
+     * Returns true if the user type is PATIENT and the patient has joined the meeting
+     * Code Review: COMPLETED
+     */
+    public boolean shouldBlockModifyForJoinedMeeting(@NotNull ApptEntity appt, @NotNull UserType userType) {
+        // Staff can cancel/reschedule even if the participants has joined, so no check required
+        if (UserType.STAFF.equals(userType)) {
+            return false;
+        }
+
+        // If Patient attended the meeting, then block the cancellation and rescheduling
+        if (UserType.PATIENT.equals(userType)) {
+            return isPatientAttended(appt.getApptId());
+        }
+
+        throw new IllegalArgumentException("Unknow UserType: " + userType);
     }
 
     // #endregion
