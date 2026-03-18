@@ -78,7 +78,7 @@ public class TimeSlotGenerationService {
 
 
                 List<DoctorAvailability> availabilityList =
-                        doctorAvailabilityRepository.findByAvailabilityIdGreaterThanAndDoctorIdAndIsActiveTrue(maxAvailabilityId,doctorId);
+                        doctorAvailabilityRepository.findByAvailabilityIdGreaterThanAndDoctorId(maxAvailabilityId,doctorId);
 
                 if (availabilityList.isEmpty())
                     continue;

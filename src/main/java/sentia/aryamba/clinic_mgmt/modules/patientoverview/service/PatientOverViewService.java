@@ -2,7 +2,10 @@ package sentia.aryamba.clinic_mgmt.modules.patientoverview.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import lombok.AllArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 import sentia.aryamba.clinic_mgmt.modules.commons.entities.RhFactor;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.dto.RiskDTO;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.ObstetricHistoryEntity;
@@ -36,7 +39,7 @@ public class PatientOverViewService {
     private final PatientStatusRepo patientStatusRepo;
     private final StaffAccessService staffActorService;
 
-    public PatientOverViewDTO getRiskSummary(CurrentStaff actor, String patientId) throws JsonProcessingException {
+    public ResponseEntity<?>  getRiskSummary(CurrentStaff actor, String patientId) throws JsonProcessingException {
 
         staffActorService.checkPermission(actor, Permissions.PATIENT_OVERVIEW_VIEW);
 
@@ -120,21 +123,23 @@ public class PatientOverViewService {
                     visitHistoryRepository.getVisitList(patientId);
 
 
-            return PatientOverViewDTO.builder().patientId(patientId)
+            return ResponseEntity.ok(PatientOverViewDTO.builder().patientId(patientId)
                     .ageAnc(ageANC)
                     .ageGynae(ageGynae)
                     .rhFactor(rhFactor)
                     .obstetricHistory(obstetricHistoryDTOList)
                     .medHisMap(mapPatientMedHis)
-                    .visitHistory(visits).build();
+                    .visitHistory(visits).build());
         } else {
 
             if(ageANC !=0 && ageGynae !=0 && rhFactor!=null)
-            return PatientOverViewDTO.builder().patientId(patientId).ageGynae(ageGynae)
-                    .ageAnc(ageANC).rhFactor(rhFactor).build();
+            return ResponseEntity.ok(PatientOverViewDTO.builder().patientId(patientId).ageGynae(ageGynae)
+                    .ageAnc(ageANC).rhFactor(rhFactor).build());
             else
-                throw new RuntimeException("No Risk Identified!!");
+                return ResponseEntity.ok(Collections.emptyList());
+//                return   PatientOverViewDTO();
 
+//                return  PatientOverViewDTO.builder().patientId(patientId).build();
 
         }
         }
