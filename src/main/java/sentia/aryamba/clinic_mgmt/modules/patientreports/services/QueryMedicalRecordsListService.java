@@ -53,7 +53,7 @@ public class QueryMedicalRecordsListService {
 
     private void checkPermissions(CurrentActor actor, QueryMedicalRecordsListReq req) {
         if (actor.getType().isStaff()) {
-            staffAccessService.checkPermission(actor.asStaff(), Permissions.PATIENT_MEDICAL_RECORD_VIEW);
+            staffAccessService.checkPermission(actor.asStaff(), Permissions.PATIENT_MEDICAL_RECORDS_VIEW);
         } else if (actor.getType().isPatient()) {
             String actorPatientId = actor.getActorId();
             if (req.getPatientId() == null) {

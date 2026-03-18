@@ -1,7 +1,8 @@
 {
   "permissions": {
     "allow": [
-      "Bash(./mvnw:*)"
+      "Bash(./mvnw:*)",
+      "Bash(if not exist \".agent\\\\code-reviews\\\\forgot-password\" mkdir:*)"
     ]
   }
 }

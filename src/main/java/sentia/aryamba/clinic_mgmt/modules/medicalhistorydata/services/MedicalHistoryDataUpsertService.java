@@ -51,10 +51,7 @@ public class MedicalHistoryDataUpsertService {
 
         // Permission Check
         //TODO: Add access control
-        staffAccessService.checkPermission(
-                actor,
-                isUpdate ? Permissions.ANCPNC_MEDICAL_HISTORY_EDIT : Permissions.ANCPNC_MEDICAL_HISTORY_CREATE
-        );
+        staffAccessService.checkPermission(actor, Permissions.ANCPNC_MEDICAL_HISTORY_UPSERT);
 
         // Fetch old records if updating
         Map<Integer, MedicalHistoryData> oldEntities = new HashMap<>();

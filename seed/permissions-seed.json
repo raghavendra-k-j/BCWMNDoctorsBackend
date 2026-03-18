@@ -6,13 +6,13 @@
       "displayOrder": 100
     },
     {
-      "id": "pregnancy_management",
-      "name": "Pregnancy Management",
+      "id": "current_obstetric_profile_management",
+      "name": "Current Obstetric Profile Management",
       "displayOrder": 200
     },
     {
-      "id": "report_management",
-      "name": "Report Management",
+      "id": "patient_medical_records_management",
+      "name": "Patient Medical Records Management",
       "displayOrder": 300
     },
     {
@@ -21,54 +21,69 @@
       "displayOrder": 400
     },
     {
-      "id": "ancpnc_management",
-      "name": "ANC PNC Management",
-      "displayOrder": 450
+      "id": "maternal_care_management",
+      "name": "Maternal Care Management",
+      "displayOrder": 500
+    },
+    {
+      "id": "ancpnc_visit_management",
+      "name": "ANC/PNC Visit Management",
+      "displayOrder": 600
+    },
+    {
+      "id": "obstetric_history_management",
+      "name": "Obstetric History Management",
+      "displayOrder": 700
+    },
+    {
+      "id": "current_obstetric_medical_history_management",
+      "name": "Current Obstetric Medical History",
+      "displayOrder": 800
     },
     {
       "id": "online_appointments",
       "name": "Online Appointments",
-      "displayOrder": 500
+      "displayOrder": 900
     },
     {
       "id": "staff_management",
       "name": "Staff Management",
-      "displayOrder": 600
+      "displayOrder": 1000
     },
     {
       "id": "role_management",
       "name": "Role Management",
-      "displayOrder": 700
+      "displayOrder": 1100
     },
     {
       "id": "facility_management",
       "name": "Facility Management",
-      "displayOrder": 800
+      "displayOrder": 1200
     },
     {
       "id": "facility_unavailability_management",
       "name": "Facility Unavailability Management",
-      "displayOrder": 900
+      "displayOrder": 1300
     },
     {
       "id": "branch_management",
       "name": "Branch Management",
-      "displayOrder": 1000
+      "displayOrder": 1400
     },
     {
       "id": "doctor_availability_management",
       "name": "Doctor Availability Management",
-      "displayOrder": 1100
+      "displayOrder": 1500
     },
     {
       "id": "doctor_unavailability_management",
       "name": "Doctor Unavailability Management",
-      "displayOrder": 1150
+      "displayOrder": 1600
     },
     {
       "id": "master_data_medical_history",
       "name": "Medical History Master Data",
-      "displayOrder": 1200
+      "displayOrder": 1700
     }
   ],
   "permissions": [
@@ -111,73 +126,83 @@
       ]
     },
     {
-      "id": "patient_pregnancy_view",
-      "name": "View Pregnancy",
-      "description": "Able to view pregnancy records.",
-      "groupId": "pregnancy_management",
+      "id": "patient_overview_view",
+      "name": "View Patient Overview",
+      "description": "Able to view the patient overview dashboard.",
+      "groupId": "patient_management",
+      "displayOrder": 5,
+      "requires": [
+        "patient_view"
+      ]
+    },
+    {
+      "id": "patient_obstetric_profile_view",
+      "name": "View Current Obstetric Profile",
+      "description": "Able to view current obstetric profile records.",
+      "groupId": "current_obstetric_profile_management",
       "displayOrder": 1,
       "requires": [
         "patient_view"
       ]
     },
     {
-      "id": "patient_pregnancy_create",
-      "name": "Add Pregnancy",
-      "description": "Able to add a new pregnancy record for a patient.",
-      "groupId": "pregnancy_management",
+      "id": "patient_obstetric_profile_create",
+      "name": "Add Current Obstetric Profile",
+      "description": "Able to add a new current obstetric profile for a patient.",
+      "groupId": "current_obstetric_profile_management",
       "displayOrder": 2,
       "requires": [
-        "patient_pregnancy_view"
+        "patient_obstetric_profile_view"
       ]
     },
     {
-      "id": "patient_pregnancy_edit",
-      "name": "Edit Pregnancy",
-      "description": "Able to edit an existing pregnancy record.",
-      "groupId": "pregnancy_management",
+      "id": "patient_obstetric_profile_edit",
+      "name": "Edit Current Obstetric Profile",
+      "description": "Able to edit an existing current obstetric profile.",
+      "groupId": "current_obstetric_profile_management",
       "displayOrder": 3,
       "requires": [
-        "patient_pregnancy_view"
+        "patient_obstetric_profile_view"
       ]
     },
     {
-      "id": "patient_medical_record_view",
-      "name": "View Reports",
-      "description": "Able to view patient reports/medical records.",
-      "groupId": "report_management",
+      "id": "patient_medical_records_view",
+      "name": "View Patient Medical Records",
+      "description": "Able to view patient medical records.",
+      "groupId": "patient_medical_records_management",
       "displayOrder": 1,
       "requires": [
         "patient_view"
       ]
     },
     {
-      "id": "patient_medical_record_create",
-      "name": "Create Reports",
+      "id": "patient_medical_records_create",
+      "name": "Create Patient Medical Records",
       "description": "Able to create or upload a new patient medical record.",
-      "groupId": "report_management",
+      "groupId": "patient_medical_records_management",
       "displayOrder": 2,
       "requires": [
-        "patient_medical_record_view"
+        "patient_medical_records_view"
       ]
     },
     {
-      "id": "patient_medical_record_edit",
-      "name": "Edit Reports",
+      "id": "patient_medical_records_edit",
+      "name": "Edit Patient Medical Records",
       "description": "Able to edit an existing patient medical record.",
-      "groupId": "report_management",
+      "groupId": "patient_medical_records_management",
       "displayOrder": 3,
       "requires": [
-        "patient_medical_record_view"
+        "patient_medical_records_view"
       ]
     },
     {
-      "id": "patient_medical_record_delete",
-      "name": "Delete Reports",
+      "id": "patient_medical_records_delete",
+      "name": "Delete Patient Medical Records",
       "description": "Able to delete a patient medical record.",
-      "groupId": "report_management",
+      "groupId": "patient_medical_records_management",
       "displayOrder": 4,
       "requires": [
-        "patient_medical_record_view"
+        "patient_medical_records_view"
       ]
     },
     {
@@ -222,15 +247,15 @@
       "id": "maternal_care_view",
       "name": "Access Maternal Care Module",
       "description": "Able to access the maternal care domain (ANC/PNC workflows).",
-      "groupId": "ancpnc_management",
-      "displayOrder": 0,
+      "groupId": "maternal_care_management",
+      "displayOrder": 1,
       "requires": []
     },
     {
       "id": "ancpnc_visit_view",
-      "name": "View ANC PNC Visits",
+      "name": "View All ANC/PNC Visits",
       "description": "Able to view the list of ANC/PNC visits.",
-      "groupId": "ancpnc_management",
+      "groupId": "ancpnc_visit_management",
       "displayOrder": 1,
       "requires": [
         "maternal_care_view"
@@ -238,9 +263,9 @@
     },
     {
       "id": "ancpnc_visit_create",
-      "name": "Create ANC PNC Visit",
+      "name": "Add ANC/PNC Visit",
       "description": "Able to create a new ANC/PNC visit.",
-      "groupId": "ancpnc_management",
+      "groupId": "ancpnc_visit_management",
       "displayOrder": 2,
       "requires": [
         "ancpnc_visit_view"
@@ -248,9 +273,9 @@
     },
     {
       "id": "ancpnc_visit_edit",
-      "name": "Edit ANC PNC Visit",
+      "name": "Edit ANC/PNC Visit",
       "description": "Able to edit an existing ANC/PNC visit.",
-      "groupId": "ancpnc_management",
+      "groupId": "ancpnc_visit_management",
       "displayOrder": 3,
       "requires": [
         "ancpnc_visit_view"
@@ -258,9 +283,9 @@
     },
     {
       "id": "ancpnc_visit_print",
-      "name": "Print ANC PNC Visit",
+      "name": "Print/Print All ANC/PNC Visits",
       "description": "Able to print ANC/PNC visits.",
-      "groupId": "ancpnc_management",
+      "groupId": "ancpnc_visit_management",
       "displayOrder": 4,
       "requires": [
         "ancpnc_visit_view"
@@ -270,18 +295,18 @@
       "id": "obstetric_summary_view",
       "name": "View Obstetric Summary",
       "description": "Able to view obstetric summary.",
-      "groupId": "ancpnc_management",
-      "displayOrder": 5,
+      "groupId": "obstetric_history_management",
+      "displayOrder": 1,
       "requires": [
         "maternal_care_view"
       ]
     },
     {
       "id": "obstetric_summary_create",
-      "name": "Create Obstetric Summary",
-      "description": "Able to create obstetric summary.",
-      "groupId": "ancpnc_management",
-      "displayOrder": 6,
+      "name": "Add Obstetric Summary",
+      "description": "Able to add obstetric summary.",
+      "groupId": "obstetric_history_management",
+      "displayOrder": 2,
       "requires": [
         "obstetric_summary_view"
       ]
@@ -290,8 +315,8 @@
       "id": "obstetric_summary_edit",
       "name": "Edit Obstetric Summary",
       "description": "Able to edit obstetric summary.",
-      "groupId": "ancpnc_management",
-      "displayOrder": 7,
+      "groupId": "obstetric_history_management",
+      "displayOrder": 3,
       "requires": [
         "obstetric_summary_view"
       ]
@@ -300,18 +325,18 @@
       "id": "obstetric_history_view",
       "name": "View Obstetric History",
       "description": "Ability to view history of previous pregnancies.",
-      "groupId": "ancpnc_management",
-      "displayOrder": 8,
+      "groupId": "obstetric_history_management",
+      "displayOrder": 4,
       "requires": [
         "maternal_care_view"
       ]
     },
     {
       "id": "obstetric_history_create",
-      "name": "Create Obstetric History",
+      "name": "Add Obstetric History",
       "description": "Ability to log data for past pregnancies.",
-      "groupId": "ancpnc_management",
-      "displayOrder": 9,
+      "groupId": "obstetric_history_management",
+      "displayOrder": 5,
       "requires": [
         "obstetric_history_view"
       ]
@@ -320,38 +345,28 @@
       "id": "obstetric_history_edit",
       "name": "Edit Obstetric History",
       "description": "Ability to update past pregnancy records.",
-      "groupId": "ancpnc_management",
-      "displayOrder": 10,
+      "groupId": "obstetric_history_management",
+      "displayOrder": 6,
       "requires": [
         "obstetric_history_view"
       ]
     },
     {
       "id": "ancpnc_medical_history_view",
-      "name": "View ANC PNC Medical History",
-      "description": "Ability to view the patient's medical history section.",
-      "groupId": "ancpnc_management",
-      "displayOrder": 11,
+      "name": "View All Current Obstetric Medical History",
+      "description": "Ability to view the patient's current obstetric medical history.",
+      "groupId": "current_obstetric_medical_history_management",
+      "displayOrder": 1,
       "requires": [
         "maternal_care_view"
       ]
     },
     {
-      "id": "ancpnc_medical_history_create",
-      "name": "Create ANC PNC Medical History",
-      "description": "Ability to add new medical history records.",
-      "groupId": "ancpnc_management",
-      "displayOrder": 12,
-      "requires": [
-        "ancpnc_medical_history_view"
-      ]
-    },
-    {
-      "id": "ancpnc_medical_history_edit",
-      "name": "Edit ANC PNC Medical History",
-      "description": "Ability to edit existing medical history records.",
-      "groupId": "ancpnc_management",
-      "displayOrder": 13,
+      "id": "ancpnc_medical_history_upsert",
+      "name": "Manage Current Obstetric Medical History",
+      "description": "Ability to add, edit, or delete current obstetric medical history records.",
+      "groupId": "current_obstetric_medical_history_management",
+      "displayOrder": 2,
       "requires": [
         "ancpnc_medical_history_view"
       ]
@@ -400,6 +415,16 @@
       "description": "Able to mark an online appointment as completed.",
       "groupId": "online_appointments",
       "displayOrder": 6,
+      "requires": [
+        "online_appointments_view"
+      ]
+    },
+    {
+      "id": "online_appointments_manage_expired",
+      "name": "Reschedule/Cancel Expired Appointments",
+      "description": "Able to reschedule or cancel online appointments that have already expired.",
+      "groupId": "online_appointments",
+      "displayOrder": 7,
       "requires": [
         "online_appointments_view"
       ]

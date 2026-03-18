@@ -15,10 +15,10 @@ public final class Permissions {
     public static final String PATIENT_EDIT = "patient_edit";
     public static final String PATIENT_DEACTIVATE = "patient_deactivate";
 
-    // Pregnancy Management
-    public static final String PATIENT_PREGNANCY_VIEW = "patient_pregnancy_view";
-    public static final String PATIENT_PREGNANCY_CREATE = "patient_pregnancy_create";
-    public static final String PATIENT_PREGNANCY_EDIT = "patient_pregnancy_edit";
+    // Patient Obstetric Profile Management
+    public static final String PATIENT_OBSTETRIC_PROFILE_VIEW = "patient_obstetric_profile_view";
+    public static final String PATIENT_OBSTETRIC_PROFILE_CREATE = "patient_obstetric_profile_create";
+    public static final String PATIENT_OBSTETRIC_PROFILE_EDIT = "patient_obstetric_profile_edit";
 
     // Gynae Visit Management
     public static final String GYNAE_VISIT_VIEW = "gynae_visit_view";
@@ -45,8 +45,7 @@ public final class Permissions {
 
     // ANC PNC Medical History
     public static final String ANCPNC_MEDICAL_HISTORY_VIEW = "ancpnc_medical_history_view";
-    public static final String ANCPNC_MEDICAL_HISTORY_CREATE = "ancpnc_medical_history_create";
-    public static final String ANCPNC_MEDICAL_HISTORY_EDIT = "ancpnc_medical_history_edit";
+    public static final String ANCPNC_MEDICAL_HISTORY_UPSERT = "ancpnc_medical_history_upsert";
 
     // Online Appointments
     public static final String ONLINE_APPOINTMENTS_VIEW = "online_appointments_view";
@@ -54,6 +53,7 @@ public final class Permissions {
     public static final String ONLINE_APPOINTMENTS_RESCHEDULE = "online_appointments_reschedule";
     public static final String ONLINE_APPOINTMENTS_CANCEL = "online_appointments_cancel";
     public static final String ONLINE_APPOINTMENTS_COMPLETE = "online_appointments_complete";
+    public static final String ONLINE_APPOINTMENTS_MANAGE_EXPIRED = "online_appointments_manage_expired";
 
     // Staff Management
     public static final String STAFF_VIEW = "staff_view";
@@ -80,10 +80,10 @@ public final class Permissions {
     public static final String DOCTOR_UNAVAILABILITY_DELETE = "doctor_unavailability_delete";
 
     // Patient Reports / Medical Records
-    public static final String PATIENT_MEDICAL_RECORD_VIEW = "patient_medical_record_view";
-    public static final String PATIENT_MEDICAL_RECORD_CREATE = "patient_medical_record_create";
-    public static final String PATIENT_MEDICAL_RECORD_EDIT = "patient_medical_record_edit";
-    public static final String PATIENT_MEDICAL_RECORD_DELETE = "patient_medical_record_delete";
+    public static final String PATIENT_MEDICAL_RECORDS_VIEW = "patient_medical_records_view";
+    public static final String PATIENT_MEDICAL_RECORDS_CREATE = "patient_medical_records_create";
+    public static final String PATIENT_MEDICAL_RECORDS_EDIT = "patient_medical_records_edit";
+    public static final String PATIENT_MEDICAL_RECORDS_DELETE = "patient_medical_records_delete";
 
     // Medical History Master Data
     public static final String MASTER_DATA_MEDICAL_HISTORY_VIEW = "master_data_medical_history_view";
@@ -105,5 +105,5 @@ public final class Permissions {
     public static final String BRANCH_DEACTIVATE = "branch_deactivate";
 
     // Patient Overview
-    public static final String PATIENT_OVERVIEW = "patient_overview";
+    public static final String PATIENT_OVERVIEW_VIEW = "patient_overview_view";
 }
