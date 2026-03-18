@@ -8,11 +8,16 @@ import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MObstetricHistory;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.dto.RiskDTO;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.CurrentPregnancyEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.ObstetricHistoryEntity;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.ObstetricHistoryDetails;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.ObstetricHistoryReq;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.CurrentPregnancyRepo;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.ObstetricHistoryRepo;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
+import sentia.aryamba.clinic_mgmt.modules.patientstatus.service.PatientRiskService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
@@ -20,6 +25,7 @@ import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import java.time.LocalDate;
 import java.time.Year;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -30,6 +36,8 @@ public class ObstetricHistoryService {
     private final ObstetricHistoryRepo obstetricHistoryRepo;
     private final AppMessageSource ms;
     private final PatientRepo patientRepo;
+    private final PatientRiskService patientRiskService;
+    private final CurrentPregnancyRepo currentPregnancyRepo;
 
     public ObstetricHistoryDetails createObstetricHistory(CurrentStaff actor, ObstetricHistoryReq req) {
         staffAccessService.ensureAuthorized(actor);
@@ -46,6 +54,8 @@ public class ObstetricHistoryService {
 
     private ResEither<HttpError, ObstetricHistoryEntity> doCreateObstetricHistory(CurrentStaff actor, ObstetricHistoryReq req) {
         // TODO: Validate req fields, once confirmed by the team
+
+        boolean riskFound = false;
 
 
        /* // Step 1: Fetch max pregnancy no for this patient
@@ -76,8 +86,39 @@ public class ObstetricHistoryService {
 
         // Create obstetric history
         ObstetricHistoryEntity obstetricHistoryEntity = buildObsHisEntity(actor, req);
+        if(req.getRisks()!=null)
+        {
+            String gestationAge = getGestationAge(req.getPatientId());
+            for(RiskDTO risk : req.getRisks())
+            {
+                if(risk.getIsRisk()) {
+                    patientRiskService.markPatientRisk(
+                            req.getPatientId(),
+                            actor.getId(),
+                            req.getPregnancyNo(), "");
+                    riskFound = true;
+                    break;
+                }
+            }
+
+            if(!riskFound)
+            {
+               Optional<PatientEntity> patientEntity =  patientRepo.findByPatientId(req.getPatientId());
+               if(patientEntity.get().getAge() >= 35)
+               {
+                   patientRiskService.markPatientRisk(req.getPatientId(),actor.getId(),req.getPregnancyNo(),gestationAge);
+               }
+            }
+        }
         ObstetricHistoryEntity savedEntity = obstetricHistoryRepo.save(obstetricHistoryEntity);
         return ResEither.value(savedEntity);
+    }
+
+    private String getGestationAge(String patientId) {
+
+        Integer currentPregId  = currentPregnancyRepo.findPatientCurrentPregId(patientId);
+        Optional<CurrentPregnancyEntity> currentPregnancyEntity = currentPregnancyRepo.findByPatientIdAndPatientPregId(patientId,currentPregId);
+          return  currentPregnancyEntity.get().getGetstaionAge();
     }
 
     public List<ObstetricHistoryDetails> getObstetricHistoryById(CurrentActor actor, String patientId) {

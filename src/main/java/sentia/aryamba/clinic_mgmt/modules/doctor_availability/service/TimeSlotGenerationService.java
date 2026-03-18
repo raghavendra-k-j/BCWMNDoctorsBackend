@@ -21,6 +21,7 @@ import sentia.aryamba.clinic_mgmt.modules.facility_holiday.repository.FacilityHo
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffActor;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -59,9 +60,9 @@ public class TimeSlotGenerationService {
             for (Long doctorId : doctorIds) {
 
 
-                TimeslotsMetadataEntity meta = timeSlotMetaDataRepository.findTopByDoctorIdOrderByCreatedAtDesc(doctorId);
+                TimeslotsMetadataEntity meta = timeSlotMetaDataRepository.findTopByDoctorIdAndIsActiveTrueOrderByCreatedAtDesc(doctorId);
 
-                Long maxAvailabilityId = timeSlotMetaDataRepository.findMaxLastGeneratedAvailabilityId();
+                Long maxAvailabilityId = timeSlotMetaDataRepository.findMaxLastGeneratedAvailabilityIdAndIsActiveTrue();
 
                 if(maxAvailabilityId == null)
                     maxAvailabilityId = 0L;
@@ -77,7 +78,7 @@ public class TimeSlotGenerationService {
 
 
                 List<DoctorAvailability> availabilityList =
-                        doctorAvailabilityRepository.findByAvailabilityIdGreaterThanAndDoctorId(maxAvailabilityId,doctorId);
+                        doctorAvailabilityRepository.findByAvailabilityIdGreaterThanAndDoctorIdAndIsActiveTrue(maxAvailabilityId,doctorId);
 
                 if (availabilityList.isEmpty())
                     continue;
@@ -141,11 +142,16 @@ public class TimeSlotGenerationService {
 
     void generateSlotsForDate(DoctorAvailability availability, LocalDate startDate, LocalDate endDate, CurrentActor actor) {
 
+
         // Fetch Holidays
-        List<LocalDate> holidays = holidayRepo
-                .findByFacilityIdAndHolidayDateBetweenAndIsActive(availability.getFacilityId(), startDate, endDate, true)
-                .stream().map(FacilityHoliday::getHolidayDate)
-                .collect(Collectors.toList());
+        List<LocalDate> holidays = null;
+
+        if(availability.getIncludeFacilityHoliday() != null && availability.getIncludeFacilityHoliday()) {
+            holidays = holidayRepo
+                    .findByFacilityIdAndHolidayDateBetweenAndIsActiveTrue(availability.getFacilityId(), startDate, endDate)
+                    .stream().map(FacilityHoliday::getHolidayDate)
+                    .collect(Collectors.toList());
+        }
 
         // Fetch all leave entries for doctor (covers full-day and partial leaves)
         List<DoctorNonWorkingDay> doctorLeaves = leaveRepo
@@ -167,7 +173,7 @@ public class TimeSlotGenerationService {
             if (!workingDays.contains(dow)) continue;
 
             // Skip facility holidays
-            if (holidays.contains(date)) continue;
+            if (holidays != null &&  holidays.contains(date)) continue;
 
             // Parse break slots for this specific day
             List<LocalDateTime[]> breakSlots = parseBreakSlotsForDay(
@@ -298,7 +304,7 @@ public class TimeSlotGenerationService {
                 endDateTime = slotDate.atTime(LocalTime.parse(endTime));
 
 
-            if (slot.getDay().equalsIgnoreCase(targetDay.name()) && startDateTime != null && endDateTime != null) {
+            if (slot.getDay() != null && slot.getDay().equalsIgnoreCase(targetDay.name()) && startDateTime != null && endDateTime != null) {
                 breaks.add(new LocalDateTime[]{
                         startDateTime,
                         endDateTime
@@ -344,38 +350,10 @@ public class TimeSlotGenerationService {
         List<DoctorTimeslot> slots = timeslotRepo
                 .findDoctorTimeslots(doctorId, true, leaveDate, fromTime, toTime, fromTime, toTime);
 
-        if (slots.isEmpty()) {
-            return ResEither.error(
-                    HttpError.notFound("No timeslots found for doctor on the given date")
-            );
-        }
+        ResEither<HttpError, List<DoctorTimeslot>> updatedSlots = deactivateSlots(slots,actor,"Doctor Leave");
 
-        List<DoctorTimeslot> updatedSlots = new ArrayList<>();
 
-        for (DoctorTimeslot slot : slots) {
-
-            // 2. Clone for audit BEFORE changes
-            DoctorTimeslot oldSlot = slot.clone();
-
-            // 3. Apply update
-            slot.setIsActive(false);
-            slot.setStatus("Unavailable");
-            slot.setInactivatedAt(LocalDateTime.now());
-            slot.setInactivatedReason("Doctor Leave");
-            slot.setUpdatedBy(actor.getId());
-            slot.setUpdatedByUserType(actor.getType());
-            slot.setUpdatedAt(LocalDateTime.now());
-
-            // 4. Save slot
-            DoctorTimeslot saved = timeslotRepo.save(slot);
-
-            // 5. Audit changes
-            auditHelperService.auditUpdates(saved, oldSlot, actor);
-
-            updatedSlots.add(saved);
-        }
-
-        return ResEither.value(updatedSlots);
+        return updatedSlots;
     }
 
     public boolean isTimeSlotsAvailable(LocalDate date) {
@@ -401,7 +379,6 @@ public class TimeSlotGenerationService {
             throw HttpException.badRequest(ms.get(MError.field_required, "leaveDate"));
         }
 
-
         // Perform update
         ResEither<HttpError, List<DoctorTimeslot>> result =
                 doReactivateDoctorTimeslots(actor, doctorId, leaveDate, fromTime, toTime);
@@ -422,6 +399,53 @@ public class TimeSlotGenerationService {
         // 1. fetch slots for given date & doctor
         List<DoctorTimeslot> slots = timeslotRepo
                 .findDoctorTimeslots(doctorId, false, leaveDate, fromTime, toTime, fromTime, toTime);
+
+
+        ResEither<HttpError, List<DoctorTimeslot>>  updatedSlots =  reactivateTimeSlot(slots,actor);
+
+        return updatedSlots;
+    }
+
+    @Async("asyncExecutor")
+    public void reActivatateDoctorTimeslotsFacilityLevel(CurrentStaff actor, Long facilityId, LocalDate leaveDate, LocalDateTime fromTime, LocalDateTime toTime) {
+
+        staffAccessService.ensureAuthorized(actor);
+
+        if (facilityId == null) {
+            throw HttpException.badRequest(ms.get(MError.field_required, "facilityId"));
+        }
+        if (leaveDate == null) {
+            throw HttpException.badRequest(ms.get(MError.field_required, "leaveDate"));
+        }
+
+        // Perform update
+        ResEither<HttpError, List<DoctorTimeslot>> result =
+                doReactivateDoctorTimeslotsFacilityLevel(actor, facilityId, leaveDate, fromTime, toTime);
+
+        if (result.isError()) {
+            throw HttpException.fromError(
+                    "Failed to reactivate doctor timeslots -" + result.getError(),
+                    result.getError()
+            );
+        }
+
+    }
+
+    @Transactional
+    private ResEither<HttpError, List<DoctorTimeslot>> doReactivateDoctorTimeslotsFacilityLevel(
+            CurrentStaff actor, Long facilityId, LocalDate leaveDate, LocalDateTime fromTime, LocalDateTime toTime) {
+
+        // 1. fetch slots for given date & doctor
+        List<DoctorTimeslot> slots = timeslotRepo
+                .findDoctorTimeslotsAtFacilityLevel(facilityId, false, leaveDate, fromTime, toTime, fromTime, toTime);
+
+
+        ResEither<HttpError, List<DoctorTimeslot>>  updatedSlots =  reactivateTimeSlot(slots,actor);
+
+        return updatedSlots;
+    }
+
+    private ResEither<HttpError, List<DoctorTimeslot>>  reactivateTimeSlot(List<DoctorTimeslot> slots, CurrentActor actor) {
 
         if (slots.isEmpty()) {
             return ResEither.error(
@@ -453,10 +477,8 @@ public class TimeSlotGenerationService {
 
             updatedSlots.add(saved);
         }
-
-        return ResEither.value(updatedSlots);
+        return  ResEither.value(updatedSlots);
     }
-
 
 
     public boolean inActivatedTimeSlotsAvailable(LocalDate date) {
@@ -468,4 +490,198 @@ public class TimeSlotGenerationService {
             return false;
     }
 
+    public boolean checkIsSlotsAvailableForAvailabilityId(Long availabilityId) {
+
+        List<DoctorTimeslot> doctorTimeslotList = timeslotRepo.findByDoctorAvailabilityAvailabilityId(availabilityId);
+        if (doctorTimeslotList != null && doctorTimeslotList.size() > 0)
+            return true;
+        else
+            return false;
+    }
+
+    @Transactional
+    public void deleteSlotsByAvailability(Long availabilityId) {
+        timeslotRepo.deleteByAvailabilityId(availabilityId);
+        updateTimeSlotMetaData(availabilityId);
+
+    }
+
+    private void updateTimeSlotMetaData(Long availabilityId) {
+
+        TimeslotsMetadataEntity entity = timeSlotMetaDataRepository
+                .findByLastGeneratedAvailabilityId(availabilityId)
+                .orElseThrow(() -> new RuntimeException("Not found"));
+
+        entity.setIsActive(false);
+        entity.setInactivatedAt(LocalDateTime.now());
+        entity.setInactivatedReason("Slots are deleted for the availability");
+
+        timeSlotMetaDataRepository.save(entity);
+    }
+
+    public void inactivateTimeslots(CurrentStaff actor, LocalDate leaveDate, LocalTime fromTime, LocalTime toTime,Long doctorId ) {
+        if (!isTimeSlotsAvailable(leaveDate)) {
+            return;
+        }
+
+        LocalDateTime from = fromTime != null
+                ? leaveDate.atTime(fromTime)
+                : null;
+
+        LocalDateTime to = toTime != null
+                ? leaveDate.atTime(toTime)
+                : null;
+
+        inactivateDoctorTimeslots(
+                actor,
+               doctorId,
+                leaveDate,
+                from,
+                to
+        );
+    }
+
+    public void inactivateTimeslotsAtFacilityLevel(CurrentStaff actor, LocalDate leaveDate, LocalTime fromTime, LocalTime toTime,Long facilityId ) {
+        if (!isTimeSlotsAvailable(leaveDate)) {
+            return;
+        }
+
+        LocalDateTime from = fromTime != null
+                ? leaveDate.atTime(fromTime)
+                : null;
+
+        LocalDateTime to = toTime != null
+                ? leaveDate.atTime(toTime)
+                : null;
+
+        inactivateDoctorTimeslotsAtFacilityLevel(
+                actor,
+                facilityId,
+                leaveDate,
+                from,
+                to
+        );
+    }
+
+
+    @Async("asyncExecutor")
+    public void inactivateDoctorTimeslotsAtFacilityLevel(CurrentStaff actor, Long facilityId, LocalDate leaveDate, LocalDateTime fromTime, LocalDateTime toTime) {
+
+        staffAccessService.ensureAuthorized(actor);
+
+        if (facilityId == null) {
+            throw HttpException.badRequest(ms.get(MError.field_required, "facilityId"));
+        }
+        if (leaveDate == null) {
+            throw HttpException.badRequest(ms.get(MError.field_required, "leaveDate"));
+        }
+
+
+        // Perform update
+        ResEither<HttpError, List<DoctorTimeslot>> result =
+                doInactivateDoctorTimeslotsAtFacilityLevel(actor, facilityId, leaveDate, fromTime, toTime);
+
+        if (result.isError()) {
+            throw HttpException.fromError(
+                    "Failed to inactivate doctor timeslots -" + result.getError(),
+                    result.getError()
+            );
+        }
+
+    }
+
+    @Transactional
+    private ResEither<HttpError, List<DoctorTimeslot>> doInactivateDoctorTimeslotsAtFacilityLevel(
+            CurrentStaff actor, Long facilityId, LocalDate leaveDate, LocalDateTime fromTime, LocalDateTime toTime) {
+
+        // 1. fetch slots for given date & doctor
+        List<DoctorTimeslot> slots = timeslotRepo
+                .findDoctorTimeslotsAtFacilityLevel(facilityId, true, leaveDate, fromTime, toTime, fromTime, toTime);
+
+        ResEither<HttpError, List<DoctorTimeslot>> updatedSlots = deactivateSlots(slots,actor,"Facility Holiday");
+
+        return updatedSlots;
+    }
+
+    ResEither<HttpError, List<DoctorTimeslot>> deactivateSlots(List<DoctorTimeslot> slots, CurrentActor actor, String reason)
+    {
+
+        if (slots.isEmpty()) {
+            return ResEither.error(
+                    HttpError.notFound("No timeslots found for the facility on the given date")
+            );
+        }
+
+        List<DoctorTimeslot> updatedSlots = new ArrayList<>();
+
+        for (DoctorTimeslot slot : slots) {
+
+            // 2. Clone for audit BEFORE changes
+            DoctorTimeslot oldSlot = slot.clone();
+
+            // 3. Apply update
+            slot.setIsActive(false);
+            slot.setStatus("Unavailable");
+            slot.setInactivatedAt(LocalDateTime.now());
+            slot.setInactivatedReason(reason);
+            slot.setUpdatedBy(actor.getId());
+            slot.setUpdatedByUserType(actor.getType());
+            slot.setUpdatedAt(LocalDateTime.now());
+
+            // 4. Save slot
+            DoctorTimeslot saved = timeslotRepo.save(slot);
+
+            // 5. Audit changes
+            auditHelperService.auditUpdates(saved, oldSlot, actor);
+
+            updatedSlots.add(saved);
+        }
+
+        return ResEither.value(updatedSlots);
+    }
+
+
+    public void reActivateTimeslots(CurrentStaff actor, LocalTime fromTime, LocalTime toTime, LocalDate leaveDate, Long doctorId) {
+        if (!inActivatedTimeSlotsAvailable(leaveDate)) {
+            return;
+        }
+
+        LocalDateTime from = fromTime != null
+                ? leaveDate.atTime(fromTime)
+                : null;
+
+        LocalDateTime to = toTime != null
+                ? leaveDate.atTime(toTime)
+                : null;
+
+        reActivatateDoctorTimeslots(
+                actor,
+                doctorId,
+                leaveDate,
+                from,
+                to
+        );
+    }
+
+    public void reActivateTimeslotsAtFacilityLevel(CurrentStaff actor, LocalTime fromTime, LocalTime toTime, LocalDate leaveDate, Long doctorId) {
+        if (!inActivatedTimeSlotsAvailable(leaveDate)) {
+            return;
+        }
+
+        LocalDateTime from = fromTime != null
+                ? leaveDate.atTime(fromTime)
+                : null;
+
+        LocalDateTime to = toTime != null
+                ? leaveDate.atTime(toTime)
+                : null;
+
+        reActivatateDoctorTimeslotsFacilityLevel(
+                actor,
+                doctorId,
+                leaveDate,
+                from,
+                to
+        );
+    }
 }

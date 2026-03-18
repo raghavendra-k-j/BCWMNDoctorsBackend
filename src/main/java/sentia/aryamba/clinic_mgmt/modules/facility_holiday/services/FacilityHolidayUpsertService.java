@@ -151,6 +151,9 @@ public class FacilityHolidayUpsertService {
                             .buildFacilityHolidayEntity(entity)
             );
 
+            timeSlotGenerationService.inactivateTimeslotsAtFacilityLevel(actor, entity.getHolidayDate(),entity.getFromTime(),entity.getToTime(),entity.getFacilityId());
+
+
         }
 
        /* // Fetch Active Patient for Update
@@ -372,6 +375,9 @@ public class FacilityHolidayUpsertService {
 
             // Build and Return holiday Details
             doctorNonWorkingDayListUpdated.add(facilityHolidayDetailHelper.buildFacilityHolidayDetailsFromId(entity.getHolidayId()));
+
+            timeSlotGenerationService.reActivateTimeslotsAtFacilityLevel(actor,doctorNonWorkingDay.getFromTime(),doctorNonWorkingDay.getToTime(),doctorNonWorkingDay.getHolidayDate(),doctorNonWorkingDay.getFacilityId());
+
         }
 
         return doctorNonWorkingDayListUpdated;

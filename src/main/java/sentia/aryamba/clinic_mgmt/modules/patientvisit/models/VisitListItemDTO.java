@@ -30,6 +30,7 @@ public class VisitListItemDTO {
     private String risks;
     private String test;
     private String scans;
+    private String planOfManagement;
 
     // Entity → DTO
     public static VisitListItemDTO toDTO(VisitHistoryEntity entity, List<InvestigationHistoryEntity> orDefault,
@@ -49,6 +50,7 @@ public class VisitListItemDTO {
         dto.setConsultationMode(entity.getConsultationMode());
         dto.setFollowUpDate(entity.getFollowupDate());
         dto.setPatientStatus(entity.getVisitPatientStatus());
+        dto.setPlanOfManagement(entity.getPlanOfManagement());
         if(orDefault!=null && orDefault.size()>0) {
             dto.setScans(orDefault.get(0).getScans());
             dto.setTest(orDefault.get(0).getTest());
@@ -70,7 +72,7 @@ public class VisitListItemDTO {
             String diagnosis,
             LocalDate followUpDate,
             LocalDate visitDate,
-            String risks
+            String risks, String planOfManagement
     ) {
         this.visitId = visitId;
         this.consultationMode = consultationMode;
@@ -83,6 +85,7 @@ public class VisitListItemDTO {
         this.followUpDate = followUpDate;
         this.visitDate = visitDate;
         this.risks = risks;
+        this.planOfManagement  = planOfManagement;
     }
 
 }

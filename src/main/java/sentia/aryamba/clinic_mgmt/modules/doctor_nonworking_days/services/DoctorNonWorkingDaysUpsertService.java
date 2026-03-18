@@ -154,7 +154,7 @@ public class DoctorNonWorkingDaysUpsertService {
                             .buildNonWorkingDetailsFromEntity(entity)
             );
 
-            inactivateTimeslots(actor, entity);
+            timeSlotGenerationService.inactivateTimeslots(actor, entity.getLeaveDate(),entity.getFromDateTime(),entity.getToDateTime(),entity.getDoctorId());
         }
 
         return response;

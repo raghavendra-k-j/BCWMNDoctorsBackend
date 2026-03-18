@@ -103,4 +103,7 @@ public final class Permissions {
     public static final String BRANCH_CREATE = "branch_create";
     public static final String BRANCH_EDIT = "branch_edit";
     public static final String BRANCH_DEACTIVATE = "branch_deactivate";
+
+    // Patient Overview
+    public static final String PATIENT_OVERVIEW = "patient_overview";
 }

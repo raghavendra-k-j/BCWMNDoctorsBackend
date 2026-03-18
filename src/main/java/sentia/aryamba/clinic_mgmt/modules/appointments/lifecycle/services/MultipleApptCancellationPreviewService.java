@@ -1,0 +1,137 @@
+package sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.services;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
+import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
+import sentia.aryamba.clinic_mgmt.i18n.MApptMgmt;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptPaymentEntity;
+import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.ApptCancellationPreview;
+import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.ApptCancellationWindow;
+import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.CancellationPaymentPreview;
+import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.RefundCalculation;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptHelper;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+
+/**
+ * Generates a preview of the consequences of cancelling an appointment.
+ * Code Review: COMPLETED
+ */
+@Service
+@Slf4j
+@RequiredArgsConstructor
+@Validated
+public class MultipleApptCancellationPreviewService {
+
+    private final ApptHelper apptHelper;
+    private final AppMessageSource ms;
+    private final ApptCancellationHelper apptCancellationHelper;
+
+    /**
+     * Generates a preview of the cancellation consequences.
+     * Code Review: COMPLETED
+     */
+    public List<ApptCancellationPreview> getCancellationPreview(@NotNull @Valid CurrentActor actor, @NotNull List<Long> appointmentIdList) {
+
+        List<ApptCancellationPreview> apptCancellationPreviewList = new ArrayList<>();
+        for(Long apptId : appointmentIdList) {
+            // Check Permissions
+            apptHelper.checkPermissionForActor(
+                    actor, apptId, Permissions.ONLINE_APPOINTMENTS_CANCEL,
+                    ms.get(MApptMgmt.appt_cancel_preview_failed_title));
+
+            LocalDateTime now = LocalDateTime.now();
+            Long facilityId = actor.getFacilityId();
+
+            // Fetch Appointment
+            ApptEntity appt = apptHelper.fetchAndAssertApptByFacilityIdAndApptId(
+                    facilityId, apptId, ms.get(MApptMgmt.appt_cancel_preview_failed_title));
+
+            // Check appointment is in cancellable status
+            apptCancellationHelper.assertApptInCancellableStatus(appt.getStatus(), ms.get(MApptMgmt.appt_cancel_preview_failed_title));
+
+            // Build basic preview info
+            ApptCancellationPreview preview = new ApptCancellationPreview();
+            preview.setApptId(appt.getApptId());
+            preview.setApptStatus(appt.getStatus());
+            preview.setApptStartsAt(appt.getStartsAt());
+            preview.setIsFreeAppointment(appt.getIsFreeAppointment());
+
+            // Calculate applicable cancellation window
+            ApptCancellationWindow cancellationWindow = apptCancellationHelper.calculateCancellationWindow(
+                    facilityId, actor.getType(), appt.getStartsAt(), now);
+
+            preview.setCancellationWindow(cancellationWindow);
+
+            // Calculate Payment & Refund details if applicable
+            CancellationPaymentPreview paymentPreview = buildPaymentPreviewIfApplicable(facilityId, appt, now, cancellationWindow);
+            preview.setPayment(paymentPreview);
+
+            apptCancellationPreviewList.add(preview);
+        }
+
+        return apptCancellationPreviewList;
+    }
+
+    /**
+     * Helper to build payment preview details. Returns null for free appointments.
+     * Code Review: COMPLETED
+     */
+    private CancellationPaymentPreview buildPaymentPreviewIfApplicable(
+            Long facilityId,
+            ApptEntity appt,
+            LocalDateTime wrtDateTime,
+            ApptCancellationWindow window
+    ) {
+        // Return null (hide payment info) if:
+        // 1. It is a free appointment
+        // 2. OR Cancellation is not allowed (window passed)
+        if (Boolean.TRUE.equals(appt.getIsFreeAppointment()) || !window.isAllowed()) {
+            return null;
+        }
+
+        // Fetch Appointment Payment
+        ApptPaymentEntity apptPayment = apptHelper.fetchAndAssertApptPaymentByApptId(
+                appt.getApptId(), ms.get(MApptMgmt.appt_cancel_preview_failed_title));
+
+        // Initialize variables with entity data
+        BigDecimal totalAmount = apptPayment.getTotalAmount();
+        BigDecimal pgFee = null;
+        BigDecimal netAmount = null;
+
+        // If payment is received, we have fee and net details
+        if (Boolean.TRUE.equals(apptPayment.getIsPaymentReceived())) {
+            pgFee = apptPayment.getPgFee();
+            netAmount = apptPayment.getNetAmount();
+        }
+
+        RefundCalculation refundCalc = null;
+
+        // Calculate Refund only if we have a valid received payment
+        if (Boolean.TRUE.equals(apptPayment.getIsPaymentReceived())) {
+            refundCalc = apptCancellationHelper.calculateRefund(
+                    facilityId, appt.getStartsAt(), wrtDateTime, totalAmount, netAmount, false);
+        }
+
+        return CancellationPaymentPreview.builder()
+                .totalAmount(totalAmount)
+                .pgFee(pgFee)
+                .netAmount(netAmount)
+                .refundCalculation(refundCalc)
+                .apptPaymentStatus(apptPayment.getStatus())
+                .isPaymentReceived(apptPayment.getIsPaymentReceived())
+                .isPaymentApproved(apptPayment.getIsPaymentApproved())
+                .build();
+    }
+}

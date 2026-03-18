@@ -30,10 +30,13 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptVisitRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptConfigHelper;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptHelper;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
+import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.DoctorTimeslot;
+import sentia.aryamba.clinic_mgmt.modules.doctor_availability.repository.DoctorTimeslotRepository;
 import sentia.aryamba.clinic_mgmt.modules.notification.models.Channel;
 import sentia.aryamba.clinic_mgmt.modules.notification.senders.EmailSender;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
+import sentia.aryamba.clinic_mgmt.modules.slotmgmt.entity.SlotStatus;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.DoctorEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
@@ -70,6 +73,7 @@ public class CompleteApptApi {
 
     @Qualifier(ApptThreadConfiguration.APPT_NOTIFICATION_EXECUTOR)
     private final ExecutorService notificationExecutor;
+    private final DoctorTimeslotRepository doctorTimeslotRepository;
 
 
     @SuppressWarnings("UnusedReturnValue")
@@ -169,8 +173,11 @@ public class CompleteApptApi {
             }
         }
 
+        updateCompletedStatusForSlots(apptEntity.getSlotId(),actorId,actorType);
+
         return apptEntity;
     }
+
 
     /**
      * Handles visit validation and creation
@@ -260,5 +267,32 @@ public class CompleteApptApi {
         if (channels.contains(Channel.EMAIL) && StringUtils.isNotBlank(patient.getEmail())) {
             emailSender.sendEmailFromTemplate(patient.getEmail(), ApptTemplateKeys.EMAIL_APPT_COMPLETED_PATIENT, baseNotificationDto);
         }
+    }
+
+
+    private void updateCompletedStatusForSlots(Long slotId,String actorId,UserType actorType) {
+
+        DoctorTimeslot doctorTimeslotOld;
+
+        DoctorTimeslot doctorTimeslot = doctorTimeslotRepository.findByslotId(slotId);
+
+        // Clone appointment entity for audit
+       doctorTimeslotOld = doctorTimeslot.clone();
+
+        LocalDateTime now = LocalDateTime.now();
+
+
+        // Update appointment status to completed
+        doctorTimeslot.setStatus("Completed");
+        doctorTimeslot.setUpdatedAt(now);
+        doctorTimeslot.setUpdatedByUserType(actorType);
+//        doctorTimeslot.setUpdatedBy(actorId);
+
+        // Save updated appointment entity
+        doctorTimeslotRepository.save(doctorTimeslot);
+
+        // Audit
+        auditHelperService.auditUpdates(doctorTimeslot, doctorTimeslotOld, actorType, actorId);
+
     }
 }

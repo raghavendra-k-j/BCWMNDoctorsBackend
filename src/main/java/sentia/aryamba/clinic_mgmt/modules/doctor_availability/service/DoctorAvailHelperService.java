@@ -31,7 +31,7 @@ public class DoctorAvailHelperService {
             return null;
         }
         List<DoctorAvailability> doctorAvailabilityOpt =
-                doctorAvailabilityRepository.findByDoctorId(patientId);
+                doctorAvailabilityRepository.findByDoctorIdAndIsActiveTrue(patientId);
         return doctorAvailabilityOpt.stream()
                 .map(this::mapToDoctorAvailabilityDetails)
                 .collect(Collectors.toList());
@@ -55,7 +55,7 @@ public class DoctorAvailHelperService {
         entity.setBufferTime(req.getBufferTime());
         entity.setEffectiveFrom(req.getEffectiveFrom());
         entity.setEffectiveTo(req.getEffectiveTo());
-        entity.setIsRecurring(req.getIsRecurring());
+        entity.setIncludeFacilityHoliday(req.getIncludeFacilityHoliday());
 
 
         entity.setCreatedAt(req.getCreatedAt());

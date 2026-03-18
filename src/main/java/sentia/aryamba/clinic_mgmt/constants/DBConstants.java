@@ -150,7 +150,7 @@ public class DBConstants {
         public static final String SLOT_DURATION = "davl_slot_duration";
         public static final String BREAK_SLOTS = "davl_break_slots";
         public static final String BUFFER_TIME = "davl_buffer_time";
-        public static final String IS_RECURRING = "davl_is_recurring";
+        public static final String INCLUDE_FACHOLIDAY = "davl_include_facholiday";
         public static final String EFFECTIVE_FROM = "davl_effective_from";
         public static final String EFFECTIVE_TO = "davl_effective_to";
 //        public static final String IS_ACTIVE = "davl_is_active";

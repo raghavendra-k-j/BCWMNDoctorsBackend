@@ -16,7 +16,6 @@ import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MPatientMgmt;
-import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
 import sentia.aryamba.clinic_mgmt.modules.authentication.notification.models.AccountCreatedPatientDto;
 import sentia.aryamba.clinic_mgmt.modules.commons.entities.RhFactor;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AppLinkService;
@@ -34,7 +33,7 @@ import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientDetails;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientSignUpResponse;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientStatusRepo;
+import sentia.aryamba.clinic_mgmt.modules.patientstatus.repo.PatientStatusRepo;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.services.IDAConfigHelper;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
@@ -255,7 +254,7 @@ public class PatientUpsertService {
         }
 
 //        insert to patient status tabel if patient has risk
-        persistPatientStatus(patientEntity.getPatientId(),patientEntity.getAge(), patientEntity.getBloodRhFactor());
+//        persistPatientStatus(patientEntity.getPatientId(),patientEntity.getAge(), patientEntity.getBloodRhFactor());
 
         return savedEntity;
     }

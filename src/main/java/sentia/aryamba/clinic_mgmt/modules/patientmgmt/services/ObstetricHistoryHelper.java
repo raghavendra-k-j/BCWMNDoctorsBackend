@@ -1,5 +1,6 @@
 package sentia.aryamba.clinic_mgmt.modules.patientmgmt.services;
 
+import lombok.NoArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.ObstetricHistoryEntity;
@@ -27,7 +28,7 @@ public class ObstetricHistoryHelper {
         return obsHistoryOpt.map(this::mapToObsHisDetails).orElse(null);
     }
 
-    private ObstetricHistoryDetails mapToObsHisDetails(ObstetricHistoryEntity req) {
+     ObstetricHistoryDetails mapToObsHisDetails(ObstetricHistoryEntity req) {
         ObstetricHistoryDetails entity = new ObstetricHistoryDetails();
 
 //        entity.setObstetricHistoryId(req.getObstetricHistoryId());

@@ -72,8 +72,8 @@ public class DoctorAvailability extends AuditableActivatableEntity implements Au
     @Column(name = DBConstants.TblDoctorAvailability.BUFFER_TIME, length = 255)
     private Long bufferTime;
 
-    @Column(name = DBConstants.TblDoctorAvailability.IS_RECURRING)
-    private Boolean isRecurring = true;
+    @Column(name = DBConstants.TblDoctorAvailability.INCLUDE_FACHOLIDAY)
+    private Boolean includeFacilityHoliday = true;
 
     @Column(name = DBConstants.TblDoctorAvailability.EFFECTIVE_FROM)
     private LocalDate effectiveFrom;

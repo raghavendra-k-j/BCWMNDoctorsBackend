@@ -44,7 +44,7 @@ public class DocAvailDetailHelper {
 
         // Contact Details
         details.setEffectiveTo(entity.getEffectiveTo());
-        details.setIsRecurring(entity.getIsRecurring());
+        details.setIncludeFacilityHoliday(entity.getIncludeFacilityHoliday());
         details.setBufferTime(entity.getBufferTime());
         details.setSlotDuration(entity.getSlotDuration());
         details.setBreakSlots(entity.getBreakSlots());

@@ -3,7 +3,6 @@ package sentia.aryamba.clinic_mgmt.modules.doctor_availability.dto;
 import lombok.Data;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.DoctorAvailability;
 
-import java.time.LocalDateTime;
 @Data
 public class DoctorAvailabilityResponseDTO {
 
@@ -22,7 +21,7 @@ public class DoctorAvailabilityResponseDTO {
         dto.setEndTime(entity.getEndTime());
         dto.setSlotDuration(entity.getSlotDuration());
         dto.setBreakSlots(entity.getBreakSlots());
-        dto.setIsRecurring(entity.getIsRecurring());
+        dto.setIncludeFacilityHoliday(entity.getIncludeFacilityHoliday());
         dto.setEffectiveFrom(entity.getEffectiveFrom());
         dto.setEffectiveTo(entity.getEffectiveTo());
         dto.setIsActive(entity.getIsActive());
@@ -65,7 +64,7 @@ public class DoctorAvailabilityResponseDTO {
         entity.setEndTime(dto.getEndTime());
         entity.setSlotDuration(dto.getSlotDuration());
         entity.setBreakSlots(dto.getBreakSlots());
-        entity.setIsRecurring(dto.getIsRecurring());
+        entity.setIncludeFacilityHoliday(dto.getIncludeFacilityHoliday());
         entity.setEffectiveFrom(dto.getEffectiveFrom());
         entity.setEffectiveTo(dto.getEffectiveTo());
         entity.setIsActive(dto.getIsActive());

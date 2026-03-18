@@ -13,7 +13,7 @@ import java.util.List;
 @Repository
 public interface FacilityHolidayRepository extends JpaRepository<FacilityHoliday, Long>
         , JpaSpecificationExecutor<FacilityHoliday> {
-    List<FacilityHoliday> findByFacilityIdAndHolidayDateBetweenAndIsActive(Long facilityId, LocalDate start, LocalDate end,boolean active);
+    List<FacilityHoliday> findByFacilityIdAndHolidayDateBetweenAndIsActiveTrue(Long facilityId, LocalDate start, LocalDate end);
 
     List<FacilityHoliday> findByFacilityIdAndIsActiveTrue(Long facilityId);
 

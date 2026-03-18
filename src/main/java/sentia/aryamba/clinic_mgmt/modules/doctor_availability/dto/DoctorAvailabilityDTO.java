@@ -21,7 +21,7 @@ public class DoctorAvailabilityDTO {
     private LocalTime endTime;
     private Integer slotDuration;
     private List<BreakSlotDTO> breakSlots;
-    private Boolean isRecurring;
+    private Boolean includeFacilityHoliday;
     private LocalDate effectiveFrom;
     private LocalDate effectiveTo;
     private Boolean isActive;

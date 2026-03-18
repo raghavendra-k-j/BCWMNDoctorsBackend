@@ -69,10 +69,18 @@ public class DoctorAvailabilityUpsertService {
         }
 
 
-        // Build and Return patient Detail
+        // Build and Return availability Detail
         DoctorAvailability savedEntity = upsertEither.getValue();
         if (!ctx.isUpdate())
             timeSlotGenerationService.generateDoctorTimeslotsAsync(actor);
+        else {
+
+            if(timeSlotGenerationService.checkIsSlotsAvailableForAvailabilityId(savedEntity.getAvailabilityId()))
+                timeSlotGenerationService.deleteSlotsByAvailability(savedEntity.getAvailabilityId());
+
+            timeSlotGenerationService.generateDoctorTimeslotsAsync(actor);
+
+        }
         return docAvaiDetailHelper.buildPatientDetailsFromEntity(savedEntity);
     }
 
@@ -132,7 +140,7 @@ public class DoctorAvailabilityUpsertService {
         entity.setEffectiveTo(req.getEffectiveTo());
 
         // Address Details
-        entity.setIsRecurring(req.getIsRecurring());
+        entity.setIncludeFacilityHoliday(req.getIncludeFacilityHoliday());
 
         return entity;
     }
@@ -166,6 +174,11 @@ public class DoctorAvailabilityUpsertService {
         // Fetch Availability
         DoctorAvailability doctorAvailabilityEntity = doctorAvailabilityRepository.findByDoctorIdAndAvailabilityIdAndIsActiveTrue(doctorId, availabilityId);
 
+        if (doctorAvailabilityEntity == null) {
+            throw new RuntimeException("Doctor availability not found");
+        }
+
+
         if (Boolean.TRUE.equals(doctorAvailabilityEntity.getIsActive())) {
 
 
@@ -185,6 +198,9 @@ public class DoctorAvailabilityUpsertService {
 
             // Audit Changes
             auditHelperService.auditUpdates(doctorAvailabilityEntity, oldEntity, actor);
+
+            if(timeSlotGenerationService.checkIsSlotsAvailableForAvailabilityId(doctorAvailabilityEntity.getAvailabilityId()))
+                timeSlotGenerationService.deleteSlotsByAvailability(doctorAvailabilityEntity.getAvailabilityId());
 
             // Build and Return Patient Details
             doctorAvailabilityDetails = docAvaiDetailHelper.buildDoctorNonWorkingDaysFromId(doctorAvailabilityEntity.getDoctorId(), doctorAvailabilityEntity.getAvailabilityId());

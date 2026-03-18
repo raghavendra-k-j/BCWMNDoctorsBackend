@@ -35,7 +35,10 @@ public enum SlotStatus {
     /**
      * Slot is blocked by system/doctor (leave, block, etc.), not bookable
      */
-    UNAVAILABLE("Unavailable", "Unavailable");
+    UNAVAILABLE("Unavailable", "Unavailable"),
+
+    COMPLETED("Completed", "Completed");
+
 
     private final String value;
     private final String label;

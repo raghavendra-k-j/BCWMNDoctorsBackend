@@ -53,8 +53,7 @@ public class DoctorTimeslot implements AuditTrackable<DoctorTimeslot>, Cloneable
     @Column(name = DBConstants.TblDoctorTimeslots.SLOT_END)
     private LocalDateTime slotEnd;
 
-    @Column(name = DBConstants.TblDoctorTimeslots.IS_BOOKED)
-    private Boolean isBooked = false;
+    @Column(name = DBConstants.TblDoctorTimeslots.IS_BOOKED)    private Boolean isBooked = false;
 
     @Column(name = DBConstants.TblDoctorTimeslots.BOOKED_BY)
     private String bookedBy;

@@ -14,7 +14,9 @@ import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -98,7 +100,7 @@ public class DoctorNonWorkingDaysService {
             // Build and Return Patient Details
             doctorNonWorkingDayListUpdated.add(docNonWorkingDaysDetailHelper.buildDoctorNonWorkingDaysFromId(patientEntity.getDoctorId(), patientEntity.getBatchId(),patientEntity.getLeaveId()));
 
-            reActivateTimeslots(actor,doctorNonWorkingDay);
+            timeSlotGenerationService.reActivateTimeslots(actor,doctorNonWorkingDay.getFromDateTime(),doctorNonWorkingDay.getToDateTime(),doctorNonWorkingDay.getLeaveDate(),doctorNonWorkingDay.getDoctorId());
 
         }
 
@@ -128,25 +130,5 @@ public class DoctorNonWorkingDaysService {
     }
 
 
-    private void reActivateTimeslots(CurrentStaff actor, DoctorNonWorkingDay entity) {
-        if (!timeSlotGenerationService.inActivatedTimeSlotsAvailable(entity.getLeaveDate())) {
-            return;
-        }
 
-        LocalDateTime from = entity.getFromDateTime() != null
-                ? entity.getLeaveDate().atTime(entity.getFromDateTime())
-                : null;
-
-        LocalDateTime to = entity.getToDateTime() != null
-                ? entity.getLeaveDate().atTime(entity.getToDateTime())
-                : null;
-
-        timeSlotGenerationService.reActivatateDoctorTimeslots(
-                actor,
-                entity.getDoctorId(),
-                entity.getLeaveDate(),
-                from,
-                to
-        );
-    }
 }

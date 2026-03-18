@@ -4,9 +4,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
-import sentia.aryamba.clinic_mgmt.modules.appointments.models.QueryApptListRes;
-import sentia.aryamba.clinic_mgmt.modules.appointments.projs.ApptListItemProj;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.service.TimeSlotGenerationService;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.service.TimeSlotService;
 import sentia.aryamba.clinic_mgmt.modules.doctortimeslots.models.DoctorTimeSlotCancelResponse;
@@ -48,17 +45,28 @@ public class DoctorTimeSlotController {
         return ResponseEntity.ok(booked);
     }
 
-    @GetMapping("/confirmed-appointments")
+    @GetMapping("/is-slots-booked-for-facility")
+    public ResponseEntity<Boolean> checkBookedSlotsForFacility(HttpServletRequest request,
+                                                    @RequestParam Long facilityId,
+                                                    @RequestParam LocalDateTime startDateTime,
+                                                    @RequestParam LocalDateTime endDateTime) {
+
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
+        boolean booked = timeSlotService.checkByFaclityAreSlotsBooked(actor,facilityId, startDateTime, endDateTime);
+        return ResponseEntity.ok(booked);
+    }
+
+   /* @GetMapping("/confirmed-appointments")
     public ResponseEntity<List<ApptListItemProj>> getConfirmedAppointments(HttpServletRequest request,
             @RequestParam Long doctorId,
             @RequestParam LocalDateTime startTime,
             @RequestParam LocalDateTime endTime) {
 
         CurrentActor actor = currentActorService.requireActorFromRequest(request);
-        List<ApptListItemProj> appts =
+        List<ApptListItem> appts =
                 timeSlotService.getConfirmedAppointments(actor,doctorId, startTime, endTime);
 
         return ResponseEntity.ok(appts);
-    }
+    }*/
 
 }

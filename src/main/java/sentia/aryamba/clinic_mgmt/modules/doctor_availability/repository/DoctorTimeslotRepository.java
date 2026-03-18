@@ -1,6 +1,8 @@
 package sentia.aryamba.clinic_mgmt.modules.doctor_availability.repository;
 
+import jakarta.transaction.Transactional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -65,12 +67,54 @@ WHERE d.doctorId = :doctorId
                 LocalDateTime end
         );
 
-    boolean existsByDoctorIdAndStatusAndIsActiveTrueAndSlotStartBetween(
+    boolean existsByDoctorIdAndStatusInAndIsActiveTrueAndSlotStartBetween(
             Long doctorId,
-            String status,
+            String[] status,
+            LocalDateTime end,
+            LocalDateTime start
+    );
+
+    boolean existsByFacilityIdAndStatusInAndIsActiveTrueAndSlotStartBetween(
+            Long facilityId,
+            String[] status,
             LocalDateTime end,
             LocalDateTime start
     );
 
 
+
+    List<DoctorTimeslot> findByDoctorAvailabilityAvailabilityId(Long availabilityId);
+
+    @Transactional
+    @Modifying
+    @Query("DELETE FROM DoctorTimeslot d WHERE d.doctorAvailability.availabilityId = :availabilityId")
+    void deleteByAvailabilityId(@Param("availabilityId") Long availabilityId);
+
+    DoctorTimeslot findByslotId(Long slotId);
+
+
+    @Query("""
+SELECT d
+FROM DoctorTimeslot d
+WHERE d.facilityId = :facilityId
+  AND d.isActive = :isActive
+  AND d.slotDate = :slotDate
+  AND (
+        ( :startFrom IS NULL AND :startTo IS NULL )
+        OR
+        (
+         ( d.slotStart BETWEEN :startFrom AND :startTo)
+          OR  ( d.slotEnd   BETWEEN :endFrom   AND :endTo )
+        )
+      )
+""")
+    List<DoctorTimeslot> findDoctorTimeslotsAtFacilityLevel(
+            @Param("doctorId") Long doctorId,
+            @Param("isActive") boolean isActive,
+            @Param("slotDate") LocalDate slotDate,
+            @Param("startFrom") LocalDateTime startFrom,
+            @Param("startTo") LocalDateTime startTo,
+            @Param("endFrom") LocalDateTime endFrom,
+            @Param("endTo") LocalDateTime endTo
+    );
 }

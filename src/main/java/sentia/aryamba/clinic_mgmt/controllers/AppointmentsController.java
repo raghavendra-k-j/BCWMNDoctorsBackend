@@ -12,9 +12,8 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.ApptCancellationPreview;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.CancelApptReq;
-import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.services.ApptCancellationPreviewService;
-import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.services.ApptCompleteService;
-import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.services.CancelApptService;
+import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.CancelMultipleApptReq;
+import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.services.*;
 import sentia.aryamba.clinic_mgmt.modules.appointments.meeting.ApptMeetingService;
 import sentia.aryamba.clinic_mgmt.modules.appointments.meeting.MeetingHeartbeatService;
 import sentia.aryamba.clinic_mgmt.modules.appointments.meeting.MeetingParticipantsService;
@@ -36,6 +35,7 @@ import sentia.aryamba.clinic_mgmt.modules.slotmgmt.models.DoctorSlotListItem;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.models.QueryDoctorSlotsReq;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.services.QueryDoctorSlotsService;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -67,6 +67,8 @@ public class AppointmentsController {
     private final MeetingParticipantsService meetingParticipantsService;
     private final ApptOngoingService apptOngoingService;
     private final SlotAvailabilityService slotAvailabilityService;
+    private final MultipleApptCancellationPreviewService multipleApptCancellationPreviewService;
+    private final CancelMultipleApptService cancelMultipleApptService;
 
 
     //#region Scheduling Policy
@@ -325,5 +327,24 @@ public class AppointmentsController {
         acceptPaymentFromWebhookService.acceptPayment(jsonPayload, signature, pgWebhookEvent);
         return ResponseEntity.ok(webhookEvent);
     }
+
+    //#region Cancellation
+    @GetMapping("/{apptId}/multi-cancellation-preview")
+    @Operation(summary = "Get multiple cancellation preview including refund details for UI preview")
+    public ResponseEntity<List<ApptCancellationPreview>> getApptCancellationPreview(HttpServletRequest request, @PathVariable List<Long> apptId) {
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
+        List<ApptCancellationPreview> apptCancellationPreview = multipleApptCancellationPreviewService.getCancellationPreview(actor, apptId);
+        return ResponseEntity.ok(apptCancellationPreview);
+    }
+
+    @PostMapping("/{apptIdList}/cancel-multiple-appoinments")
+    @Operation(summary = "Cancel multiple appointment")
+    public ResponseEntity<?> cancelMultipleAppointment(HttpServletRequest request, @PathVariable List<Long> apptIdList, @Valid @RequestBody CancelMultipleApptReq req) {
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
+            req.setApptIdList(apptIdList);
+        List<ApptDetails> apptDetailsList = cancelMultipleApptService.cancel(actor, req);
+        return ResponseEntity.ok(apptDetailsList);
+    }
+
     //#endregion
 }

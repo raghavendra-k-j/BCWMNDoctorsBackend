@@ -23,6 +23,9 @@ import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditReq;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
+import sentia.aryamba.clinic_mgmt.modules.patientstatus.service.PatientRiskService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 import sentia.aryamba.clinic_mgmt.modules.visits.common.entities.VisitCategory;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.entities.MedHistoryCategory;
@@ -61,7 +64,8 @@ public class PatientMedHistoryPersistApi {
     private final PatientMedHistoryOptionRepo patientMedHistoryOptionRepo;
     private final AuditHelperService auditHelperService;
     private final MedHistoryQueryHelper medHistoryQueryHelper;
-
+    private final PatientRiskService patientRiskService;
+    private final PatientRepo patientRepo;
 
     //#region Entry Points
 
@@ -81,7 +85,31 @@ public class PatientMedHistoryPersistApi {
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public void upsert(@NotNull @Valid PatientMedHistoryUpsertReq req) {
+        boolean riskFound = false;
         upsertBatch(List.of(req));
+
+        for(PatientMedHistoryUpsertReq request : List.of(req))
+        {
+            for(int i = 0; i<request.getItems().size();i++)
+                if(request.getItems().get(i).getIsRisk()!=null && request.getItems().get(i).getIsRisk())
+                {
+                    patientRiskService.markPatientRisk(
+                            request.getPatientId(),
+                            request.getActorId(),
+                            0, "");
+                    riskFound = true;
+                    break;
+                }
+        }
+
+        if(!riskFound)
+        {
+            Optional<PatientEntity> patientEntity =  patientRepo.findByPatientId(req.getPatientId());
+            if(patientEntity.get().getAge() >= 35)
+            {
+                patientRiskService.markPatientRisk(req.getPatientId(),req.getActorId(),0,"ANC");
+            }
+        }
     }
 
     /**
@@ -152,7 +180,33 @@ public class PatientMedHistoryPersistApi {
      */
     @Transactional
     public void upsertBatchInSelfContainedTxn(@NotNull List<@Valid PatientMedHistoryUpsertReq> reqs) {
+        boolean riskFound = false;
         upsertBatch(reqs);
+
+        for(PatientMedHistoryUpsertReq req : reqs)
+        {
+            for(int i = 0; i<req.getItems().size();i++)
+                if(req.getItems().get(i).getIsRisk()!=null && req.getItems().get(i).getIsRisk())
+                {
+                    patientRiskService.markPatientRisk(
+                            req.getPatientId(),
+                            req.getActorId(),
+                            0, "");
+                    riskFound = true;
+                    break;
+                }
+        }
+
+        if(!riskFound)
+        {
+            Optional<PatientEntity> patientEntity =  patientRepo.findByPatientId(reqs.get(0).getPatientId());
+            if(patientEntity.get().getAge() >= 35)
+            {
+                patientRiskService.markPatientRisk(reqs.get(0).getPatientId(),reqs.get(0).getActorId(),0,"ANC");
+            }
+        }
+
+
     }
     //#endregion
 

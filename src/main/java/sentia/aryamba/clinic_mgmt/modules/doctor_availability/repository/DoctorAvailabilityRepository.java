@@ -43,7 +43,7 @@ WHERE a.doctorId = :doctorId
   AND :endDate >= a.effectiveFrom
   AND :startTime < a.endTime
   AND :endTime > a.startTime
-  AND (a.availabilityId = null || a.availabilityId = 0 || a.availabilityId != :availabilityId)
+  AND (a.availabilityId is null OR a.availabilityId = 0 OR a.availabilityId != :availabilityId)
 """)
     List<DoctorAvailability> findOverlappingAvailabilities(
             @Param("doctorId") Long doctorId,
@@ -63,8 +63,10 @@ WHERE a.doctorId = :doctorId
     List<DoctorAvailability> findByDoctorIdAndIsActiveTrue(Long doctorId);
 
 
-    List<DoctorAvailability> findByAvailabilityIdGreaterThanAndDoctorId(Long availabilityId, Long doctorId);
+    List<DoctorAvailability> findByAvailabilityIdGreaterThanAndDoctorIdAndIsActiveTrue(Long availabilityId, Long doctorId);
 
 
     DoctorAvailability findByDoctorIdAndAvailabilityIdAndIsActiveTrue(Long doctorId, Long availabilityId);
+
+
 }

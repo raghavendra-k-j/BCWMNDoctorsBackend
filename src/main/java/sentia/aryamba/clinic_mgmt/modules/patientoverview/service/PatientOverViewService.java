@@ -1,0 +1,142 @@
+package sentia.aryamba.clinic_mgmt.modules.patientoverview.service;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import lombok.AllArgsConstructor;
+import org.springframework.stereotype.Service;
+import sentia.aryamba.clinic_mgmt.modules.commons.entities.RhFactor;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.dto.RiskDTO;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.ObstetricHistoryEntity;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientStatusEntity;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.ObstetricHistoryRepo;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
+import sentia.aryamba.clinic_mgmt.modules.patientoverview.models.ObstetricHistoryDTO;
+import sentia.aryamba.clinic_mgmt.modules.patientoverview.models.PatientMedHistoryRiskDTO;
+import sentia.aryamba.clinic_mgmt.modules.patientoverview.models.PatientOverViewDTO;
+import sentia.aryamba.clinic_mgmt.modules.patientstatus.repo.PatientStatusRepo;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.VisitListItemDTO;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.VisitHistoryRepository;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
+import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
+import sentia.aryamba.clinic_mgmt.modules.visits.common.entities.VisitCategory;
+import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.entities.MedHistoryCategory;
+import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.repos.PatientMedHistoryRepo;
+
+import java.util.*;
+
+@Service
+@AllArgsConstructor
+public class PatientOverViewService {
+
+    private final PatientRepo patientRepo;
+    private final PatientMedHistoryRepo patientMedHistoryRepo;
+    private final ObstetricHistoryRepo obstetricHistoryRepo;
+    private final VisitHistoryRepository visitHistoryRepository;
+    private final PatientStatusRepo patientStatusRepo;
+    private final StaffAccessService staffActorService;
+
+    public PatientOverViewDTO getRiskSummary(CurrentStaff actor, String patientId) throws JsonProcessingException {
+
+        staffActorService.checkPermission(actor, Permissions.PATIENT_OVERVIEW);
+
+
+        RhFactor rhFactor = null;
+        Integer ageANC = 0;
+        Integer ageGynae = 0;
+        List<ObstetricHistoryDTO> obstetricHistoryDTOList = new ArrayList<>();
+
+        PatientEntity patient = patientRepo
+                .findById(patientId)
+                .orElseThrow();
+
+        if(patient.getAge() > 35)
+        ageANC = patient.getAge();
+
+        if(patient.getAge() > 65)
+            ageGynae = patient.getAge();
+
+        if (patient.getBloodRhFactor() != null && patient.getBloodRhFactor().equals("RH-")) {
+            rhFactor = patient.getBloodRhFactor();
+        }
+
+        Map<String, List<PatientMedHistoryRiskDTO>> mapPatientMedHis = new HashMap<>();
+        PatientStatusEntity patientStatusEntity = patientStatusRepo.findTopByPatientId(patientId);
+        if (patientStatusEntity != null) {
+
+
+
+
+            List<PatientMedHistoryRiskDTO> medHistory =
+                    patientMedHistoryRepo.findRiskByPatientIdAndVisitCategoryAndMedHistoryCategoryAndVisitIdNull(patientId, VisitCategory.GYNAE, MedHistoryCategory.PAST_MEDICAL_HISTORY);
+            mapPatientMedHis.put("Gynae-Past-Medical-History", medHistory);
+
+            List<PatientMedHistoryRiskDTO> medHistoryPersonalHis =
+                    patientMedHistoryRepo.findRiskByPatientIdAndVisitCategoryAndMedHistoryCategoryAndVisitIdNull(patientId, VisitCategory.GYNAE, MedHistoryCategory.PERSONAL_HISTORY);
+            mapPatientMedHis.put("Gynae-Peronal-history", medHistoryPersonalHis);
+
+            List<ObstetricHistoryEntity> obstetric =
+                    obstetricHistoryRepo.findByPatientId(patientId);
+
+
+            if (obstetric != null) {
+
+
+                for (ObstetricHistoryEntity obstetricHistoryEntity : obstetric) {
+
+                    if (obstetricHistoryEntity.getRisks() != null) {
+
+                        List<RiskDTO> risksJson = obstetricHistoryEntity.getRisks();
+
+                        for (RiskDTO c : risksJson) {
+
+                            if (c.getIsRisk()) {
+                                ObstetricHistoryDTO obstetricHistoryDTO = new ObstetricHistoryDTO();
+                                obstetricHistoryDTO.setRisk(c.getComplication());
+                                obstetricHistoryDTO.setHasRisk(c.getIsRisk());
+                                obstetricHistoryDTO.setPlanOfManagement(c.getPlanOfmanagement());
+                                obstetricHistoryDTOList.add(obstetricHistoryDTO);
+                            }
+                        }
+                    }
+                }
+            }
+
+
+            List<PatientMedHistoryRiskDTO> medHistoryANC =
+                    patientMedHistoryRepo.findRiskByPatientIdAndVisitCategoryAndMedHistoryCategoryAndVisitIdNull(patientId, VisitCategory.OBSTETRICS, MedHistoryCategory.PAST_MEDICAL_HISTORY);
+            mapPatientMedHis.put("ANC-Past-Medical-History", medHistoryANC);
+
+
+            List<PatientMedHistoryRiskDTO> medHistoryANCPersonalHis =
+                    patientMedHistoryRepo.findRiskByPatientIdAndVisitCategoryAndMedHistoryCategoryAndVisitIdNull(patientId, VisitCategory.OBSTETRICS, MedHistoryCategory.PERSONAL_HISTORY);
+            mapPatientMedHis.put("ANC-Personal-history", medHistoryANCPersonalHis);
+
+            List<PatientMedHistoryRiskDTO> medHistoryANCFamHis =
+                    patientMedHistoryRepo.findRiskByPatientIdAndVisitCategoryAndMedHistoryCategoryAndVisitIdNull(patientId, VisitCategory.OBSTETRICS, MedHistoryCategory.FAMILY_HISTORY);
+            mapPatientMedHis.put("ANC-Family-history", medHistoryANCFamHis);
+
+            List<VisitListItemDTO> visits =
+                    visitHistoryRepository.getVisitList(patientId);
+
+
+            return PatientOverViewDTO.builder().patientId(patientId)
+                    .ageAnc(ageANC)
+                    .ageGynae(ageGynae)
+                    .rhFactor(rhFactor)
+                    .obstetricHistory(obstetricHistoryDTOList)
+                    .medHisMap(mapPatientMedHis)
+                    .visitHistory(visits).build();
+        } else {
+
+            if(ageANC !=0 && ageGynae !=0 && rhFactor!=null)
+            return PatientOverViewDTO.builder().patientId(patientId).ageGynae(ageGynae)
+                    .ageAnc(ageANC).rhFactor(rhFactor).build();
+            else
+                throw new RuntimeException("No Risk Identified!!");
+
+
+        }
+        }
+    }
+

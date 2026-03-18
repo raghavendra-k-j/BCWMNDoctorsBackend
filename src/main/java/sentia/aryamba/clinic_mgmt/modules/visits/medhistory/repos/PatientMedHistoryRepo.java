@@ -4,6 +4,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import sentia.aryamba.clinic_mgmt.modules.patientoverview.models.PatientMedHistoryRiskDTO;
 import sentia.aryamba.clinic_mgmt.modules.visits.common.entities.VisitCategory;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.entities.MedHistoryCategory;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.entities.PatientMedHistoryEntity;
@@ -112,4 +113,55 @@ public interface PatientMedHistoryRepo extends JpaRepository<PatientMedHistoryEn
             @Param("visitId") Long visitId,
             @Param("category") MedHistoryCategory category
     );
+
+    @Query("""
+SELECT new sentia.aryamba.clinic_mgmt.modules.patientoverview.models.PatientMedHistoryRiskDTO(
+    p.patientMedHistoryId,
+    p.medHistoryMasterId,
+    p.patientId,
+    m.name,
+    p.planOfManagement,
+    p.isRisk,
+    p.since,om.name
+)
+FROM PatientMedHistoryEntity p
+JOIN MedHistoryMasterEntity m
+ON p.medHistoryMasterId = m.medHistoryMasterId
+JOIN PatientMedHistoryOptionEntity o
+ON p.patientMedHistoryId  = o.patientMedHistoryId
+JOIN  MedHistoryMasterOptionEntity om
+ON o.medHistoryMasterOptionId   =om.medHistoryMasterOptionId
+WHERE p.patientId = :patientId
+AND p.visitCategory = :visitCategory
+AND m.category = :category
+AND p.visitId IS NULL
+AND p.isRisk = true
+""")
+    List<PatientMedHistoryRiskDTO> findRiskByPatientIdAndVisitCategoryAndMedHistoryCategoryAndVisitIdNull(
+            @Param("patientId") String patientId,
+            @Param("visitCategory") VisitCategory visitCategory,
+            @Param("category") MedHistoryCategory category
+    );
+
+    /**
+     * Retrieve all patient medical history records for a given patient ID, visit category,
+     * and med history category using JOIN.
+     * Code Review: COMPLETED
+     */
+    /*@Query("""
+            SELECT p,m.name FROM PatientMedHistoryEntity p
+            JOIN MedHistoryMasterEntity m ON p.medHistoryMasterId = m.medHistoryMasterId
+            WHERE p.patientId = :patientId
+            AND p.visitCategory = :visitCategory
+            AND m.category = :category
+            AND p.visitId IS NULL
+            AND p.isRisk = true
+            """)
+    List<PatientMedHistoryEntity> findRiskByPatientIdAndVisitCategoryAndMedHistoryCategoryAndVisitIdNull(
+            @Param("patientId") String patientId,
+            @Param("visitCategory") VisitCategory visitCategory,
+            @Param("category") MedHistoryCategory category
+    );*/
+
+
 }

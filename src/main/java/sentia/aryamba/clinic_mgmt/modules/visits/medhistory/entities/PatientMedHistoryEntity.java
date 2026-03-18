@@ -86,6 +86,10 @@ public class PatientMedHistoryEntity implements AuditTrackable<PatientMedHistory
     @Transient
     private String tempId;
 
+    @Transient
+    private String name;
+
+
     @PrePersist
     protected void onCreate() {
         LocalDateTime now = LocalDateTime.now();

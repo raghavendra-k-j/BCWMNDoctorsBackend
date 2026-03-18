@@ -19,6 +19,9 @@ import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.entity.*;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models.CompleteGynaecologyVisitDetails;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models.GynaecologyVisitUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.repository.*;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
+import sentia.aryamba.clinic_mgmt.modules.patientstatus.service.PatientRiskService;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.InvestigationHistoryEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.PrescriptionDetailsEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.InvestigationHistoryRepository;
@@ -38,11 +41,7 @@ import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.services.PatientMedH
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.services.QueryPatientMedHistoryApi;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -66,6 +65,9 @@ public class GynaecologyVisitUpsertService {
     private final QueryPatientMedHistoryApi queryPatientMedHistoryApi;
     private final PrescriptionDetailsRepository prescriptionDetailsRepository;
     private final InvestigationHistoryRepository investigationHistoryRepository;
+
+    private final PatientRiskService patientRiskService;
+    private final PatientRepo patientRepo;
 
 
     @Transactional
@@ -487,6 +489,7 @@ public class GynaecologyVisitUpsertService {
             VisitHeaderEntity visit,
             CurrentStaff actor
     ) {
+        Boolean riskFound = false;
         if (medHistoryReqs == null || medHistoryReqs.isEmpty()) {
             return;
         }
@@ -506,6 +509,29 @@ public class GynaecologyVisitUpsertService {
             }
         }
         patientMedHistoryPersistApi.upsertBatch(medHistoryReqs);
+
+        for(PatientMedHistoryUpsertReq req : medHistoryReqs)
+        {
+            for(int i = 0; i<req.getItems().size();i++)
+            if(req.getItems().get(i).getIsRisk()!=null && req.getItems().get(i).getIsRisk())
+            {
+                patientRiskService.markPatientRisk(
+                        req.getPatientId(),
+                        actor.getId(),
+                       0, "");
+                riskFound = true;
+                break;
+            }
+        }
+
+        if(!riskFound)
+        {
+            Optional<PatientEntity> patientEntity =  patientRepo.findByPatientId(medHistoryReqs.get(0).getPatientId());
+            if(patientEntity.get().getAge() >= 35)
+            {
+                patientRiskService.markPatientRisk(medHistoryReqs.get(0).getPatientId(),actor.getId(),0,"Gynae");
+            }
+        }
     }
 
     /**

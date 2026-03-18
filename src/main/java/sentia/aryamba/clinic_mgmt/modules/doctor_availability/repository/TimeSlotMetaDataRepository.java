@@ -11,9 +11,12 @@ public interface TimeSlotMetaDataRepository  extends JpaRepository<TimeslotsMeta
 
     @Query("""
         SELECT MAX(t.lastGeneratedAvailabilityId)
-        FROM TimeslotsMetadataEntity t
+        FROM TimeslotsMetadataEntity t where t.isActive = true
     """)
-    Long findMaxLastGeneratedAvailabilityId();
+    Long findMaxLastGeneratedAvailabilityIdAndIsActiveTrue();
 
-     TimeslotsMetadataEntity findTopByDoctorIdOrderByCreatedAtDesc(Long doctorId);
+
+    TimeslotsMetadataEntity findTopByDoctorIdAndIsActiveTrueOrderByCreatedAtDesc(Long doctorId);
+
+    Optional<TimeslotsMetadataEntity> findByLastGeneratedAvailabilityId(Long availabilityId);
 }

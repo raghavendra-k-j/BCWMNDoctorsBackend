@@ -34,7 +34,7 @@ public class DoctorAvailabilityUpsertReq {
     private Integer slotDuration;
     private List<BreakSlotDTO> breakSlots;
     private Long bufferTime;
-    private Boolean isRecurring = true;
+    private Boolean includeFacilityHoliday;
     @NotNull
     private LocalDate effectiveFrom;
     @NotNull

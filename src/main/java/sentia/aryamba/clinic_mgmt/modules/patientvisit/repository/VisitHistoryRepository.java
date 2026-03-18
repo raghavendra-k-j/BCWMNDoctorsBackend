@@ -51,7 +51,9 @@ public interface VisitHistoryRepository  extends JpaRepository<VisitHistoryEntit
             v.diagnosis,
             v.followupDate,
             v.visitDate,
-            v.risks
+            v.risks,
+            v.planOfManagement
+          
         )
         FROM VisitHistoryEntity v
         LEFT JOIN StaffEntity d ON v.doctorId = d.staffId
