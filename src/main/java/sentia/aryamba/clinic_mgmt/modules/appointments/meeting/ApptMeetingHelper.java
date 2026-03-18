@@ -1,24 +1,16 @@
 package sentia.aryamba.clinic_mgmt.modules.appointments.meeting;
 
-import java.security.SecureRandom;
-import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import java.util.Random;
-
+import com.aventrix.jnanoid.jnanoid.NanoIdUtils;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.IncorrectResultSizeDataAccessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
-
-import com.aventrix.jnanoid.jnanoid.NanoIdUtils;
-
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import sentia.aryamba.clinic_mgmt.config.AppApptConfig;
 import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
 import sentia.aryamba.clinic_mgmt.modules.appointments.config.MeetingConstants;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
@@ -31,8 +23,16 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.models.PresenceLocation;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptMeetingRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.MeetingParticipantRepo;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditReq;
+import sentia.aryamba.clinic_mgmt.modules.commons.services.AppLinkService;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
+
+import java.security.SecureRandom;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.Random;
 
 /**
  * Helper service for managing appointment meetings.
@@ -44,15 +44,16 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 @RequiredArgsConstructor
 public class ApptMeetingHelper {
 
-    private final ApptMeetingRepo apptMeetingRepo;
-    private final MeetingParticipantRepo participantRepo;
-    private final AuditHelperService auditHelperService;
-
     private static final char[] ALLOWED_CHARS = "0123456789abcdefghijklmnopqrstuvwxyz".toCharArray();
     private static final char[] PASSWORD_ALLOWED_CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ".toCharArray();
     private static final int ID_LENGTH = 10;
     private static final int PASSWORD_LENGTH = 8;
     private static final Random RANDOM = new SecureRandom();
+    private final ApptMeetingRepo apptMeetingRepo;
+    private final MeetingParticipantRepo participantRepo;
+    private final AuditHelperService auditHelperService;
+    private final AppLinkService appLinkService;
+    private final AppApptConfig appApptConfig;
 
     // #region Generate Meeting ID and Password
 
@@ -86,7 +87,7 @@ public class ApptMeetingHelper {
      * Code Review: COMPLETED
      */
     public ApptMeetingDto buildApptMeetingDto(@NotNull ApptMeetingEntity meetingEntity,
-            @NotNull List<MeetingParticipantEntity> participants) {
+                                              @NotNull List<MeetingParticipantEntity> participants) {
         MeetingParticipantEntity staffParticipant = null;
         MeetingParticipantEntity patientParticipant = null;
         List<MeetingParticipantEntity> guestParticipants = new ArrayList<>();
@@ -354,5 +355,180 @@ public class ApptMeetingHelper {
         }
     }
     // #endregion
+
+    // #region Meeting Link and Attendance Helpers
+
+    /**
+     * Gets the meeting participant for a specific user type from an appointment.
+     * Returns null if meeting doesn't exist or participant not found.
+     * Code Review: COMPLETED
+     */
+    private MeetingParticipantEntity getParticipant(Long apptId, UserType userType) {
+        var meetingOpt = apptMeetingRepo.findByApptId(apptId);
+        if (meetingOpt.isEmpty()) {
+            return null;
+        }
+        var participantOpt = participantRepo.findByApptMeetingIdAndUserType(
+                meetingOpt.get().getApptMeetingId(), userType);
+        return participantOpt.orElse(null);
+    }
+
+    /**
+     * Gets the meeting link for the doctor (staff) participant.
+     * Returns null if meeting doesn't exist or doctor participant not found.
+     * Code Review: COMPLETED
+     */
+    public String getDoctorMeetingLink(Long apptId) {
+        var participant = getParticipant(apptId, UserType.STAFF);
+        if (participant == null) {
+            return null;
+        }
+        return appLinkService.getAppointmentMeetingUrl(
+                participant.getApptMeetingId(),
+                participant.getMeetingParticipantId(),
+                participant.getPassword());
+    }
+
+    /**
+     * Gets the meeting link for the patient participant.
+     * Returns null if meeting doesn't exist or patient participant not found.
+     * Code Review: COMPLETED
+     */
+    public String getPatientMeetingLink(Long apptId) {
+        var participant = getParticipant(apptId, UserType.PATIENT);
+        if (participant == null) {
+            return null;
+        }
+        return appLinkService.getAppointmentMeetingUrl(
+                participant.getApptMeetingId(),
+                participant.getMeetingParticipantId(),
+                participant.getPassword());
+    }
+
+    /**
+     * Checks if the doctor has attended (joined) the meeting.
+     * Returns true if the doctor participant has a non-null joinedAt timestamp.
+     * Returns false if meeting doesn't exist, participant not found, or not yet joined.
+     * Code Review: COMPLETED
+     */
+    public boolean isDoctorAttended(Long apptId) {
+        var participant = getParticipant(apptId, UserType.STAFF);
+        if (participant == null) {
+            return false;
+        }
+        return participant.getJoinedAt() != null;
+    }
+
+    /**
+     * Checks if the patient has attended (joined) the meeting.
+     * Returns true if the patient participant has a non-null joinedAt timestamp.
+     * Returns false if meeting doesn't exist, participant not found, or not yet joined.
+     * Code Review: COMPLETED
+     */
+    public boolean isPatientAttended(Long apptId) {
+        var participant = getParticipant(apptId, UserType.PATIENT);
+        if (participant == null) {
+            return false;
+        }
+        return participant.getJoinedAt() != null;
+    }
+
+    /**
+     * Checks if the meeting is currently live (doctor actively in call).
+     * A meeting is considered live if any STAFF participant is effectively in call,
+     * meaning their presenceLocation is IN_CALL and lastActiveAt is within the presence threshold.
+     * Returns false if meeting doesn't exist or no doctor is actively in call.
+     * Code Review: COMPLETED
+     */
+    public boolean isMeetingLiveNow(@NotBlank String meetingId) {
+        var participants = participantRepo.findAllByApptMeetingId(meetingId);
+        if (participants.isEmpty()) {
+            return false;
+        }
+
+        LocalDateTime presenceThreshold = LocalDateTime.now().minusSeconds(MeetingConstants.PRESENCE_THRESHOLD_SECONDS);
+
+        return participants.stream()
+                .anyMatch(p -> UserType.STAFF.equals(p.getUserType())
+                        && PresenceLocation.IN_CALL.equals(p.getPresenceLocation())
+                        && p.getLastActiveAt() != null
+                        && p.getLastActiveAt().isAfter(presenceThreshold));
+    }
+
+
+    /**
+     * Checks if modification blocking is enabled for the given user type.
+     * Code Review: COMPLETED
+     */
+    public boolean isModifyBlockedIfMeetingLive(@NotNull UserType userType) {
+        return userType.isStaff()
+                ? appApptConfig.isBlockModifyIfMeetingLiveStaff()
+                : appApptConfig.isBlockModifyIfMeetingLivePatient();
+    }
+
+    /**
+     * Checks if the appointment has an active ONLINE meeting that is currently live.
+     * Returns true only if:
+     * - Appointment has ONLINE consultation mode
+     * - Meeting ID exists
+     * - Meeting is currently live (doctor actively in call)
+     * Code Review: COMPLETED
+     */
+    public boolean isApptMeetingLive(@NotNull ApptEntity appt) {
+        // Not ONLINE - no meeting to check
+        if (!ConsultationMode.ONLINE.equals(appt.getConsultationMode())) {
+            return false;
+        }
+
+        // No meeting exists
+        String meetingId = appt.getMeetingId();
+        if (meetingId == null) {
+            return false;
+        }
+
+        // Check if meeting is live
+        return isMeetingLiveNow(meetingId);
+    }
+
+    /**
+     * Checks if the appointment modification should be blocked due to live meeting.
+     * Combines configuration check with meeting state check.
+     * Returns true if:
+     * - Modification blocking is enabled for the user type, AND
+     * - The appointment's meeting is currently live
+     * Code Review: COMPLETED
+     */
+    public boolean shouldBlockModifyForLiveMeeting(@NotNull ApptEntity appt, @NotNull UserType userType) {
+        // Check if validation is enabled for this user type
+        if (!isModifyBlockedIfMeetingLive(userType)) {
+            return false;
+        }
+
+        // Check if meeting is live
+        return isApptMeetingLive(appt);
+    }
+
+    /**
+     * Check if the appointment modification(cancellation/rescheduling) is blocked because of participant(primarily
+     * patient has joined the meeting)
+     * Returns true if the user type is PATIENT and the patient has joined the meeting
+     * Code Review: COMPLETED
+     */
+    public boolean shouldBlockModifyForJoinedMeeting(@NotNull ApptEntity appt, @NotNull UserType userType) {
+        // Staff can cancel/reschedule even if the participants has joined, so no check required
+        if (UserType.STAFF.equals(userType)) {
+            return false;
+        }
+
+        // If Patient attended the meeting, then block the cancellation and rescheduling
+        if (UserType.PATIENT.equals(userType)) {
+            return isPatientAttended(appt.getApptId());
+        }
+
+        throw new IllegalArgumentException("Unknow UserType: " + userType);
+    }
+
+    // #endregion
+
 
 }

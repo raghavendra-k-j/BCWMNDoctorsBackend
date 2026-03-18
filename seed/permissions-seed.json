@@ -46,19 +46,29 @@
       "displayOrder": 800
     },
     {
+      "id": "facility_unavailability_management",
+      "name": "Facility Unavailability Management",
+      "displayOrder": 900
+    },
+    {
       "id": "branch_management",
       "name": "Branch Management",
-      "displayOrder": 900
+      "displayOrder": 1000
     },
     {
       "id": "doctor_availability_management",
       "name": "Doctor Availability Management",
-      "displayOrder": 1000
+      "displayOrder": 1100
+    },
+    {
+      "id": "doctor_unavailability_management",
+      "name": "Doctor Unavailability Management",
+      "displayOrder": 1150
     },
     {
       "id": "master_data_medical_history",
       "name": "Medical History Master Data",
-      "displayOrder": 1100
+      "displayOrder": 1200
     }
   ],
   "permissions": [
@@ -482,7 +492,7 @@
       "id": "facility_holiday_view",
       "name": "View All Facility Holidays",
       "description": "Able to view the list of facility holidays.",
-      "groupId": "facility_management",
+      "groupId": "facility_unavailability_management",
       "displayOrder": 2,
       "requires": []
     },
@@ -490,7 +500,7 @@
       "id": "facility_holiday_create",
       "name": "Create New Facility Holiday",
       "description": "Able to add a new facility holiday.",
-      "groupId": "facility_management",
+      "groupId": "facility_unavailability_management",
       "displayOrder": 3,
       "requires": [
         "facility_holiday_view"
@@ -500,7 +510,7 @@
       "id": "facility_holiday_edit",
       "name": "Edit Facility Holiday",
       "description": "Able to edit an existing facility holiday.",
-      "groupId": "facility_management",
+      "groupId": "facility_unavailability_management",
       "displayOrder": 4,
       "requires": [
         "facility_holiday_view"
@@ -510,7 +520,7 @@
       "id": "facility_holiday_delete",
       "name": "Delete Facility Holiday",
       "description": "Able to delete a facility holiday.",
-      "groupId": "facility_management",
+      "groupId": "facility_unavailability_management",
       "displayOrder": 5,
       "requires": [
         "facility_holiday_view"
@@ -573,19 +583,39 @@
       ]
     },
     {
+      "id": "doctor_availability_edit",
+      "name": "Edit Doctor Availability",
+      "description": "Able to edit existing doctor availability records.",
+      "groupId": "doctor_availability_management",
+      "displayOrder": 3,
+      "requires": [
+        "doctor_availability_view"
+      ]
+    },
+    {
+      "id": "doctor_availability_delete",
+      "name": "Delete Doctor Availability",
+      "description": "Able to delete doctor availability records.",
+      "groupId": "doctor_availability_management",
+      "displayOrder": 4,
+      "requires": [
+        "doctor_availability_view"
+      ]
+    },
+    {
       "id": "doctor_unavailability_view",
       "name": "View Doctor Unavailability",
       "description": "Able to view doctor unavailability records.",
-      "groupId": "doctor_availability_management",
-      "displayOrder": 3,
+      "groupId": "doctor_unavailability_management",
+      "displayOrder": 1,
       "requires": []
     },
     {
       "id": "doctor_unavailability_create",
       "name": "Create Doctor Unavailability",
       "description": "Able to create new doctor unavailability records.",
-      "groupId": "doctor_availability_management",
-      "displayOrder": 4,
+      "groupId": "doctor_unavailability_management",
+      "displayOrder": 2,
       "requires": [
         "doctor_unavailability_view"
       ]
@@ -594,8 +624,8 @@
       "id": "doctor_unavailability_edit",
       "name": "Edit Doctor Unavailability",
       "description": "Able to edit existing doctor unavailability records.",
-      "groupId": "doctor_availability_management",
-      "displayOrder": 5,
+      "groupId": "doctor_unavailability_management",
+      "displayOrder": 3,
       "requires": [
         "doctor_unavailability_view"
       ]
@@ -604,8 +634,8 @@
       "id": "doctor_unavailability_delete",
       "name": "Delete Doctor Unavailability",
       "description": "Able to delete doctor unavailability records.",
-      "groupId": "doctor_availability_management",
-      "displayOrder": 6,
+      "groupId": "doctor_unavailability_management",
+      "displayOrder": 4,
       "requires": [
         "doctor_unavailability_view"
       ]

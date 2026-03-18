@@ -6,6 +6,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
+import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
+import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MApptMgmt;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
@@ -14,9 +16,11 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.ApptCanc
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.ApptCancellationWindow;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.CancellationPaymentPreview;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.RefundCalculation;
+import sentia.aryamba.clinic_mgmt.modules.appointments.meeting.ApptMeetingHelper;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptHelper;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -34,6 +38,7 @@ public class ApptCancellationPreviewService {
     private final ApptHelper apptHelper;
     private final AppMessageSource ms;
     private final ApptCancellationHelper apptCancellationHelper;
+    private final ApptMeetingHelper apptMeetingHelper;
 
     /**
      * Generates a preview of the cancellation consequences.
@@ -54,6 +59,12 @@ public class ApptCancellationPreviewService {
 
         // Check appointment is in cancellable status
         apptCancellationHelper.assertApptInCancellableStatus(appt.getStatus(), ms.get(MApptMgmt.appt_cancel_preview_failed_title));
+
+        // Check if meeting is live
+        if (apptMeetingHelper.shouldBlockModifyForLiveMeeting(appt, actor.getType())) {
+            HttpError error = HttpError.conflict(ms.get(MApptMgmt.appt_cancel_preview_meeting_live_detail));
+            throw HttpException.fromError(ms.get(MApptMgmt.appt_cancel_common_cancellation_unavailable_now_title), error);
+        }
 
         // Build basic preview info
         ApptCancellationPreview preview = new ApptCancellationPreview();

@@ -56,6 +56,7 @@ public class StaffDetailsHelper {
 
         // Status
         details.setIsActive(staffEntity.getIsActive());
+        details.setAccountSetupCompleted(staffEntity.getAccountSetupCompleted());
         details.setInactivatedAt(staffEntity.getInactivatedAt());
         details.setInactivatedReason(staffEntity.getInactivatedReason());
 

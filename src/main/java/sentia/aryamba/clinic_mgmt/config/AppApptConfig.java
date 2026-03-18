@@ -47,6 +47,28 @@ public class AppApptConfig {
     @Value("${appointment.meeting.max-guest-participants:5}")
     private int maxGuestParticipants;
 
+    /**
+     * Whether to require key participants to have joined before completing online appointments.
+     * Default: true (check enabled)
+     * Set to false for testing purposes to bypass the check.
+     */
+    @Value("${appointment.completion.require-participants-joined:true}")
+    private boolean requireParticipantsJoined;
+
+    /**
+     * Whether to block appointment modifications (cancel/reschedule) when meeting is live for staff.
+     * Default: true (validation enabled)
+     */
+    @Value("${appointment.meeting.block-modify-if-live-staff:true}")
+    private boolean blockModifyIfMeetingLiveStaff;
+
+    /**
+     * Whether to block appointment modifications (cancel/reschedule) when meeting is live for patient.
+     * Default: true (validation enabled)
+     */
+    @Value("${appointment.meeting.block-modify-if-live-patient:true}")
+    private boolean blockModifyIfMeetingLivePatient;
+
     //#region Scheduler Configuration
 
     /**

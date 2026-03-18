@@ -41,6 +41,7 @@ public class StaffDetails {
 
     // Status
     private Boolean isActive;
+    private Boolean accountSetupCompleted;
     private LocalDateTime inactivatedAt;
     private String inactivatedReason;
 

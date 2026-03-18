@@ -17,6 +17,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.StringJoiner;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static sentia.aryamba.clinic_mgmt.core.utils.JPAQueries.applyPagingIfFinite;
 
@@ -25,6 +27,8 @@ import static sentia.aryamba.clinic_mgmt.core.utils.JPAQueries.applyPagingIfFini
 public class QueryStaffsRepoImpl implements QueryStaffsRepo {
 
     private final EntityManager em;
+
+    private static final Pattern SALUTATION_PATTERN = Pattern.compile("^([A-Za-z]+)\\.?\\s+(.+)$");
 
     private static final String QUERY_DATA_TPL = """
             SELECT new ${staffListItemClass}(
@@ -38,6 +42,7 @@ public class QueryStaffsRepoImpl implements QueryStaffsRepo {
                 s.profilePictureUrl,
                 r.name,
                 s.isActive,
+                s.accountSetupCompleted,
                 d.speciality,
                 d.qualification,
                 d.registrationNo,
@@ -72,14 +77,27 @@ public class QueryStaffsRepoImpl implements QueryStaffsRepo {
         StringJoiner joiner = new StringJoiner(" ");
 
         if (filters.containsKey("searchQuery")) {
-            joiner.add("AND (")
-                    .add("LOWER(s.firstName) LIKE LOWER(CONCAT('%', :searchQuery, '%')) OR")
+            joiner.add("AND (");
+            if (filters.containsKey("staffId")) {
+                joiner.add("s.staffId = :staffId OR");
+            }
+            joiner.add("LOWER(s.firstName) LIKE LOWER(CONCAT('%', :searchQuery, '%')) OR")
                     .add("LOWER(s.lastName) LIKE LOWER(CONCAT('%', :searchQuery, '%')) OR")
                     .add("LOWER(CONCAT(s.firstName, ' ', s.lastName)) LIKE LOWER(CONCAT('%', :searchQuery, '%')) OR")
                     .add("LOWER(s.username) LIKE LOWER(CONCAT('%', :searchQuery, '%')) OR")
                     .add("LOWER(s.email) LIKE LOWER(CONCAT('%', :searchQuery, '%')) OR")
-                    .add("LOWER(s.phone) LIKE LOWER(CONCAT('%', :searchQuery, '%'))")
-                    .add(")");
+                    .add("LOWER(s.phone) LIKE LOWER(CONCAT('%', :searchQuery, '%'))");
+
+            if (filters.containsKey("detectedSalutation")) {
+                joiner.add("OR (LOWER(s.salutation) = LOWER(:detectedSalutation)")
+                        .add("AND (")
+                        .add("LOWER(s.firstName) LIKE LOWER(CONCAT('%', :nameAfterSalutation, '%')) OR")
+                        .add("LOWER(s.lastName) LIKE LOWER(CONCAT('%', :nameAfterSalutation, '%')) OR")
+                        .add("LOWER(CONCAT(s.firstName, ' ', s.lastName)) LIKE LOWER(CONCAT('%', :nameAfterSalutation, '%'))")
+                        .add("))");
+            }
+
+            joiner.add(")");
         }
 
         if (filters.containsKey("isActive")) {
@@ -111,8 +129,23 @@ public class QueryStaffsRepoImpl implements QueryStaffsRepo {
         filters.put("facilityId", req.getFacilityId());
 
         if (StringUtils.isNotBlank(req.getSearchQuery())) {
-            filters.put("searchQuery", req.getSearchQuery());
+            String searchQuery = req.getSearchQuery().trim();
+            filters.put("searchQuery", searchQuery);
+
+            String staffIdQuery = searchQuery.startsWith("#")
+                    ? searchQuery.substring(1)
+                    : searchQuery;
+            if (staffIdQuery.matches("\\d+")) {
+                filters.put("staffId", Long.parseLong(staffIdQuery));
+            }
+
+            Matcher salutationMatcher = SALUTATION_PATTERN.matcher(searchQuery);
+            if (salutationMatcher.matches()) {
+                filters.put("detectedSalutation", salutationMatcher.group(1).trim());
+                filters.put("nameAfterSalutation", salutationMatcher.group(2).trim());
+            }
         }
+
         if (req.getIsActive() != null) {
             filters.put("isActive", req.getIsActive());
         }

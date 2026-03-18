@@ -14,7 +14,11 @@ public class AppStrFormatter {
     public static String fullName(String firstName, String lastName, String salutation) {
         StringBuilder sb = new StringBuilder();
         if (salutation != null && !salutation.isBlank()) {
-            sb.append(salutation).append(". ");
+            sb.append(salutation.trim());
+            if (!salutation.trim().endsWith(".")) {
+                sb.append(".");
+            }
+            sb.append(" ");
         }
         sb.append(firstName);
         if (lastName != null && !lastName.isBlank()) {

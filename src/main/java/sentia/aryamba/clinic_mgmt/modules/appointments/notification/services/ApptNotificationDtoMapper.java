@@ -66,13 +66,22 @@ public class ApptNotificationDtoMapper {
         dto.setApptDate(dateTimeUtils.fmtDate(appt.getStartsAt()));
         dto.setApptTime(dateTimeUtils.fmtTime(appt.getStartsAt()));
 
+        // Include hold expiration info if appointment is in TENTATIVE status
+        if (appt.getStatus().equals(ApptStatus.TENTATIVE)) {
+            var expiresAt = appt.getHoldExpiresAt();
+            if (expiresAt != null) {
+                LocalDateTime now = LocalDateTime.now();
+                long minutesUntilExpiration = Duration.between(now, expiresAt).toMinutes();
+                dto.setHoldExpiresMinutes((int) minutesUntilExpiration);
+                dto.setHoldExpiresDateTime(dateTimeUtils.fmtDateTime(expiresAt));
+            }
+        }
+
         // Payment Information
         dto.setIsFreeAppointment(appt.getIsFreeAppointment());
         dto.setTotalAmount(appt.getTotalAmount());
-        if (appt.getTotalAmount() != null) {
-            dto.setTotalAmountDisplay(appAmtUtils.fmtAmountWithSymbol(appt.getTotalAmount()));
-        }
         if (!appt.getIsFreeAppointment()) {
+            dto.setTotalAmountDisplay(appAmtUtils.fmtAmountWithSymbol(appt.getTotalAmount()));
             dto.setPaymentLink(appLinkService.getApptPaymentUrl(appt.getFacilityId(), appt.getApptId()));
         }
 
@@ -88,6 +97,8 @@ public class ApptNotificationDtoMapper {
         // Report Upload Links
         dto.setStaffReportsLink(appLinkService.getApptStaffReportsUrl(appt.getFacilityId(), appt.getApptId()));
         dto.setPatientReportsLink(appLinkService.getApptPatientReportsUploadUrl(appt.getFacilityId(), appt.getApptId()));
+        dto.setPatientNewApptLink(appLinkService.getApptPatientNewApptUrl(appt.getFacilityId(), appt.getApptId()));
+        dto.setStaffNewApptLink(appLinkService.getApptStaffNewApptUrl(appt.getFacilityId(), appt.getApptId()));
 
         // Meeting Links
         if (meetingDto != null) {
@@ -105,16 +116,7 @@ public class ApptNotificationDtoMapper {
             dto.setStaffJoinMeetingLink(staffMeetingLink);
         }
 
-        // Include hold expiration info if appointment is in TENTATIVE status
-        if (appt.getStatus().equals(ApptStatus.TENTATIVE)) {
-            var expiresAt = appt.getHoldExpiresAt();
-            if (expiresAt != null) {
-                LocalDateTime now = LocalDateTime.now();
-                long minutesUntilExpiration = Duration.between(now, expiresAt).toMinutes();
-                dto.setHoldExpiresMinutes((int) minutesUntilExpiration);
-                dto.setHoldExpiresDateTime(dateTimeUtils.fmtDateTime(expiresAt));
-            }
-        }
+
 
         return dto;
     }

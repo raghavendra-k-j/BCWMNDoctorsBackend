@@ -35,6 +35,7 @@ public class StaffListItem {
 
     // Status
     private Boolean isActive;
+    private Boolean accountSetupCompleted;
 
     // Doctor Details
     private String speciality;

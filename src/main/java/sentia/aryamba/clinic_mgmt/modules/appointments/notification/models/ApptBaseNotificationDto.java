@@ -15,6 +15,7 @@ import java.math.BigDecimal;
 @Setter
 @Getter
 public class ApptBaseNotificationDto {
+
     @NestedNotificationObject
     private NotificationBaseDto base;
 
@@ -77,4 +78,11 @@ public class ApptBaseNotificationDto {
 
     @EmailParam
     private String staffReportsLink;
+
+    @EmailParam
+    private String patientNewApptLink;
+
+    @EmailParam
+    private String staffNewApptLink;
+
 }

@@ -396,24 +396,18 @@ public class CreateApptService {
         var staff = eventDto.staffEntity;
         var doctor = eventDto.doctorEntity;
         boolean isConfirmed = ApptStatus.CONFIRMED.equals(eventDto.apptEntity.getStatus());
+        sendEmailNotification(eventDto, patient, staff, doctor, isConfirmed);
+        sendWhatsappAndSmsNotification(eventDto, patient, isConfirmed, staff);
+    }
 
-        // Build base notification dto with common appointment details for email
-        ApptBaseNotificationDto baseNotificationDto = notificationDtoMapper.buildBaseDto(eventDto.apptEntity, patient, staff, doctor, eventDto.apptMeetingDto, eventDto.apptPaymentEntity);
-
-        // Send Email notification via NotificationSender (channel check is handled internally)
-        String notificationCode = isConfirmed ? MessageTemplateKeys.EMAIL_APPT_CONFIRMED_PATIENT : MessageTemplateKeys.EMAIL_APPT_CREATED_PATIENT;
-        NotificationRecipient recipient = new NotificationRecipient();
-        recipient.setEmail(patient.getEmail());
-        recipient.setPhoneNumber(patient.getPhone());
-        recipient.setWhatsappNumber(patient.getWhatsappNo());
-        notificationSender.sendNotification(notificationCode, recipient, baseNotificationDto);
-
-        // Send SMS/WhatsApp notification if patient has phone or whatsapp number
-        // Note: notificationMessageHandler internally checks if SMS/WhatsApp channels are enabled
+    /**
+     * Send WhatsApp and SMS notifications for appointment creation or confirmation based on the appointment status and patient's contact details.
+     * Code Review: COMPLETED
+     */
+    private void sendWhatsappAndSmsNotification(ApptCreatedEventDto eventDto, PatientEntity patient, boolean isConfirmed, StaffEntity staff) {
         if (StringUtils.isNotBlank(patient.getPhone()) || StringUtils.isNotBlank(patient.getWhatsappNo())) {
             ApptMessageData apptMessageData;
             NotificationUseCase useCase;
-
             if (isConfirmed) {
                 apptMessageData = apptMessageDataMapper.bookingConfirmation(eventDto.apptEntity, patient, staff);
                 useCase = NotificationUseCase.AppointmentBookingConfirmationPatient;
@@ -423,6 +417,21 @@ public class CreateApptService {
             }
             notificationMessageHandler.triggerNotification(apptMessageData, useCase, patient.getPhone(), patient.getWhatsappNo());
         }
+    }
+
+    /**
+     * Send email notification for appointment creation or confirmation based on the appointment status.
+     * Code Review: COMPLETED
+     */
+    private void sendEmailNotification(ApptCreatedEventDto eventDto, PatientEntity patient, StaffEntity staff, DoctorEntity doctor, boolean isConfirmed) {
+        // Build base notification dto with common appointment details for email
+        ApptBaseNotificationDto baseNotificationDto = notificationDtoMapper.buildBaseDto(eventDto.apptEntity, patient, staff, doctor, eventDto.apptMeetingDto, eventDto.apptPaymentEntity);
+
+        // Send Email notification via NotificationSender (channel check is handled internally)
+        String notificationCode = isConfirmed ? MessageTemplateKeys.APPT_CONFIRMED_PATIENT : MessageTemplateKeys.APPT_CREATED_PATIENT;
+        NotificationRecipient recipient = new NotificationRecipient();
+        recipient.setEmail(patient.getEmail());
+        notificationSender.sendNotification(notificationCode, recipient, baseNotificationDto);
     }
     //#endregion
 

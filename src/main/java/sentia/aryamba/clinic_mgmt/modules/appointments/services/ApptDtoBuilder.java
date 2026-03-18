@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.*;
+import sentia.aryamba.clinic_mgmt.modules.appointments.meeting.ApptMeetingHelper;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.*;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.*;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.Actor;
@@ -50,6 +51,7 @@ public class ApptDtoBuilder {
     private final VisitHistoryRepository visitHistoryRepository;
     private final GynaecologyRepository gynaecologyRepository;
     private final PatientUploadedReportRepository patientUploadedReportRepository;
+    private final ApptMeetingHelper apptMeetingHelper;
 
 
     /**
@@ -252,9 +254,7 @@ public class ApptDtoBuilder {
         info.setIneligibleReason(cancellation.getIneligibleReason());
 
         if (cancellation.getApptPgRefundId() != null) {
-            apptRefundRepo.findById(cancellation.getApptPgRefundId()).ifPresent(refundEntity -> {
-                info.setPgRefundId(refundEntity.getPgRefundId());
-            });
+            apptRefundRepo.findById(cancellation.getApptPgRefundId()).ifPresent(refundEntity -> info.setPgRefundId(refundEntity.getPgRefundId()));
         }
 
         if (cancellation.getRefundedAt() != null) {
@@ -378,6 +378,7 @@ public class ApptDtoBuilder {
                 info.setName(patientInfo.getName());
             }
             info.setUserType(p.getUserType());
+            info.setJoinedAt(p.getJoinedAt());
 
             // Password Visibility Logic
             if (isDoctorOwner) {
@@ -398,6 +399,13 @@ public class ApptDtoBuilder {
             participantInfoList.add(info);
         }
         meetingDetails.setParticipants(participantInfoList);
+
+        // Compute meeting status fields using helper
+        LocalDateTime startedAt = apptMeetingEntity.getStartedAt();
+        meetingDetails.setIsStarted(startedAt != null);
+        meetingDetails.setStartedAt(startedAt);
+        meetingDetails.setIsLiveNow(apptMeetingHelper.isMeetingLiveNow(apptMeetingEntity.getApptMeetingId()));
+
         return meetingDetails;
     }
 

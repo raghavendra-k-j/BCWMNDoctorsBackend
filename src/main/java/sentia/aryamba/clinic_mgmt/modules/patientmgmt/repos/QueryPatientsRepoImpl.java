@@ -4,7 +4,6 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Repository;
-import sentia.aryamba.clinic_mgmt.core.utils.ParseUtils;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedDbRes;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.SortBuilder;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.SortCriteria;
@@ -18,12 +17,11 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Repository
 public class QueryPatientsRepoImpl implements QueryPatientsRepo {
-
-    @PersistenceContext
-    private EntityManager em;
 
     private static final Map<String, String> PATIENT_SORT_FIELDS = Map.of(
             "patientId", "p.patientId",
@@ -36,31 +34,58 @@ public class QueryPatientsRepoImpl implements QueryPatientsRepo {
             "createdAt", "p.createdAt",
             "status", "p.isActive"
     );
-
     private static final List<SortCriteria> DEFAULT_SORT = Arrays.asList(
             new SortCriteria("createdAt", SortDirection.DESC),
             new SortCriteria("patientId", SortDirection.DESC)
     );
+    private static final Pattern SALUTATION_PATTERN = Pattern.compile("^([A-Za-z]+)\\.?\\s+(.+)$");
+    @PersistenceContext
+    private EntityManager em;
 
     @Override
     public PagedDbRes<PatientListItem> queryPatients(QueryPatientsSpecs specs) {
         JpqlBuilder<?> builder = JpqlBuilder.from(PatientEntity.class, "p");
+
         if (specs.getFacilityId() != null) {
             builder.where("p.facilityId = :facilityId", specs.getFacilityId());
             if (specs.getBranchId() != null) {
                 builder.where("p.branchId = :branchId", specs.getBranchId());
             }
         }
+
         String searchQuery = StringUtils.trimToNull(specs.getSearchQuery());
         if (StringUtils.isNotBlank(searchQuery)) {
             List<String> searchConditions = new ArrayList<>();
+
+            // ID search — strip leading '#' if present
+            String patientIdQuery = searchQuery.startsWith("#")
+                    ? searchQuery.substring(1)
+                    : searchQuery;
             searchConditions.add("p.patientId = :patientId");
-            builder.param("patientId", searchQuery);
+            builder.param("patientId", patientIdQuery);
+
+            // Standard field searches
             searchConditions.add("LOWER(p.name) LIKE LOWER(CONCAT('%', :searchQuery, '%'))");
             searchConditions.add("LOWER(p.email) LIKE LOWER(CONCAT('%', :searchQuery, '%'))");
             searchConditions.add("LOWER(p.phone) LIKE LOWER(CONCAT('%', :searchQuery, '%'))");
             searchConditions.add("LOWER(p.hospitalNo) LIKE LOWER(CONCAT('%', :searchQuery, '%'))");
-            builder.whereOr(searchConditions.toArray(String[]::new)).param("searchQuery", searchQuery);
+            builder.param("searchQuery", searchQuery);
+
+            // Salutation-aware name search
+            // Handles: "Dr Rahul", "Dr. Rahul", "Ms. Sanjana Sharma", etc.
+            Matcher salutationMatcher = SALUTATION_PATTERN.matcher(searchQuery.trim());
+            if (salutationMatcher.matches()) {
+                String detectedSalutation = salutationMatcher.group(1).trim();
+                String nameAfterSalutation = salutationMatcher.group(2).trim();
+                searchConditions.add(
+                        "(LOWER(p.salutation) = LOWER(:detectedSalutation)" +
+                                " AND LOWER(p.name) LIKE LOWER(CONCAT('%', :nameAfterSalutation, '%')))"
+                );
+                builder.param("detectedSalutation", detectedSalutation);
+                builder.param("nameAfterSalutation", nameAfterSalutation);
+            }
+
+            builder.whereOr(searchConditions.toArray(String[]::new));
         }
 
         if (specs.getIsActive() != null) {

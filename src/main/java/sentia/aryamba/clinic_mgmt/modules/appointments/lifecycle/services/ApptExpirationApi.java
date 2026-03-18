@@ -8,23 +8,22 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.modules.appointments.config.ApptThreadConfiguration;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ConsultationMode;
 import sentia.aryamba.clinic_mgmt.modules.appointments.meeting.ApptMeetingHelper;
+import sentia.aryamba.clinic_mgmt.modules.appointments.notification.services.ApptNotificationDtoMapper;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptConfigHelper;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptHelper;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
-import org.apache.commons.lang3.StringUtils;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
-import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptTemplateKeys;
-import sentia.aryamba.clinic_mgmt.modules.appointments.notification.services.ApptNotificationDtoMapper;
-import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptConfigHelper;
-import sentia.aryamba.clinic_mgmt.modules.notification.models.Channel;
-import sentia.aryamba.clinic_mgmt.modules.notification.senders.EmailSender;
+import sentia.aryamba.clinic_mgmt.modules.notification.config.MessageTemplateKeys;
+import sentia.aryamba.clinic_mgmt.modules.notification.models.NotificationRecipient;
+import sentia.aryamba.clinic_mgmt.modules.notification.services.NotificationSender;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.PatientHelperService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.DoctorEntity;
@@ -52,11 +51,13 @@ public class ApptExpirationApi {
     private final PatientHelperService patientHelperService;
     private final StaffHelperService staffHelperService;
     private final ApptConfigHelper apptConfigHelper;
-    private final EmailSender emailSender;
+    private final NotificationSender notificationSender;
     private final ApptNotificationDtoMapper notificationDtoMapper;
 
     @Qualifier(ApptThreadConfiguration.APPT_NOTIFICATION_EXECUTOR)
     private final ExecutorService notificationExecutor;
+
+    //#region Main Entry Point
 
     /**
      * Expire a confirmed appointment.
@@ -121,8 +122,13 @@ public class ApptExpirationApi {
         log.info("Successfully expired appointment ID: {}", apptId);
     }
 
+    //#endregion
+
+    //#region Validation Helpers
+
     /**
      * Validates that the appointment can be expired.
+     * Checks that status is CONFIRMED and not already expired.
      * Code Review: COMPLETED
      */
     private void validateExpirationAllowed(ApptEntity appt) {
@@ -136,6 +142,10 @@ public class ApptExpirationApi {
             throw new IllegalStateException(message);
         }
     }
+
+    //#endregion
+
+    //#region Meeting Cleanup
 
     /**
      * Cleanup online meeting - clear participants and end meeting if started.
@@ -155,20 +165,36 @@ public class ApptExpirationApi {
         }
     }
 
+    //#endregion
+
+    //#region Post-Commit Event Handling
+
+    /**
+     * Send appointment expired notifications to patient.
+     * Handles Email notifications based on enabled channels.
+     */
     private void sendNotification(
             ApptEntity appt,
             PatientEntity patient,
             StaffEntity staff,
             DoctorEntity doctor
     ) {
-        var channels = apptConfigHelper.getExpiredNotificationChannels(appt.getFacilityId());
-
-        // Build expired DTO for notification rendering
-        var expiredDto = notificationDtoMapper.buildExpiredPatientDto(appt, patient, staff, doctor);
-
-        // If enabled and patient has email, send expiration email
-        if (channels.contains(Channel.EMAIL) && StringUtils.isNotBlank(patient.getEmail())) {
-            emailSender.sendEmailFromTemplate(patient.getEmail(), ApptTemplateKeys.EMAIL_APPT_EXPIRED_PATIENT, expiredDto);
-        }
+        sendEmailNotification(appt, patient, staff, doctor);
     }
+
+    /**
+     * Send email notification for appointment expiration (missed appointment).
+     */
+    private void sendEmailNotification(
+            ApptEntity appt,
+            PatientEntity patient,
+            StaffEntity staff,
+            DoctorEntity doctor
+    ) {
+        var expiredDto = notificationDtoMapper.buildExpiredPatientDto(appt, patient, staff, doctor);
+        NotificationRecipient recipient = new NotificationRecipient();
+        recipient.setEmail(patient.getEmail());
+        notificationSender.sendNotification(MessageTemplateKeys.APPT_EXPIRED_PATIENT, recipient, expiredDto);
+    }
+    //#endregion
 }

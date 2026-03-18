@@ -12,7 +12,11 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.validation.annotation.Validated;
-import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptTemplateKeys;
+import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
+import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
+import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
+import sentia.aryamba.clinic_mgmt.i18n.MApptMgmt;
+import sentia.aryamba.clinic_mgmt.modules.appointments.config.ApptThreadConfiguration;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.*;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.CancelNotAllowedInThisStatusException;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.CancelWindowExpiredException;
@@ -20,7 +24,6 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.ApptCanc
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.RefundCalculation;
 import sentia.aryamba.clinic_mgmt.modules.appointments.meeting.ApptMeetingHelper;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDetails;
-import sentia.aryamba.clinic_mgmt.modules.appointments.config.ApptThreadConfiguration;
 import sentia.aryamba.clinic_mgmt.modules.appointments.notification.services.ApptNotificationDtoMapper;
 import sentia.aryamba.clinic_mgmt.modules.appointments.refund.services.ApptRefundExecutorService;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptCancellationRepo;
@@ -28,11 +31,11 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRefundRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.AppSlotBookingHelper;
-import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptConfigHelper;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptHelper;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
-import sentia.aryamba.clinic_mgmt.modules.notification.models.Channel;
-import sentia.aryamba.clinic_mgmt.modules.notification.senders.EmailSender;
+import sentia.aryamba.clinic_mgmt.modules.notification.config.MessageTemplateKeys;
+import sentia.aryamba.clinic_mgmt.modules.notification.models.NotificationRecipient;
+import sentia.aryamba.clinic_mgmt.modules.notification.services.NotificationSender;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.handler.NotificationMessageHandler;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.use_case.NotificationUseCase;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
@@ -77,9 +80,11 @@ public class CancelApptApi {
     private final NotificationMessageHandler notificationMessageHandler;
     private final ApptMessageDataMapper apptMessageDataMapper;
     private final PatientHelperService patientHelperService;
-    private final EmailSender emailSender;
+    private final NotificationSender notificationSender;
     private final ApptNotificationDtoMapper notificationDtoMapper;
-    private final ApptConfigHelper apptConfigHelper;
+    private final AppMessageSource ms;
+
+    //#region Main Entry Point
 
     /**
      * Cancel the appointment
@@ -110,6 +115,12 @@ public class CancelApptApi {
         // Validate if cancellation is allowed
         validateCancellationAllowed(
                 apptStatus, isSystemInitiated, appt.getFacilityId(), actorType, appt.getStartsAt(), now);
+
+        // Check if meeting is live before allowing cancellation
+        if (apptMeetingHelper.shouldBlockModifyForLiveMeeting(appt, actorType)) {
+            HttpError error = HttpError.conflict(ms.get(MApptMgmt.cancel_appt_meeting_live_detail));
+            throw HttpException.fromError(ms.get(MApptMgmt.cancel_appt_failed_title), error);
+        }
 
         ApptPaymentEntity apptPayment = null;
 
@@ -158,6 +169,9 @@ public class CancelApptApi {
         return null;
     }
 
+    //#endregion
+
+    //#region Entity Updates
 
     /**
      * Create appointment cancellation entity
@@ -277,6 +291,59 @@ public class CancelApptApi {
         });
     }
 
+    private void updateApptStatusToCancelled(
+            @NotNull ApptEntity appt,
+            @NotNull LocalDateTime now,
+            UserType actorType,
+            String actorId
+    ) {
+        // Clone for audit
+        ApptEntity oldAppt = appt.clone();
+
+        // Update Fields
+        appt.setStatus(ApptStatus.CANCELLED);
+        appt.setUpdatedAt(now);
+        if (actorType != null && actorId != null) {
+            appt.setUpdatedByUserType(actorType);
+            appt.setUpdatedBy(actorId);
+        } else {
+            appt.setUpdatedByUserType(null);
+            appt.setUpdatedBy(null);
+        }
+
+        // Save
+        apptRepo.save(appt);
+        // Audit
+        auditHelperService.auditUpdates(appt, oldAppt, actorType, actorId);
+    }
+
+    private void updateApptPaymentToCancelled(ApptPaymentEntity apptPayment, LocalDateTime now, UserType actorType, String actorId) {
+        // Clone for audit
+        ApptPaymentEntity oldPayment = apptPayment.clone();
+        if (ApptPaymentStatus.PENDING.equals(apptPayment.getStatus())) {
+            // Update Fields
+            apptPayment.setStatus(ApptPaymentStatus.CANCELLED);
+            apptPayment.setUpdatedAt(now);
+            if (actorType != null && actorId != null) {
+                apptPayment.setUpdatedByUserType(actorType);
+                apptPayment.setUpdatedBy(actorId);
+            } else {
+                apptPayment.setUpdatedByUserType(null);
+                apptPayment.setUpdatedBy(null);
+            }
+
+            // Save
+            apptPaymentRepo.save(apptPayment);
+
+            // Audit
+            auditHelperService.auditUpdates(apptPayment, oldPayment, actorType, actorId);
+        }
+    }
+
+    //#endregion
+
+    //#region Refund Scheduling
+
     /**
      * Schedules refund execution to run asynchronously after transaction commits.
      * Uses TransactionSynchronization to ensure refund is only executed after DB commit.
@@ -296,6 +363,9 @@ public class CancelApptApi {
         });
     }
 
+    //#endregion
+
+    //#region Validation Helpers
 
     /**
      * Validate the arguments for the cancel method
@@ -346,65 +416,14 @@ public class CancelApptApi {
         }
     }
 
-    /**
-     * Update appt entity as cancelled and audit the change
-     * Code Review: COMPLETED
-     */
-    private void updateApptStatusToCancelled(
-            @NotNull ApptEntity appt,
-            @NotNull LocalDateTime now,
-            UserType actorType,
-            String actorId
-    ) {
-        // Clone for audit
-        ApptEntity oldAppt = appt.clone();
+    //#endregion
 
-        // Update Fields
-        appt.setStatus(ApptStatus.CANCELLED);
-        appt.setUpdatedAt(now);
-        if (actorType != null && actorId != null) {
-            appt.setUpdatedByUserType(actorType);
-            appt.setUpdatedBy(actorId);
-        } else {
-            appt.setUpdatedByUserType(null);
-            appt.setUpdatedBy(null);
-        }
-
-        // Save
-        apptRepo.save(appt);
-        // Audit
-        auditHelperService.auditUpdates(appt, oldAppt, actorType, actorId);
-    }
-
+    //#region Post-Commit Event Handling
 
     /**
-     * Update appt payment entity as cancelled and audit the change
-     * Code Review: COMPLETED
+     * Send cancellation notification to patient.
+     * Handles Email, SMS, and WhatsApp notifications based on enabled channels.
      */
-    private void updateApptPaymentToCancelled(ApptPaymentEntity apptPayment, LocalDateTime now, UserType actorType, String actorId) {
-        // Clone for audit
-        ApptPaymentEntity oldPayment = apptPayment.clone();
-        if (ApptPaymentStatus.PENDING.equals(apptPayment.getStatus())) {
-            // Update Fields
-            apptPayment.setStatus(ApptPaymentStatus.CANCELLED);
-            apptPayment.setUpdatedAt(now);
-            if (actorType != null && actorId != null) {
-                apptPayment.setUpdatedByUserType(actorType);
-                apptPayment.setUpdatedBy(actorId);
-            } else {
-                apptPayment.setUpdatedByUserType(null);
-                apptPayment.setUpdatedBy(null);
-            }
-
-            // Save
-            apptPaymentRepo.save(apptPayment);
-
-            // Audit
-            auditHelperService.auditUpdates(apptPayment, oldPayment, actorType, actorId);
-        }
-    }
-
-
     private void sendNotification(
             ApptEntity appt,
             PatientEntity patient,
@@ -415,16 +434,42 @@ public class CancelApptApi {
             String cancellationReason,
             boolean isPaymentReceived
     ) {
-        var channels = apptConfigHelper.getCancelNotificationChannels(appt.getFacilityId());
+        sendEmailNotification(appt, patient, staff, doctor, isSystemInitiated, cancelledByUserType, cancellationReason, isPaymentReceived);
+        sendWhatsappAndSmsNotification(appt, patient, staff);
+    }
 
-        // Build cancellation DTO for notification rendering
+    /**
+     * Send email notification for appointment cancellation.
+     */
+    private void sendEmailNotification(
+            ApptEntity appt,
+            PatientEntity patient,
+            StaffEntity staff,
+            DoctorEntity doctor,
+            boolean isSystemInitiated,
+            UserType cancelledByUserType,
+            String cancellationReason,
+            boolean isPaymentReceived
+    ) {
         var cancellationDto = notificationDtoMapper.buildCancelledPatientDto(
                 appt, patient, staff, doctor,
                 isSystemInitiated, cancelledByUserType, cancellationReason, isPaymentReceived);
+        NotificationRecipient recipient = new NotificationRecipient();
+        recipient.setEmail(patient.getEmail());
+        notificationSender.sendNotification(MessageTemplateKeys.APPT_CANCELLED_PATIENT, recipient, cancellationDto);
+    }
 
-        // If enabled and patient has email, send cancellation email
-        if (channels.contains(Channel.EMAIL) && StringUtils.isNotBlank(patient.getEmail())) {
-            emailSender.sendEmailFromTemplate(patient.getEmail(), ApptTemplateKeys.EMAIL_APPT_CANCELLED_PATIENT, cancellationDto);
+    /**
+     * Send WhatsApp and SMS notifications for appointment cancellation.
+     */
+    private void sendWhatsappAndSmsNotification(ApptEntity appt, PatientEntity patient, StaffEntity staff) {
+        if (StringUtils.isNotBlank(patient.getPhone()) || StringUtils.isNotBlank(patient.getWhatsappNo())) {
+            ApptMessageData apptMessageData = apptMessageDataMapper.cancelAppointment(appt, patient, staff);
+            notificationMessageHandler.triggerNotification(
+                    apptMessageData, NotificationUseCase.AppointmentCancelledPatient,
+                    patient.getPhone(), patient.getWhatsappNo());
         }
     }
+
+    //#endregion
 }

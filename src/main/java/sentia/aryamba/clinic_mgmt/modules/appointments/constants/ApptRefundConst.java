@@ -16,15 +16,15 @@ public final class ApptRefundConst {
     public static final String COL_FACILITY_ID = "facility_id";
     public static final String COL_APPT_ID = "appointment_id";
     public static final String COL_APPT_PAYMENT_ID = "appointment_payment_id";
-    public static final String COL_PG_REFUND_ID = "pg_refund_id";
-    public static final String COL_STATUS = "status";
+    public static final String COL_PG_REFUND_ID = "aprf_pg_refund_id";
+    public static final String COL_STATUS = "aprf_status";
 
     // Payment Information
-    public static final String COL_REFUND_TIER = "refund_tier";
-    public static final String COL_REFUND_PERCENTAGE = "refund_percentage";
-    public static final String COL_CALCULATED_REFUND_AMOUNT = "calculated_refund_amount";
-    public static final String COL_FINAL_REFUND_AMOUNT = "final_refund_amount";
-    public static final String COL_AMOUNT_EDITED_REASON = "amount_edited_reason";
+    public static final String COL_REFUND_TIER = "aprf_refund_tier";
+    public static final String COL_REFUND_PERCENTAGE = "aprf_refund_percentage";
+    public static final String COL_CALCULATED_REFUND_AMOUNT = "aprf_calculated_refund_amount";
+    public static final String COL_FINAL_REFUND_AMOUNT = "aprf_final_refund_amount";
+    public static final String COL_AMOUNT_EDITED_REASON = "aprf_amount_edited_reason";
 
 
     // Data Length Constants
