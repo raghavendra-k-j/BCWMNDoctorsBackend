@@ -1,0 +1,25 @@
+-- Update email template IDs and ensure email is enabled for all rows
+
+UPDATE notification_channel_master SET ntcm_email_enabled = 1, ntcm_email_template_id = 'account-created-patient'          WHERE ntcm_code = 'REG_PATIENT';
+UPDATE notification_channel_master SET ntcm_email_enabled = 1, ntcm_email_template_id = 'account-created-staff'            WHERE ntcm_code = 'REG_DOCTOR_STAFF';
+UPDATE notification_channel_master SET ntcm_email_enabled = 1, ntcm_email_template_id = 'account-setup-email-verification'  WHERE ntcm_code = 'OTP_FIRST_TIME';
+UPDATE notification_channel_master SET ntcm_email_enabled = 1, ntcm_email_template_id = NULL                               WHERE ntcm_code = 'OTP_LOGIN';
+UPDATE notification_channel_master SET ntcm_email_enabled = 1, ntcm_email_template_id = 'appt-confirmed-patient'           WHERE ntcm_code = 'APPT_BOOK_CONFIRM_PATIENT';
+UPDATE notification_channel_master SET ntcm_email_enabled = 1, ntcm_email_template_id = NULL                               WHERE ntcm_code = 'APPT_REMINDER_PATIENT';
+UPDATE notification_channel_master SET ntcm_email_enabled = 1, ntcm_email_template_id = NULL                               WHERE ntcm_code = 'APPT_REMINDER_DOCTOR';
+UPDATE notification_channel_master SET ntcm_email_enabled = 1, ntcm_email_template_id = 'appt-rescheduled-patient'        WHERE ntcm_code = 'APPT_RESCHEDULE';
+UPDATE notification_channel_master SET ntcm_email_enabled = 1, ntcm_email_template_id = 'appt-cancelled-patient'          WHERE ntcm_code = 'APPT_CANCEL_PATIENT';
+UPDATE notification_channel_master SET ntcm_email_enabled = 1, ntcm_email_template_id = NULL                               WHERE ntcm_code = 'APPT_CANCEL_DOCTOR';
+UPDATE notification_channel_master SET ntcm_email_enabled = 1, ntcm_email_template_id = 'appt-expired-patient'            WHERE ntcm_code = 'APPT_MISSED_PATIENT';
+UPDATE notification_channel_master SET ntcm_email_enabled = 1, ntcm_email_template_id = NULL                               WHERE ntcm_code = 'FOLLOWUP_DUE';
+UPDATE notification_channel_master SET ntcm_email_enabled = 1, ntcm_email_template_id = 'appt-created-patient'            WHERE ntcm_code = 'PAYMENT_INITIATE_ONLINE';
+UPDATE notification_channel_master SET ntcm_email_enabled = 1, ntcm_email_template_id = NULL                               WHERE ntcm_code = 'PAYMENT_SUCCESS';
+UPDATE notification_channel_master SET ntcm_email_enabled = 1, ntcm_email_template_id = NULL                               WHERE ntcm_code = 'PAYMENT_PENDING';
+UPDATE notification_channel_master SET ntcm_email_enabled = 1, ntcm_email_template_id = NULL                               WHERE ntcm_code = 'PAYMENT_FAILURE';
+UPDATE notification_channel_master SET ntcm_email_enabled = 1, ntcm_email_template_id = NULL                               WHERE ntcm_code = 'PASSWORD_FORGOT';
+UPDATE notification_channel_master SET ntcm_email_enabled = 1, ntcm_email_template_id = NULL                               WHERE ntcm_code = 'PASSWORD_RESET';
+UPDATE notification_channel_master SET ntcm_email_enabled = 1, ntcm_email_template_id = NULL                               WHERE ntcm_code = 'PASSWORD_CHANGE';
+UPDATE notification_channel_master SET ntcm_email_enabled = 1, ntcm_email_template_id = NULL                               WHERE ntcm_code = 'PASSWORD_EXPIRY';
+UPDATE notification_channel_master SET ntcm_email_enabled = 1, ntcm_email_template_id = NULL                               WHERE ntcm_code = 'EMAIL_VERIFY';
+UPDATE notification_channel_master SET ntcm_email_enabled = 1, ntcm_email_template_id = NULL                               WHERE ntcm_code = 'MOBILE_VERIFY';
+UPDATE notification_channel_master SET ntcm_email_enabled = 1, ntcm_email_template_id = 'appt-completed-patient'          WHERE ntcm_code = 'APPT_COMPLETED_PATIENT';
