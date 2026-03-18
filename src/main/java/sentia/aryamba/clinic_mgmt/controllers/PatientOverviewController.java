@@ -27,9 +27,9 @@ public class PatientOverviewController {
 
     @Operation(summary = "get patient overview by patientId")
     @GetMapping("/{patientId}")
-    public ResponseEntity<PatientOverViewDTO> getObstetricSummaryDetail(HttpServletRequest request, @PathVariable String patientId) throws JsonProcessingException {
+    public ResponseEntity<?> getObstetricSummaryDetail(HttpServletRequest request, @PathVariable String patientId) throws JsonProcessingException {
         CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
-        PatientOverViewDTO obsSummaryDetails = patientOverViewService.getRiskSummary(actor,patientId);
-        return ResponseEntity.ok(obsSummaryDetails);
+        ResponseEntity<?> obsSummaryDetails = patientOverViewService.getRiskSummary(actor,patientId);
+        return obsSummaryDetails;
     }
 }
