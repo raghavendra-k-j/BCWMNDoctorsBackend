@@ -283,7 +283,7 @@
     },
     {
       "id": "ancpnc_visit_print",
-      "name": "Print/Print All ANC/PNC Visits",
+      "name": "Print ANC/PNC Visits",
       "description": "Able to print ANC/PNC visits.",
       "groupId": "ancpnc_visit_management",
       "displayOrder": 4,
