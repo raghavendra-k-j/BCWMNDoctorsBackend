@@ -3,7 +3,6 @@ package sentia.aryamba.clinic_mgmt.modules.patientreports.repos;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
-import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.text.StringSubstitutor;
 import org.springframework.stereotype.Repository;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedDbRes;
@@ -15,7 +14,6 @@ import java.util.List;
 import java.util.Map;
 
 @Repository
-@Slf4j
 public class QueryMedicalRecordsListRepoImpl implements QueryMedicalRecordsListRepo {
 
     @PersistenceContext
@@ -103,14 +101,12 @@ public class QueryMedicalRecordsListRepoImpl implements QueryMedicalRecordsListR
         setQueryParams(query, params);
         query.setFirstResult(req.getPageNumber() * req.getPageSize());
         query.setMaxResults(req.getPageSize());
-        log.debug("[DATA QUERY] {}", buildInterpolatedQuery(jpql, params));
         return query.getResultList();
     }
 
     private Long executeCountQuery(String jpql, Map<String, Object> params) {
         TypedQuery<Long> query = em.createQuery(jpql, Long.class);
         setQueryParams(query, params);
-        log.debug("[COUNT QUERY] {}", buildInterpolatedQuery(jpql, params));
         return query.getSingleResult();
     }
 
@@ -120,21 +116,5 @@ public class QueryMedicalRecordsListRepoImpl implements QueryMedicalRecordsListR
                 query.setParameter(param.getName(), params.get(param.getName()));
             }
         }
-    }
-
-    /**
-     * Builds a human-readable version of the JPQL query with named parameters
-     * replaced by their actual values — intended for debug logging only.
-     */
-    private String buildInterpolatedQuery(String jpql, Map<String, Object> params) {
-        String interpolated = jpql;
-        for (Map.Entry<String, Object> entry : params.entrySet()) {
-            Object value = entry.getValue();
-            String replacement = (value instanceof String)
-                    ? "'" + value + "'"
-                    : String.valueOf(value);
-            interpolated = interpolated.replace(":" + entry.getKey(), replacement);
-        }
-        return interpolated;
     }
 }
