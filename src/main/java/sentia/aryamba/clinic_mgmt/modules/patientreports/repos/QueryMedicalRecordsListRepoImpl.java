@@ -3,7 +3,6 @@ package sentia.aryamba.clinic_mgmt.modules.patientreports.repos;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
-import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.text.StringSubstitutor;
 import org.springframework.stereotype.Repository;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedDbRes;
@@ -15,7 +14,6 @@ import java.util.List;
 import java.util.Map;
 
 @Repository
-@Slf4j
 public class QueryMedicalRecordsListRepoImpl implements QueryMedicalRecordsListRepo {
 
     @PersistenceContext
@@ -34,8 +32,7 @@ public class QueryMedicalRecordsListRepoImpl implements QueryMedicalRecordsListR
                 r.reportUrl
             )
             FROM PatientUploadedReport r
-            WHERE r.branchId = :facilityId
-            AND r.isActive = true
+            WHERE r.isActive = true
             ${additionalWhere}
             ORDER BY r.createdAt DESC, r.patientUploadedReportId DESC
             """;
@@ -43,8 +40,7 @@ public class QueryMedicalRecordsListRepoImpl implements QueryMedicalRecordsListR
     private static final String COUNT_QUERY_TEMPLATE = """
             SELECT COUNT(r.patientUploadedReportId)
             FROM PatientUploadedReport r
-            WHERE r.branchId = :facilityId
-            AND r.isActive = true
+            WHERE r.isActive = true
             ${additionalWhere}
             """;
 
@@ -57,7 +53,7 @@ public class QueryMedicalRecordsListRepoImpl implements QueryMedicalRecordsListR
             QueryMedicalRecordsListReq req
     ) {
         Map<String, String> placeholders = buildPlaceholders(req);
-        Map<String, Object> queryParams = buildQueryParams(facilityId, req);
+        Map<String, Object> queryParams = buildQueryParams(req);
 
         String dataQuery = StringSubstitutor.replace(DATA_QUERY_TEMPLATE, placeholders);
         String countQuery = StringSubstitutor.replace(COUNT_QUERY_TEMPLATE, placeholders);
@@ -83,9 +79,8 @@ public class QueryMedicalRecordsListRepoImpl implements QueryMedicalRecordsListR
         return placeholders;
     }
 
-    private Map<String, Object> buildQueryParams(Long facilityId, QueryMedicalRecordsListReq req) {
+    private Map<String, Object> buildQueryParams(QueryMedicalRecordsListReq req) {
         Map<String, Object> params = new HashMap<>();
-        params.put("facilityId", facilityId);
 
         if (req.getPatientId() != null) {
             params.put("patientId", req.getPatientId());
