@@ -43,7 +43,7 @@ public class QueryApptListRepoImpl implements QueryApptListRepo {
             SELECT new sentia.aryamba.clinic_mgmt.modules.appointments.projs.ApptListItemProj(
                 a.apptId, a.status, a.holdExpiresAt,
                 a.isExpired, a.expiredAt,
-                a.patientId, p.name, p.profilePictureUrl,
+                a.patientId, p.name, p.salutation, p.profilePictureUrl,
                 a.doctorId, s.salutation, s.firstName, s.lastName, s.profilePictureUrl, d.speciality,
                 ds.startsAt, ds.endsAt,
                 pay.status, a.isFreeAppointment, pay.refundedAmount,

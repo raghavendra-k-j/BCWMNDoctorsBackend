@@ -35,6 +35,7 @@ public class ApptListItemProj {
     // Patient Info
     private String patientId;
     private String patientName;
+    private String patientSalutation;
     private String patientProfilePictureUrl;
 
     // Doctor Info
