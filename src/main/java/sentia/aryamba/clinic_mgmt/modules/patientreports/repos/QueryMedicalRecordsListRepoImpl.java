@@ -34,8 +34,7 @@ public class QueryMedicalRecordsListRepoImpl implements QueryMedicalRecordsListR
                 r.reportUrl
             )
             FROM PatientUploadedReport r
-            WHERE r.branchId = :facilityId
-            AND r.isActive = true
+            WHERE r.isActive = true
             ${additionalWhere}
             ORDER BY r.createdAt DESC, r.patientUploadedReportId DESC
             """;
@@ -43,8 +42,7 @@ public class QueryMedicalRecordsListRepoImpl implements QueryMedicalRecordsListR
     private static final String COUNT_QUERY_TEMPLATE = """
             SELECT COUNT(r.patientUploadedReportId)
             FROM PatientUploadedReport r
-            WHERE r.branchId = :facilityId
-            AND r.isActive = true
+            WHERE r.isActive = true
             ${additionalWhere}
             """;
 
@@ -57,7 +55,7 @@ public class QueryMedicalRecordsListRepoImpl implements QueryMedicalRecordsListR
             QueryMedicalRecordsListReq req
     ) {
         Map<String, String> placeholders = buildPlaceholders(req);
-        Map<String, Object> queryParams = buildQueryParams(facilityId, req);
+        Map<String, Object> queryParams = buildQueryParams(req);
 
         String dataQuery = StringSubstitutor.replace(DATA_QUERY_TEMPLATE, placeholders);
         String countQuery = StringSubstitutor.replace(COUNT_QUERY_TEMPLATE, placeholders);
@@ -83,9 +81,8 @@ public class QueryMedicalRecordsListRepoImpl implements QueryMedicalRecordsListR
         return placeholders;
     }
 
-    private Map<String, Object> buildQueryParams(Long facilityId, QueryMedicalRecordsListReq req) {
+    private Map<String, Object> buildQueryParams(QueryMedicalRecordsListReq req) {
         Map<String, Object> params = new HashMap<>();
-        params.put("facilityId", facilityId);
 
         if (req.getPatientId() != null) {
             params.put("patientId", req.getPatientId());
@@ -106,12 +103,14 @@ public class QueryMedicalRecordsListRepoImpl implements QueryMedicalRecordsListR
         setQueryParams(query, params);
         query.setFirstResult(req.getPageNumber() * req.getPageSize());
         query.setMaxResults(req.getPageSize());
+        log.debug("[DATA QUERY] {}", buildInterpolatedQuery(jpql, params));
         return query.getResultList();
     }
 
     private Long executeCountQuery(String jpql, Map<String, Object> params) {
         TypedQuery<Long> query = em.createQuery(jpql, Long.class);
         setQueryParams(query, params);
+        log.debug("[COUNT QUERY] {}", buildInterpolatedQuery(jpql, params));
         return query.getSingleResult();
     }
 
@@ -121,5 +120,21 @@ public class QueryMedicalRecordsListRepoImpl implements QueryMedicalRecordsListR
                 query.setParameter(param.getName(), params.get(param.getName()));
             }
         }
+    }
+
+    /**
+     * Builds a human-readable version of the JPQL query with named parameters
+     * replaced by their actual values — intended for debug logging only.
+     */
+    private String buildInterpolatedQuery(String jpql, Map<String, Object> params) {
+        String interpolated = jpql;
+        for (Map.Entry<String, Object> entry : params.entrySet()) {
+            Object value = entry.getValue();
+            String replacement = (value instanceof String)
+                    ? "'" + value + "'"
+                    : String.valueOf(value);
+            interpolated = interpolated.replace(":" + entry.getKey(), replacement);
+        }
+        return interpolated;
     }
 }
