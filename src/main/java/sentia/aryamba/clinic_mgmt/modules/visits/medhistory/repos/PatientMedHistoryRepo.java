@@ -143,6 +143,35 @@ AND p.isRisk = true
             @Param("category") MedHistoryCategory category
     );
 
+    @Query("""
+SELECT new sentia.aryamba.clinic_mgmt.modules.patientoverview.models.PatientMedHistoryRiskDTO(
+    p.patientMedHistoryId,
+    p.medHistoryMasterId,
+    p.patientId,
+    m.name,
+    p.planOfManagement,
+    p.isRisk,
+    p.since,om.name
+)
+FROM PatientMedHistoryEntity p
+JOIN MedHistoryMasterEntity m
+ON p.medHistoryMasterId = m.medHistoryMasterId
+JOIN PatientMedHistoryOptionEntity o
+ON p.patientMedHistoryId  = o.patientMedHistoryId
+JOIN  MedHistoryMasterOptionEntity om
+ON o.medHistoryMasterOptionId   =om.medHistoryMasterOptionId
+WHERE p.patientId = :patientId
+AND p.visitCategory = :visitCategory
+AND m.category = :category
+AND p.visitId IS NULL
+""")
+    List<PatientMedHistoryRiskDTO> findPeronalHistoryByPatientIdAndMedHistoryCategoryAndVisitIdNull(
+            @Param("patientId") String patientId,
+            @Param("visitCategory") VisitCategory visitCategory,
+            @Param("category") MedHistoryCategory category
+    );
+
+
     /**
      * Retrieve all patient medical history records for a given patient ID, visit category,
      * and med history category using JOIN.

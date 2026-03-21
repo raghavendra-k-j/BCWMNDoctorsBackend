@@ -74,9 +74,21 @@ public class PatientOverViewService {
                     patientMedHistoryRepo.findRiskByPatientIdAndVisitCategoryAndMedHistoryCategoryAndVisitIdNull(patientId, VisitCategory.GYNAE, MedHistoryCategory.PAST_MEDICAL_HISTORY);
             mapPatientMedHis.put("Gynae-Past-Medical-History", medHistory);
 
+            List<PatientMedHistoryRiskDTO> surgicalHistory =
+                    patientMedHistoryRepo.findRiskByPatientIdAndVisitCategoryAndMedHistoryCategoryAndVisitIdNull(patientId, VisitCategory.GYNAE, MedHistoryCategory.SURGICAL_HISTORY);
+            mapPatientMedHis.put("Gynae-Surgical-History", surgicalHistory);
+
+            List<PatientMedHistoryRiskDTO> familyHistory =
+                    patientMedHistoryRepo.findRiskByPatientIdAndVisitCategoryAndMedHistoryCategoryAndVisitIdNull(patientId, VisitCategory.GYNAE, MedHistoryCategory.FAMILY_HISTORY);
+            mapPatientMedHis.put("Gynae-Family-History", familyHistory);
+
             List<PatientMedHistoryRiskDTO> medHistoryPersonalHis =
-                    patientMedHistoryRepo.findRiskByPatientIdAndVisitCategoryAndMedHistoryCategoryAndVisitIdNull(patientId, VisitCategory.GYNAE, MedHistoryCategory.PERSONAL_HISTORY);
+                    patientMedHistoryRepo.findPeronalHistoryByPatientIdAndMedHistoryCategoryAndVisitIdNull(patientId, VisitCategory.GYNAE, MedHistoryCategory.PERSONAL_HISTORY);
             mapPatientMedHis.put("Gynae-Peronal-history", medHistoryPersonalHis);
+
+            List<PatientMedHistoryRiskDTO> drugAllergies =
+                    patientMedHistoryRepo.findRiskByPatientIdAndVisitCategoryAndMedHistoryCategoryAndVisitIdNull(patientId, VisitCategory.GYNAE, MedHistoryCategory.DRUG_ALLERGIES);
+            mapPatientMedHis.put("Gynae-Drug-Allergies", drugAllergies);
 
             List<ObstetricHistoryEntity> obstetric =
                     obstetricHistoryRepo.findByPatientId(patientId);
@@ -110,14 +122,22 @@ public class PatientOverViewService {
                     patientMedHistoryRepo.findRiskByPatientIdAndVisitCategoryAndMedHistoryCategoryAndVisitIdNull(patientId, VisitCategory.OBSTETRICS, MedHistoryCategory.PAST_MEDICAL_HISTORY);
             mapPatientMedHis.put("ANC-Past-Medical-History", medHistoryANC);
 
+            List<PatientMedHistoryRiskDTO> ancSurgicalHistory =
+                    patientMedHistoryRepo.findRiskByPatientIdAndVisitCategoryAndMedHistoryCategoryAndVisitIdNull(patientId, VisitCategory.OBSTETRICS, MedHistoryCategory.SURGICAL_HISTORY);
+            mapPatientMedHis.put("ANC-Surgical-History", ancSurgicalHistory);
+
 
             List<PatientMedHistoryRiskDTO> medHistoryANCPersonalHis =
-                    patientMedHistoryRepo.findRiskByPatientIdAndVisitCategoryAndMedHistoryCategoryAndVisitIdNull(patientId, VisitCategory.OBSTETRICS, MedHistoryCategory.PERSONAL_HISTORY);
+                    patientMedHistoryRepo.findPeronalHistoryByPatientIdAndMedHistoryCategoryAndVisitIdNull(patientId, VisitCategory.OBSTETRICS, MedHistoryCategory.PERSONAL_HISTORY);
             mapPatientMedHis.put("ANC-Personal-history", medHistoryANCPersonalHis);
 
             List<PatientMedHistoryRiskDTO> medHistoryANCFamHis =
                     patientMedHistoryRepo.findRiskByPatientIdAndVisitCategoryAndMedHistoryCategoryAndVisitIdNull(patientId, VisitCategory.OBSTETRICS, MedHistoryCategory.FAMILY_HISTORY);
             mapPatientMedHis.put("ANC-Family-history", medHistoryANCFamHis);
+
+            List<PatientMedHistoryRiskDTO> ancDrugAllergies =
+                    patientMedHistoryRepo.findRiskByPatientIdAndVisitCategoryAndMedHistoryCategoryAndVisitIdNull(patientId, VisitCategory.OBSTETRICS, MedHistoryCategory.DRUG_ALLERGIES);
+            mapPatientMedHis.put("ANC-Drug-Allergies", ancDrugAllergies);
 
             List<VisitListItemDTO> visits =
                     visitHistoryRepository.getVisitList(patientId);

@@ -9,7 +9,6 @@ import org.springframework.stereotype.Repository;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.DoctorTimeslot;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.util.List;
 
 @Repository
@@ -109,7 +108,7 @@ WHERE d.facilityId = :facilityId
       )
 """)
     List<DoctorTimeslot> findDoctorTimeslotsAtFacilityLevel(
-            @Param("doctorId") Long doctorId,
+            @Param("facilityId") Long facilityId,
             @Param("isActive") boolean isActive,
             @Param("slotDate") LocalDate slotDate,
             @Param("startFrom") LocalDateTime startFrom,
