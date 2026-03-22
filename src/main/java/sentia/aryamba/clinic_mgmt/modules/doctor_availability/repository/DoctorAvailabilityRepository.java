@@ -67,4 +67,6 @@ WHERE a.doctorId = :doctorId
 
 
     DoctorAvailability findByDoctorIdAndAvailabilityIdAndIsActiveTrue(Long doctorId, Long availabilityId);
+
+    List<DoctorAvailability> findByAvailabilityIdGreaterThanAndDoctorIdAndIsActiveTrue(Long maxAvailabilityId, Long doctorId);
 }
