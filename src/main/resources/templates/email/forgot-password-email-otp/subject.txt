@@ -1,0 +1,1 @@
+[[${facilityName}]]: Your Password Reset OTP

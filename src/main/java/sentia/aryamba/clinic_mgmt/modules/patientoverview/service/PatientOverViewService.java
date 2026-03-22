@@ -41,7 +41,7 @@ public class PatientOverViewService {
 
     public ResponseEntity<?>  getRiskSummary(CurrentStaff actor, String patientId) throws JsonProcessingException {
 
-        staffActorService.checkPermission(actor, Permissions.PATIENT_OVERVIEW);
+        staffActorService.checkPermission(actor, Permissions.PATIENT_OVERVIEW_VIEW);
 
 
         RhFactor rhFactor = null;

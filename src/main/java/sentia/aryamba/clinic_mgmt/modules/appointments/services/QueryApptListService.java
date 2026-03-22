@@ -113,6 +113,7 @@ public class QueryApptListService {
         // Patient Info
         dto.setPatientId(proj.getPatientId());
         dto.setPatientName(proj.getPatientName());
+        dto.setPatientSalutation(proj.getPatientSalutation());
         dto.setPatientProfilePictureUrl(proj.getPatientProfilePictureUrl());
 
         // Doctor Info

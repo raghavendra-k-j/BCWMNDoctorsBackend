@@ -1,12 +1,18 @@
 package sentia.aryamba.clinic_mgmt.modules.passwordreset.services;
 
 import jakarta.annotation.Nullable;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PhoneOtpChannel;
+import sentia.aryamba.clinic_mgmt.modules.notification.config.MessageTemplateKeys;
+import sentia.aryamba.clinic_mgmt.modules.notification.models.NotificationRecipient;
+import sentia.aryamba.clinic_mgmt.modules.notification.services.NotificationSender;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.handler.NotificationMessageHandler;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.use_case.NotificationUseCase;
 import sentia.aryamba.clinic_mgmt.modules.passwordreset.models.VerificationEntityPrerequisite;
+import sentia.aryamba.clinic_mgmt.modules.passwordreset.notification.models.ForgotPasswordEmailDto;
+import sentia.aryamba.clinic_mgmt.modules.passwordreset.notification.services.ForgotPasswordNotificationDtoMapper;
 import sentia.aryamba.clinic_mgmt.modules.security.services.OtpGenerator;
 import sentia.aryamba.clinic_mgmt.modules.session.models.forget_password.ChannelType;
 import sentia.aryamba.clinic_mgmt.modules.session.models.forget_password.ForgetPasswordMessageData;
@@ -14,27 +20,32 @@ import sentia.aryamba.clinic_mgmt.modules.session.models.forget_password.ResendO
 import sentia.aryamba.clinic_mgmt.modules.session.models.forget_password.VerifyOTPRequest;
 import sentia.aryamba.clinic_mgmt.modules.session.models.forget_password.exceptions.*;
 import sentia.aryamba.clinic_mgmt.modules.session.services.IDAConfigHelper;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.verification.entities.OtpEntity;
 import sentia.aryamba.clinic_mgmt.modules.verification.entities.VerificationEntity;
 import sentia.aryamba.clinic_mgmt.modules.verification.services.VerificationHelper;
 
 import java.util.List;
 
+/**
+ * Service for handling OTP verification and password reset notifications.
+ * Code Review: COMPLETED
+ */
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class OtpVerificationService {
     private final VerificationHelper verificationHelper;
     private final OtpGenerator otpGenerator;
     private final NotificationMessageHandler notificationMessageHandler;
     private final IDAConfigHelper idaConfigHelper;
-
-    public OtpVerificationService(VerificationHelper verificationHelper, OtpGenerator otpGenerator, NotificationMessageHandler notificationMessageHandler,
-                                  IDAConfigHelper idaConfigHelper) {
-        this.verificationHelper = verificationHelper;
-        this.otpGenerator = otpGenerator;
-        this.notificationMessageHandler = notificationMessageHandler;
-        this.idaConfigHelper = idaConfigHelper;
-    }
+    private final NotificationSender notificationSender;
+    private final ForgotPasswordNotificationDtoMapper notificationDtoMapper;
+    private final StaffRepo staffRepo;
+    private final PatientRepo patientRepo;
 
     public void verifyOTP(VerifyOTPRequest request) {
         String otpSessionId = request.getOtpSessionId();
@@ -143,17 +154,53 @@ public class OtpVerificationService {
                                                                            prerequisite.getRecipient(),
                                                                            List.of(ChannelType.whatsapp));
             } else if (prerequisite.getChannelType()==ChannelType.email) {
+                Long facilityId = null;
                 int expiryInMinute = idaConfigHelper.getEmailVerificationOtpExpiryMinutes(prerequisite.getFacilityId());
                 messageData.setOtpValidityMinutes(expiryInMinute);
-                //todo Email Notification to be implemented
+
+                // Fetch staff or patient entity for full name
+                //TODO: The facility id provided here is a workaround from the caller of this method. To get the
+                // actual templates, facility id was retrieved from the user again
+                StaffEntity staff = null;
+                PatientEntity patient = null;
+                if (prerequisite.getStaffId() != null) {
+                    staff = staffRepo.findByStaffId(prerequisite.getStaffId()).orElse(null);
+                    if(staff != null) {
+                        facilityId = staff.getFacilityId();
+                    }
+                } else if (prerequisite.getPatientId() != null) {
+                    patient = patientRepo.findByPatientId(prerequisite.getPatientId()).orElse(null);
+                    if(patient != null) {
+                        facilityId = patient.getFacilityId();
+                    }
+                }
+
+                // Build email DTO using mapper
+                ForgotPasswordEmailDto emailDto = notificationDtoMapper.buildEmailDto(
+                        prerequisite.getOtp(),
+                        expiryInMinute,
+                        facilityId,
+                        staff,
+                        patient
+                );
+
+                // Create notification recipient
+                NotificationRecipient recipient = new NotificationRecipient();
+                recipient.setEmail(prerequisite.getRecipient());
+
+                // Send email notification
+                notificationSender.sendNotificationAsync(
+                    MessageTemplateKeys.FORGOT_PASSWORD_EMAIL_OTP,
+                    recipient,
+                    emailDto
+                );
             }
             if (!isSuccess) {
                 throw new Exception("Failed to Send OTP");
             }
             return true;
         } catch (Exception e) {
-            log.error("Failed to Send OTP to recipient {}",
-                      prerequisite.getRecipient());
+            log.error("Failed to Send OTP to recipient {} {}", prerequisite.getRecipient(), e.getMessage());
             throw new OTPFailedException();
         }
     }

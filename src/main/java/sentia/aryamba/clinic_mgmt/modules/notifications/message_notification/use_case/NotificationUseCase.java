@@ -28,7 +28,8 @@ public enum NotificationUseCase {
     EmailVerification,
     MobileNumberVerification,
     OnlineConsultationPaymentInitiate,
-    PostConsultationReport;
+    PostConsultationReport,
+    AppointmentCompletedPatient;
 
 
     public static NotificationUseCase from(String value) {
