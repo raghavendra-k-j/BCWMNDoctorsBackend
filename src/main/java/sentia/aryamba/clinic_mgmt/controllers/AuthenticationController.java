@@ -131,7 +131,7 @@ public class AuthenticationController {
 
     @Operation(summary = "Check Identifier", description = "Check if an identifier exists for a given user type")
     @PostMapping("/check-identifier")
-    public ResponseEntity<Map<String, Boolean>> checkIdentifier(@Valid @RequestBody CheckIdentifierReq req) {
+    public ResponseEntity<Map<String, Boolean>> checkIdentifier(@Valid @RequestBody AuthPreflightReq req) {
         boolean exists = false;
         if (req.getUserType()==UserType.STAFF) {
             exists = staffAuthService.doesIdentifierExist(req.getFacilityId(), req.getIdentifier());
@@ -142,14 +142,14 @@ public class AuthenticationController {
         return ResponseEntity.ok(Collections.singletonMap("exists", exists));
     }
 
-    @Operation(summary = "Check Account", description = "Check if an account exists and if setup is completed for a given user type")
-    @PostMapping("/check-account")
-    public ResponseEntity<CheckAccountRes> checkAccount(@Valid @RequestBody CheckIdentifierReq req) {
-        CheckAccountRes res;
-        if (req.getUserType() == UserType.STAFF) {
-            res = staffAuthService.checkAccount(req.getFacilityId(), req.getIdentifier());
-        } else if (req.getUserType() == UserType.PATIENT) {
-            res = patientAuthService.checkAccount(req.getFacilityId(), req.getIdentifier());
+    @Operation(summary = "Auth Preflight")
+    @PostMapping("/auth-preflight")
+    public ResponseEntity<AuthPreflightRes> authPreflight(@Valid @RequestBody AuthPreflightReq req) {
+        AuthPreflightRes res;
+        if (req.getUserType().equals(UserType.STAFF)) {
+            res = staffAuthService.authPreflight(req.getFacilityId(), req.getIdentifier());
+        } else if (req.getUserType().equals(UserType.PATIENT)) {
+            res = patientAuthService.authPreflight(req.getFacilityId(), req.getIdentifier());
         } else {
             throw HttpException.badRequest("Invalid user type", "User type must be STAFF or PATIENT");
         }

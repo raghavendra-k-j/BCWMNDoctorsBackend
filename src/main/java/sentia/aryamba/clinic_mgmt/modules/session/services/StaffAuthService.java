@@ -149,13 +149,13 @@ public class StaffAuthService {
      * Code Review: COMPLETED
      */
     @Transactional(readOnly = true)
-    public CheckAccountRes checkAccount(Long facilityId, String identifier) {
+    public AuthPreflightRes authPreflight(Long facilityId, String identifier) {
         Optional<StaffEntity> staffOpt = findStaff(facilityId, identifier);
         boolean accountExists = staffOpt.isPresent();
         boolean accountSetupCompleted = staffOpt
                 .map(staff -> Boolean.TRUE.equals(staff.getAccountSetupCompleted()))
                 .orElse(false);
-        return new CheckAccountRes(accountExists, accountSetupCompleted);
+        return new AuthPreflightRes(accountExists, accountSetupCompleted);
     }
 
     // ========================================

@@ -143,13 +143,13 @@ public class PatientAuthService {
      * Code Review: COMPLETED
      */
     @Transactional(readOnly = true)
-    public CheckAccountRes checkAccount(Long facilityId, String identifier) {
+    public AuthPreflightRes authPreflight(Long facilityId, String identifier) {
         Optional<PatientEntity> patientOpt = findPatient(facilityId, identifier);
         boolean accountExists = patientOpt.isPresent();
         boolean accountSetupCompleted = patientOpt
                 .map(patient -> Boolean.TRUE.equals(patient.getAccountSetupCompleted()))
                 .orElse(false);
-        return new CheckAccountRes(accountExists, accountSetupCompleted);
+        return new AuthPreflightRes(accountExists, accountSetupCompleted);
     }
 
     // ========================================

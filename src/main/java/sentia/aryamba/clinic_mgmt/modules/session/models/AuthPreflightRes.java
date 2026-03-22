@@ -6,14 +6,14 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * Dto response returned for checking account existence and setup completed.
+ * Dto response returned for
  * Code Review: COMPLETED
  * */
 @Getter
 @Setter
 @AllArgsConstructor
 @NoArgsConstructor
-public class CheckAccountRes {
+public class AuthPreflightRes {
     private Boolean accountExists;
     private Boolean accountSetupCompleted;
 }

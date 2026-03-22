@@ -12,7 +12,7 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 @Setter
 @AllArgsConstructor
 @NoArgsConstructor
-public class CheckIdentifierReq {
+public class AuthPreflightReq {
     @NotNull
     private Long facilityId;
     
