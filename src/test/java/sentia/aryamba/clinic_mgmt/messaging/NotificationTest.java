@@ -12,6 +12,7 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.notification.models.ApptR
 import sentia.aryamba.clinic_mgmt.modules.authentication.notification.models.AccountCreatedPatientDto;
 import sentia.aryamba.clinic_mgmt.modules.authentication.notification.models.AccountCreatedStaffDto;
 import sentia.aryamba.clinic_mgmt.modules.authentication.notification.models.EmailVerificationDto;
+import sentia.aryamba.clinic_mgmt.modules.passwordreset.notification.models.ForgotPasswordEmailDto;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AppLinkService;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.FacilityRepo;
 import sentia.aryamba.clinic_mgmt.modules.notification.config.MessageTemplateKeys;
@@ -72,6 +73,23 @@ public class NotificationTest {
         dto.setVerificationCode("847291");
         dto.setExpiresInMinutes(15);
         notificationSender.sendNotification(MessageTemplateKeys.ACCOUNT_SETUP_EMAIL_VERIFICATION, recipient, dto);
+    }
+
+    /**
+     * Test: Forgot Password Email OTP Notification
+     * Scenario: User requests password reset via email.
+     * This tests the notification sent when a user initiates forgot password flow with email channel.
+     */
+    @Test
+    void sendForgotPasswordEmailNotification() {
+        NotificationRecipient recipient = new NotificationRecipient();
+        recipient.setEmail("raghavendra.kj@bluecrimson.in");
+        ForgotPasswordEmailDto dto = new ForgotPasswordEmailDto();
+        dto.setBase(notificationDtoHelper.buildBaseDto(TESTING_FACILITY_ID));
+        dto.setFullName("Mr Rajesh Kumar");
+        dto.setVerificationCode("592847");
+        dto.setExpiresInMinutes(10);
+        notificationSender.sendNotification(MessageTemplateKeys.FORGOT_PASSWORD_EMAIL_OTP, recipient, dto);
     }
 
     /**
