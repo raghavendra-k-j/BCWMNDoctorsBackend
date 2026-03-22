@@ -9,6 +9,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.RequestMetaDataHelper;
 import sentia.aryamba.clinic_mgmt.modules.passwordreset.models.ChangePasswordReq;
 import sentia.aryamba.clinic_mgmt.modules.passwordreset.services.ChangePasswordService;
@@ -139,6 +140,20 @@ public class AuthenticationController {
         }
 
         return ResponseEntity.ok(Collections.singletonMap("exists", exists));
+    }
+
+    @Operation(summary = "Check Account", description = "Check if an account exists and if setup is completed for a given user type")
+    @PostMapping("/check-account")
+    public ResponseEntity<CheckAccountRes> checkAccount(@Valid @RequestBody CheckIdentifierReq req) {
+        CheckAccountRes res;
+        if (req.getUserType() == UserType.STAFF) {
+            res = staffAuthService.checkAccount(req.getFacilityId(), req.getIdentifier());
+        } else if (req.getUserType() == UserType.PATIENT) {
+            res = patientAuthService.checkAccount(req.getFacilityId(), req.getIdentifier());
+        } else {
+            throw HttpException.badRequest("Invalid user type", "User type must be STAFF or PATIENT");
+        }
+        return ResponseEntity.ok(res);
     }
 
     //#region Forget Password

@@ -143,6 +143,21 @@ public class StaffAuthService {
         return findStaff(facilityId, identifier).isPresent();
     }
 
+    /**
+     * Checks if a staff member exists with the given identifier and returns
+     * both existence status and account setup completion status.
+     * Code Review: COMPLETED
+     */
+    @Transactional(readOnly = true)
+    public CheckAccountRes checkAccount(Long facilityId, String identifier) {
+        Optional<StaffEntity> staffOpt = findStaff(facilityId, identifier);
+        boolean accountExists = staffOpt.isPresent();
+        boolean accountSetupCompleted = staffOpt
+                .map(staff -> Boolean.TRUE.equals(staff.getAccountSetupCompleted()))
+                .orElse(false);
+        return new CheckAccountRes(accountExists, accountSetupCompleted);
+    }
+
     // ========================================
     // Private Helper Methods
     // ========================================
