@@ -35,7 +35,9 @@ public class PatientListItem {
 
     private LocalDate dob;
 
-    private Integer age;
+    private Integer ageInYears;
+
+    private Integer ageInMonths;
 
     private String phone;
 

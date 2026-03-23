@@ -28,7 +28,8 @@ public class QueryPatientsRepoImpl implements QueryPatientsRepo {
             "name", "p.name",
             "hospitalNo", "p.hospitalNo",
             "dob", "p.dob",
-            "age", "p.age",
+            "ageInYears", "p.ageInYears",
+            "ageInMonths", "p.ageInMonths",
             "phone", "p.phone",
             "email", "p.email",
             "createdAt", "p.createdAt",
@@ -107,7 +108,7 @@ public class QueryPatientsRepoImpl implements QueryPatientsRepo {
                         PatientListItem.class,
                         "p.patientId", "p.facilityId", "p.branchId",
                         "p.hospitalNo", "p.name", "p.salutation", "p.profilePictureUrl",
-                        "p.dob", "p.age", "p.phone", "p.email",
+                        "p.dob", "p.ageInYears","p.ageInMonths", "p.phone", "p.email",
                         "p.hasRisks",
                         "p.isActive", "p.createdAt"
                 )
