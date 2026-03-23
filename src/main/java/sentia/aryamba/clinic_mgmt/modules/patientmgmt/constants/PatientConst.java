@@ -23,7 +23,9 @@ public final class PatientConst {
     public static final String COL_SALUTATION = "pati_salutation";
     public static final String COL_NAME = "pati_name";
     public static final String COL_DOB = "pati_dob";
-    public static final String COL_AGE = "pati_age";
+    public static final String COL_AGE_YEARS = "pati_age_in_years";
+    public static final String COL_AGE_MONTHS = "pati_age_in_months";
+
     public static final String COL_PROFILE_PICTURE_URL = "pati_profile_picture_url";
     public static final String COL_OCCUPATION = "pati_occupation";
 

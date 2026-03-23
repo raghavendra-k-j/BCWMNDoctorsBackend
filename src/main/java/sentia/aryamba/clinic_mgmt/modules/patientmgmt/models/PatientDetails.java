@@ -41,7 +41,9 @@ public class PatientDetails {
     private String salutation;
     private String name;
     private LocalDate dob;
-    private Integer age;
+    private Integer ageInYears;
+    private Integer ageInMonths;
+
 
     // Contact Details
     private String phone;

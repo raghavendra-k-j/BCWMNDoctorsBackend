@@ -53,11 +53,11 @@ public class PatientOverViewService {
                 .findById(patientId)
                 .orElseThrow();
 
-        if(patient.getAge() > 35)
-        ageANC = patient.getAge();
+        if(patient.getAgeInYears() > 35)
+        ageANC = patient.getAgeInYears();
 
-        if(patient.getAge() > 65)
-            ageGynae = patient.getAge();
+        if(patient.getAgeInYears() > 65)
+            ageGynae = patient.getAgeInYears();
 
         if (patient.getBloodRhFactor() != null && patient.getBloodRhFactor().equals("RH-")) {
             rhFactor = patient.getBloodRhFactor();

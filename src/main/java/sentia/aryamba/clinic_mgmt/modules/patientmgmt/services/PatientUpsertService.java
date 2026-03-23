@@ -187,7 +187,8 @@ public class PatientUpsertService {
         entity.setRegMode(req.getRegMode());
         entity.setName(req.getName());
         entity.setDob(req.getDob());
-        entity.setAge(DateFns.years(req.getDob()));
+        entity.setAgeInYears(req.getAgeInYears());
+        entity.setAgeInMonths(req.getAgeInMonths());
 
         // Contact Details
         entity.setPhone(req.getPhone());
