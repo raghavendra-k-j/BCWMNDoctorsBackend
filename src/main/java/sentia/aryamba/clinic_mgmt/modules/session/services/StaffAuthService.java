@@ -113,7 +113,7 @@ public class StaffAuthService {
     @Transactional
     public void logout(AccessTokenDetails details) {
         LoginSessionEntity session = authHelper.getActiveSessionOrThrow(details, UserType.STAFF);
-        authHelper.logoutSession(session, LogoutReason.USER_LOGOUT);
+        authHelper.persistLogout(session, LogoutReason.USER_LOGOUT);
     }
 
     /**

@@ -41,17 +41,11 @@ public class AuthHelper {
     private final UIDService uidService;
     private final AppMessageSource ms;
 
-    // ========================================
-    // Password Validation
-    // ========================================
+    //#region Password Validation
 
     /**
-     * Verifies if the provided password is valid.
-     * Checks against master password (if enabled) or the stored password hash.
-     *
-     * @param rawPassword the plain-text password to verify
-     * @param storedHash  the stored password hash to compare against
-     * @return true if password is valid (either matches hash or is master password)
+     * Validates the provided raw password against the stored hash value.
+     * Returns true if it matches the hash or is a valid master password.
      */
     @SuppressWarnings("BooleanMethodIsAlwaysInverted")
     public boolean isPasswordValid(String rawPassword, String storedHash) {
@@ -67,8 +61,8 @@ public class AuthHelper {
     }
 
     /**
-     * Checks if the provided password matches the configured master password.
-     * Only returns true if master password is enabled and the password matches.
+     * Checks if the given password matches the configured system master password.
+     * Returns false if master password support is disabled in the configuration.
      */
     public boolean isMasterPassword(String password) {
         if (!authConfig.isMasterPasswordEnabled()) {
@@ -82,95 +76,13 @@ public class AuthHelper {
 
         return masterPassword.equals(password);
     }
+    //#endregion
 
-
-    // ========================================
-    // Request Metadata Extraction
-    // ========================================
+    //#region Token Extraction
 
     /**
-     * Common proxy headers to check for client IP (in order of preference).
-     * These headers are set by various proxy servers and load balancers.
-     */
-    private static final String[] IP_HEADER_CANDIDATES = {"X-Forwarded-For",      // Standard header for proxied requests
-            "X-Real-IP",            // Nginx proxy header
-            "Proxy-Client-IP",      // Apache and others
-            "WL-Proxy-Client-IP",   // WebLogic proxy
-            "HTTP_X_FORWARDED_FOR", "HTTP_X_FORWARDED", "HTTP_X_CLUSTER_CLIENT_IP", "HTTP_CLIENT_IP", "HTTP_FORWARDED_FOR", "HTTP_FORWARDED", "HTTP_VIA", "REMOTE_ADDR"};
-
-    /**
-     * Extracts the client IP address from the HTTP request.
-     * Handles proxy servers by checking common forwarding headers first,
-     * then falls back to the direct remote address.
-     *
-     * @param request the HTTP servlet request
-     * @return the client IP address, or null if request is null
-     */
-    public String getClientIpAddress(HttpServletRequest request) {
-        if (request == null) {
-            return null;
-        }
-
-        // Check proxy headers first
-        for (String header : IP_HEADER_CANDIDATES) {
-            String ip = request.getHeader(header);
-            if (isValidIpHeader(ip)) {
-                // X-Forwarded-For may contain multiple IPs, take the first (original client)
-                if (ip.contains(",")) {
-                    ip = ip.split(",")[0].trim();
-                }
-                return ip;
-            }
-        }
-
-        // Fall back to remote address
-        return request.getRemoteAddr();
-    }
-
-    /**
-     * Checks if an IP header value is valid (not blank and not "unknown").
-     */
-    private boolean isValidIpHeader(String ip) {
-        return StringUtils.isNotBlank(ip) && !"unknown".equalsIgnoreCase(ip);
-    }
-
-    /**
-     * Extracts the User-Agent header from the HTTP request.
-     *
-     * @param request the HTTP servlet request
-     * @return the User-Agent string, or null if not present or request is null
-     */
-    public String getUserAgent(HttpServletRequest request) {
-        if (request == null) {
-            return null;
-        }
-        return StringUtils.trimToNull(request.getHeader("User-Agent"));
-    }
-
-    /**
-     * Extracts a truncated User-Agent string (max 255 chars) for database storage.
-     *
-     * @param request the HTTP servlet request
-     * @return the truncated User-Agent string, or null if not present
-     */
-    public String getUserAgentTruncated(HttpServletRequest request) {
-        String userAgent = getUserAgent(request);
-        if (userAgent != null && userAgent.length() > 255) {
-            return userAgent.substring(0, 255);
-        }
-        return userAgent;
-    }
-
-    // ========================================
-    // Token Extraction
-    // ========================================
-
-    /**
-     * Extracts and decodes access token from Authorization header.
-     *
-     * @param request the HTTP servlet request containing Authorization header
-     * @return decoded access token details
-     * @throws HttpException if request is null or Authorization header is missing/blank
+     * Extracts and decodes the JWT access token from the Authorization header.
+     * Throws an unauthorized exception if the header is missing or invalid.
      */
     public AccessTokenDetails decodeFromAuthHeader(HttpServletRequest request) {
         if (request == null) {
@@ -184,25 +96,13 @@ public class AuthHelper {
 
         return authTokenService.decodeFromAuthHeader(authHeader);
     }
+    //#endregion
 
-    // ========================================
-    // Session Validation
-    // ========================================
+    //#region Session Validation
 
     /**
-     * Retrieves and validates an active session for the given token details and expected user type.
-     * Performs comprehensive validation including:
-     * - Token presence and session ID
-     * - User type matching
-     * - Session existence in database
-     * - Session active status
-     * - Session expiry
-     * - Secret key matching
-     *
-     * @param details          the decoded access token details
-     * @param expectedUserType the expected user type (STAFF or PATIENT)
-     * @return the validated active session entity
-     * @throws HttpException if any validation fails
+     * Retrieves and validates an active session for the specific user type.
+     * Throws an exception if the session is expired, inactive, or mismatched.
      */
     public LoginSessionEntity getActiveSessionOrThrow(AccessTokenDetails details, UserType expectedUserType) {
         // Token must carry a session ID (DB session primary key)
@@ -245,7 +145,8 @@ public class AuthHelper {
     }
 
     /**
-     * Checks if the token details match the expected user type.
+     * Verifies if the user type in the token matches the expected user type.
+     * Supports specific checks for both staff and patient user categories.
      */
     private boolean isUserTypeMatch(AccessTokenDetails details, UserType expectedUserType) {
         if (expectedUserType == UserType.STAFF) {
@@ -255,19 +156,13 @@ public class AuthHelper {
         }
         return false;
     }
+    //#endregion
 
-    // ========================================
-    // Session Creation
-    // ========================================
+    //#region Session Creation
 
     /**
-     * Creates a base login session entity with common fields initialized.
-     * The caller is responsible for setting user-type specific fields:
-     * - userType, staffId, patientId, identifier
-     *
-     * @param metadata   the request metadata for IP and User-Agent
-     * @param sessionTtl the session time-to-live duration (uses DEFAULT_SESSION_TTL if null)
-     * @return a new LoginSessionEntity with common fields populated
+     * Initializes a new login session entity with common default properties.
+     * Sets up the session secret key, login time, and calculated expiry date.
      */
     public LoginSessionEntity createBaseSession(RequestMetadata metadata, Duration sessionTtl) {
         LocalDateTime now = LocalDateTime.now();
@@ -285,32 +180,26 @@ public class AuthHelper {
             session.setUserAgent(metadata.getUserAgent());
         }
         session.setIsActive(true);
-
         return session;
     }
 
     /**
-     * Persists a login session entity to the database.
-     *
-     * @param session the session entity to save
-     * @return the saved session entity with generated ID
+     * Persists the provided login session entity into the database repository.
+     * Returns the saved entity which includes the generated primary key.
      */
     public LoginSessionEntity saveSession(LoginSessionEntity session) {
         return sessionRepo.save(session);
     }
+    //#endregion
 
-    // ========================================
-    // Session Logout
-    // ========================================
+    //#region Session Logout
 
     /**
-     * Logs out a single session by deactivating it and stamping the logout time.
-     *
-     * @param session the session entity to logout
-     * @return the updated session entity
+     * Deactivates a specific login session and records the logout timestamp.
+     * Saves the logout reason and updates the session status in the database.
      */
     @SuppressWarnings("UnusedReturnValue")
-    public LoginSessionEntity logoutSession(LoginSessionEntity session, LogoutReason reason) {
+    public LoginSessionEntity persistLogout(LoginSessionEntity session, LogoutReason reason) {
         session.setIsActive(false);
         session.setLogoutAt(LocalDateTime.now());
         session.setLogoutReason(reason);
@@ -318,34 +207,16 @@ public class AuthHelper {
     }
 
     /**
-     * Logs out the current session based on the Authorization header.
-     * Validates the session before logging out.
-     *
-     * @param request          the HTTP servlet request
-     * @param expectedUserType the expected user type for the session
-     */
-    public void logoutCurrentSession(HttpServletRequest request, UserType expectedUserType) {
-        AccessTokenDetails details = decodeFromAuthHeader(request);
-        LoginSessionEntity session = getActiveSessionOrThrow(details, expectedUserType);
-        logoutSession(session, LogoutReason.USER_LOGOUT);
-    }
-
-    /**
-     * Bulk-deactivates all active sessions for a user (staff or patient).
-     *
-     * @param userType the type of user (STAFF or PATIENT)
-     * @param userId   the user ID (staffId for STAFF, patientId for PATIENT)
+     * Logs out all active sessions for a user with a default conflict reason.
+     * Typically used when a user logs in from a new device or location.
      */
     public void logoutAllActiveSessionsForUser(UserType userType, Long userId, String patientId) {
         logoutAllActiveSessionsForUser(userType, userId, patientId, LogoutReason.LOGGED_IN_ELSEWHERE);
     }
 
     /**
-     * Bulk-deactivates all active sessions for a user (staff or patient) with a specific reason.
-     *
-     * @param userType the type of user (STAFF or PATIENT)
-     * @param userId   the user ID (staffId for STAFF, patientId for PATIENT)
-     * @param reason   the reason for logging out the sessions
+     * Performs a bulk deactivation of all active sessions for a specific user.
+     * Updates the database with the provided logout reason and current time.
      */
     public void logoutAllActiveSessionsForUser(UserType userType, Long userId, String patientId, LogoutReason reason) {
         LocalDateTime now = LocalDateTime.now();
@@ -353,10 +224,8 @@ public class AuthHelper {
     }
 
     /**
-     * Returns an appropriate error message based on the logout reason.
-     *
-     * @param reason the logout reason from the session
-     * @return the appropriate user-facing error message
+     * Returns a localized error message based on the provided logout reason.
+     * Maps reason codes to user-friendly messages for identity access errors.
      */
     private String getLogoutReasonMessage(LogoutReason reason) {
         if (reason == null) {
@@ -368,4 +237,5 @@ public class AuthHelper {
             case SECURITY_INVALIDATION -> ms.get(MIdentityAccess.session_mismatch_detail);
         };
     }
+    //#endregion
 }

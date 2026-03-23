@@ -32,7 +32,7 @@ public class PatientAuthService {
     private final AuthTokenService authTokenService;
     private final SessionUserService sessionUserService;
     private final AuthHelper authHelper;
-    private final PatientConfig settings;
+    private final PatientConfig patientConfig;
     private final AppMessageSource ms;
 
     /**
@@ -74,7 +74,7 @@ public class PatientAuthService {
         }
 
         // Optionally log out all previous active sessions
-        if (settings.isLogoutAllSessionsOnNewLogin()) {
+        if (patientConfig.isLogoutAllSessionsOnNewLogin()) {
             authHelper.logoutAllActiveSessionsForUser(UserType.PATIENT, 0L,patient.getPatientId());
         }
 
@@ -100,7 +100,7 @@ public class PatientAuthService {
     @Transactional
     public void logout(AccessTokenDetails details) {
         LoginSessionEntity session = authHelper.getActiveSessionOrThrow(details, UserType.PATIENT);
-        authHelper.logoutSession(session, LogoutReason.USER_LOGOUT);
+        authHelper.persistLogout(session, LogoutReason.USER_LOGOUT);
     }
 
     /**
@@ -187,7 +187,7 @@ public class PatientAuthService {
      */
     private LoginSessionEntity createSession(RequestMetadata metadata, PatientLoginReq req, PatientEntity patient) {
         // Create base session with common fields
-        LoginSessionEntity session = authHelper.createBaseSession(metadata, settings.getSessionTtl());
+        LoginSessionEntity session = authHelper.createBaseSession(metadata, patientConfig.getSessionTtl());
 
         // Set patient-specific fields
         session.setUserType(UserType.PATIENT);
