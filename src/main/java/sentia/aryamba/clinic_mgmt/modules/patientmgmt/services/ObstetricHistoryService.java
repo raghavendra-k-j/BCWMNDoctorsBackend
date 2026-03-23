@@ -104,7 +104,7 @@ public class ObstetricHistoryService {
             if(!riskFound)
             {
                Optional<PatientEntity> patientEntity =  patientRepo.findByPatientId(req.getPatientId());
-               if(patientEntity.get().getAge() >= 35)
+               if(patientEntity.get().getAgeInYears() >= 35)
                {
                    patientRiskService.markPatientRisk(req.getPatientId(),actor.getId(),req.getPregnancyNo(),gestationAge);
                }

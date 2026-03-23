@@ -231,7 +231,7 @@ public class VisitHistoryService {
 
 
         return new CompleteVisitDetailsDTO(visitHistoryDTO.toDTO(visit),prescriptionDetailsDTOS.stream().toList(),investigationsDetailsDTOS,
-                patient.get().getPatientId(),patient.get().getName(),patient.get().getAge(),patient.get().getPhone(),visit.getDoctorName(),doctorSignature,doctorQualification,doctorRegistrationNo,lmp, scanEdd);
+                patient.get().getPatientId(),patient.get().getName(),patient.get().getAgeInYears(),patient.get().getPhone(),visit.getDoctorName(),doctorSignature,doctorQualification,doctorRegistrationNo,lmp, scanEdd);
     }
 
 /*

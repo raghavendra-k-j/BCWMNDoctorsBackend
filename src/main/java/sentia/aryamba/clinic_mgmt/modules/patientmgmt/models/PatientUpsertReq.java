@@ -40,6 +40,10 @@ public class PatientUpsertReq {
     private String name;
 
     @NotNull
+    private Integer ageInYears;
+    private Integer ageInMonths;
+
+//    @NotNull
     private LocalDate dob;
 
     @NotBlank

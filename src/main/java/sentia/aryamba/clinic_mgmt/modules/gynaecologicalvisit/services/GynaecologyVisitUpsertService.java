@@ -527,7 +527,7 @@ public class GynaecologyVisitUpsertService {
         if(!riskFound)
         {
             Optional<PatientEntity> patientEntity =  patientRepo.findByPatientId(medHistoryReqs.get(0).getPatientId());
-            if(patientEntity.get().getAge() >= 35)
+            if(patientEntity.get().getAgeInYears() >= 35)
             {
                 patientRiskService.markPatientRisk(medHistoryReqs.get(0).getPatientId(),actor.getId(),0,"Gynae");
             }

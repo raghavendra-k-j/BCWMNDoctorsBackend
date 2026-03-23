@@ -105,7 +105,7 @@ public class PatientMedHistoryPersistApi {
         if(!riskFound)
         {
             Optional<PatientEntity> patientEntity =  patientRepo.findByPatientId(req.getPatientId());
-            if(patientEntity.get().getAge() >= 35)
+            if(patientEntity.get().getAgeInYears() >= 35)
             {
                 patientRiskService.markPatientRisk(req.getPatientId(),req.getActorId(),0,"ANC");
             }
@@ -200,7 +200,7 @@ public class PatientMedHistoryPersistApi {
         if(!riskFound)
         {
             Optional<PatientEntity> patientEntity =  patientRepo.findByPatientId(reqs.get(0).getPatientId());
-            if(patientEntity.get().getAge() >= 35)
+            if(patientEntity.get().getAgeInYears() >= 35)
             {
                 patientRiskService.markPatientRisk(reqs.get(0).getPatientId(),reqs.get(0).getActorId(),0,"ANC");
             }
