@@ -60,7 +60,8 @@ public class PatientDetailHelper {
         details.setHospitalNo(entity.getHospitalNo());
         details.setName(entity.getName());
         details.setDob(entity.getDob());
-        details.setAge(entity.getAge());
+        details.setAgeInYears(entity.getAgeInYears());
+        details.setAgeInMonths(entity.getAgeInMonths());
         details.setProfilePictureUrl(entity.getProfilePictureUrl());
         details.setOccupation(entity.getOccupation());
 

@@ -60,8 +60,11 @@ public class PatientEntity extends AbstractNotifiableData implements AuditTracka
     @Column(name = PatientConst.COL_DOB)
     private LocalDate dob;
 
-    @Column(name = PatientConst.COL_AGE)
-    private Integer age;
+    @Column(name = PatientConst.COL_AGE_YEARS)
+    private Integer ageInYears;
+
+    @Column(name = PatientConst.COL_AGE_MONTHS)
+    private Integer ageInMonths;
 
     @Column(name = PatientConst.COL_PHONE)
     private String phone;

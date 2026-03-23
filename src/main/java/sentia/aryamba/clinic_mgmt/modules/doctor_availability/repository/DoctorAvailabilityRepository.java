@@ -63,10 +63,11 @@ WHERE a.doctorId = :doctorId
     List<DoctorAvailability> findByDoctorIdAndIsActiveTrue(Long doctorId);
 
 
-    List<DoctorAvailability> findByAvailabilityIdGreaterThanAndDoctorIdAndIsActiveTrue(Long availabilityId, Long doctorId);
+    List<DoctorAvailability> findByAvailabilityIdGreaterThanAndDoctorId(Long availabilityId, Long doctorId);
 
+    List<DoctorAvailability> findByAvailabilityIdGreaterThanAndDoctorIdAndIsActiveTrue(Long availabilityId, Long doctorId);
 
     DoctorAvailability findByDoctorIdAndAvailabilityIdAndIsActiveTrue(Long doctorId, Long availabilityId);
 
-
+//    List<DoctorAvailability> findByAvailabilityIdGreaterThanAndDoctorIdAndIsActiveTrue(Long maxAvailabilityId, Long doctorId);
 }
