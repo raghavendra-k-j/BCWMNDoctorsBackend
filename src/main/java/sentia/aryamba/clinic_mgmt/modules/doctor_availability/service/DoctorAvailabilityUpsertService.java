@@ -148,7 +148,7 @@ public class DoctorAvailabilityUpsertService {
     private HttpError performUniquenessValidation(DoctorAvailabilityUpsertReq req) {
 
         List<DoctorAvailability> existingAvailability = doctorAvailabilityRepository
-                .findOverlappingAvailabilities(req.getDoctorId(), req.getEffectiveFrom(), req.getEffectiveTo(), req.getStartTime(), req.getEndTime(), req.getDoctorAvailabilityId());
+                .findOverlappingAvailabilities(req.getDoctorId(), req.getEffectiveFrom().atTime(req.getStartTime()), req.getEffectiveTo().atTime(req.getEndTime()),  req.getDoctorAvailabilityId());
 
         if (existingAvailability != null && existingAvailability.size() > 0) {
             boolean dayConflict = existingAvailability.stream().anyMatch(existing ->
@@ -157,7 +157,7 @@ public class DoctorAvailabilityUpsertService {
                             .anyMatch(req.getDayOfWeek()::contains));
 
             if (dayConflict) {
-                return HttpError.conflict("Availability overlaps with existing schedule");
+                return HttpError.conflict("Availability exists for the selected dates!");
             }
         }
 

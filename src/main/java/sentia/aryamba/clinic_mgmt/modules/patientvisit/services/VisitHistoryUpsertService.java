@@ -29,6 +29,7 @@ import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.visits.common.entities.VisitInternalCategory;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -303,7 +304,7 @@ public class VisitHistoryUpsertService {
         }
 
         entity.setUpdatedBy(actor.getId());
-        ;
+        entity.setUpdatedAt(LocalDateTime.now());
 
 
         entity.setComplaints(req.getComplaints());

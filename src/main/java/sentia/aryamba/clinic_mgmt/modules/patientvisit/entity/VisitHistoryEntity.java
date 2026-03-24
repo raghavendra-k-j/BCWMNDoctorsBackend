@@ -143,6 +143,7 @@ public class VisitHistoryEntity extends AuditableEntity
         if (updatedAt == null) updatedAt = LocalDateTime.now();
     }
 
+
     // ---------- Audit ----------
     @Override
     @JsonIgnore

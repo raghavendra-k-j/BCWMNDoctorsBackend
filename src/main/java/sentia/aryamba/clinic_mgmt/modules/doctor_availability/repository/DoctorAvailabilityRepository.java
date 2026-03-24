@@ -8,6 +8,7 @@ import org.springframework.stereotype.Repository;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.DoctorAvailability;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 
@@ -34,7 +35,7 @@ public interface DoctorAvailabilityRepository extends
             @Param("endDate") LocalDate endDate,
             List<DoctorAvailability.DayOfWeek> dayOfWeek);
 
-    @Query("""
+  /*  @Query("""
 SELECT a
 FROM DoctorAvailability a
 WHERE a.doctorId = :doctorId
@@ -43,14 +44,25 @@ WHERE a.doctorId = :doctorId
   AND :endDate >= a.effectiveFrom
   AND :startTime < a.endTime
   AND :endTime > a.startTime
-  AND (a.availabilityId IS NULL OR a.availabilityId = 0 OR a.availabilityId != :availabilityId)
-""")
+ AND (a.availabilityId IS NULL OR a.availabilityId = 0 OR a.availabilityId != :availabilityId)
+""")*/
+    @Query(value = """
+    SELECT *
+    FROM doctor_availability a
+    WHERE a.doctor_id = :doctorId
+    AND a.is_active = 1
+    AND ( ( :startDateTime between   CONCAT(a.davl_effective_from, ' ', a.davl_start_time)
+    and CONCAT(a.davl_effective_to , ' ', a.davl_end_time) )
+    OR ( :endDateTime between CONCAT(a.davl_effective_from, ' ', a.davl_start_time)
+    and CONCAT(a.davl_effective_to , ' ', a.davl_end_time) )) AND
+            ( :availabilityId IS NULL OR a.doctor_availability_id <> null)
+   """ , nativeQuery = true)
     List<DoctorAvailability> findOverlappingAvailabilities(
             @Param("doctorId") Long doctorId,
-            @Param("startDate") LocalDate startDate,
-            @Param("endDate") LocalDate endDate,
-            @Param("startTime") LocalTime startTime,
-            @Param("endTime") LocalTime endTime,
+            @Param("startDateTime") LocalDateTime startDateTime,
+            @Param("endDateTime") LocalDateTime endDateTime,
+//            @Param("startTime") LocalTime startTime,
+//            @Param("endTime") LocalTime endTime,
             @Param("availabilityId") Long availabilityId);
 
 

@@ -96,6 +96,11 @@ public class BranchUpsertService {
             throw failUpdateBranch(HttpError.notFound(ms.get(MBranch.common_branch_not_found_detail)));
         }
 
+//        do not allow to edit deactivated branch
+        if (!existingBranch.getIsActive()) {
+            throw failUpdateBranch(HttpError.notFound(ms.get(MBranch.deactivate_branch_already_inactive_detail)));
+        }
+
         if (!existingBranch.getFacilityId().equals(req.getFacilityId())) {
             throw failUpdateBranch(HttpError.badRequest(ms.get(MBranch.common_branch_facility_mismatch_detail)));
         }
