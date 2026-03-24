@@ -131,6 +131,22 @@ public class AccountSetupStateService {
 
         return AccountSetupStep.COMPLETED;
     }
+
+    /**
+     * Lightweight method to get only the current account setup step.
+     * Does not include verification step state or OTP session data.
+     * Use this when you only need to know what step the user is on.
+     *
+     * @param accountSetupId The account setup ID
+     * @return The current AccountSetupStep
+     * @throws AccountSetupEntityNotFoundException if account setup not found
+     * @throws AccountSetupEntityExpiredException    if setup session is inactive/expired
+     */
+    public AccountSetupStep getCurrentAccountStep(@NotBlank String accountSetupId) {
+        AccountSetupEntity accountSetupEntity = requireActiveAccountSetupEntity(accountSetupId);
+        Long facilityId = accountSetupEntity.getFacilityId();
+        return computeCurrentStep(accountSetupEntity, facilityId);
+    }
     //#endregion
 
     //#region Current-state Helpers
@@ -297,6 +313,22 @@ public class AccountSetupStateService {
             return null;
         }
         StaffEntity staffEntity = staffRepo.findById(Long.valueOf(userId)).orElseThrow();
+        Long roleId = staffEntity.getRoleId();
+        if (roleId == null) {
+            throw new IllegalStateException("Staff user must have a role assigned");
+        }
+        return roleRepo.findById(roleId).map(RoleEntity::getType).orElseThrow();
+    }
+
+    /**
+     * Get the role type from an already-loaded StaffEntity.
+     * Use this to avoid redundant database queries when you already have the entity.
+     *
+     * @param staffEntity The staff entity (must not be null)
+     * @return The RoleType
+     * @throws IllegalStateException if staff has no role assigned
+     */
+    public RoleType getRoleType(@NotNull StaffEntity staffEntity) {
         Long roleId = staffEntity.getRoleId();
         if (roleId == null) {
             throw new IllegalStateException("Staff user must have a role assigned");

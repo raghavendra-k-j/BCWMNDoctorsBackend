@@ -66,9 +66,9 @@ public class AccountSetupCompletionHelper {
         AccountSetupEntity accountSetup = accountSetupStateService.requireActiveAccountSetupEntity(accountSetupId);
 
         // Verify all required steps are completed using AccountSetupStep
-        AccountSetupState state = accountSetupStateService.getCurrentState(accountSetupId);
-        if (!AccountSetupStep.COMPLETED.equals(state.getCurrentStep())) {
-            String errorMsg = String.format("Cannot complete account setup. Current step: %s", state.getCurrentStep());
+        AccountSetupStep currentStep = accountSetupStateService.getCurrentAccountStep(accountSetupId);
+        if (!AccountSetupStep.COMPLETED.equals(currentStep)) {
+            String errorMsg = String.format("Cannot complete account setup. Current step: %s", currentStep);
             throw new AccountSetupCompletionException(errorMsg);
         }
 
@@ -92,7 +92,10 @@ public class AccountSetupCompletionHelper {
      */
     private void completeStaffAccountSetup(AccountSetupEntity accountSetup) {
         Long staffId = Long.valueOf(accountSetup.getUserId());
-        StaffEntity staff = staffRepo.findByFacilityIdAndStaffId(accountSetup.getFacilityId(), staffId).orElseThrow();
+        StaffEntity staff = staffRepo.findByFacilityIdAndStaffId(accountSetup.getFacilityId(), staffId)
+                .orElseThrow(() -> new AccountSetupCompletionException(
+                        String.format("Staff not found with facilityId: %s and staffId: %s", accountSetup.getFacilityId(), staffId)
+                ));
         StaffEntity oldStaff = staff.clone();
 
         // Copy password hash
@@ -104,7 +107,7 @@ public class AccountSetupCompletionHelper {
         staff.setAccountSetupCompleted(true);
         staff.setUpdatedAt(LocalDateTime.now());
 
-        RoleType roleType = accountSetupStateService.getRoleType(UserType.STAFF, accountSetup.getUserId());
+        RoleType roleType = accountSetupStateService.getRoleType(staff);
 
         // Handle doctor profile if applicable (completed means this is a doctor)
         if (accountSetup.getDoctorProfileSetupCompletedAt() != null && RoleType.DOCTOR.equals(roleType)) {
@@ -122,7 +125,10 @@ public class AccountSetupCompletionHelper {
      * Completes patient account setup by copying temporary data from AccountSetupEntity to PatientEntity.
      */
     private void completePatientAccountSetup(AccountSetupEntity accountSetup) {
-        PatientEntity patient = patientRepo.findById(accountSetup.getUserId()).orElseThrow();
+        PatientEntity patient = patientRepo.findById(accountSetup.getUserId())
+                .orElseThrow(() -> new AccountSetupCompletionException(
+                        String.format("Patient not found with ID: %s", accountSetup.getUserId())
+                ));
         PatientEntity oldPatient = patient.clone();
 
         // Copy password hash
@@ -145,7 +151,10 @@ public class AccountSetupCompletionHelper {
      * Updates the doctor profile based on already validated temporary data stored in AccountSetupEntity.
      */
     private void updateDoctorProfile(AccountSetupEntity accountSetup, Long staffId) {
-        DoctorEntity doctor = doctorRepo.findById(staffId).orElseThrow();
+        DoctorEntity doctor = doctorRepo.findById(staffId)
+                .orElseThrow(() -> new AccountSetupCompletionException(
+                        String.format("Doctor not found with ID: %s", staffId)
+                ));
         DoctorEntity oldDoctor = doctor.clone();
 
         // Convert JSON Map back to DTO
