@@ -15,7 +15,7 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 @Setter
 @AllArgsConstructor
 @NoArgsConstructor
-public class PatientSessionUser {
+public class PatientSessionUser implements SessionUser {
 
     private String patientId;
     private UserType userType = UserType.PATIENT;
