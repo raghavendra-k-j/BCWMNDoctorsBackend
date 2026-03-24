@@ -13,11 +13,13 @@ import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.VerificationMode;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
+import sentia.aryamba.clinic_mgmt.modules.commons.conveters.MapStringObjectJsonConverter;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserTypeConverter;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Entity for account setup process tracking
@@ -34,6 +36,9 @@ public class AccountSetupEntity implements AuditTrackable<AccountSetupEntity>, C
     @Id
     @Column(name = AccountSetupConst.COL_ACCOUNT_SETUP_ID, length = EntityConst.UID_LEN)
     private String accountSetupId;
+
+    @Column(name = AccountSetupConst.COL_FACILITY_ID, nullable = false)
+    private Long facilityId;
 
     @Column(name = AccountSetupConst.COL_USER_TYPE, nullable = false)
     @Convert(converter = UserTypeConverter.class)
@@ -88,7 +93,14 @@ public class AccountSetupEntity implements AuditTrackable<AccountSetupEntity>, C
     @Column(name = AccountSetupConst.COL_IS_ACTIVE, nullable = false)
     private Boolean isActive;
 
-    // Use EntityConst for audit columns
+    @Column(name = AccountSetupConst.COL_TEMP_PASSWORD_HASH)
+    private String tempPasswordHash;
+
+    @Lob
+    @Convert(converter = MapStringObjectJsonConverter.class)
+    @Column(name = AccountSetupConst.COL_TEMP_DOCTOR_PROFILE_DATA)
+    private Map<String, Object> tempDoctorProfileData;
+
     @Column(name = EntityConst.COL_CREATED_AT, nullable = false)
     private LocalDateTime createdAt;
 

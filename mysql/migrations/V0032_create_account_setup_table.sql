@@ -4,6 +4,7 @@
 CREATE TABLE `account_setup` (
   -- Primary Key
   `acst_account_setup_id` VARCHAR(32) NOT NULL COMMENT 'Unique account setup identifier (UUID)',
+  `acst_facility_id` BIGINT NOT NULL COMMENT 'Facility ID for quick lookup',
 
   -- User Information
   `acst_user_type` VARCHAR(10) NOT NULL COMMENT 'STAFF or PATIENT',
@@ -44,6 +45,7 @@ CREATE TABLE `account_setup` (
   `created_at` DATETIME NOT NULL COMMENT 'Record creation timestamp',
 
   PRIMARY KEY (`acst_account_setup_id`),
+  INDEX `idx_acst_facility_id` (`acst_facility_id`),
   INDEX `idx_acst_user_id` (`acst_user_id`),
   INDEX `idx_acst_user_type` (`acst_user_type`),
   INDEX `idx_acst_expires_at` (`acst_expires_at`),
@@ -51,3 +53,15 @@ CREATE TABLE `account_setup` (
   INDEX `idx_acst_email` (`acst_email`),
   INDEX `idx_acst_phone` (`acst_phone`)
 );
+
+-- Temporary Storage Columns (for account setup in progress)
+-- These store data temporarily until account setup is fully completed
+
+-- Temporary password hash (cleared after account setup completion)
+ALTER TABLE `account_setup`
+ADD COLUMN `acst_temp_password_hash` VARCHAR(255) COMMENT 'Temporary password hash (cleared after completion)';
+
+-- Temporary doctor profile data stored as JSON (cleared after account setup completion)
+ALTER TABLE `account_setup`
+ADD COLUMN `acst_temp_doctor_profile_data` JSON COMMENT 'Temporary doctor profile data as JSON (cleared after completion)';
+
