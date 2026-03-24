@@ -9,7 +9,9 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
+import sentia.aryamba.clinic_mgmt.modules.authentication.models.AuthPreflightReq;
+import sentia.aryamba.clinic_mgmt.modules.authentication.models.AuthPreflightRes;
+import sentia.aryamba.clinic_mgmt.modules.authentication.services.AuthPreflightService;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.RequestMetaDataHelper;
 import sentia.aryamba.clinic_mgmt.modules.passwordreset.models.ChangePasswordReq;
 import sentia.aryamba.clinic_mgmt.modules.passwordreset.services.ChangePasswordService;
@@ -30,12 +32,14 @@ public class AuthenticationController {
 
     private final StaffAuthService staffAuthService;
     private final PatientAuthService patientAuthService;
+    private final UnifiedAuthService unifiedAuthService;
     private final AuthHelper authHelper;
     private final RequestMetaDataHelper requestMetaDataHelper;
     private final ChangePasswordService changePasswordService;
     private final CurrentActorService currentActorService;
     private final TokenAuthService tokenAuthService;
     private final ForgetPasswordService forgetPasswordService;
+    private final AuthPreflightService authenticationPreflightService;
 
     //#region Staff Authentication
 
@@ -129,29 +133,67 @@ public class AuthenticationController {
 
     //#endregion
 
+    //#region Unified Authentication
+
+    @Operation(summary = "Login", description = "Authenticate staff or patient and create a session")
+    @PostMapping("/login")
+    public ResponseEntity<LoginRes> login(HttpServletRequest request, @Valid @RequestBody LoginReq req) {
+        RequestMetadata metadata = requestMetaDataHelper.getRequestMetaData(request);
+        LoginRes res = unifiedAuthService.login(metadata, req);
+        return ResponseEntity.ok(res);
+    }
+
+    @Operation(summary = "Logout", description = "End the current session")
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(HttpServletRequest request) {
+        AccessTokenDetails details = authHelper.decodeFromAuthHeader(request);
+        unifiedAuthService.logout(details);
+        return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "Get Current User", description = "Return current session details")
+    @GetMapping("/me")
+    public ResponseEntity<SessionUserRes> getCurrentUser(HttpServletRequest request) {
+        AccessTokenDetails details = authHelper.decodeFromAuthHeader(request);
+        SessionUser user = unifiedAuthService.getSessionDetails(details);
+        SessionUserRes res = new SessionUserRes();
+        res.setUser(user);
+        return ResponseEntity.ok(res);
+    }
+
+    //#endregion
+
     @Operation(summary = "Check Identifier", description = "Check if an identifier exists for a given user type")
     @PostMapping("/check-identifier")
     public ResponseEntity<Map<String, Boolean>> checkIdentifier(@Valid @RequestBody AuthPreflightReq req) {
         boolean exists = false;
-        if (req.getUserType()==UserType.STAFF) {
+        if (req.getUserType() == UserType.STAFF) {
             exists = staffAuthService.doesIdentifierExist(req.getFacilityId(), req.getIdentifier());
-        } else if (req.getUserType()==UserType.PATIENT) {
+        } else if (req.getUserType() == UserType.PATIENT) {
             exists = patientAuthService.doesIdentifierExist(req.getFacilityId(), req.getIdentifier());
         }
 
         return ResponseEntity.ok(Collections.singletonMap("exists", exists));
     }
 
-    @Operation(summary = "Auth Preflight")
-    @PostMapping("/auth-preflight")
-    public ResponseEntity<AuthPreflightRes> authPreflight(@Valid @RequestBody AuthPreflightReq req) {
-        AuthPreflightRes res;
-        if (req.getUserType().equals(UserType.STAFF)) {
-            res = staffAuthService.authPreflight(req.getFacilityId(), req.getIdentifier());
-        } else if (req.getUserType().equals(UserType.PATIENT)) {
-            res = patientAuthService.authPreflight(req.getFacilityId(), req.getIdentifier());
-        } else {
-            throw HttpException.badRequest("Invalid user type", "User type must be STAFF or PATIENT");
+    @Operation(
+            summary = "Auth Preflight",
+            description = "Check if an account exists and returns account status information. Returns 404 if account does not exist.",
+            parameters = {
+                    @Parameter(name = "facilityId", description = "Facility ID", required = true),
+                    @Parameter(name = "userType", description = "User type (STAFF or PATIENT)", required = true),
+                    @Parameter(name = "identifier", description = "Email or phone", required = true)
+            }
+    )
+    @GetMapping("/auth-preflight")
+    public ResponseEntity<AuthPreflightRes> authPreflightGet(
+            @RequestParam Long facilityId,
+            @RequestParam UserType userType,
+            @RequestParam String identifier
+    ) {
+        AuthPreflightRes res = authenticationPreflightService.preflight(facilityId, userType, identifier);
+        if (res == null) {
+            return ResponseEntity.notFound().build();
         }
         return ResponseEntity.ok(res);
     }

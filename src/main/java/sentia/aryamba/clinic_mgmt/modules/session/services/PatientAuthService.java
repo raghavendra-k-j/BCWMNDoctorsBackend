@@ -14,6 +14,7 @@ import sentia.aryamba.clinic_mgmt.core.utils.IdentifierUtil;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MIdentityAccess;
+import sentia.aryamba.clinic_mgmt.modules.authentication.models.AuthPreflightRes;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.session.entities.LoginSessionEntity;
@@ -135,21 +136,6 @@ public class PatientAuthService {
     @Transactional(readOnly = true)
     public boolean doesIdentifierExist(Long facilityId, String identifier) {
         return findPatient(facilityId, identifier).isPresent();
-    }
-
-    /**
-     * Checks if a patient exists with the given identifier and returns
-     * both existence status and account setup completion status.
-     * Code Review: COMPLETED
-     */
-    @Transactional(readOnly = true)
-    public AuthPreflightRes authPreflight(Long facilityId, String identifier) {
-        Optional<PatientEntity> patientOpt = findPatient(facilityId, identifier);
-        boolean accountExists = patientOpt.isPresent();
-        boolean accountSetupCompleted = patientOpt
-                .map(patient -> Boolean.TRUE.equals(patient.getAccountSetupCompleted()))
-                .orElse(false);
-        return new AuthPreflightRes(accountExists, accountSetupCompleted);
     }
 
     // ========================================
