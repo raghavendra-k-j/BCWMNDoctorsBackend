@@ -10,7 +10,7 @@ import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.entities.AccountSetupEntity;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.exceptions.AccountSetupCompletionException;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.exceptions.AccountSetupEntityNotFoundException;
-import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.AccountSetupState;
+import sentia.aryamba.clinic_mgmt.modules.accountsetup.exceptions.AccountSetupUserNotFoundException;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.AccountSetupStep;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.DoctorProfileSetupData;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.repos.AccountSetupRepo;
@@ -19,12 +19,10 @@ import sentia.aryamba.clinic_mgmt.modules.commons.utils.DateFns;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.DoctorEntity;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RoleEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RoleType;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.DoctorRepo;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.RoleRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 
 import java.time.LocalDateTime;
@@ -39,6 +37,7 @@ import java.time.LocalDateTime;
 @Validated
 public class AccountSetupCompletionHelper {
 
+    private final AccountSetupHelper accountSetupHelper;
     private final AccountSetupRepo accountSetupRepo;
     private final AccountSetupStateService accountSetupStateService;
     private final StaffRepo staffRepo;
@@ -46,7 +45,6 @@ public class AccountSetupCompletionHelper {
     private final DoctorRepo doctorRepo;
     private final AuditHelperService auditHelperService;
     private final ObjectMapper objectMapper;
-    private final RoleRepo roleRepo;
 
     /**
      * Completes the account setup process.
@@ -58,6 +56,7 @@ public class AccountSetupCompletionHelper {
      *
      * @param accountSetupId The account setup ID
      * @throws AccountSetupEntityNotFoundException if account setup not found
+     * @throws AccountSetupUserNotFoundException   if the user (staff/patient/doctor) is not found
      * @throws AccountSetupCompletionException     if completion validation fails
      */
     @Transactional
@@ -92,10 +91,8 @@ public class AccountSetupCompletionHelper {
      */
     private void completeStaffAccountSetup(AccountSetupEntity accountSetup) {
         Long staffId = Long.valueOf(accountSetup.getUserId());
-        StaffEntity staff = staffRepo.findByFacilityIdAndStaffId(accountSetup.getFacilityId(), staffId)
-                .orElseThrow(() -> new AccountSetupCompletionException(
-                        String.format("Staff not found with facilityId: %s and staffId: %s", accountSetup.getFacilityId(), staffId)
-                ));
+
+        StaffEntity staff = staffRepo.findByFacilityIdAndStaffId(accountSetup.getFacilityId(), staffId).orElseThrow();
         StaffEntity oldStaff = staff.clone();
 
         // Copy password hash
@@ -125,10 +122,7 @@ public class AccountSetupCompletionHelper {
      * Completes patient account setup by copying temporary data from AccountSetupEntity to PatientEntity.
      */
     private void completePatientAccountSetup(AccountSetupEntity accountSetup) {
-        PatientEntity patient = patientRepo.findById(accountSetup.getUserId())
-                .orElseThrow(() -> new AccountSetupCompletionException(
-                        String.format("Patient not found with ID: %s", accountSetup.getUserId())
-                ));
+        PatientEntity patient = patientRepo.findById(accountSetup.getUserId()).orElseThrow();
         PatientEntity oldPatient = patient.clone();
 
         // Copy password hash
@@ -151,10 +145,7 @@ public class AccountSetupCompletionHelper {
      * Updates the doctor profile based on already validated temporary data stored in AccountSetupEntity.
      */
     private void updateDoctorProfile(AccountSetupEntity accountSetup, Long staffId) {
-        DoctorEntity doctor = doctorRepo.findById(staffId)
-                .orElseThrow(() -> new AccountSetupCompletionException(
-                        String.format("Doctor not found with ID: %s", staffId)
-                ));
+        DoctorEntity doctor = doctorRepo.findById(staffId).orElseThrow();
         DoctorEntity oldDoctor = doctor.clone();
 
         // Convert JSON Map back to DTO

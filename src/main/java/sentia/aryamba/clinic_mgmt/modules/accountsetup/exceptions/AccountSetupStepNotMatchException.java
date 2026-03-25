@@ -3,6 +3,8 @@ package sentia.aryamba.clinic_mgmt.modules.accountsetup.exceptions;
 import lombok.Getter;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.AccountSetupStep;
 
+import java.util.List;
+
 /**
  * Thrown when the computed account setup step differs from expected.
  * Carries both computed and expected steps for debugging and response mapping.
@@ -11,17 +13,29 @@ import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.AccountSetupStep;
 public class AccountSetupStepNotMatchException extends AccountSetupException {
 
     private final AccountSetupStep computedStep;
-    private final AccountSetupStep expectedStep;
+    private final List<AccountSetupStep> exceptedSteps;
 
-    public AccountSetupStepNotMatchException(AccountSetupStep computedStep, AccountSetupStep expectedStep) {
+    public AccountSetupStepNotMatchException(AccountSetupStep computedStep, AccountSetupStep exceptedStep) {
         super(
                 String.format(
                         "Account setup step mismatch: computedStep=%s, expectedStep=%s",
                         computedStep,
-                        expectedStep
+                        exceptedStep
                 )
         );
         this.computedStep = computedStep;
-        this.expectedStep = expectedStep;
+        this.exceptedSteps = List.of(exceptedStep);
+    }
+
+    public AccountSetupStepNotMatchException(AccountSetupStep computedStep, List<AccountSetupStep> exceptedSteps) {
+        super(
+                String.format(
+                        "Account setup step mismatch: computedStep=%s, expectedSteps=%s",
+                        computedStep,
+                        exceptedSteps
+                )
+        );
+        this.computedStep = computedStep;
+        this.exceptedSteps = exceptedSteps;
     }
 }

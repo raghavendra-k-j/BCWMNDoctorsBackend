@@ -54,7 +54,7 @@ public class OtpSessionFetchHelper {
         if (otpSessionAndCurrentOtp == null) {
             return null;
         }
-        if (otpSessionAndCurrentOtp.otpSession().isExpired()) {
+        if (otpSessionAndCurrentOtp.otpSession().isExpiredNow()) {
             return null;
         }
         return otpSessionAndCurrentOtp;

@@ -5,5 +5,9 @@ public enum AccountSetupStep {
     SECONDARY_VERIFICATION,
     PASSWORD_SETUP,
     DOCTOR_PROFILE_SETUP,
-    COMPLETED
+    COMPLETED;
+
+    public boolean isVerificationStep() {
+        return this == PRIMARY_VERIFICATION || this == SECONDARY_VERIFICATION;
+    }
 }

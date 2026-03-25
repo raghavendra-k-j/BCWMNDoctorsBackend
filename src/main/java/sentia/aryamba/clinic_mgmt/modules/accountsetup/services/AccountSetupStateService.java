@@ -16,10 +16,10 @@ import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.AccountSetupStep;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.VerificationMode;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.VerificationStepState;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.repos.AccountSetupRepo;
+import sentia.aryamba.clinic_mgmt.modules.otpsession.enums.OtpDeliveryChannel;
 import sentia.aryamba.clinic_mgmt.modules.otpsession.models.OtpSessionAndCurrentOtp;
 import sentia.aryamba.clinic_mgmt.modules.otpsession.models.OtpSessionData;
 import sentia.aryamba.clinic_mgmt.modules.otpsession.services.OtpSessionFetchHelper;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RoleEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RoleType;
@@ -43,55 +43,55 @@ public class AccountSetupStateService {
     private final AccountSetupConfigHelper accountSetupConfigHelper;
     private final OtpSessionFetchHelper otpSessionFetchHelper;
 
+    //#region Get Active Account Setup Entity
+
     /**
-     * Public helper for loading an active and non-expired account setup entity.
-     * Throws domain exceptions when not found or when setup session is inactive/expired.
+     * Loads an active, non-expired account setup entity.
+     *
+     * @throws AccountSetupEntityNotFoundException if not found
+     * @throws AccountSetupEntityExpiredException  if inactive or expired
+     *                                             Code Review: COMPLETED
      */
     public AccountSetupEntity requireActiveAccountSetupEntity(@NotBlank String accountSetupId) {
-        AccountSetupEntity accountSetupEntity = accountSetupRepo.findById(accountSetupId)
+        AccountSetupEntity entity = accountSetupRepo
+                .findById(accountSetupId)
                 .orElseThrow(AccountSetupEntityNotFoundException::new);
-        if (!Boolean.TRUE.equals(accountSetupEntity.getIsActive()) || accountSetupEntity.isExpired()) {
+
+        if (entity.isNotActiveOrExpiredNow()) {
             throw new AccountSetupEntityExpiredException();
         }
-        return accountSetupEntity;
+        return entity;
     }
 
+    //#endregion
+
+
+    //#region Get Current Step
+
     /**
-     * Resolves current account setup state for an account setup id.
-     * Includes verification-step payload only for primary/secondary verification steps.
+     * Returns the current setup step for the given session.
+     * Code Review: COMPLETED
      */
-    public AccountSetupState getCurrentState(@NotBlank String accountSetupId) {
-        AccountSetupEntity accountSetupEntity = requireActiveAccountSetupEntity(accountSetupId);
-        Long facilityId = accountSetupEntity.getFacilityId();
-        if (isAccountSetupCompleted(accountSetupEntity)) {
-            throw new AccountSetupAlreadyCompletedException();
-        }
-
-        AccountSetupStep currentStep = computeCurrentStep(accountSetupEntity, facilityId);
-        VerificationStepState verificationStepState = null;
-        if (AccountSetupStep.PRIMARY_VERIFICATION.equals(currentStep)
-                || AccountSetupStep.SECONDARY_VERIFICATION.equals(currentStep)) {
-            verificationStepState = getCurrentVerificationStepData(currentStep, accountSetupEntity, facilityId);
-        }
-        return new AccountSetupState(accountSetupEntity.getAccountSetupId(), currentStep, verificationStepState);
+    public AccountSetupStep getCurrentAccountStep(@NotBlank String accountSetupId) {
+        return computeCurrentStep(requireActiveAccountSetupEntity(accountSetupId));
     }
 
-    //#region Get Current Account Setup Step
-
     /**
-     * Determines the current step in the account setup process.
+     * Computes the current setup step from raw field values.
      *
      * <p>Step order: PRIMARY_VERIFICATION → SECONDARY_VERIFICATION → PASSWORD_SETUP
      * → DOCTOR_PROFILE_SETUP (STAFF + DOCTOR only) → COMPLETED
+     * <p>
+     * Code Review: COMPLETED
      *
-     * @param mustVerifyEmail if true, email must be verified (not just skipped) to proceed
-     * @param mustVerifyPhone if true, phone must be verified (not just skipped) to proceed
-     * @throws IllegalArgumentException if userType/roleType combination is invalid
+     * @param mustVerifyEmail true if email must be verified (not just skipped) to advance
+     * @param mustVerifyPhone true if phone must be verified (not just skipped) to advance
+     * @throws IllegalArgumentException if the userType/roleType combination is invalid
      */
-    public AccountSetupStep getCurrentAccountStep(
-            @NotNull UserType userType,
+    private AccountSetupStep getCurrentAccountStep(
+            UserType userType,
             RoleType roleType,
-            @NotNull VerificationMode primaryVerificationMode,
+            VerificationMode primaryVerificationMode,
             LocalDateTime emailVerifiedAt,
             LocalDateTime emailVerificationSkippedAt,
             LocalDateTime phoneVerifiedAt,
@@ -102,19 +102,21 @@ public class AccountSetupStateService {
             boolean mustVerifyPhone
     ) {
         boolean isEmailVerified = emailVerifiedAt != null;
-        boolean isEmailProcessed = mustVerifyEmail ? isEmailVerified : (isEmailVerified || emailVerificationSkippedAt != null);
-
         boolean isPhoneVerified = phoneVerifiedAt != null;
+        boolean isEmailProcessed = mustVerifyEmail ? isEmailVerified : (isEmailVerified || emailVerificationSkippedAt != null);
         boolean isPhoneProcessed = mustVerifyPhone ? isPhoneVerified : (isPhoneVerified || phoneVerificationSkippedAt != null);
 
-        if (VerificationMode.EMAIL.equals(primaryVerificationMode)) {
-            if (!isEmailVerified) return AccountSetupStep.PRIMARY_VERIFICATION;
-            if (!isPhoneProcessed) return AccountSetupStep.SECONDARY_VERIFICATION;
-        } else if (VerificationMode.PHONE.equals(primaryVerificationMode)) {
-            if (!isPhoneVerified) return AccountSetupStep.PRIMARY_VERIFICATION;
-            if (!isEmailProcessed) return AccountSetupStep.SECONDARY_VERIFICATION;
-        } else {
-            throw new IllegalArgumentException("Invalid primary verification mode: " + primaryVerificationMode);
+        switch (primaryVerificationMode) {
+            case EMAIL -> {
+                if (!isEmailVerified) return AccountSetupStep.PRIMARY_VERIFICATION;
+                if (!isPhoneProcessed) return AccountSetupStep.SECONDARY_VERIFICATION;
+            }
+            case PHONE -> {
+                if (!isPhoneVerified) return AccountSetupStep.PRIMARY_VERIFICATION;
+                if (!isEmailProcessed) return AccountSetupStep.SECONDARY_VERIFICATION;
+            }
+            default ->
+                    throw new IllegalArgumentException("Invalid primary verification mode: " + primaryVerificationMode);
         }
 
         if (passwordSetupCompletedAt == null) return AccountSetupStep.PASSWORD_SETUP;
@@ -133,227 +135,214 @@ public class AccountSetupStateService {
     }
 
     /**
-     * Lightweight method to get only the current account setup step.
-     * Does not include verification step state or OTP session data.
-     * Use this when you only need to know what step the user is on.
-     *
-     * @param accountSetupId The account setup ID
-     * @return The current AccountSetupStep
-     * @throws AccountSetupEntityNotFoundException if account setup not found
-     * @throws AccountSetupEntityExpiredException    if setup session is inactive/expired
+     * Unpacks entity fields and delegates to the raw {@code getCurrentAccountStep} overload.
+     * Code Review: COMPLETED
      */
-    public AccountSetupStep getCurrentAccountStep(@NotBlank String accountSetupId) {
-        AccountSetupEntity accountSetupEntity = requireActiveAccountSetupEntity(accountSetupId);
-        Long facilityId = accountSetupEntity.getFacilityId();
-        return computeCurrentStep(accountSetupEntity, facilityId);
+    private AccountSetupStep computeCurrentStep(AccountSetupEntity entity) {
+        return getCurrentAccountStep(
+                entity.getUserType(),
+                getRoleType(entity.getUserType(), entity.getUserId()),
+                entity.getPrimaryVerificationMode(),
+                entity.getEmailVerifiedAt(),
+                entity.getEmailVerificationSkippedAt(),
+                entity.getPhoneVerifiedAt(),
+                entity.getPhoneVerificationSkippedAt(),
+                entity.getPasswordSetupCompletedAt(),
+                entity.getDoctorProfileSetupCompletedAt(),
+                getMustVerifyEmail(entity.getUserType(), entity.getFacilityId()),
+                getMustVerifyPhone(entity.getUserType(), entity.getFacilityId())
+        );
     }
+
     //#endregion
 
-    //#region Current-state Helpers
 
-    private AccountSetupStep computeCurrentStep(@NotNull AccountSetupEntity accountSetupEntity, @NotNull Long facilityId) {
-        boolean mustVerifyEmail = getMustVerifyEmail(
-                accountSetupEntity.getUserType(),
-                facilityId
-        );
-        boolean mustVerifyPhone = getMustVerifyPhone(
-                accountSetupEntity.getUserType(),
-                facilityId
-        );
-        return getCurrentAccountStep(
-                accountSetupEntity.getUserType(),
-                getRoleType(accountSetupEntity.getUserType(), accountSetupEntity.getUserId()),
-                accountSetupEntity.getPrimaryVerificationMode(),
-                accountSetupEntity.getEmailVerifiedAt(),
-                accountSetupEntity.getEmailVerificationSkippedAt(),
-                accountSetupEntity.getPhoneVerifiedAt(),
-                accountSetupEntity.getPhoneVerificationSkippedAt(),
-                accountSetupEntity.getPasswordSetupCompletedAt(),
-                accountSetupEntity.getDoctorProfileSetupCompletedAt(),
-                mustVerifyEmail,
-                mustVerifyPhone
-        );
+    //#region Get Current State with Verification Payload
+
+    /**
+     * Returns the current setup state for the given session, including verification-step
+     * payload when the current step is PRIMARY or SECONDARY verification.
+     *
+     * @throws AccountSetupAlreadyCompletedException if setup was already completed
+     */
+    public AccountSetupState getCurrentState(@NotBlank String accountSetupId) {
+        AccountSetupEntity entity = requireActiveAccountSetupEntity(accountSetupId);
+
+        if (isAccountSetupCompleted(entity)) {
+            throw new AccountSetupAlreadyCompletedException();
+        }
+
+        AccountSetupStep currentStep = computeCurrentStep(entity);
+
+        VerificationStepState verificationStepState = currentStep.isVerificationStep()
+                ? buildVerificationStepState(currentStep, entity)
+                : null;
+
+        return new AccountSetupState(entity.getAccountSetupId(), currentStep, verificationStepState);
     }
 
-    private VerificationStepState getCurrentVerificationStepData(
-            @NotNull AccountSetupStep currentStep,
-            @NotNull AccountSetupEntity accountSetupEntity,
-            @NotNull Long facilityId
+    //#endregion
+
+
+    //#region Verification Step State
+
+    /**
+     * Builds the full verification step payload for PRIMARY or SECONDARY step.
+     */
+    private VerificationStepState buildVerificationStepState(
+            AccountSetupStep currentStep,
+            AccountSetupEntity entity
     ) {
-        if (!AccountSetupStep.PRIMARY_VERIFICATION.equals(currentStep)
-                && !AccountSetupStep.SECONDARY_VERIFICATION.equals(currentStep)) {
+        if (!currentStep.isVerificationStep()) {
             throw new IllegalArgumentException("Unsupported verification step: " + currentStep);
         }
 
-        VerificationMode verificationMode = resolveVerificationMode(currentStep, accountSetupEntity.getPrimaryVerificationMode());
-        String identifier = resolveIdentifierByMode(accountSetupEntity, verificationMode);
-        String currentOtpSessionId = resolveSessionIdByMode(accountSetupEntity, verificationMode);
+        VerificationMode mode = resolveVerificationMode(currentStep, entity.getPrimaryVerificationMode());
+
+        String identifier = VerificationMode.EMAIL.equals(mode) ? entity.getEmail() : entity.getPhone();
+        String maskedIdentifier = StringUtils.isBlank(identifier) ? null
+                : VerificationMode.EMAIL.equals(mode) ? IdentifierUtil.maskEmail(identifier) : IdentifierUtil.maskPhone(identifier);
+
+        String otpSessionId = VerificationMode.EMAIL.equals(mode)
+                ? entity.getCurrentEmailVerificationSessionId()
+                : entity.getCurrentPhoneVerificationSessionId();
+
+        OtpSessionAndCurrentOtp otpData = StringUtils.isBlank(otpSessionId) ? null
+                : otpSessionFetchHelper.fetchNotExpiredOtpSessionAndCurrentOtp(otpSessionId);
 
         VerificationStepState state = new VerificationStepState();
-        state.setVerificationMode(verificationMode);
-        state.setMaskedIdentifier(maskIdentifierByMode(identifier, verificationMode));
-        state.setMustVerify(resolveMustVerify(currentStep, accountSetupEntity.getUserType(), verificationMode, facilityId));
-
-        OtpSessionAndCurrentOtp otpSessionAndCurrentOtp = fetchOtpSessionAndCurrentOtp(currentOtpSessionId);
-        state.setOtpSessionData(buildOtpSessionData(otpSessionAndCurrentOtp, facilityId));
+        state.setVerificationMode(mode);
+        state.setMaskedIdentifier(maskedIdentifier);
+        state.setMustVerify(resolveMustVerifyContact(currentStep, entity.getUserType(), mode, entity.getFacilityId()));
+        state.setOtpSessionData(buildOtpSessionData(otpData, entity.getFacilityId()));
         return state;
     }
 
-    private OtpSessionAndCurrentOtp fetchOtpSessionAndCurrentOtp(String currentOtpSessionId) {
-        if (StringUtils.isBlank(currentOtpSessionId)) {
-            return null;
-        }
-        return otpSessionFetchHelper.fetchNotExpiredOtpSessionAndCurrentOtp(currentOtpSessionId);
-    }
-
+    /**
+     * Builds OTP session data with resend cooldown and expiry minutes. Returns null if no session.
+     */
     private OtpSessionData buildOtpSessionData(OtpSessionAndCurrentOtp otpSessionAndCurrentOtp, Long facilityId) {
         if (otpSessionAndCurrentOtp == null) {
             return null;
         }
         LocalDateTime createdAt = otpSessionAndCurrentOtp.otpCode().getCreatedAt();
         LocalDateTime expiresAt = otpSessionAndCurrentOtp.otpCode().getExpiresAt();
-        int expiryMinutes = 0;
-        if (createdAt != null && expiresAt != null) {
-            expiryMinutes = (int) Math.max(0, Duration.between(createdAt, expiresAt).toMinutes());
-        }
+        int expiryMinutes = (createdAt != null && expiresAt != null)
+                ? (int) Math.max(0, Duration.between(createdAt, expiresAt).toMinutes())
+                : 0;
+
         return new OtpSessionData(
                 otpSessionAndCurrentOtp.otpSession().getOtpSessionId(),
+                OtpDeliveryChannel.SMS,
                 LocalDateTime.now().plusSeconds(accountSetupConfigHelper.getOtpResendCooldownSeconds(facilityId)),
                 expiryMinutes
         );
     }
 
-    private String resolveIdentifierByMode(AccountSetupEntity accountSetupEntity, VerificationMode verificationMode) {
-        if (VerificationMode.EMAIL.equals(verificationMode)) {
-            return accountSetupEntity.getEmail();
-        }
-        return accountSetupEntity.getPhone();
+    //#endregion
+
+
+    //#region Verification Mode Resolution
+
+    /**
+     * Resolves the secondary verification mode based on the primary mode.
+     * The secondary mode is always the opposite of the primary mode (EMAIL vs. PHONE).
+     */
+    public VerificationMode getSecondaryVerificationMode(VerificationMode primaryMode) {
+        return switch (primaryMode) {
+            case EMAIL -> VerificationMode.PHONE;
+            case PHONE -> VerificationMode.EMAIL;
+            default -> throw new IllegalArgumentException("Invalid primary verification mode: " + primaryMode);
+        };
     }
 
-    private String resolveSessionIdByMode(AccountSetupEntity accountSetupEntity, VerificationMode verificationMode) {
-        if (VerificationMode.EMAIL.equals(verificationMode)) {
-            return accountSetupEntity.getCurrentEmailVerificationSessionId();
-        }
-        return accountSetupEntity.getCurrentPhoneVerificationSessionId();
+    /**
+     * Returns the verification mode for the current step (primary mode, or its opposite for secondary).
+     */
+    private VerificationMode resolveVerificationMode(AccountSetupStep currentStep, VerificationMode primaryMode) {
+        if (AccountSetupStep.PRIMARY_VERIFICATION.equals(currentStep)) return primaryMode;
+        return getSecondaryVerificationMode(primaryMode);
     }
+    //#endregion
 
-    private VerificationMode resolveVerificationMode(AccountSetupStep currentStep, VerificationMode primaryVerificationMode) {
-        if (AccountSetupStep.PRIMARY_VERIFICATION.equals(currentStep)) {
-            return primaryVerificationMode;
-        }
-        return resolveSecondaryMode(primaryVerificationMode);
-    }
 
-    private VerificationMode resolveSecondaryMode(VerificationMode primaryVerificationMode) {
-        if (VerificationMode.EMAIL.equals(primaryVerificationMode)) {
-            return VerificationMode.PHONE;
-        }
-        if (VerificationMode.PHONE.equals(primaryVerificationMode)) {
-            return VerificationMode.EMAIL;
-        }
-        throw new IllegalArgumentException("Invalid primary verification mode: " + primaryVerificationMode);
-    }
+    //#region Must-Verify Resolution
 
-    private String maskIdentifierByMode(String identifier, VerificationMode verificationMode) {
-        if (StringUtils.isBlank(identifier)) {
-            return null;
-        }
-        if (VerificationMode.EMAIL.equals(verificationMode)) {
-            return IdentifierUtil.maskEmail(identifier);
-        }
-        return IdentifierUtil.maskPhone(identifier);
-    }
-
-    private boolean resolveMustVerify(
+    /**
+     * Returns whether verification is required (vs. skippable) for the current step.
+     * Primary verification always requires it; secondary depends on facility config.
+     */
+    private boolean resolveMustVerifyContact(
             AccountSetupStep currentStep,
             UserType userType,
-            VerificationMode verificationMode,
+            VerificationMode mode,
             Long facilityId
     ) {
-        if (AccountSetupStep.PRIMARY_VERIFICATION.equals(currentStep)) {
-            return true;
-        }
-        if (UserType.STAFF.equals(userType)) {
-            if (VerificationMode.EMAIL.equals(verificationMode)) {
-                return accountSetupConfigHelper.getStaffMustVerifyEmail(facilityId);
-            }
-            return accountSetupConfigHelper.getStaffMustVerifyPhone(facilityId);
-        }
-        if (UserType.PATIENT.equals(userType)) {
-            if (VerificationMode.EMAIL.equals(verificationMode)) {
-                return accountSetupConfigHelper.getPatientMustVerifyEmail(facilityId);
-            }
-            return accountSetupConfigHelper.getPatientMustVerifyPhone(facilityId);
-        }
-        throw new IllegalArgumentException("Unsupported user type: " + userType);
+        if (AccountSetupStep.PRIMARY_VERIFICATION.equals(currentStep)) return true;
+        return VerificationMode.EMAIL.equals(mode)
+                ? getMustVerifyEmail(userType, facilityId)
+                : getMustVerifyPhone(userType, facilityId);
     }
 
-
     /**
-     * Checks if account setup is already completed by verifying the corresponding flag in StaffEntity or PatientEntity.
+     * Returns whether email verification is mandatory for the given user type and facility.
      */
-    private boolean isAccountSetupCompleted(AccountSetupEntity accountSetupEntity) {
-        if (UserType.STAFF.equals(accountSetupEntity.getUserType())) {
-            StaffEntity staffEntity = staffRepo.findById(Long.valueOf(accountSetupEntity.getUserId())).orElseThrow();
-            return Boolean.TRUE.equals(staffEntity.getAccountSetupCompleted());
-        }
-        if (UserType.PATIENT.equals(accountSetupEntity.getUserType())) {
-            PatientEntity patientEntity = patientRepo.findById(accountSetupEntity.getUserId()).orElseThrow();
-            return Boolean.TRUE.equals(patientEntity.getAccountSetupCompleted());
-        }
-        throw new IllegalArgumentException("Unsupported user type: " + accountSetupEntity.getUserType());
+    public boolean getMustVerifyEmail(@NotNull UserType userType, @NotNull Long facilityId) {
+        return switch (userType) {
+            case STAFF -> accountSetupConfigHelper.getStaffMustVerifyEmail(facilityId);
+            case PATIENT -> accountSetupConfigHelper.getPatientMustVerifyEmail(facilityId);
+            default -> throw new IllegalArgumentException("Unsupported user type: " + userType);
+        };
     }
 
     /**
-     * Get the role type for the account setup entity if it's a staff user.
-     * Returns null for patient users or if staff has no role assigned.
+     * Returns whether phone verification is mandatory for the given user type and facility.
+     */
+    public boolean getMustVerifyPhone(@NotNull UserType userType, @NotNull Long facilityId) {
+        return switch (userType) {
+            case STAFF -> accountSetupConfigHelper.getStaffMustVerifyPhone(facilityId);
+            case PATIENT -> accountSetupConfigHelper.getPatientMustVerifyPhone(facilityId);
+            default -> throw new IllegalArgumentException("Unsupported user type: " + userType);
+        };
+    }
+
+    //#endregion
+
+
+    //#region Entity & Role Helpers
+
+    /**
+     * Returns true if the staff or patient entity has already completed account setup.
+     */
+    private boolean isAccountSetupCompleted(AccountSetupEntity entity) {
+        return switch (entity.getUserType()) {
+            case STAFF ->
+                    Boolean.TRUE.equals(staffRepo.findById(Long.valueOf(entity.getUserId())).orElseThrow().getAccountSetupCompleted());
+            case PATIENT ->
+                    Boolean.TRUE.equals(patientRepo.findById(entity.getUserId()).orElseThrow().getAccountSetupCompleted());
+            default -> throw new IllegalArgumentException("Unsupported user type: " + entity.getUserType());
+        };
+    }
+
+    /**
+     * Looks up the role type for a staff user. Returns null for non-staff users.
+     *
+     * @throws IllegalStateException if the staff user has no role assigned
      */
     public RoleType getRoleType(UserType userType, String userId) {
-        if (!UserType.STAFF.equals(userType)) {
-            return null;
-        }
-        StaffEntity staffEntity = staffRepo.findById(Long.valueOf(userId)).orElseThrow();
-        Long roleId = staffEntity.getRoleId();
-        if (roleId == null) {
-            throw new IllegalStateException("Staff user must have a role assigned");
-        }
-        return roleRepo.findById(roleId).map(RoleEntity::getType).orElseThrow();
+        if (!UserType.STAFF.equals(userType)) return null;
+        return getRoleType(staffRepo.findById(Long.valueOf(userId)).orElseThrow());
     }
 
     /**
-     * Get the role type from an already-loaded StaffEntity.
-     * Use this to avoid redundant database queries when you already have the entity.
+     * Looks up the role type from an already-loaded StaffEntity (avoids a redundant DB call).
      *
-     * @param staffEntity The staff entity (must not be null)
-     * @return The RoleType
-     * @throws IllegalStateException if staff has no role assigned
+     * @throws IllegalStateException if the staff entity has no role assigned
      */
     public RoleType getRoleType(@NotNull StaffEntity staffEntity) {
         Long roleId = staffEntity.getRoleId();
-        if (roleId == null) {
-            throw new IllegalStateException("Staff user must have a role assigned");
-        }
+        if (roleId == null) throw new IllegalStateException("Staff user must have a role assigned");
         return roleRepo.findById(roleId).map(RoleEntity::getType).orElseThrow();
-    }
-
-    private boolean getMustVerifyEmail(UserType userType, Long facilityId) {
-        if (UserType.STAFF.equals(userType)) {
-            return accountSetupConfigHelper.getStaffMustVerifyEmail(facilityId);
-        }
-        if (UserType.PATIENT.equals(userType)) {
-            return accountSetupConfigHelper.getPatientMustVerifyEmail(facilityId);
-        }
-        throw new IllegalArgumentException("Unsupported user type: " + userType);
-    }
-
-    private boolean getMustVerifyPhone(UserType userType, Long facilityId) {
-        if (UserType.STAFF.equals(userType)) {
-            return accountSetupConfigHelper.getStaffMustVerifyPhone(facilityId);
-        }
-        if (UserType.PATIENT.equals(userType)) {
-            return accountSetupConfigHelper.getPatientMustVerifyPhone(facilityId);
-        }
-        throw new IllegalArgumentException("Unsupported user type: " + userType);
     }
     //#endregion
 }

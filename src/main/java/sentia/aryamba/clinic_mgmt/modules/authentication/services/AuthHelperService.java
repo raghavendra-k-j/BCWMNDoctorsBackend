@@ -46,9 +46,9 @@ public class AuthHelperService {
             @NotNull String identifier
     ) {
         if (UserType.STAFF.equals(userType)) {
-            return findStaffByEmailOrPhone(facilityId, identifier).map(staff -> (UserEntity) staff);
+            return findStaffByEmailOrPhone(facilityId, identifier).map(staff -> staff);
         } else if (UserType.PATIENT.equals(userType)) {
-            return findPatientByEmailOrPhone(facilityId, identifier).map(patient -> (UserEntity) patient);
+            return findPatientByEmailOrPhone(facilityId, identifier).map(patient -> patient);
         }
         throw new IllegalArgumentException("Invalid user type: " + userType);
     }
@@ -88,7 +88,6 @@ public class AuthHelperService {
             @NotNull String identifier
     ) {
         String id = StringUtils.trimToEmpty(identifier);
-
         if (IdentifierUtil.looksLikeEmail(id)) {
             return patientRepo.findFirstByFacilityIdAndEmailIgnoreCase(facilityId, id);
         }
@@ -97,4 +96,5 @@ public class AuthHelperService {
         }
         return Optional.empty();
     }
+
 }

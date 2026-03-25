@@ -82,4 +82,5 @@ public class EntityConst {
     // Request Metadata
     public static final int IP_ADDRESS_MAX_LEN = 45;
     public static final int USER_AGENT_MAX_LEN = 500;
+    public static final int USER_ID_MAX_LEN = 20;
 }

@@ -4,6 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import sentia.aryamba.clinic_mgmt.modules.otpsession.enums.OtpDeliveryChannel;
 
 import java.time.LocalDateTime;
 
@@ -17,6 +18,7 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class OtpSessionData {
     private String otpSessionId;
+    private OtpDeliveryChannel otpDeliveryChannel;
     private LocalDateTime nextResendAt;
     private Integer expiryMinutes;
 }

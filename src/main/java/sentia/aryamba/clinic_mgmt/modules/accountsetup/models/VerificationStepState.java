@@ -8,7 +8,8 @@ import sentia.aryamba.clinic_mgmt.modules.otpsession.models.OtpSessionData;
 
 /**
  * Current verification-state payload for primary/secondary verification steps.
- * Carries mode, masked identifier, otp session metadata and must-verify flag.
+ * Carries mode, masked identifier, otp session metadata, must-verify flag,
+ * and skip status.
  */
 @Getter
 @Setter
@@ -17,12 +18,14 @@ import sentia.aryamba.clinic_mgmt.modules.otpsession.models.OtpSessionData;
 public class VerificationStepState {
 
     /**
-     * Verification channel selected for the current verification step.
+     * Verification mode for the current verification step.
      */
     private VerificationMode verificationMode;
 
     /**
      * Masked form of the verification identifier shown to the client.
+     * Not null for primary verification step; may be null for secondary verification step.
+     * If null client can send the identifier again for secondary verification step.
      */
     private String maskedIdentifier;
 
@@ -32,7 +35,10 @@ public class VerificationStepState {
     private OtpSessionData otpSessionData;
 
     /**
-     * Indicates whether this verification step is mandatory for progression.
+     * Indicates whether this verification step is mandatory for progression or can be skipped.
+     * For primary verification step, this is always true.
+     * For secondary verification step, this can be true or false based on the account setup configuration and user type.
      */
     private boolean mustVerify;
+
 }

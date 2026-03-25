@@ -17,9 +17,6 @@ import sentia.aryamba.clinic_mgmt.modules.otpsession.enums.OtpCodeStatus;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/**
- * Entity for individual OTP codes
- */
 @Entity
 @Table(name = OtpCodeConst.TBL_OTP_CODE)
 @Getter
@@ -99,10 +96,7 @@ public class OtpCodeEntity implements AuditTrackable<OtpCodeEntity>, Cloneable {
         }
     }
 
-    /**
-     * Check if the OTP code is expired
-     */
-    public boolean isExpired() {
+    public boolean isExpiredNow() {
         return expiresAt != null && expiresAt.isBefore(LocalDateTime.now());
     }
 }

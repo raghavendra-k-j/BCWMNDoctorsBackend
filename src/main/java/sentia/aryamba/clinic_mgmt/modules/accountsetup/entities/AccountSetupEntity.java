@@ -21,10 +21,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Entity for account setup process tracking
- * Manages the onboarding flow for new staff and patient accounts
- */
+/* Entity for account setup process tracking */
 @Entity
 @Table(name = AccountSetupConst.TBL_ACCOUNT_SETUP)
 @Getter
@@ -44,7 +41,7 @@ public class AccountSetupEntity implements AuditTrackable<AccountSetupEntity>, C
     @Convert(converter = UserTypeConverter.class)
     private UserType userType;
 
-    @Column(name = AccountSetupConst.COL_USER_ID, length = AccountSetupConst.USER_ID_MAX_LEN, nullable = false)
+    @Column(name = AccountSetupConst.COL_USER_ID, length = EntityConst.USER_ID_MAX_LEN, nullable = false)
     private String userId;
 
     @Column(name = AccountSetupConst.COL_EMAIL, length = EntityConst.EMAIL_MAX_LEN)
@@ -104,10 +101,19 @@ public class AccountSetupEntity implements AuditTrackable<AccountSetupEntity>, C
     @Column(name = EntityConst.COL_CREATED_AT, nullable = false)
     private LocalDateTime createdAt;
 
+    @Column(name = EntityConst.COL_UPDATED_AT, nullable = false)
+    private LocalDateTime updatedAt;
+
     @PrePersist
     protected void onCreate() {
         if (createdAt == null) createdAt = LocalDateTime.now();
+        if (updatedAt == null) updatedAt = LocalDateTime.now();
         if (isActive == null) isActive = true;
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = LocalDateTime.now();
     }
 
     @Override
@@ -125,7 +131,7 @@ public class AccountSetupEntity implements AuditTrackable<AccountSetupEntity>, C
     @Override
     @JsonIgnore
     public String getAuditRecordId() {
-        return accountSetupId != null ? accountSetupId.toString() : null;
+        return accountSetupId;
     }
 
     @Override
@@ -144,10 +150,9 @@ public class AccountSetupEntity implements AuditTrackable<AccountSetupEntity>, C
     }
 
     /**
-     * Check if the account setup session is expired
+     * Checks if the account setup is either not active or has expired based on the current time and expiresAt field.
      */
-    public boolean isExpired() {
-        return expiresAt != null && expiresAt.isBefore(LocalDateTime.now());
+    public boolean isNotActiveOrExpiredNow() {
+        return Boolean.FALSE.equals(isActive) || (expiresAt != null && expiresAt.isBefore(LocalDateTime.now()));
     }
-
 }

@@ -57,11 +57,15 @@ public class OtpSessionEntity implements AuditTrackable<OtpSessionEntity>, Clone
     @Column(name = OtpSessionConst.COL_VERIFIED_AT)
     private LocalDateTime verifiedAt;
 
+    @Column(name = OtpSessionConst.COL_RETRY_COUNT)
+    private Integer retryCount;
+
     @Column(name = OtpSessionConst.COL_IP_ADDRESS, length = EntityConst.IP_ADDRESS_MAX_LEN)
     private String ipAddress;
 
     @Column(name = OtpSessionConst.COL_USER_AGENT, length = EntityConst.USER_AGENT_MAX_LEN)
     private String userAgent;
+
 
     @Column(name = EntityConst.COL_CREATED_AT)
     private LocalDateTime createdAt;
@@ -74,6 +78,7 @@ public class OtpSessionEntity implements AuditTrackable<OtpSessionEntity>, Clone
         if (createdAt == null) createdAt = LocalDateTime.now();
         if (updatedAt == null) updatedAt = LocalDateTime.now();
         if (status == null) status = OtpSessionStatus.PENDING;
+        if (retryCount == null) retryCount = 0;
     }
 
     @PreUpdate
@@ -124,7 +129,7 @@ public class OtpSessionEntity implements AuditTrackable<OtpSessionEntity>, Clone
     /**
      * Check if the session is expired
      */
-    public boolean isExpired() {
-        return expiresAt != null && expiresAt.isBefore(LocalDateTime.now());
+    public boolean isExpiredNow() {
+        return OtpSessionStatus.EXPIRED.equals(status) || (expiresAt != null && expiresAt.isBefore(LocalDateTime.now()));
     }
 }

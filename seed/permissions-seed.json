@@ -22,7 +22,7 @@
     },
     {
       "id": "ancpnc_management",
-      "name": "ANC/PNC Management",
+      "name": "ANC/PNC",
       "displayOrder": 500
     },
     {
@@ -554,8 +554,8 @@
     },
     {
       "id": "master_data_medical_history_delete",
-      "name": "Delete Medical History Master Data",
-      "description": "Able to delete medical history master data.",
+      "name": "Deactivate Medical History Master Data",
+      "description": "Able to deactivate medical history master data.",
       "groupId": "master_data_medical_history",
       "displayOrder": 4,
       "requires": ["master_data_medical_history_view"]

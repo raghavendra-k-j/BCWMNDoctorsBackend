@@ -3,15 +3,15 @@ package sentia.aryamba.clinic_mgmt.controllers;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.AccountSetupPolicy;
-import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.AccountSetupStatus;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
+import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.*;
+import sentia.aryamba.clinic_mgmt.modules.accountsetup.services.AccountSetupBffService;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.services.AccountSetupHelper;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.services.AccountSetupService;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.services.ConsentAcceptanceService;
@@ -26,13 +26,94 @@ import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 @Slf4j
 @Tag(name = "Account Setup")
 @RequestMapping("/account-setup")
+@Validated
 public class AccountSetupController {
 
     private final ConsentAcceptanceService consentAcceptanceService;
     private final AccountSetupService accountSetupService;
+    private final AccountSetupBffService accountSetupBffService;
     private final CurrentActorService currentActorService;
     private final AccountSetupHelper accountSetupHelper;
     private final RequestMetaDataHelper requestMetaDataHelper;
+
+    @Operation(summary = "Initiate Account Setup")
+    @PostMapping("/init")
+    public ResponseEntity<AccountSetupState> initAccountSetup(
+            HttpServletRequest request,
+            @RequestBody @Valid @NotNull AccountSetupInitReq req
+    ) {
+        RequestMetadata requestMetadata = requestMetaDataHelper.getRequestMetaData(request);
+        AccountSetupState accountSetupState = accountSetupBffService.initAccountSetup(req, requestMetadata);
+        return ResponseEntity.ok(accountSetupState);
+    }
+
+    @Operation(summary = "Resend OTP for Account Setup Verification")
+    @PostMapping("/verification/resend")
+    public ResponseEntity<AccountSetupState> resendVerification(
+            HttpServletRequest request,
+            @RequestBody @Valid @NotNull AccountSetupVerificationResendReq req
+    ) {
+        RequestMetadata requestMetadata = requestMetaDataHelper.getRequestMetaData(request);
+        AccountSetupState accountSetupState = accountSetupBffService.resendVerification(req, requestMetadata);
+        return ResponseEntity.ok(accountSetupState);
+    }
+
+    @Operation(summary = "Verify OTP for Account Setup Verification")
+    @PostMapping("/verification/verify")
+    public ResponseEntity<AccountSetupState> verifyOtp(
+            HttpServletRequest request,
+            @RequestBody @Valid @NotNull AccountSetupVerificationVerifyReq req
+    ) {
+        RequestMetadata requestMetadata = requestMetaDataHelper.getRequestMetaData(request);
+        AccountSetupState accountSetupState = accountSetupBffService.verifyOtp(req, requestMetadata);
+        return ResponseEntity.ok(accountSetupState);
+    }
+
+    @Operation(summary = "Skip Verification for Account Setup")
+    @PostMapping("/verification/skip")
+    public ResponseEntity<AccountSetupState> skipVerification(
+            HttpServletRequest request,
+            @RequestBody @Valid @NotNull AccountSetupVerificationSkipReq req
+    ) {
+        RequestMetadata requestMetadata = requestMetaDataHelper.getRequestMetaData(request);
+        AccountSetupState accountSetupState = accountSetupBffService.skipVerification(req, requestMetadata);
+        return ResponseEntity.ok(accountSetupState);
+    }
+
+    @Operation(summary = "Get Current Account Setup State")
+    @GetMapping("/{accountSetupId}/state")
+    public ResponseEntity<AccountSetupState> getCurrentState(
+            HttpServletRequest request,
+            @PathVariable @NotNull String accountSetupId
+    ) {
+        RequestMetadata requestMetadata = requestMetaDataHelper.getRequestMetaData(request);
+        AccountSetupState accountSetupState = accountSetupBffService.getCurrentState(accountSetupId, requestMetadata);
+        return ResponseEntity.ok(accountSetupState);
+    }
+
+    @Operation(summary = "Set Password for Account Setup")
+    @PostMapping("/{accountSetupId}/password")
+    public ResponseEntity<AccountSetupState> setPassword(
+            HttpServletRequest request,
+            @PathVariable @NotNull String accountSetupId,
+            @RequestBody @Valid @NotNull SetPasswordRequest req
+    ) {
+        RequestMetadata requestMetadata = requestMetaDataHelper.getRequestMetaData(request);
+        AccountSetupState accountSetupState = accountSetupBffService.setPassword(accountSetupId, req, requestMetadata);
+        return ResponseEntity.ok(accountSetupState);
+    }
+
+    @Operation(summary = "Setup Doctor Profile for Account Setup")
+    @PostMapping("/{accountSetupId}/doctor-profile")
+    public ResponseEntity<AccountSetupState> setupDoctorProfile(
+            HttpServletRequest request,
+            @PathVariable @NotNull String accountSetupId,
+            @Valid @ModelAttribute DoctorProfileSetupRequest req
+    ) {
+        RequestMetadata requestMetadata = requestMetaDataHelper.getRequestMetaData(request);
+        AccountSetupState accountSetupState = accountSetupBffService.setupDoctorProfile(accountSetupId, req, requestMetadata);
+        return ResponseEntity.ok(accountSetupState);
+    }
 
     @Operation(summary = "Account Setup Policy")
     @GetMapping("/policy")

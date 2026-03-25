@@ -1,12 +1,17 @@
 package sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity;
 
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
+
 import java.time.LocalDateTime;
 import java.util.Map;
 
 public interface UserEntity {
-    // Email
+
+    UserType getUserType();
+    Long getFacilityId();
     void setEmail(String email);
     String getEmail();
+    String getPhone();
     Boolean getIsEmailVerified();
     void setIsEmailVerified(Boolean isEmailVerified);
     void setEmailVerifiedAt(LocalDateTime emailVerifiedAt);
@@ -40,4 +45,6 @@ public interface UserEntity {
     void setUpdatedBy(String updatedBy);
     void setUpdatedAt(LocalDateTime updatedAt);
     String getFullName();
+
+    String getUserId();
 }
