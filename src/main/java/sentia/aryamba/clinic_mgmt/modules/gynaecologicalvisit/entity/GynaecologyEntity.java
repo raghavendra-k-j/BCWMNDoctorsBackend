@@ -113,15 +113,6 @@ public class GynaecologyEntity  extends AuditableEntity
     @Column(name = GynaecologyConstants.COL_WEIGHT_CHANGE_COMMENTS)
     private String weightChangeComments;
 
-    @Column(name = EntityConst.COL_IS_ACTIVE)
-    private Boolean isActive;
-
-    @Column(name = EntityConst.COL_INACTIVATED_AT)
-    private LocalDateTime inactivatedAt;
-
-    @Column(name = EntityConst.COL_INACTIVATED_REASON)
-    private String inactivatedReason;
-
 
     @Column(name = DBConstants.BasicDateColumns.CREATED_BY)
     private Long createdBy;
