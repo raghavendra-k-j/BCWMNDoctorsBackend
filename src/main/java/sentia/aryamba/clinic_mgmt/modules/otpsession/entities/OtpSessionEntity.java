@@ -57,8 +57,8 @@ public class OtpSessionEntity implements AuditTrackable<OtpSessionEntity>, Clone
     @Column(name = OtpSessionConst.COL_VERIFIED_AT)
     private LocalDateTime verifiedAt;
 
-    @Column(name = OtpSessionConst.COL_RETRY_COUNT)
-    private Integer retryCount;
+    @Column(name = OtpSessionConst.COL_RETRY_COUNT, nullable = false)
+    private Integer retryCount = 0;
 
     @Column(name = OtpSessionConst.COL_IP_ADDRESS, length = EntityConst.IP_ADDRESS_MAX_LEN)
     private String ipAddress;
@@ -66,8 +66,7 @@ public class OtpSessionEntity implements AuditTrackable<OtpSessionEntity>, Clone
     @Column(name = OtpSessionConst.COL_USER_AGENT, length = EntityConst.USER_AGENT_MAX_LEN)
     private String userAgent;
 
-
-    @Column(name = EntityConst.COL_CREATED_AT)
+    @Column(name = EntityConst.COL_CREATED_AT, updatable = false)
     private LocalDateTime createdAt;
 
     @Column(name = EntityConst.COL_UPDATED_AT)

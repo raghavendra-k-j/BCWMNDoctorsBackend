@@ -2,6 +2,8 @@ package sentia.aryamba.clinic_mgmt.modules.session.services;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import sentia.aryamba.clinic_mgmt.modules.authentication.models.LoginReq;
+import sentia.aryamba.clinic_mgmt.modules.authentication.models.LoginRes;
 import sentia.aryamba.clinic_mgmt.modules.session.models.*;
 
 @Service

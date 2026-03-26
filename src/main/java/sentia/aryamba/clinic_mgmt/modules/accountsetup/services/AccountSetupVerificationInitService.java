@@ -5,6 +5,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.validation.annotation.Validated;
@@ -42,6 +43,7 @@ public class AccountSetupVerificationInitService {
      * prepares the OTP target (identifier + channel), creates OTP session + code,
      * and triggers OTP delivery after transaction commit.
      */
+    @Transactional
     public AccountSetupState initVerification(
             @NotNull @Valid AccountSetupVerificationInitReq req,
             @NotNull @Valid RequestMetadata requestMetadata

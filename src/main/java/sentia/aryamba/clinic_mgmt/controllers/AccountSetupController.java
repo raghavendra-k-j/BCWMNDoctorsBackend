@@ -47,6 +47,17 @@ public class AccountSetupController {
         return ResponseEntity.ok(accountSetupState);
     }
 
+    @Operation(summary = "Initiate Verification for Account Setup")
+    @PostMapping("/verification/init")
+    public ResponseEntity<AccountSetupState> initVerification(
+            HttpServletRequest request,
+            @RequestBody @Valid @NotNull AccountSetupVerificationInitReq req
+    ) {
+        RequestMetadata requestMetadata = requestMetaDataHelper.getRequestMetaData(request);
+        AccountSetupState accountSetupState = accountSetupBffService.initVerification(req, requestMetadata);
+        return ResponseEntity.ok(accountSetupState);
+    }
+
     @Operation(summary = "Resend OTP for Account Setup Verification")
     @PostMapping("/verification/resend")
     public ResponseEntity<AccountSetupState> resendVerification(

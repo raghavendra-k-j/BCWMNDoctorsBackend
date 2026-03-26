@@ -11,7 +11,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import sentia.aryamba.clinic_mgmt.modules.authentication.models.AuthPreflightReq;
 import sentia.aryamba.clinic_mgmt.modules.authentication.models.AuthPreflightRes;
+import sentia.aryamba.clinic_mgmt.modules.authentication.models.LoginReq;
+import sentia.aryamba.clinic_mgmt.modules.authentication.models.LoginRes;
 import sentia.aryamba.clinic_mgmt.modules.authentication.services.AuthPreflightService;
+import sentia.aryamba.clinic_mgmt.modules.authentication.services.LoginService;
+import sentia.aryamba.clinic_mgmt.modules.authentication.services.MeService;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.RequestMetaDataHelper;
 import sentia.aryamba.clinic_mgmt.modules.passwordreset.models.ChangePasswordReq;
 import sentia.aryamba.clinic_mgmt.modules.passwordreset.services.ChangePasswordService;
@@ -32,7 +36,8 @@ public class AuthenticationController {
 
     private final StaffAuthService staffAuthService;
     private final PatientAuthService patientAuthService;
-    private final UnifiedAuthService unifiedAuthService;
+    private final LoginService loginService;
+    private final MeService meService;
     private final AuthHelper authHelper;
     private final RequestMetaDataHelper requestMetaDataHelper;
     private final ChangePasswordService changePasswordService;
@@ -40,6 +45,22 @@ public class AuthenticationController {
     private final TokenAuthService tokenAuthService;
     private final ForgetPasswordService forgetPasswordService;
     private final AuthPreflightService authenticationPreflightService;
+
+
+    @Operation(summary = "Auth Preflight")
+    @GetMapping("/auth-preflight")
+    public ResponseEntity<AuthPreflightRes> authPreflightGet(
+            @RequestParam Long facilityId,
+            @RequestParam UserType userType,
+            @RequestParam String identifier
+    ) {
+        AuthPreflightRes res = authenticationPreflightService.preflight(facilityId, userType, identifier);
+        if (res == null) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok(res);
+    }
+
 
     //#region Staff Authentication
 
@@ -139,7 +160,7 @@ public class AuthenticationController {
     @PostMapping("/login")
     public ResponseEntity<LoginRes> login(HttpServletRequest request, @Valid @RequestBody LoginReq req) {
         RequestMetadata metadata = requestMetaDataHelper.getRequestMetaData(request);
-        LoginRes res = unifiedAuthService.login(metadata, req);
+        LoginRes res = loginService.login(metadata, req);
         return ResponseEntity.ok(res);
     }
 
@@ -147,7 +168,7 @@ public class AuthenticationController {
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(HttpServletRequest request) {
         AccessTokenDetails details = authHelper.decodeFromAuthHeader(request);
-        unifiedAuthService.logout(details);
+        loginService.logout(details, details.getUserType());
         return ResponseEntity.noContent().build();
     }
 
@@ -155,7 +176,7 @@ public class AuthenticationController {
     @GetMapping("/me")
     public ResponseEntity<SessionUserRes> getCurrentUser(HttpServletRequest request) {
         AccessTokenDetails details = authHelper.decodeFromAuthHeader(request);
-        SessionUser user = unifiedAuthService.getSessionDetails(details);
+        SessionUser user = meService.getCurrentUser(details, details.getUserType());
         SessionUserRes res = new SessionUserRes();
         res.setUser(user);
         return ResponseEntity.ok(res);
@@ -176,27 +197,6 @@ public class AuthenticationController {
         return ResponseEntity.ok(Collections.singletonMap("exists", exists));
     }
 
-    @Operation(
-            summary = "Auth Preflight",
-            description = "Check if an account exists and returns account status information. Returns 404 if account does not exist.",
-            parameters = {
-                    @Parameter(name = "facilityId", description = "Facility ID", required = true),
-                    @Parameter(name = "userType", description = "User type (STAFF or PATIENT)", required = true),
-                    @Parameter(name = "identifier", description = "Email or phone", required = true)
-            }
-    )
-    @GetMapping("/auth-preflight")
-    public ResponseEntity<AuthPreflightRes> authPreflightGet(
-            @RequestParam Long facilityId,
-            @RequestParam UserType userType,
-            @RequestParam String identifier
-    ) {
-        AuthPreflightRes res = authenticationPreflightService.preflight(facilityId, userType, identifier);
-        if (res == null) {
-            return ResponseEntity.notFound().build();
-        }
-        return ResponseEntity.ok(res);
-    }
 
     //#region Forget Password
     @Operation(

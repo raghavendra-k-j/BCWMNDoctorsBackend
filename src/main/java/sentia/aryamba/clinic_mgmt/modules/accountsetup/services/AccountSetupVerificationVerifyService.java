@@ -5,6 +5,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.entities.AccountSetupEntity;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.exceptions.*;
@@ -38,6 +39,7 @@ public class AccountSetupVerificationVerifyService {
      * Verifies the OTP code submitted by the user.
      * Completes the verification layer if the code is correct.
      */
+    @Transactional
     public AccountSetupState verifyOtp(
             @NotNull @Valid AccountSetupVerificationVerifyReq req,
             @NotNull @Valid RequestMetadata requestMetadata

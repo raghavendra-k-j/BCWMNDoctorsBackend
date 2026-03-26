@@ -5,6 +5,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.validation.annotation.Validated;
@@ -46,6 +47,7 @@ public class AccountSetupVerificationResendService {
      * It validates the existing session is still active, enforces cooldown,
      * generates a new OTP code under the same session, and triggers delivery.
      */
+    @Transactional
     public AccountSetupState resendVerification(
             @NotNull @Valid AccountSetupVerificationResendReq req,
             @NotNull @Valid RequestMetadata requestMetadata

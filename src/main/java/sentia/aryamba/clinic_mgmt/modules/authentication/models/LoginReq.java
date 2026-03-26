@@ -1,4 +1,4 @@
-package sentia.aryamba.clinic_mgmt.modules.session.models;
+package sentia.aryamba.clinic_mgmt.modules.authentication.models;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

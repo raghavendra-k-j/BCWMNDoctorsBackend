@@ -22,6 +22,7 @@ import sentia.aryamba.clinic_mgmt.modules.session.models.RequestMetadata;
 public class AccountSetupBffService {
 
     private final AccountSetupInitService accountSetupInitService;
+    private final AccountSetupVerificationInitService accountSetupVerificationInitService;
     private final AccountSetupVerificationResendService accountSetupVerificationResendService;
     private final AccountSetupVerificationVerifyService accountSetupVerificationVerifyService;
     private final AccountSetupVerificationSkipService accountSetupVerificationSkipService;
@@ -59,6 +60,44 @@ public class AccountSetupBffService {
             throw HttpException.fromError(HttpError.badRequest(
                     ms.get(MAccountSetup.common_account_setup_token_expired_title),
                     ms.get(MAccountSetup.common_account_setup_token_expired_detail)
+            ).withCause(e));
+        } catch (AccountSetupException e) {
+            throw HttpException.fromError(HttpError.badRequest(
+                    ms.get(MAccountSetup.common_account_setup_unknow_error_title),
+                    ms.get(MAccountSetup.common_account_setup_unknow_error_detail)
+            ).withCause(e));
+        }
+    }
+
+    /**
+     * Initiates verification for a verification step (primary or secondary).
+     * Creates a new OTP session and sends OTP to the user.
+     */
+    public AccountSetupState initVerification(
+            @NotNull @Valid AccountSetupVerificationInitReq req,
+            @NotNull RequestMetadata requestMetadata
+    ) {
+        try {
+            return accountSetupVerificationInitService.initVerification(req, requestMetadata);
+        } catch (AccountSetupStepNotMatchException e) {
+            throw HttpException.fromError(HttpError.badRequest(
+                    ms.get(MAccountSetup.common_account_setup_step_mismatch_title),
+                    ms.get(MAccountSetup.common_account_setup_step_mismatch_detail)
+            ).withCause(e));
+        } catch (AccountSetupEntityNotFoundException e) {
+            throw HttpException.fromError(HttpError.notFound(
+                    ms.get(MAccountSetup.common_account_setup_account_not_found_title),
+                    ms.get(MAccountSetup.common_account_setup_account_not_found_detail)
+            ).withCause(e));
+        } catch (AccountSetupEntityExpiredException e) {
+            throw HttpException.fromError(HttpError.badRequest(
+                    ms.get(MAccountSetup.common_account_setup_token_expired_title),
+                    ms.get(MAccountSetup.common_account_setup_token_expired_detail)
+            ).withCause(e));
+        } catch (AccountSetupAlreadyCompletedException e) {
+            throw HttpException.fromError(HttpError.conflict(
+                    ms.get(MAccountSetup.common_account_setup_already_completed_title),
+                    ms.get(MAccountSetup.common_account_setup_already_completed_detail)
             ).withCause(e));
         } catch (AccountSetupException e) {
             throw HttpException.fromError(HttpError.badRequest(

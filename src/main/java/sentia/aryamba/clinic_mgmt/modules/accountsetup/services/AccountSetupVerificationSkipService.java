@@ -5,6 +5,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.entities.AccountSetupEntity;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.exceptions.AccountSetupStepNotMatchException;
@@ -32,6 +33,7 @@ public class AccountSetupVerificationSkipService {
      * Skips the verification step if configuration allows it.
      * Primary verification is never skippable.
      */
+    @Transactional
     public AccountSetupState skipVerification(
             @NotNull @Valid AccountSetupVerificationSkipReq req,
             @NotNull @Valid RequestMetadata requestMetadata
