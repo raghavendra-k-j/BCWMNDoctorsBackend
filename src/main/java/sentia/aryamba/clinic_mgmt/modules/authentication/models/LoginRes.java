@@ -6,14 +6,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.modules.session.models.AuthToken;
-import sentia.aryamba.clinic_mgmt.modules.session.models.PatientSessionUser;
-import sentia.aryamba.clinic_mgmt.modules.session.models.SessionUser;
-import sentia.aryamba.clinic_mgmt.modules.session.models.StaffSessionUser;
 
 /**
  * Unified login response for both Staff and Patient authentication.
- * The user field will contain either StaffSessionUser or PatientSessionUser
- * depending on the userType in the login request.
  * Code Review: COMPLETED
  */
 @Getter

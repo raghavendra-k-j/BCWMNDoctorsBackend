@@ -24,6 +24,9 @@ public class PatientConfig {
     @Value("${auth.patient.logout-all-sessions-on-new-login:false}")
     private boolean logoutAllSessionsOnNewLogin;
 
+    /**
+     * TTL for patient sessions. Default is 24 hours (PT24H).
+     */
     @Value("${auth.patient.session-ttl:PT24H}")
     private Duration sessionTtl;
 

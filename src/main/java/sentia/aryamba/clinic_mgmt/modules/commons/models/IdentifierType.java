@@ -11,5 +11,5 @@ public enum IdentifierType {
     /**
      * Phone number
      */
-    PHONE
+    PHONE;
 }

@@ -38,4 +38,5 @@ public final class LoginSessionConst {
     public static final String CLAIM_USER_ID = "userId";
     public static final String CLAIM_SESSION_ID = "sessionId";
     public static final String CLAIM_SESSION_SECRET = "sessionSecretKey";
+    public static final String CLAIM_STAFF_ROLE_ID = "staffRoleId";
 }

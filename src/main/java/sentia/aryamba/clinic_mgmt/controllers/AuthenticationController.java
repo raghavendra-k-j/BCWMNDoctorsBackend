@@ -9,24 +9,19 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import sentia.aryamba.clinic_mgmt.modules.authentication.models.AuthPreflightReq;
-import sentia.aryamba.clinic_mgmt.modules.authentication.models.AuthPreflightRes;
-import sentia.aryamba.clinic_mgmt.modules.authentication.models.LoginReq;
-import sentia.aryamba.clinic_mgmt.modules.authentication.models.LoginRes;
-import sentia.aryamba.clinic_mgmt.modules.authentication.services.AuthPreflightService;
+import sentia.aryamba.clinic_mgmt.modules.authentication.exceptions.AuthException;
+import sentia.aryamba.clinic_mgmt.modules.authentication.models.*;
+import sentia.aryamba.clinic_mgmt.modules.authentication.services.AuthTokenService;
 import sentia.aryamba.clinic_mgmt.modules.authentication.services.LoginService;
-import sentia.aryamba.clinic_mgmt.modules.authentication.services.MeService;
+import sentia.aryamba.clinic_mgmt.modules.authentication.services.TokenAuthService;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.RequestMetaDataHelper;
 import sentia.aryamba.clinic_mgmt.modules.passwordreset.models.ChangePasswordReq;
 import sentia.aryamba.clinic_mgmt.modules.passwordreset.services.ChangePasswordService;
 import sentia.aryamba.clinic_mgmt.modules.passwordreset.services.ForgetPasswordService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.*;
 import sentia.aryamba.clinic_mgmt.modules.session.models.forget_password.*;
-import sentia.aryamba.clinic_mgmt.modules.session.services.*;
+import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
-
-import java.util.Collections;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/auth")
@@ -34,19 +29,16 @@ import java.util.Map;
 @Tag(name = "Authentication", description = "Unified authentication operations for Staff and Patients")
 public class AuthenticationController {
 
-    private final StaffAuthService staffAuthService;
-    private final PatientAuthService patientAuthService;
     private final LoginService loginService;
-    private final MeService meService;
-    private final AuthHelper authHelper;
     private final RequestMetaDataHelper requestMetaDataHelper;
     private final ChangePasswordService changePasswordService;
     private final CurrentActorService currentActorService;
     private final TokenAuthService tokenAuthService;
     private final ForgetPasswordService forgetPasswordService;
-    private final AuthPreflightService authenticationPreflightService;
+    private final AuthTokenService authTokenService;
 
 
+    //#region Auth Preflight, Login, Logout, Me
     @Operation(summary = "Auth Preflight")
     @GetMapping("/auth-preflight")
     public ResponseEntity<AuthPreflightRes> authPreflightGet(
@@ -54,39 +46,44 @@ public class AuthenticationController {
             @RequestParam UserType userType,
             @RequestParam String identifier
     ) {
-        AuthPreflightRes res = authenticationPreflightService.preflight(facilityId, userType, identifier);
+        AuthPreflightRes res = loginService.preflight(facilityId, userType, identifier);
         if (res == null) {
             return ResponseEntity.notFound().build();
         }
         return ResponseEntity.ok(res);
     }
 
-
-    //#region Staff Authentication
-
-    @Operation(summary = "Staff Login", description = "Authenticate staff member and create a session")
-    @PostMapping("/staff/login")
-    public ResponseEntity<StaffLoginRes> staffLogin(HttpServletRequest request, @Valid @RequestBody StaffLoginReq req) {
-        RequestMetadata metadata = requestMetaDataHelper.getRequestMetaData(request);
-        StaffLoginRes res = staffAuthService.login(metadata, req);
+    @Operation(summary = "Login")
+    @PostMapping("/login")
+    public ResponseEntity<LoginRes> login(HttpServletRequest request, @Valid @RequestBody LoginReq req) {
+        RequestMetadata requestMetaData = requestMetaDataHelper.getRequestMetaData(request);
+        LoginRes res = null;
+        try {
+            res = loginService.login(requestMetaData, req);
+        } catch (AuthException e) {
+            throw new RuntimeException(e);
+        }
         return ResponseEntity.ok(res);
     }
 
-    @Operation(summary = "Staff Logout", description = "End the current staff session")
-    @PostMapping("/staff/logout")
-    public ResponseEntity<Void> staffLogout(HttpServletRequest request) {
-        AccessTokenDetails details = authHelper.decodeFromAuthHeader(request);
-        staffAuthService.logout(details);
-        return ResponseEntity.noContent().build();
+    @Operation(summary = "Get Current User", description = "Return current session details")
+    @GetMapping("/me")
+    public ResponseEntity<SessionUserRes> getCurrentUser(HttpServletRequest request) {
+        CurrentActor currentActor = currentActorService.requireActorFromRequest(request);
+        SessionUser userRes = loginService.getCurrentUser(currentActor);
+        SessionUserRes response = new SessionUserRes(userRes);
+        return ResponseEntity.ok(response);
     }
 
-    @Operation(summary = "Get Current Staff", description = "Return current staff session details")
-    @GetMapping("/staff/me")
-    public ResponseEntity<StaffSessionUser> getCurrentStaff(HttpServletRequest request) {
-        AccessTokenDetails details = authHelper.decodeFromAuthHeader(request);
-        StaffSessionUser user = staffAuthService.getSessionDetails(details);
-        return ResponseEntity.ok(user);
+    @Operation(summary = "Logout")
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(HttpServletRequest request) {
+        AccessTokenDetails accessTokenDetails = authTokenService.decodeFromAuthHeader(request.getHeader("Authorization"));
+        loginService.logout(accessTokenDetails.getSessionId());
+        return ResponseEntity.noContent().build();
     }
+    //#endregion
+
 
     @Operation(summary = "Change Staff Password", description = "Change password for the currently logged-in staff member")
     @PostMapping("/staff/change-password")
@@ -96,33 +93,6 @@ public class AuthenticationController {
         return ResponseEntity.noContent().build();
     }
 
-    //#endregion
-
-    //#region Patient Authentication
-
-    @Operation(summary = "Patient Login", description = "Authenticate patient and create a session")
-    @PostMapping("/patient/login")
-    public ResponseEntity<PatientLoginRes> patientLogin(HttpServletRequest request, @Valid @RequestBody PatientLoginReq req) {
-        RequestMetadata metadata = requestMetaDataHelper.getRequestMetaData(request);
-        PatientLoginRes res = patientAuthService.login(metadata, req);
-        return ResponseEntity.ok(res);
-    }
-
-    @Operation(summary = "Patient Logout", description = "End the current patient session")
-    @PostMapping("/patient/logout")
-    public ResponseEntity<Void> patientLogout(HttpServletRequest request) {
-        AccessTokenDetails details = authHelper.decodeFromAuthHeader(request);
-        patientAuthService.logout(details);
-        return ResponseEntity.noContent().build();
-    }
-
-    @Operation(summary = "Get Current Patient", description = "Return current patient session details")
-    @GetMapping("/patient/me")
-    public ResponseEntity<PatientSessionUser> getCurrentPatient(HttpServletRequest request) {
-        AccessTokenDetails details = authHelper.decodeFromAuthHeader(request);
-        PatientSessionUser user = patientAuthService.getSessionDetails(details);
-        return ResponseEntity.ok(user);
-    }
 
     @Operation(summary = "Change Patient Password", description = "Change password for the currently logged-in patient")
     @PostMapping("/patient/change-password")
@@ -135,7 +105,6 @@ public class AuthenticationController {
     //#endregion
 
     //#region Token Authentication
-
     @Operation(summary = "Staff Token Login")
     @PostMapping("/staff/token-login")
     public ResponseEntity<StaffLoginRes> staffTokenLogin(HttpServletRequest request, @Valid @RequestBody TokenLoginReq req) {
@@ -151,51 +120,7 @@ public class AuthenticationController {
         PatientLoginRes res = tokenAuthService.loginPatientWithToken(metadata, req);
         return ResponseEntity.ok(res);
     }
-
     //#endregion
-
-    //#region Unified Authentication
-
-    @Operation(summary = "Login", description = "Authenticate staff or patient and create a session")
-    @PostMapping("/login")
-    public ResponseEntity<LoginRes> login(HttpServletRequest request, @Valid @RequestBody LoginReq req) {
-        RequestMetadata metadata = requestMetaDataHelper.getRequestMetaData(request);
-        LoginRes res = loginService.login(metadata, req);
-        return ResponseEntity.ok(res);
-    }
-
-    @Operation(summary = "Logout", description = "End the current session")
-    @PostMapping("/logout")
-    public ResponseEntity<Void> logout(HttpServletRequest request) {
-        AccessTokenDetails details = authHelper.decodeFromAuthHeader(request);
-        loginService.logout(details, details.getUserType());
-        return ResponseEntity.noContent().build();
-    }
-
-    @Operation(summary = "Get Current User", description = "Return current session details")
-    @GetMapping("/me")
-    public ResponseEntity<SessionUserRes> getCurrentUser(HttpServletRequest request) {
-        AccessTokenDetails details = authHelper.decodeFromAuthHeader(request);
-        SessionUser user = meService.getCurrentUser(details, details.getUserType());
-        SessionUserRes res = new SessionUserRes();
-        res.setUser(user);
-        return ResponseEntity.ok(res);
-    }
-
-    //#endregion
-
-    @Operation(summary = "Check Identifier", description = "Check if an identifier exists for a given user type")
-    @PostMapping("/check-identifier")
-    public ResponseEntity<Map<String, Boolean>> checkIdentifier(@Valid @RequestBody AuthPreflightReq req) {
-        boolean exists = false;
-        if (req.getUserType() == UserType.STAFF) {
-            exists = staffAuthService.doesIdentifierExist(req.getFacilityId(), req.getIdentifier());
-        } else if (req.getUserType() == UserType.PATIENT) {
-            exists = patientAuthService.doesIdentifierExist(req.getFacilityId(), req.getIdentifier());
-        }
-
-        return ResponseEntity.ok(Collections.singletonMap("exists", exists));
-    }
 
 
     //#region Forget Password

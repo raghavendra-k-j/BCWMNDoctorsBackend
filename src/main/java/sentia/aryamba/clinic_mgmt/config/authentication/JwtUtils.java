@@ -15,44 +15,27 @@ import java.util.function.Function;
 
 @Component
 public class JwtUtils {
+
     @Value("${jwt.accessTokenExpireTimeInMs}")
     private long accessTokenExpireTime;
 
     @Value("${jwt.refreshTokenExpireTimeInMs}")
     private long refreshTokenExpireTime;
+
     @Value("${jwt.secret}")
     private String secretKey;
-
 
     private SecretKey getSigningKey() {
         byte[] keyBytes = Base64.getDecoder().decode(secretKey);
         return Keys.hmacShaKeyFor(keyBytes);
     }
 
-    public String generateAccessToken(String username, Map<String, Object> extraClaims) {
-        return buildToken(username, extraClaims, accessTokenExpireTime);
-    }
-
-    public String generateRefreshToken(String username) {
-        return buildToken(username, Map.of("type", "refresh"), refreshTokenExpireTime);
-    }
-
-    private String buildToken(String username, Map<String, Object> extraClaims, long expiration) {
-        return Jwts.builder()
-                   .setClaims(extraClaims)
-                   .setSubject(username)
-                   .setIssuedAt(new Date(System.currentTimeMillis()))
-                   .setExpiration(new Date(System.currentTimeMillis() + expiration))
-                   .signWith(getSigningKey(), SignatureAlgorithm.HS256)
-                   .compact();
-    }
-
     public boolean validateToken(String token) {
         try {
             Jwts.parserBuilder()
-                .setSigningKey(getSigningKey())
-                .build()
-                .parseClaimsJws(token);
+                    .setSigningKey(getSigningKey())
+                    .build()
+                    .parseClaimsJws(token);
             return true;
         } catch (Exception e) {
             return false;
@@ -65,10 +48,10 @@ public class JwtUtils {
 
     private <T> T getClaim(String token, Function<Claims, T> claimsResolver) {
         final Claims claims = Jwts.parserBuilder()
-                                  .setSigningKey(getSigningKey())
-                                  .build()
-                                  .parseClaimsJws(token)
-                                  .getBody();
+                .setSigningKey(getSigningKey())
+                .build()
+                .parseClaimsJws(token)
+                .getBody();
         return claimsResolver.apply(claims);
     }
 }

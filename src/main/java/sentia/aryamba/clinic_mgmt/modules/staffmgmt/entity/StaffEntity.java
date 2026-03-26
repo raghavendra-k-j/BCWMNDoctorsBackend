@@ -203,7 +203,7 @@ public class StaffEntity extends AbstractNotifiableData implements AuditTrackabl
 
     @Override
     public UserType getUserType() {
-        return UserType.PATIENT;
+        return UserType.STAFF;
     }
 
     public String getFullName() {

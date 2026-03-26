@@ -1,4 +1,4 @@
-package sentia.aryamba.clinic_mgmt.modules.session.models;
+package sentia.aryamba.clinic_mgmt.modules.authentication.models;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -16,7 +16,6 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 @AllArgsConstructor
 @NoArgsConstructor
 public class PatientSessionUser implements SessionUser {
-
     private String patientId;
     private UserType userType = UserType.PATIENT;
     private String salutation;
@@ -24,12 +23,8 @@ public class PatientSessionUser implements SessionUser {
     private String email;
     private String phone;
     private String profilePictureUrl;
-
-    private ConsentAcceptance consentAcceptance;
-    private PasswordChangeRequirement passwordChangeRequirement;
-
+    private Boolean consentAccepted;
     private Boolean isPhoneVerified;
     private Boolean isEmailVerified;
     private Boolean accountSetupCompleted;
-    private Boolean onboardingCompleted;
 }

@@ -1,4 +1,4 @@
-package sentia.aryamba.clinic_mgmt.modules.session.models;
+package sentia.aryamba.clinic_mgmt.modules.authentication.models;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;

@@ -5,27 +5,25 @@ import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
-import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
-import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
-import sentia.aryamba.clinic_mgmt.i18n.MIdentityAccess;
-import sentia.aryamba.clinic_mgmt.modules.commons.models.IdentifierType;
+import sentia.aryamba.clinic_mgmt.modules.authentication.exceptions.*;
+import sentia.aryamba.clinic_mgmt.modules.authentication.models.*;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
-import sentia.aryamba.clinic_mgmt.modules.session.models.AccessTokenDetails;
-import sentia.aryamba.clinic_mgmt.modules.authentication.models.LoginReq;
-import sentia.aryamba.clinic_mgmt.modules.authentication.models.LoginRes;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.RequestMetadata;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RoleEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.UserEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.RoleRepo;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 
 /**
  * Unified login service for both staff and patient authentication.
- * <p>
- * Routes to appropriate handler based on userType in request.
- * Supports email or phone identifiers only.
  */
 @Service
 @Slf4j
@@ -33,91 +31,105 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 @RequiredArgsConstructor
 public class LoginService {
 
-    private final LoginHelper loginHelper;
-    private final LoginDtoBuilder dtoBuilder;
-    private final AppMessageSource ms;
+    private final AuthHelperService authHelperService;
+    private final StaffRepo staffRepo;
+    private final RoleRepo roleRepo;
+    private final PatientRepo patientRepo;
+    private final AuthDtoBuilder authDtoBuilder;
 
-    // ========================================
-    // Public API
-    // ========================================
+    //#region Auth Preflight
+
+    /**
+     * Performs auth preflight check.
+     * Checks if an account exists and returns account status information.
+     *
+     * @return null if account not found, AuthPreflightRes with status if account exists
+     */
+    @Transactional(readOnly = true)
+    public AuthPreflightRes preflight(@NotNull Long facilityId, @NotNull UserType userType, @NotNull String identifier) {
+        try {
+            ActiveUserRes activeUserRes = authHelperService.findActiveUserByIdentifierAndType(facilityId, userType, identifier);
+            return new AuthPreflightRes(Boolean.TRUE.equals(activeUserRes.getUserEntity().getAccountSetupCompleted()), true);
+        } catch (AccountNotFoundException e) {
+            return null;
+        } catch (AccountInactiveException e) {
+            return new AuthPreflightRes(Boolean.TRUE.equals(e.getUserEntity().getAccountSetupCompleted()), false);
+        } catch (AccountRoleInactiveException e) {
+            return new AuthPreflightRes(Boolean.TRUE.equals(e.getUserEntity().getAccountSetupCompleted()), false);
+        }
+    }
+    //#endregion
+
+    //#region Login
 
     /**
      * Unified login for both staff and patients.
      *
-     * @param metadata request metadata (IP, User-Agent)
-     * @param req      login request with credentials and userType
+     * @param req             login request with credentials and userType
+     * @param requestMetadata request metadata (IP, User-Agent)
      * @return LoginRes containing user details and auth token
      */
-    @Transactional
-    public LoginRes login(@Valid @NotNull RequestMetadata metadata, @NotNull @Valid LoginReq req) {
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public LoginRes login(
+            @NotNull @Valid RequestMetadata requestMetadata,
+            @NotNull @Valid LoginReq req
+    ) throws AuthException {
+        // Trim all string
         StringTrimmer.trimAllStringsToNull(req);
+        StringTrimmer.trimAllStringsToNull(requestMetadata);
 
-        if (UserType.STAFF.equals(req.getUserType())) {
-            return handleStaffLogin(metadata, req);
-        } else if (UserType.PATIENT.equals(req.getUserType())) {
-            return handlePatientLogin(metadata, req);
+        // Find active user by identifier and type
+        ActiveUserRes activeUserRes = authHelperService.findActiveUserByIdentifierAndType(req.getFacilityId(), req.getUserType(), req.getIdentifier());
+
+        UserEntity userEntity = activeUserRes.getUserEntity();
+
+        // Validate password
+        String planPassword = req.getPassword();
+        String hashedPassword = userEntity.getPasswordHash();
+        boolean isMatch = authHelperService.isPasswordMatch(planPassword, hashedPassword);
+        if (!isMatch) {
+            throw new AccountIncorrectPasswordException();
         }
 
-        throw new IllegalArgumentException("Unsupported user type: " + req.getUserType());
+        // Create auth token and session
+        return authHelperService.createLoginSession(userEntity, activeUserRes.getRoleEntity(), req.getIdentifier(), requestMetadata);
     }
+    //#endregion
+
+    //#region Logout
 
     /**
      * Ends the current session.
+     **/
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void logout(@NotNull Long sessionId) {
+        authHelperService.expireLoginSession(sessionId);
+        log.debug("User logged out: sessionId={}", sessionId);
+    }
+    //#endregion
+
+    //#region Me
+
+    /**
+     * Gets the current session user details.
      *
-     * @param details  access token details from JWT
-     * @param userType type of user (STAFF or PATIENT)
+     * @return SessionUser containing user details
      */
-    @Transactional
-    public void logout(AccessTokenDetails details, UserType userType) {
-        loginHelper.logoutSession(details, userType);
-        log.info("User logged out: type={}, userId={}", userType, details.getUserId());
+    @Transactional(readOnly = true)
+    public SessionUser getCurrentUser(@NotNull CurrentActor currentActor) {
+        UserType userType = currentActor.getType();
+        String userId = currentActor.getActorId();
+        if (UserType.STAFF.equals(userType)) {
+            Long staffId = Long.parseLong(userId);
+            StaffEntity staff = staffRepo.findById(staffId).orElseThrow();
+            RoleEntity role = roleRepo.findByFacilityIdAndRoleId(staff.getFacilityId(), staff.getRoleId()).orElseThrow();
+            return authDtoBuilder.buildStaffSessionUser(staff, role);
+        } else if (UserType.PATIENT.equals(userType)) {
+            PatientEntity patient = patientRepo.findById(userId).orElseThrow();
+            return authDtoBuilder.buildPatientSessionUser(patient);
+        } else {
+            throw new IllegalArgumentException("Unsupported user type: " + userType);
+        }
     }
-
-    // ========================================
-    // Private Handlers
-    // ========================================
-
-    /**
-     * Handles staff-specific login flow.
-     */
-    private LoginRes handleStaffLogin(RequestMetadata metadata, LoginReq req) {
-        IdentifierType identifierType = loginHelper.getIdentifierType(req.getIdentifier());
-
-        StaffEntity staff = loginHelper.findStaffByIdentifier(req.getFacilityId(), req.getIdentifier())
-                .orElseThrow(() -> HttpException.unauthorized(
-                        ms.get(MIdentityAccess.login_failed_title),
-                        ms.get(MIdentityAccess.invalid_credentials_detail, identifierType.name().toLowerCase())
-                ));
-
-        RoleEntity role = loginHelper.validateStaffActive(staff);
-        loginHelper.validatePassword(req.getPassword(), staff.getPasswordHash(), identifierType);
-
-        var session = loginHelper.createStaffSession(metadata, req.getIdentifier(), staff);
-        LoginRes response = dtoBuilder.buildLoginRes(staff, role, session);
-
-        log.info("Staff login successful: staffId={}, facilityId={}", staff.getStaffId(), req.getFacilityId());
-        return response;
-    }
-
-    /**
-     * Handles patient-specific login flow.
-     */
-    private LoginRes handlePatientLogin(RequestMetadata metadata, LoginReq req) {
-        IdentifierType identifierType = loginHelper.getIdentifierType(req.getIdentifier());
-
-        PatientEntity patient = loginHelper.findPatientByIdentifier(req.getFacilityId(), req.getIdentifier())
-                .orElseThrow(() -> HttpException.unauthorized(
-                        ms.get(MIdentityAccess.login_failed_title),
-                        ms.get(MIdentityAccess.invalid_credentials_detail, identifierType.name().toLowerCase())
-                ));
-
-        loginHelper.validatePatientActive(patient);
-        loginHelper.validatePassword(req.getPassword(), patient.getPasswordHash(), identifierType);
-
-        var session = loginHelper.createPatientSession(metadata, req.getIdentifier(), patient);
-        LoginRes response = dtoBuilder.buildLoginRes(patient, session);
-
-        log.info("Patient login successful: patientId={}, facilityId={}", patient.getPatientId(), req.getFacilityId());
-        return response;
-    }
+    //#endregion
 }

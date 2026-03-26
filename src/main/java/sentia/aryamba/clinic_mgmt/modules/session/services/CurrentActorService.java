@@ -7,6 +7,8 @@ import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MIdentityAccess;
+import sentia.aryamba.clinic_mgmt.modules.authentication.services.AuthDtoBuilder;
+import sentia.aryamba.clinic_mgmt.modules.authentication.services.AuthTokenService;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.session.entities.LoginSessionEntity;
@@ -32,16 +34,15 @@ public class CurrentActorService {
     private final PatientRepo patientRepo;
     private final StaffRepo staffRepo;
     private final RoleRepo roleRepo;
-    private final SessionUserService sessionUserService;
+    private final AuthDtoBuilder authDtoBuilder;
     private final AppMessageSource ms;
-    private final AccessTokenEnricher accessTokenEnricher;
 
     /**
      * @deprecated Use {@link #requireStaffFromRequest(HttpServletRequest)} instead.
      */
     @Deprecated
     public CurrentStaff requireFromRequest(HttpServletRequest request) {
-                return requireStaffFromRequest(request);
+        return requireStaffFromRequest(request);
     }
 
     /**
@@ -166,13 +167,7 @@ public class CurrentActorService {
 
         AccessTokenDetails details;
         try {
-            details = authTokenService.decode(token);
-
-            if(!details.isPatient()) {
-                details = accessTokenEnricher.enrichWithRole(details);
-                // ✅ Now you have role
-                details.getStaffRole();
-            }
+            details = authTokenService.decodeFromAuthHeader("Bearer " + token);
         } catch (IllegalArgumentException ex) {
             return null;
         }
@@ -208,8 +203,7 @@ public class CurrentActorService {
 
         if (tokenDetails.isSuperAdmin()) {
             return buildCurrentSuperAdmin(tokenDetails, session);
-        }
-        else if (tokenDetails.isStaff()) {
+        } else if (tokenDetails.isStaff()) {
             return buildCurrentStaff(tokenDetails, session);
         } else if (tokenDetails.isPatient()) {
             return buildCurrentPatient(tokenDetails, session);
@@ -231,8 +225,6 @@ public class CurrentActorService {
         }
         return switch (reason) {
             case LOGGED_IN_ELSEWHERE -> ms.get(MIdentityAccess.session_logged_out_elsewhere_detail);
-            case ADMIN_TERMINATED -> ms.get(MIdentityAccess.session_inactive_detail);
-            case SECURITY_INVALIDATION -> ms.get(MIdentityAccess.session_mismatch_detail);
             case USER_LOGOUT, SESSION_EXPIRED -> ms.get(MIdentityAccess.session_inactive_detail);
         };
     }
@@ -258,7 +250,7 @@ public class CurrentActorService {
             throw HttpException.unauthorized(ms.get(MIdentityAccess.access_denied_title), ms.get(MIdentityAccess.facility_mismatch_detail));
         }
 
-        return sessionUserService.buildCurrentStaff(staff, role);
+        return authDtoBuilder.buildCurrentStaff(staff, role);
     }
 
     private CurrentPatient buildCurrentPatient(AccessTokenDetails tokenDetails, LoginSessionEntity session) {
@@ -266,7 +258,7 @@ public class CurrentActorService {
             throw HttpException.unauthorized(ms.get(MIdentityAccess.session_invalid_title), ms.get(MIdentityAccess.session_type_expected_patient_detail));
         }
 
-        PatientEntity patient = patientRepo.findById(tokenDetails.getUserId().toString()).orElseThrow(() -> HttpException.unauthorized(ms.get(MIdentityAccess.login_failed_title), ms.get(MIdentityAccess.patient_not_found_detail)));
+        PatientEntity patient = patientRepo.findById(tokenDetails.getUserId()).orElseThrow(() -> HttpException.unauthorized(ms.get(MIdentityAccess.login_failed_title), ms.get(MIdentityAccess.patient_not_found_detail)));
 
         if (Boolean.FALSE.equals(patient.getIsActive())) {
             throw HttpException.unauthorized(ms.get(MIdentityAccess.login_failed_title), ms.get(MIdentityAccess.patient_inactive_detail));
@@ -276,7 +268,7 @@ public class CurrentActorService {
             throw HttpException.unauthorized(ms.get(MIdentityAccess.access_denied_title), ms.get(MIdentityAccess.facility_mismatch_detail));
         }
 
-        return sessionUserService.buildCurrentPatient(patient);
+        return authDtoBuilder.buildCurrentPatient(patient);
     }
 
     private CurrentStaff buildCurrentSuperAdmin(AccessTokenDetails tokenDetails, LoginSessionEntity session) {
@@ -284,7 +276,7 @@ public class CurrentActorService {
             throw HttpException.unauthorized(ms.get(MIdentityAccess.session_invalid_title), ms.get(MIdentityAccess.session_type_expected_staff_detail));
         }
 
-        StaffEntity staff = staffRepo.findByStaffIdAndRoleId(Long.parseLong(tokenDetails.getUserId()),4).orElseThrow(() -> HttpException.unauthorized(ms.get(MIdentityAccess.login_failed_title), ms.get(MIdentityAccess.staff_not_found_detail)));
+        StaffEntity staff = staffRepo.findByStaffIdAndRoleId(Long.parseLong(tokenDetails.getUserId()), 4).orElseThrow(() -> HttpException.unauthorized(ms.get(MIdentityAccess.login_failed_title), ms.get(MIdentityAccess.staff_not_found_detail)));
 
         if (Boolean.FALSE.equals(staff.getIsActive())) {
             throw HttpException.unauthorized(ms.get(MIdentityAccess.login_failed_title), ms.get(MIdentityAccess.staff_inactive_detail));
@@ -300,7 +292,7 @@ public class CurrentActorService {
             throw HttpException.unauthorized(ms.get(MIdentityAccess.access_denied_title), ms.get(MIdentityAccess.facility_mismatch_detail));
         }
 
-        return sessionUserService.buildCurrentStaff(staff, role);
+        return authDtoBuilder.buildCurrentStaff(staff, role);
     }
 
 }
