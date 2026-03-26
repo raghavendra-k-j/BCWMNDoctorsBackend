@@ -46,7 +46,7 @@ WHERE a.doctorId = :doctorId
   AND :endTime > a.startTime
  AND (a.availabilityId IS NULL OR a.availabilityId = 0 OR a.availabilityId != :availabilityId)
 """)*/
-    @Query(value = """
+   /* @Query(value = """
     SELECT *
     FROM doctor_availability a
     WHERE a.doctor_id = :doctorId
@@ -54,8 +54,19 @@ WHERE a.doctorId = :doctorId
     AND ( ( :startDateTime between   CONCAT(a.davl_effective_from, ' ', a.davl_start_time)
     and CONCAT(a.davl_effective_to , ' ', a.davl_end_time) )
     OR ( :endDateTime between CONCAT(a.davl_effective_from, ' ', a.davl_start_time)
-    and CONCAT(a.davl_effective_to , ' ', a.davl_end_time) )) AND
-            ( :availabilityId IS NULL OR a.doctor_availability_id <> null)
+    and CONCAT(a.davl_effective_to , ' ', a.davl_end_time) ))
+    AND  ( :availabilityId IS NULL OR a.doctor_availability_id <> null)
+   """ , nativeQuery = true)*/
+  @Query(value = """
+    SELECT *
+    FROM doctor_availability a
+    WHERE a.doctor_id = :doctorId
+    AND a.is_active = 1
+    AND (
+            CONCAT(a.davl_effective_from, ' ', a.davl_start_time) < :endDateTime
+                   AND CONCAT(a.davl_effective_to, ' ', a.davl_end_time) > :startDateTime
+               )
+    AND  ( :availabilityId IS NULL OR a.doctor_availability_id <> null)
    """ , nativeQuery = true)
     List<DoctorAvailability> findOverlappingAvailabilities(
             @Param("doctorId") Long doctorId,
@@ -80,6 +91,28 @@ WHERE a.doctorId = :doctorId
     List<DoctorAvailability> findByAvailabilityIdGreaterThanAndDoctorIdAndIsActiveTrue(Long availabilityId, Long doctorId);
 
     DoctorAvailability findByDoctorIdAndAvailabilityIdAndIsActiveTrue(Long doctorId, Long availabilityId);
+
+    @Query("""
+    SELECT da
+    FROM DoctorAvailability da
+    WHERE da.isActive = true
+    AND (
+        NOT EXISTS (
+            SELECT 1
+            FROM TimeslotsMetadataEntity tm
+            WHERE tm.lastGeneratedAvailabilityId = da.availabilityId
+              AND tm.isActive = true
+        )
+        OR EXISTS (
+            SELECT 1
+            FROM TimeslotsMetadataEntity tm
+            WHERE tm.lastGeneratedAvailabilityId = da.availabilityId
+              AND tm.isActive = true
+              AND da.effectiveTo <> tm.endDate 
+        )
+    )
+""")
+    List<DoctorAvailability> findAvailabilityForSlotGeneration();
 
 //    List<DoctorAvailability> findByAvailabilityIdGreaterThanAndDoctorIdAndIsActiveTrue(Long maxAvailabilityId, Long doctorId);
 }

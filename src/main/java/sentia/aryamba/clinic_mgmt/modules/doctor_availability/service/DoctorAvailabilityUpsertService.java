@@ -147,8 +147,11 @@ public class DoctorAvailabilityUpsertService {
 
     private HttpError performUniquenessValidation(DoctorAvailabilityUpsertReq req) {
 
+        LocalDateTime startDateTime = req.getEffectiveFrom().atTime(req.getStartTime());
+        LocalDateTime endDateTime = req.getEffectiveTo().atTime(req.getEndTime());
+
         List<DoctorAvailability> existingAvailability = doctorAvailabilityRepository
-                .findOverlappingAvailabilities(req.getDoctorId(), req.getEffectiveFrom().atTime(req.getStartTime()), req.getEffectiveTo().atTime(req.getEndTime()),  req.getDoctorAvailabilityId());
+                .findOverlappingAvailabilities(req.getDoctorId(),startDateTime , endDateTime,  req.getDoctorAvailabilityId());
 
         if (existingAvailability != null && existingAvailability.size() > 0) {
             boolean dayConflict = existingAvailability.stream().anyMatch(existing ->

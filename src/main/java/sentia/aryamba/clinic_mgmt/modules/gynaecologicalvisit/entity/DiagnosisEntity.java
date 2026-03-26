@@ -3,6 +3,7 @@ package sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.entity;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
+import sentia.aryamba.clinic_mgmt.constants.EntityConst;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
@@ -65,6 +66,15 @@ public class DiagnosisEntity extends AuditableEntity
     @Column(name = DiagnosisConstants.NOTES)
     private String notes;
 
+    @Column(name = EntityConst.COL_IS_ACTIVE)
+    private Boolean isActive;
+
+    @Column(name = EntityConst.COL_INACTIVATED_AT)
+    private LocalDateTime inactivatedAt;
+
+    @Column(name = EntityConst.COL_INACTIVATED_REASON)
+    private String inactivatedReason;
+
     @Column(name = "created_by")
     private Long createdBy;
 
@@ -82,6 +92,8 @@ public class DiagnosisEntity extends AuditableEntity
     protected void onCreate() {
         if (createdAt == null) createdAt = LocalDateTime.now();
         if (updatedAt == null) updatedAt = LocalDateTime.now();
+        if (isActive == null) isActive = Boolean.TRUE;
+
     }
 
     // ---------- Audit ----------

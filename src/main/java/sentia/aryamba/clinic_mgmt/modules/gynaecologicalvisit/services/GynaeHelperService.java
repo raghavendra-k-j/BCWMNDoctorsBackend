@@ -5,19 +5,27 @@ import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.context.GynaecologyVisitUpsertContext;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.entity.*;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models.*;
+import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.repository.DiagnosisRepository;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.InvestigationHistoryEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.PrescriptionDetailsEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.InvestigationReq;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.PrescriptionDetailsDTO;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.PrescriptionReq;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.PrescriptionDetailsRepository;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 
 import java.time.LocalDate;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
 public class GynaeHelperService {
+
+    private final DiagnosisRepository diagnosisRepository;
+    private final PrescriptionDetailsRepository prescriptionDetailsRepository;
 
 
     VisitHeaderEntity buildVisitHeaderEntity(VisitHeaderReq req, GynaecologyVisitUpsertContext ctx) {
@@ -186,7 +194,7 @@ public class GynaeHelperService {
             diagnosisFollowupEntity.setTreatment(req.getTreatment());
             diagnosisFollowupEntity.setNotes(req.getNotes());
             diagnosisFollowupEntity.setUpdatedBy(actor.getId());
-            ;
+
 
             return diagnosisFollowupEntity;
         }).toList();
@@ -334,5 +342,119 @@ public class GynaeHelperService {
         }).toList();
     }
 
+
+    public DiagnosisDetails buildDiagnosisFromId(String patientId, Long visitDiagnosisId) {
+        if (patientId  == null || visitDiagnosisId == null) {
+            return null;
+        }
+        DiagnosisEntity diagnosisEntity = diagnosisRepository.findByPatientIdAndVisitDiagnosisIdAndIsActiveTrue(patientId,visitDiagnosisId);
+        return buildDiagnosisDetailsFromEntity(diagnosisEntity);
+    }
+
+
+    public DiagnosisDetails buildDiagnosisDetailsFromEntity(DiagnosisEntity entity) {
+        if (entity == null) {
+            return null;
+        }
+        DiagnosisDetails details = new DiagnosisDetails();
+
+        // IDs
+        details.setVisitDiagnosisId(entity.getVisitDiagnosisId());
+        details.setPatientId(entity.getPatientId());
+        details.setVisitType(entity.getVisitType());
+
+        // Basic Info
+        details.setVisitId(entity.getVisitId());
+        details.setDiagCode(entity.getDiagCode());
+        details.setDiagnosisName(entity.getDiagnosisName());
+        details.setDiagnosisTreatment(entity.getDiagnosisTreatment());
+        details.setDiagnosisInitialStatus(entity.getDiagnosisInitialStatus());
+        details.setNotes(entity.getNotes());
+
+        // Contact Details
+        details.setDiagnosisFinalStatus(entity.getDiagnosisFinalStatus());
+        details.setDiagnosisFinalVisitId(entity.getDiagnosisFinalVisitId());
+        details.setDiagnosisResolvedDate(entity.getDiagnosisResolvedDate());
+        details.setIcdCode(entity.getIcdCode());
+
+        // Status
+      /*  details.setIsActive(entity.getIsActive());
+        details.setInactivatedAt(entity.getInactivatedAt());
+        details.setInactivatedReason(entity.getInactivatedReason());*/
+
+        // Audit Info
+        details.setCreatedAt(entity.getCreatedAt());
+        details.setUpdatedAt(entity.getUpdatedAt());
+
+        Long createdById = entity.getCreatedBy();
+        Long updatedById = entity.getUpdatedBy();
+
+        Set<Long> actorIds = new HashSet<>(2);
+        if (createdById != null) actorIds.add(createdById);
+        if (updatedById != null) actorIds.add(updatedById);
+       /* var actors = staffActorService.findAllByIds(actorIds);
+
+        details.setCreator(createdById != null ? actors.get(createdById) : null);
+        details.setUpdater(updatedById != null ? actors.get(updatedById) : null);
+*/
+        return details;
+    }
+
+
+    public PrescriptionDetailsDTO buildPrescriptionFromId(String patientId, Integer visitDiagnosisId) {
+        if (patientId  == null || visitDiagnosisId == null) {
+            return null;
+        }
+        PrescriptionDetailsEntity diagnosisEntity = prescriptionDetailsRepository.findByPatientIdAndPresscriptionIdAndIsActiveTrue(patientId,visitDiagnosisId);
+        return buildPrescriptionDetailsFromEntity(diagnosisEntity);
+    }
+
+
+    public PrescriptionDetailsDTO buildPrescriptionDetailsFromEntity(PrescriptionDetailsEntity entity) {
+        if (entity == null) {
+            return null;
+        }
+        PrescriptionDetailsDTO details = new PrescriptionDetailsDTO();
+
+        // IDs
+        details.setPresscriptionId(entity.getPresscriptionId());
+        details.setPatientId(entity.getPatientId());
+        details.setVisitType(entity.getVisitType());
+
+        // Basic Info
+        details.setVisitId(entity.getVisitId());
+        details.setNoteId(entity.getNoteId());
+        details.setUrl(entity.getUrl());
+        details.setMedName(entity.getMedName());
+        details.setMeanTime(entity.getMeanTime());
+        details.setIsCurrentMedication(entity.getIsCurrentMedication());
+
+        // Contact Details
+        details.setFrequency(entity.getFrequency());
+        details.setDose(entity.getDose());
+        details.setDuration(entity.getDuration());
+        details.setInstructions(entity.getInstructions());
+
+
+        // Status
+      /*  details.setIsActive(entity.getIsActive());
+        details.setInactivatedAt(entity.getInactivatedAt());
+        details.setInactivatedReason(entity.getInactivatedReason());*/
+
+        // Audit Info
+
+        Long createdById = entity.getCreatedBy();
+        Long updatedById = entity.getUpdatedBy();
+
+        Set<Long> actorIds = new HashSet<>(2);
+        if (createdById != null) actorIds.add(createdById);
+        if (updatedById != null) actorIds.add(updatedById);
+       /* var actors = staffActorService.findAllByIds(actorIds);
+
+        details.setCreator(createdById != null ? actors.get(createdById) : null);
+        details.setUpdater(updatedById != null ? actors.get(updatedById) : null);
+*/
+        return details;
+    }
 
 }

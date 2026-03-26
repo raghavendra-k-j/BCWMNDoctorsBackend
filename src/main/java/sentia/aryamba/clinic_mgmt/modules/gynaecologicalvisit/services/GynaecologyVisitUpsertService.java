@@ -17,6 +17,7 @@ import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.context.GynaecologyVisitUpsertContext;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.entity.*;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models.CompleteGynaecologyVisitDetails;
+import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models.DiagnosisDetails;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models.GynaecologyVisitUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.repository.*;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
@@ -24,6 +25,7 @@ import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.patientstatus.service.PatientRiskService;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.InvestigationHistoryEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.PrescriptionDetailsEntity;
+import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.PrescriptionDetailsDTO;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.InvestigationHistoryRepository;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.PrescriptionDetailsRepository;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
@@ -41,6 +43,7 @@ import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.services.PatientMedH
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.services.QueryPatientMedHistoryApi;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -97,7 +100,7 @@ public class GynaecologyVisitUpsertService {
             ctx.setExistingVisitHeader(existing);
 
             List<DiagnosisEntity> existingDiagnosisList =
-                    diagnosisRepository.findByPatientIdAndVisitIdAndVisitType(req.getVisitHeaderReq().getPatientId(), req.getVisitHeaderReq().getVisitId(), req.getVisitHeaderReq().getVisitType());
+                    diagnosisRepository.findByPatientIdAndVisitIdAndVisitTypeAndIsActiveTrue(req.getVisitHeaderReq().getPatientId(), req.getVisitHeaderReq().getVisitId(), req.getVisitHeaderReq().getVisitType());
             Map<Long, DiagnosisEntity> existingDiagnosisMap = existingDiagnosisList.stream()
                     .collect(Collectors.toMap(
                             DiagnosisEntity::getVisitDiagnosisId,
@@ -114,7 +117,7 @@ public class GynaecologyVisitUpsertService {
             ctx.setExistingDiagnosisFollwoUpList(existingDiagnosisFollowUpMap);
 
             List<PrescriptionDetailsEntity> existingPrescriptionList =
-                    prescriptionDetailsRepository.findByPatientIdAndVisitIdAndVisitType(req.getVisitHeaderReq().getPatientId(), req.getVisitHeaderReq().getVisitId(), req.getVisitHeaderReq().getVisitType());
+                    prescriptionDetailsRepository.findByPatientIdAndVisitIdAndVisitTypeAndIsActiveTrue(req.getVisitHeaderReq().getPatientId(), req.getVisitHeaderReq().getVisitId(), req.getVisitHeaderReq().getVisitType());
             Map<Integer, PrescriptionDetailsEntity> existingPrescriptionMap = existingPrescriptionList.stream()
                     .collect(Collectors.toMap(
                             PrescriptionDetailsEntity::getPresscriptionId,
@@ -454,7 +457,7 @@ public class GynaecologyVisitUpsertService {
         if (finalStatusByDiagnosisId.isEmpty()) return null;
 
         List<DiagnosisEntity> diagnoses =
-                diagnosisRepository.findByPatientIdAndVisitDiagnosisIdIn(visit.getPatientId(), finalStatusByDiagnosisId.keySet());
+                diagnosisRepository.findByPatientIdAndVisitDiagnosisIdInAndIsActiveTrue(visit.getPatientId(), finalStatusByDiagnosisId.keySet());
 
         if (diagnoses.isEmpty()) return null;
 
@@ -609,5 +612,90 @@ public class GynaecologyVisitUpsertService {
                 }
             }
         }
+    }
+
+
+    public DiagnosisDetails deleteDiagnosis(CurrentStaff actor, String patientId, Long visitDiagnosisId) {
+        // Permission Check
+        staffAccessService.checkPermission(actor, Permissions.GYNAE_VISIT_EDIT);
+        DiagnosisDetails diagnosisDetails = new DiagnosisDetails();
+
+
+        // Fetch diagnosis
+        DiagnosisEntity diagnosisEntity = diagnosisRepository.findByPatientIdAndVisitDiagnosisIdAndIsActiveTrue(patientId, visitDiagnosisId);
+
+        if (diagnosisEntity == null) {
+            throw new RuntimeException("Diagnosis not found");
+        }
+
+
+        if (Boolean.TRUE.equals(diagnosisEntity.getIsActive())) {
+
+            // Clone old entity for audit
+            DiagnosisEntity oldEntity = diagnosisEntity.clone();
+
+            // Deactivate
+            LocalDateTime now = LocalDateTime.now();
+            diagnosisEntity.setIsActive(false);
+            diagnosisEntity.setInactivatedAt(now);
+            diagnosisEntity.setUpdatedBy(actor.getId());
+
+            // Persist Patient
+            diagnosisEntity = diagnosisRepository.save(diagnosisEntity);
+
+            // TODO: Cascade deactivation to related entities if needed
+
+            // Audit Changes
+            auditHelperService.auditUpdates(diagnosisEntity, oldEntity, actor);
+
+            // Build and Return  Details
+            diagnosisDetails = gynaeHelperService.buildDiagnosisFromId(diagnosisEntity.getPatientId(), diagnosisEntity.getVisitDiagnosisId());
+
+        }
+
+        return diagnosisDetails;
+
+    }
+
+    public PrescriptionDetailsDTO deletePrescription(CurrentStaff actor, String patientId, Integer presscriptionId) {
+        // Permission Check
+        staffAccessService.checkPermission(actor, Permissions.GYNAE_VISIT_EDIT);
+        PrescriptionDetailsDTO diagnosisDetails = new PrescriptionDetailsDTO();
+
+
+        // Fetch diagnosis
+        PrescriptionDetailsEntity diagnosisEntity = prescriptionDetailsRepository.findByPatientIdAndPresscriptionIdAndIsActiveTrue(patientId, presscriptionId);
+
+        if (diagnosisEntity == null) {
+            throw new RuntimeException("Prescription not found");
+        }
+
+
+        if (Boolean.TRUE.equals(diagnosisEntity.getIsActive())) {
+
+            // Clone old entity for audit
+            PrescriptionDetailsEntity oldEntity = diagnosisEntity.clone();
+
+            // Deactivate
+            LocalDateTime now = LocalDateTime.now();
+            diagnosisEntity.setIsActive(false);
+            diagnosisEntity.setInactivatedAt(now);
+            diagnosisEntity.setUpdatedBy(actor.getId());
+
+            // Persist Patient
+            diagnosisEntity = prescriptionDetailsRepository.save(diagnosisEntity);
+
+            // TODO: Cascade deactivation to related entities if needed
+
+            // Audit Changes
+            auditHelperService.auditUpdates(diagnosisEntity, oldEntity, actor);
+
+            // Build and Return  Details
+            diagnosisDetails = gynaeHelperService.buildPrescriptionFromId(diagnosisEntity.getPatientId(), diagnosisEntity.getPresscriptionId());
+
+        }
+
+        return diagnosisDetails;
+
     }
 }

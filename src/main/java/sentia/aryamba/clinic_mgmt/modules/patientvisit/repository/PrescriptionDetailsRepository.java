@@ -14,7 +14,7 @@ public interface PrescriptionDetailsRepository   extends JpaRepository<Prescript
     @Query("""
     SELECT p
     FROM PrescriptionDetailsEntity p
-    WHERE p.visitId = :visitId and p.patientId = :patientId AND  p.visitType = :visitType AND ( p.isCurrentMedication is null OR p.isCurrentMedication = false) ORDER BY p.presscriptionId
+    WHERE p.visitId = :visitId and p.patientId = :patientId AND  p.visitType = :visitType AND ( p.isCurrentMedication is null OR p.isCurrentMedication = false)  AND p.isActive = true ORDER BY p.presscriptionId
 """)
     List<PrescriptionDetailsEntity> findByVisitId(String patientId, @Param("visitId") Integer visitId, @Param("visitType") String visitType);
 
@@ -22,18 +22,18 @@ public interface PrescriptionDetailsRepository   extends JpaRepository<Prescript
     @Query("""
     SELECT p
     FROM PrescriptionDetailsEntity p
-    WHERE p.patientId = :patientId
+    WHERE p.patientId = :patientId  AND p.isActive = true
 """)
     List<PrescriptionDetailsEntity> findByVisitId(String patientId);
 
 
     PrescriptionDetailsEntity findByPresscriptionId(Integer presscriptionId);
 
-    List<PrescriptionDetailsEntity> findByPatientIdAndVisitIdAndVisitType(String patientId, Integer visitId, String visitType);
+    List<PrescriptionDetailsEntity> findByPatientIdAndVisitIdAndVisitTypeAndIsActiveTrue(String patientId, Integer visitId, String visitType);
 
-    List<PrescriptionDetailsEntity> findByPatientIdAndVisitIdAndVisitTypeAndIsCurrentMedicationTrue(String patientId, Integer visitId, String visitType);
+    List<PrescriptionDetailsEntity> findByPatientIdAndVisitIdAndVisitTypeAndIsCurrentMedicationTrueAndIsActiveTrue(String patientId, Integer visitId, String visitType);
 
-    List<PrescriptionDetailsEntity> findByPatientIdAndVisitTypeAndIsCurrentMedicationTrue(String patientId, String visitType);
+    List<PrescriptionDetailsEntity> findByPatientIdAndVisitTypeAndIsCurrentMedicationTrueAndIsActiveTrue(String patientId, String visitType);
 
 
     @Query("""
@@ -41,10 +41,13 @@ SELECT p
 FROM PrescriptionDetailsEntity p
 WHERE p.patientId = :patientId
   AND p.isCurrentMedication = true 
-  AND p.visitType = :visitType
+  AND p.visitType = :visitType  AND p.isActive = true
 """)
     List<PrescriptionDetailsEntity> findCurrentMedications(
             @Param("patientId") String patientId , @Param("visitType") String visitType);
+
+
+    PrescriptionDetailsEntity findByPatientIdAndPresscriptionIdAndIsActiveTrue(String patientId, Integer  presscriptionId);
 
 
 }

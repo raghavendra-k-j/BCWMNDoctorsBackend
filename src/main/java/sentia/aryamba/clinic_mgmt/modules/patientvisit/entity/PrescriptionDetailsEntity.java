@@ -74,6 +74,15 @@ public class PrescriptionDetailsEntity extends AuditableEntity
     @JsonProperty(value = "medIntakeTiming")
     private String meanTime;
 
+    @Column(name = EntityConst.COL_IS_ACTIVE)
+    private Boolean isActive;
+
+    @Column(name = EntityConst.COL_INACTIVATED_AT)
+    private LocalDateTime inactivatedAt;
+
+    @Column(name = EntityConst.COL_INACTIVATED_REASON)
+    private String inactivatedReason;
+
     @Column(name = EntityConst.COL_CREATED_BY)
     private Long createdBy;
 
@@ -90,6 +99,8 @@ public class PrescriptionDetailsEntity extends AuditableEntity
     protected void onCreate() {
         if (createdAt == null) createdAt = LocalDateTime.now();
         if (updatedAt == null) updatedAt = LocalDateTime.now();
+        if (isActive == null) isActive = Boolean.TRUE;
+
     }
 
     @Override

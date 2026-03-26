@@ -13,13 +13,13 @@ public interface DiagnosisRepository  extends
         JpaRepository<DiagnosisEntity, Long>,
         JpaSpecificationExecutor<DiagnosisEntity> {
 
-    List<DiagnosisEntity> findByPatientIdAndVisitIdAndVisitType(String patientId, Integer visitId, String visitType);
+    List<DiagnosisEntity> findByPatientIdAndVisitIdAndVisitTypeAndIsActiveTrue(String patientId, Integer visitId, String visitType);
 
 
     @Query("""
     SELECT d
     FROM DiagnosisEntity d
-    WHERE d.visitId = :visitId and d.patientId = :patientId   ORDER BY d.visitDiagnosisId
+    WHERE d.visitId = :visitId and d.patientId = :patientId  AND d.isActive = true  ORDER BY d.visitDiagnosisId
 """)
     List<DiagnosisEntity> findByVisitId(String patientId, @Param("visitId") Integer visitId);
 
@@ -27,7 +27,7 @@ public interface DiagnosisRepository  extends
     @Query("""
     SELECT d
     FROM DiagnosisEntity d
-    WHERE d.patientId = :patientId and d.visitId < :visitId and 
+    WHERE d.patientId = :patientId and d.visitId < :visitId and    d.isActive = true and
     (( d.diagnosisFinalStatus IS NULL OR d.diagnosisFinalStatus = '' )  
        or (  ( d.diagnosisFinalStatus = 'RESOLVED' or d.diagnosisFinalStatus = 'Ruled-Out') and d.diagnosisFinalVisitId is not null and d.diagnosisFinalVisitId = :visitId )  )
       ORDER BY d.visitDiagnosisId
@@ -51,7 +51,7 @@ public interface DiagnosisRepository  extends
     SELECT d
     FROM DiagnosisEntity d
     WHERE d.patientId = :patientId
-      AND d.visitId < :currentVisitId
+      AND d.visitId < :currentVisitId  AND d.isActive = true
 
 """)
     List<DiagnosisEntity> findLatestPreviousDiagnosis(
@@ -60,16 +60,18 @@ public interface DiagnosisRepository  extends
     );
 
 
-    List<DiagnosisEntity> findByPatientIdAndVisitDiagnosisIdIn(String  patientId, Set<Long> visitDiagnosisIds);
+    List<DiagnosisEntity> findByPatientIdAndVisitDiagnosisIdInAndIsActiveTrue(String  patientId, Set<Long> visitDiagnosisIds);
 
 
     @Query("""
     SELECT d
     FROM DiagnosisEntity d
-    WHERE d.patientId = :patientId and visitId <= :visitId and
+    WHERE d.patientId = :patientId and visitId <= :visitId and   d.isActive = true and
     (( d.diagnosisFinalStatus IS NULL OR d.diagnosisFinalStatus = '' )  
        or (  ( d.diagnosisFinalStatus = 'RESOLVED' or d.diagnosisFinalStatus = 'Ruled-Out') and d.diagnosisFinalVisitId is not null and d.diagnosisFinalVisitId = :visitId )  )
       ORDER BY d.visitDiagnosisId
 """)
     List<DiagnosisEntity> findDiagnosisByPatientIdAndVisitId(String patientId, Integer visitId);
+
+    DiagnosisEntity findByPatientIdAndVisitDiagnosisIdAndIsActiveTrue(String patientId, Long visitDiagnosisId);
 }

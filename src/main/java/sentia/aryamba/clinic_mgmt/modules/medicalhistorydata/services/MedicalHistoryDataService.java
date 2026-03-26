@@ -6,7 +6,6 @@ import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MCurrentPregnancy;
-import sentia.aryamba.clinic_mgmt.i18n.MDoctorAvailability;
 import sentia.aryamba.clinic_mgmt.i18n.MMedicalHistory;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.entity.MedicalHistoryData;
 import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.models.*;
@@ -14,7 +13,6 @@ import sentia.aryamba.clinic_mgmt.modules.medicalhistorydata.repository.MedicalH
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.PrescriptionDetailsEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.PrescriptionDetailsDTO;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.repository.PrescriptionDetailsRepository;
-import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 
@@ -64,9 +62,9 @@ public class MedicalHistoryDataService {
         List<PrescriptionDetailsEntity> prescriptionDetailsEntityList;
 
         if (visitId == 0)
-            prescriptionDetailsEntityList = prescriptionDetailsRepository.findByPatientIdAndVisitTypeAndIsCurrentMedicationTrue(patientId, visitType);
+            prescriptionDetailsEntityList = prescriptionDetailsRepository.findByPatientIdAndVisitTypeAndIsCurrentMedicationTrueAndIsActiveTrue(patientId, visitType);
         else
-            prescriptionDetailsEntityList = prescriptionDetailsRepository.findByPatientIdAndVisitIdAndVisitTypeAndIsCurrentMedicationTrue(patientId, visitId, visitType);
+            prescriptionDetailsEntityList = prescriptionDetailsRepository.findByPatientIdAndVisitIdAndVisitTypeAndIsCurrentMedicationTrueAndIsActiveTrue(patientId, visitId, visitType);
 
 
         List<PrescriptionDetailsDTO> prescriptionDetailsDTOList =

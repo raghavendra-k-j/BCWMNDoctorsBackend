@@ -4,6 +4,8 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
+import org.springframework.scheduling.annotation.EnableScheduling;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
@@ -26,6 +28,7 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffActor;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -50,88 +53,63 @@ public class TimeSlotGenerationService {
         try {
             log.info("Generating slots for doctor");
 
-
-            LocalDate generationStart;
-            Long availabilityId = 0L;
-
-            List<Long> doctorIds = doctorAvailabilityRepository.findDistinctActiveDoctors();
-
-
-            for (Long doctorId : doctorIds) {
-
-
-                TimeslotsMetadataEntity meta = timeSlotMetaDataRepository.findTopByDoctorIdAndIsActiveTrueOrderByCreatedAtDesc(doctorId);
-
-                Long maxAvailabilityId = timeSlotMetaDataRepository.findMaxLastGeneratedAvailabilityIdAndIsActiveTrue();
-
-                if(maxAvailabilityId == null)
-                    maxAvailabilityId = 0L;
-
-                if (meta == null) {
-                    generationStart = LocalDate.now();
-                } else
-                    generationStart =
-                            meta.getEndDate().plusDays(1);
-
-                LocalDate generationEnd =
-                        LocalDate.now().plusMonths(GENERATION_MONTHS);
-
+            LocalDate generationStart = null;
+            LocalDate generationEnd = null;
 
                 List<DoctorAvailability> availabilityList =
-                        doctorAvailabilityRepository.findByAvailabilityIdGreaterThanAndDoctorIdAndIsActiveTrue(maxAvailabilityId,doctorId);
-
-                if (availabilityList.isEmpty())
-                    continue;
+                        doctorAvailabilityRepository.findAvailabilityForSlotGeneration();
 
                 for (DoctorAvailability availability : availabilityList) {
 
-                    availabilityId = availability.getAvailabilityId();
+                    TimeslotsMetadataEntity meta = timeSlotMetaDataRepository.findTopByLastGeneratedAvailabilityIdAndIsActiveTrueOrderByCreatedAtDesc(availability.getAvailabilityId());
 
-                    LocalDate availabilityStart = availability.getEffectiveFrom();
-                    LocalDate availabilityEnd = availability.getEffectiveTo();
+                    if (meta == null) {
+                        generationStart = availability.getEffectiveFrom();
 
-                    // If effectiveTo is null → treat as open-ended
-                    if (availabilityEnd == null) {
-                        availabilityEnd = generationEnd;
+                        Long daysDiff = ChronoUnit.DAYS.between(generationStart,availability.getEffectiveTo());
+
+                        if(daysDiff > 90)
+                            generationEnd =
+                                    generationStart.plusMonths(GENERATION_MONTHS);
+                        else
+                            generationEnd = availability.getEffectiveTo();
+                    } else {
+
+                        // 🔥 Only generate next chunk AFTER 1 month
+                        if (meta.getLastGeneratedDate()
+                                .plusMonths(1)
+                                .isAfter(LocalDate.now())) {
+                            continue;
+                        }
+
+                        generationStart =
+                                meta.getEndDate().plusDays(1);
+
+                        Long daysDiff = ChronoUnit.DAYS.between(generationStart,availability.getEffectiveTo());
+
+                        if(daysDiff > 90)
+                            generationEnd =
+                                    generationStart.plusMonths(1);
+                        else
+                            generationEnd = availability.getEffectiveTo();
                     }
 
-
-                  /*  // 🔹 Check overlap with next 3 months
-                    boolean overlaps =
-                            !availabilityStart.isAfter(generationEnd) &&
-                                    !availabilityEnd.isBefore(generationStart);
-
-                    if (!overlaps) {
-                        continue; // Skip this availability
-                    }*/
-
-                    // 🔹 Calculate actual generation window
-                   /* LocalDate actualStart =
-                            availabilityStart.isAfter(generationStart)
-                                    ? availabilityStart
-                                    : generationStart;
-
-                    LocalDate actualEnd =
-                            availabilityEnd.isBefore(generationEnd)
-                                    ? availabilityEnd
-                                    : generationEnd;*/
-
+                    // ✅ Stop if already fully generated
+                    if (generationStart.isAfter(availability.getEffectiveTo())) {
+                        continue;
+                    }
 
                     generateSlotsForDate(
-                            availability,availability.getEffectiveFrom(), availability.getEffectiveTo(),actor);
+                            availability,generationStart,generationEnd,actor);
+
+                    TimeslotsMetadataEntity newMeta = new TimeslotsMetadataEntity();
+                    newMeta.setLastGeneratedDate(LocalDate.now());
+                    newMeta.setDoctorId(availability.getDoctorId());
+                    newMeta.setLastGeneratedAvailabilityId(availability.getAvailabilityId());
+                    newMeta.setStartDate(generationStart);
+                    newMeta.setEndDate(generationEnd);
+                    timeSlotMetaDataRepository.save(newMeta);
                 }
-
-                TimeslotsMetadataEntity newMeta = new TimeslotsMetadataEntity();
-                newMeta.setLastGeneratedDate(LocalDate.now());
-                newMeta.setDoctorId(doctorId);
-                
-                newMeta.setLastGeneratedAvailabilityId(availabilityId);
-                newMeta.setStartDate(generationStart);
-                newMeta.setEndDate(generationEnd);
-                timeSlotMetaDataRepository.save(newMeta);
-
-            }
-
 
             log.info("✔ Slots generated ");
 
@@ -242,10 +220,10 @@ public class TimeSlotGenerationService {
                         .isBooked(false)
                         .status("Available")
 //                            .isActive(true)
-                        .createdBy(actor.getId())
-                                .createdByUserType(actor.getType())
-                                .updatedByUserType(actor.getType())
-                                .updatedBy(actor.getId())
+                        .createdBy(actor !=null ? actor.getId() : 0)
+                                .createdByUserType(actor !=null ? actor.getType(): null)
+                                .updatedByUserType(actor !=null ? actor.getType(): null)
+                                .updatedBy(actor !=null ? actor.getId():0)
                         .build());
 
                 // BATCH SAVE (prevents OOM)
@@ -683,5 +661,16 @@ public class TimeSlotGenerationService {
                 from,
                 to
         );
+    }
+
+
+    @Scheduled(cron = "0 0 0 * * ?", zone = "Asia/Kolkata")
+    public void ScheduleSlotGeneration() {
+        try {
+            System.out.println("Schedular Started");
+            generateDoctorTimeslotsAsync(null);
+        } catch (Exception e) {
+            log.error("Scheduler failed", e);
+        }
     }
 }

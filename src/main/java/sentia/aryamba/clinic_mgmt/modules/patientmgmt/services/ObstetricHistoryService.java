@@ -117,8 +117,12 @@ public class ObstetricHistoryService {
     private String getGestationAge(String patientId) {
 
         Integer currentPregId  = currentPregnancyRepo.findPatientCurrentPregId(patientId);
-        Optional<CurrentPregnancyEntity> currentPregnancyEntity = currentPregnancyRepo.findByPatientIdAndPatientPregId(patientId,currentPregId);
-          return  currentPregnancyEntity.get().getGetstaionAge();
+        if(currentPregId >0) {
+            Optional<CurrentPregnancyEntity> currentPregnancyEntity = currentPregnancyRepo.findByPatientIdAndPatientPregId(patientId, currentPregId);
+            if(currentPregnancyEntity !=null)
+            return currentPregnancyEntity.get().getGetstaionAge();
+        }
+        return "";
     }
 
     public List<ObstetricHistoryDetails> getObstetricHistoryById(CurrentActor actor, String patientId) {

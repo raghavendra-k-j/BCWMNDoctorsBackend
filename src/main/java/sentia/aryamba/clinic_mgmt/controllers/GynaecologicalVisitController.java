@@ -5,24 +5,17 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import sentia.aryamba.clinic_mgmt.core.pagination.PageResponse;
-import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.entity.DiagnosisEntity;
-import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.entity.VisitHeaderEntity;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models.*;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.services.GynaeVisitHistoryDetailHelper;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.services.GynaeVisitHistoryService;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.services.GynaecologyVisitUpsertService;
-import sentia.aryamba.clinic_mgmt.modules.patientvisit.entity.VisitHistoryEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientvisit.models.*;
-import sentia.aryamba.clinic_mgmt.modules.patientvisit.services.VisitHistoryDetailHelper;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 
-import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -148,5 +141,21 @@ public class GynaecologicalVisitController {
 
         return ResponseEntity.ok(
                 gynaeVisitHistoryService.getActiveDiagnosisFollowUpDetails(actor,patientId, visitId));
+    }
+
+    @PostMapping("/{patientId}/{visitDiagnosisId}/delete")
+    @Operation(summary = "Delete diagnosis", description = "Delete diagnosis by diagnosisid")
+    public ResponseEntity<DiagnosisDetails> deleteDiagnosis(HttpServletRequest request, @PathVariable("patientId") String patientId, @PathVariable("visitDiagnosisId") Long visitDiagnosisId) {
+        CurrentStaff actor = currentActorService.requireFromRequest(request);
+        var diagnosisDetails = gynaecologyVisitUpsertService.deleteDiagnosis(actor, patientId, visitDiagnosisId);
+        return ResponseEntity.ok(diagnosisDetails);
+    }
+
+    @PostMapping("/{patientId}/{presscriptionId}/deletePrescription")
+    @Operation(summary = "Delete Prescription", description = "Delete Prescription by Prescription Id")
+    public ResponseEntity<PrescriptionDetailsDTO> deletePrescription(HttpServletRequest request, @PathVariable("patientId") String patientId, @PathVariable("presscriptionId") Integer presscriptionId) {
+        CurrentStaff actor = currentActorService.requireFromRequest(request);
+        var details = gynaecologyVisitUpsertService.deletePrescription(actor, patientId, presscriptionId);
+        return ResponseEntity.ok(details);
     }
 }
