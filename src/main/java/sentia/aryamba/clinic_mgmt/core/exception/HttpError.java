@@ -25,6 +25,11 @@ public class HttpError {
         this.detail = detail;
     }
 
+    public HttpError withCause(Throwable cause) {
+        this.cause = cause;
+        return this;
+    }
+
     //#region Custom Errors
     public static HttpError custom(HttpStatus status, String title, String detail) {
         HttpError error = new HttpError(title, detail);

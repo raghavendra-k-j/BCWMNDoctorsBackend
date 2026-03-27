@@ -35,13 +35,10 @@ import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.patientstatus.repo.PatientStatusRepo;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
-import sentia.aryamba.clinic_mgmt.modules.session.services.IDAConfigHelper;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 import sentia.aryamba.clinic_mgmt.modules.userpassword.UserPasswordEntity;
 import sentia.aryamba.clinic_mgmt.modules.userpassword.UserPasswordHelper;
 import sentia.aryamba.clinic_mgmt.modules.userpassword.UserPasswordRepo;
-import sentia.aryamba.clinic_mgmt.modules.usertoken.UserTokenEntity;
-import sentia.aryamba.clinic_mgmt.modules.usertoken.UserTokenService;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -64,8 +61,6 @@ public class PatientUpsertService {
     private final PatientRepo patientRepo;
     private final UserPasswordHelper userPasswordHelper;
     private final UserPasswordRepo userPasswordRepo;
-    private final UserTokenService userTokenService;
-    private final IDAConfigHelper idaConfigHelper;
     private final NotificationMessageHandler notificationMessageHandler;
     private final NotificationDtoHelper notificationDtoHelper;
     private final NotificationSender notificationSender;
@@ -112,9 +107,9 @@ public class PatientUpsertService {
         // Persist to database
         patientEntity = persistPatient(patientEntity, isUpdate, oldPatientEntity, actor);
 
-        // Create and send user token (new patients only)
+        // Create account setup info and send notification (new patients only)
         if (!isUpdate) {
-            createUserTokenAndSendNotification(patientEntity);
+            createAccountSetupInfoAndSendNotification(patientEntity);
         }
 
         // Build and return response
@@ -281,7 +276,7 @@ public class PatientUpsertService {
         return prefix + nextSequence;
     }
 
-    private void createUserTokenAndSendNotification(PatientEntity patientEntity) {
+    private void createAccountSetupInfoAndSendNotification(PatientEntity patientEntity) {
         // Create password token for account setup
         UserPasswordEntity userPasswordEntity = userPasswordHelper.createToken(
                 UserType.PATIENT,
@@ -291,23 +286,12 @@ public class PatientUpsertService {
         );
         userPasswordRepo.save(userPasswordEntity);
 
-        // Create initial login token
-        int expiryMinutes = idaConfigHelper.getInitAccountSetupTokenExpiryMinutes(patientEntity.getFacilityId());
-        UserTokenEntity userToken = userTokenService.createToken(
-                UserType.PATIENT,
-                patientEntity.getFacilityId(),
-                null,
-                patientEntity.getPatientId(),
-                expiryMinutes,
-                false
-        );
-
         // Build notification DTO
         AccountCreatedPatientDto accountCreatedPatientDto = new AccountCreatedPatientDto();
         accountCreatedPatientDto.setBase(notificationDtoHelper.buildBaseDto(patientEntity.getFacilityId()));
         accountCreatedPatientDto.setPatientId(patientEntity.getPatientId());
         accountCreatedPatientDto.setPatientFullName(patientEntity.getFullName());
-        accountCreatedPatientDto.setLoginLink(appLinkService.getTokenLoginUrl(patientEntity.getFacilityId(), userToken.getToken()));
+        accountCreatedPatientDto.setLoginLink(appLinkService.getPatientLoginUrl(patientEntity.getFacilityId()));
 
         // Send notification after transaction commits
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
@@ -372,11 +356,17 @@ public class PatientUpsertService {
         // Persist to database
         patientEntity = persistPatient(patientEntity, false, null, actor);
 
-        // Create user token
-        UserTokenEntity userToken = createUserToken(patientEntity);
+        // Create password token for account setup
+        UserPasswordEntity userPasswordEntity = userPasswordHelper.createToken(
+                UserType.PATIENT,
+                patientEntity.getFacilityId(),
+                null,
+                patientEntity.getPatientId()
+        );
+        userPasswordRepo.save(userPasswordEntity);
 
         // Get full account setup URL from AppLinkService
-        String accountSetupUrl = appLinkService.getTokenLoginUrl(patientEntity.getFacilityId(), userToken.getToken());
+        String accountSetupUrl = appLinkService.getPatientLoginUrl(patientEntity.getFacilityId());
 
         // Build notification DTO
         AccountCreatedPatientDto accountCreatedPatientDto = new AccountCreatedPatientDto();
@@ -417,28 +407,7 @@ public class PatientUpsertService {
         return new PatientSignUpResponse(patientDetails, accountSetupUrl);
     }
 
-    @Transactional
-    private UserTokenEntity createUserToken(PatientEntity patientEntity) {
-        // Create password token for account setup
-        UserPasswordEntity userPasswordEntity = userPasswordHelper.createToken(
-                UserType.PATIENT,
-                patientEntity.getFacilityId(),
-                null,
-                patientEntity.getPatientId()
-        );
-        userPasswordRepo.save(userPasswordEntity);
 
-        // Create initial login token
-        int expiryMinutes = idaConfigHelper.getInitAccountSetupTokenExpiryMinutes(patientEntity.getFacilityId());
-        return userTokenService.createToken(
-                UserType.PATIENT,
-                patientEntity.getFacilityId(),
-                null,
-                patientEntity.getPatientId(),
-                expiryMinutes,
-                false
-        );
-    }
     //#endregion
 
 

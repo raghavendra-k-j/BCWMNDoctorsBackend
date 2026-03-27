@@ -21,20 +21,11 @@ public enum LogoutReason {
     LOGGED_IN_ELSEWHERE("LOGGED_IN_ELSEWHERE"),
 
     /**
-     * Session was terminated by an administrator.
-     */
-    ADMIN_TERMINATED("ADMIN_TERMINATED"),
-
-    /**
      * Session expired due to inactivity (reached the TTL limit).
      * Note: This is typically detected by checking expiresAt, not by this field.
      */
     SESSION_EXPIRED("SESSION_EXPIRED"),
-
-    /**
-     * Session was invalidated for security reasons (e.g., password change, security breach).
-     */
-    SECURITY_INVALIDATION("SECURITY_INVALIDATION");
+    ;
 
     private final String value;
 

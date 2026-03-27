@@ -18,6 +18,7 @@ import sentia.aryamba.clinic_mgmt.modules.commons.entities.*;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.message_builder.AbstractNotifiableData;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.constants.PatientConst;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.UserEntity;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -323,7 +324,17 @@ public class PatientEntity extends AbstractNotifiableData implements AuditTracka
     }
 
 
+    @Override
+    public UserType getUserType() {
+        return UserType.PATIENT;
+    }
+
     public String getFullName() {
         return AppStrFormatter.fullName(this.name, null, this.salutation);
+    }
+
+    @Override
+    public String getUserId() {
+        return this.patientId;
     }
 }

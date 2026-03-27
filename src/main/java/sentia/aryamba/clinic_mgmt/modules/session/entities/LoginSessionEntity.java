@@ -79,4 +79,14 @@ public class LoginSessionEntity {
     public boolean isPatientSession() {
         return UserType.PATIENT.equals(userType);
     }
+
+    public boolean getIsExpiredNow() {
+        if (Boolean.FALSE.equals(isActive)) {
+            return true;
+        }
+        if (expiresAt == null) {
+            return false;
+        }
+        return LocalDateTime.now().isAfter(expiresAt);
+    }
 }

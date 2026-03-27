@@ -27,9 +27,6 @@ public class AppLinkService {
         return URLUtils.buildUrl(getBaseUrl(facilityId), "/consent-document", Map.of("user-type", userType.getValue().toLowerCase()));
     }
 
-    public String getTokenLoginUrl(Long facilityId, String token) {
-        return URLUtils.buildUrl(getBaseUrl(facilityId), "/token-login", Map.of("token", token));
-    }
 
     public String getAccountSetupUrl(Long facilityId, String token) {
         return URLUtils.buildUrl(getBaseUrl(facilityId), "/account-setup", Map.of("token", token));

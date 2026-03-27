@@ -1,5 +1,6 @@
 package sentia.aryamba.clinic_mgmt.modules.accountsetup.services;
 
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -9,19 +10,20 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.config.StaffConfig;
 import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
+import sentia.aryamba.clinic_mgmt.core.utils.IdentifierUtil;
+import sentia.aryamba.clinic_mgmt.modules.accountsetup.exceptions.AccountSetupUserInactiveException;
+import sentia.aryamba.clinic_mgmt.modules.accountsetup.exceptions.AccountSetupUserNotFoundException;
+import sentia.aryamba.clinic_mgmt.modules.accountsetup.exceptions.InvalidIdentifierException;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.*;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.ConsentDocument;
+import sentia.aryamba.clinic_mgmt.modules.commons.models.IdentifierType;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.UIDService;
 import sentia.aryamba.clinic_mgmt.modules.passwordreset.services.PasswordChangeRequirementService;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
-import sentia.aryamba.clinic_mgmt.modules.session.entities.AccountSetupEntity;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.services.IDAConfigHelper;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.DoctorEntity;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RoleEntity;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RoleType;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.*;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.DoctorRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.RoleRepo;
@@ -51,17 +53,50 @@ public class AccountSetupHelper {
     private final StaffConfig staffConfig;
 
 
-    public AccountSetupEntity createAccountSetupEntity(@NotNull Long createdBy, @NotNull Long facilityId, Long staffId, String patientId) {
-        int expiryMinutes = 5;
-        LocalDateTime now = LocalDateTime.now();
-        AccountSetupEntity accountSetupEntity = new AccountSetupEntity();
-        accountSetupEntity.setFacilityId(facilityId);
-        accountSetupEntity.setStaffId(staffId);
-        accountSetupEntity.setPatientId(patientId);
-        accountSetupEntity.setToken(uidService.generateUID());
-        accountSetupEntity.setExpiresAt(now.plusMinutes(expiryMinutes));
-        accountSetupEntity.setCreatedBy(createdBy);
-        return accountSetupEntity;
+    /**
+     * Fetches an active user by identifier (email or phone) and user type within a facility for the account setup
+     * purpose.
+     * - Validates the identifier format and determines the identifier type.
+     * - Fetches the user based on the identifier type and user type.
+     * - Validates that the user is active.
+     *
+     * @return AccountSetupUserFetchResDto containing the user entity and identifier type if found and active.
+     * @throws InvalidIdentifierException        if the identifier format is invalid or unsupported.
+     * @throws AccountSetupUserNotFoundException if no user is found with the given identifier and user type.
+     * @throws AccountSetupUserInactiveException if the user is found but is not active.
+     */
+    public AccountSetupUserFetchResDto fetchActiveUserByIdentifier(
+            @NotNull Long facilityId,
+            @NotNull UserType userType,
+            @NotBlank String identifier
+    ) {
+        IdentifierType idType = IdentifierUtil.getIdentifierType(identifier);
+
+        // Guard clause to handle null or unsupported identifier types early
+        if (idType != IdentifierType.EMAIL && idType != IdentifierType.PHONE) {
+            throw new InvalidIdentifierException(identifier);
+        }
+
+        UserEntity userEntity = switch (userType) {
+            case STAFF -> idType == IdentifierType.EMAIL
+                    ? staffRepo.findFirstByFacilityIdAndEmailIgnoreCase(facilityId, identifier).orElse(null)
+                    : staffRepo.findFirstByFacilityIdAndPhone(facilityId, identifier).orElse(null);
+            case PATIENT -> idType == IdentifierType.EMAIL
+                    ? patientRepo.findFirstByFacilityIdAndEmailIgnoreCase(facilityId, identifier).orElse(null)
+                    : patientRepo.findFirstByFacilityIdAndPhone(facilityId, identifier).orElse(null);
+        };
+
+        if (userEntity == null) throw new AccountSetupUserNotFoundException(userType, identifier);
+        if (!Boolean.TRUE.equals(userEntity.getIsActive())) throw new AccountSetupUserInactiveException();
+        return new AccountSetupUserFetchResDto(idType, userEntity);
+    }
+
+
+    /**
+     * Business logic to determine if account setup is completed for a user based on the account setup related fields in UserEntity.
+     */
+    public boolean isAccountSetupCompletedForUser(UserEntity userEntity) {
+        return Boolean.TRUE.equals(userEntity.getAccountSetupCompleted());
     }
 
 

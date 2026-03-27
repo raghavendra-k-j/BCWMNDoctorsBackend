@@ -25,7 +25,10 @@ public class StaffConfig {
     @Value("${auth.staff.logout-all-sessions-on-new-login:true}")
     private boolean logoutAllSessionsOnNewLogin;
 
-    @Value("${auth.staff.session-ttl:PT12H}")
+    /**
+     * TTL for staff sessions. Default is 8 hours (PT8H).
+     */
+    @Value("${auth.staff.session-ttl:PT8H}")
     private Duration sessionTtl;
 
     //endregion

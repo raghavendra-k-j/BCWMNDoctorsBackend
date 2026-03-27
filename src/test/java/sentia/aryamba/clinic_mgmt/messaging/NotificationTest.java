@@ -47,7 +47,7 @@ public class NotificationTest {
         patientDto.setBase(notificationDtoHelper.buildBaseDto(TESTING_FACILITY_ID));
         patientDto.setPatientId("WMN12345");
         patientDto.setPatientFullName("Sanjana Sharma");
-        patientDto.setLoginLink(appLinkService.getTokenLoginUrl(TESTING_FACILITY_ID, "abcd-efgh-ijkl-mnop"));
+        patientDto.setLoginLink(appLinkService.getPatientLoginUrl(TESTING_FACILITY_ID));
         notificationDtoHelper.buildBaseDto(TESTING_FACILITY_ID);
         notificationSender.sendNotification(MessageTemplateKeys.ACCOUNT_CREATED_PATIENT, recipient, patientDto);
     }
@@ -59,7 +59,7 @@ public class NotificationTest {
         AccountCreatedStaffDto staffDto = new AccountCreatedStaffDto();
         staffDto.setBase(notificationDtoHelper.buildBaseDto(TESTING_FACILITY_ID));
         staffDto.setStaffFullName("Dr. Rahul Sharma");
-        staffDto.setLoginLink(appLinkService.getTokenLoginUrl(TESTING_FACILITY_ID, "stuv-wxyz-abcd-efgh"));
+        staffDto.setLoginLink(appLinkService.getStaffLoginUrl(TESTING_FACILITY_ID));
         notificationSender.sendNotification(MessageTemplateKeys.ACCOUNT_CREATED_STAFF, recipient, staffDto);
     }
 
