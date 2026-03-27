@@ -9,7 +9,11 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import sentia.aryamba.clinic_mgmt.modules.authentication.exceptions.AuthException;
+import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
+import sentia.aryamba.clinic_mgmt.core.utils.IdentifierUtil;
+import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
+import sentia.aryamba.clinic_mgmt.i18n.MIdentityAccess;
+import sentia.aryamba.clinic_mgmt.modules.authentication.exceptions.*;
 import sentia.aryamba.clinic_mgmt.modules.authentication.models.*;
 import sentia.aryamba.clinic_mgmt.modules.authentication.services.AuthTokenService;
 import sentia.aryamba.clinic_mgmt.modules.authentication.services.LoginService;
@@ -21,6 +25,7 @@ import sentia.aryamba.clinic_mgmt.modules.passwordreset.services.ForgetPasswordS
 import sentia.aryamba.clinic_mgmt.modules.session.models.*;
 import sentia.aryamba.clinic_mgmt.modules.session.models.forget_password.*;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
+import sentia.aryamba.clinic_mgmt.modules.commons.models.IdentifierType;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 
 @RestController
@@ -36,6 +41,7 @@ public class AuthenticationController {
     private final TokenAuthService tokenAuthService;
     private final ForgetPasswordService forgetPasswordService;
     private final AuthTokenService authTokenService;
+    private final AppMessageSource ms;
 
 
     //#region Auth Preflight, Login, Logout, Me
@@ -60,8 +66,27 @@ public class AuthenticationController {
         LoginRes res = null;
         try {
             res = loginService.login(requestMetaData, req);
+        } catch (AccountNotFoundException | AccountIncorrectPasswordException e) {
+            String idStr = IdentifierType.EMAIL.equals(IdentifierUtil.getIdentifierType(req.getIdentifier())) ? "email address" : "mobile number";
+            throw HttpException.unauthorized(
+                    ms.get(MIdentityAccess.login_failed_title),
+                    ms.get(MIdentityAccess.invalid_credentials_detail, idStr)
+            );
+        } catch (AccountInactiveException e) {
+            throw HttpException.unauthorized(
+                    ms.get(MIdentityAccess.login_failed_title),
+                    ms.get(MIdentityAccess.user_inactive_detail)
+            );
+        } catch (AccountRoleInactiveException e) {
+            throw HttpException.unauthorized(
+                    ms.get(MIdentityAccess.login_failed_title),
+                    ms.get(MIdentityAccess.role_inactive_detail)
+            );
         } catch (AuthException e) {
-            throw new RuntimeException(e);
+            throw HttpException.unauthorized(
+                    ms.get(MIdentityAccess.login_failed_title),
+                    e.getMessage()
+            );
         }
         return ResponseEntity.ok(res);
     }
