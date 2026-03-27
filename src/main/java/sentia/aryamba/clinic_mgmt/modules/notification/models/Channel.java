@@ -1,6 +1,7 @@
 package sentia.aryamba.clinic_mgmt.modules.notification.models;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonValue;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -52,5 +53,10 @@ public enum Channel {
     @JsonValue
     public String getValue() {
         return value;
+    }
+
+    @JsonIgnore
+    public boolean isMobileChannel() {
+        return this == SMS || this == WHATSAPP;
     }
 }

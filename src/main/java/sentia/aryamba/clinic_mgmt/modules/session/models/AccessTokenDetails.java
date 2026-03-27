@@ -1,6 +1,5 @@
 package sentia.aryamba.clinic_mgmt.modules.session.models;
 
-
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -22,19 +21,7 @@ public class AccessTokenDetails {
     private String userId;
     private Long sessionId;
     private String sessionSecretKey;
-    private Long staffRole;
-
-    public AccessTokenDetails(
-            UserType userType,
-            Long facilityId,
-            String userId,
-            Long sessionId
-    ) {
-        this.userType = userType;
-        this.facilityId = facilityId;
-        this.userId = userId;
-        this.sessionId = sessionId;
-    }
+    private Long staffRoleId;
 
     // Helper methods
     public boolean isStaff() {
@@ -46,6 +33,6 @@ public class AccessTokenDetails {
     }
 
     public boolean isSuperAdmin() {
-        return UserType.STAFF.equals(userType) && staffRole == 4;
+        return UserType.STAFF.equals(userType) && staffRoleId == 4;
     }
 }

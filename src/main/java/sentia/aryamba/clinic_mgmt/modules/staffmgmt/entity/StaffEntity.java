@@ -17,6 +17,7 @@ import sentia.aryamba.clinic_mgmt.modules.commons.entities.GenderConverter;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.message_builder.AbstractNotifiableData;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.constants.PatientConst;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.StaffConst;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -199,8 +200,19 @@ public class StaffEntity extends AbstractNotifiableData implements AuditTrackabl
     }
     //#endregion
 
+
+    @Override
+    public UserType getUserType() {
+        return UserType.STAFF;
+    }
+
     public String getFullName() {
         return AppStrFormatter.fullName(firstName, lastName, salutation);
+    }
+
+    @Override
+    public String getUserId() {
+        return getStaffIdString();
     }
 
     public String getStaffIdString() {
