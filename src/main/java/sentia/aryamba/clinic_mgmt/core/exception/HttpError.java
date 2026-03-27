@@ -30,6 +30,16 @@ public class HttpError {
         return this;
     }
 
+    public HttpError withErrorCode(String errorCode) {
+        this.errorCode = errorCode;
+        return this;
+    }
+
+    public HttpError withData(Object data) {
+        this.data = data;
+        return this;
+    }
+
     //#region Custom Errors
     public static HttpError custom(HttpStatus status, String title, String detail) {
         HttpError error = new HttpError(title, detail);

@@ -28,6 +28,7 @@ CREATE TABLE `otp_code` (
   `otcd_code` VARCHAR(6) NOT NULL,
   `otcd_status` VARCHAR(10) NOT NULL,
   `otcd_expires_at` DATETIME NOT NULL,
+  `otcd_expiry_minutes` INTEGER NOT NULL,
   `otcd_verified_at` DATETIME,
   `otcd_created_at` DATETIME NOT NULL,
   `otcd_updated_at` DATETIME NOT NULL,

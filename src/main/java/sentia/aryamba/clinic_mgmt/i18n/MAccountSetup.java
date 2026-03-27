@@ -91,6 +91,10 @@ public enum MAccountSetup implements Msg {
     
     ;
 
+    // Error Codes
+    public static final String ERR_CODE_ACCOUNT_SETUP_ALREADY_COMPLETED = "ACCOUNT_SETUP_ALREADY_COMPLETED";
+    public static final String ERR_CODE_ACCOUNT_SETUP_TOKEN_EXPIRED = "ACCOUNT_SETUP_TOKEN_EXPIRED";
+
     public static final String PREFIX = "onboarding.";
 
     @Getter

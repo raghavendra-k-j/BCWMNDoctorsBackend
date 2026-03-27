@@ -62,9 +62,8 @@ public class AccountSetupInitService {
         UserEntity userEntity = userFetchResDto.userEntity();
         IdentifierType identifierType = userFetchResDto.identifierType();
 
-        // Check if account setup is already completed for this user
         if (accountSetupHelper.isAccountSetupCompletedForUser(userEntity)) {
-            throw new AccountSetupAlreadyCompletedException();
+            throw new AccountSetupAlreadyCompletedException(req.getUserType());
         }
 
         // Determine the primary verification mode based on the identifier type

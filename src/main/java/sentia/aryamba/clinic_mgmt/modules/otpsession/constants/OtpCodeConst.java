@@ -11,6 +11,7 @@ public final class OtpCodeConst {
     public static final String COL_OTP_SESSION_ID = "otp_session_id";
     public static final String COL_CODE = "otcd_code";
     public static final String COL_EXPIRES_AT = "otcd_expires_at";
+    public static final String COL_EXPIRY_MINUTES = "otcd_expiry_minutes";
     public static final String COL_STATUS = "otcd_status";
     public static final String COL_VERIFIED_AT = "otcd_verified_at";
 
