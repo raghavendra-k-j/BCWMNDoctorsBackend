@@ -28,7 +28,6 @@ import sentia.aryamba.clinic_mgmt.modules.notification.services.NotificationSend
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.handler.NotificationMessageHandler;
 import sentia.aryamba.clinic_mgmt.modules.security.services.PasswordService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
-import sentia.aryamba.clinic_mgmt.modules.session.services.IDAConfigHelper;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.DoctorEntity;
@@ -37,9 +36,6 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.*;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.DoctorRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
-import sentia.aryamba.clinic_mgmt.modules.usertoken.UserTokenEntity;
-import sentia.aryamba.clinic_mgmt.modules.usertoken.UserTokenService;
-
 /**
  * Service for creating and updating staff members.
  * Handles both regular staff and doctors with their specialized information.
@@ -61,8 +57,6 @@ public class StaffUpsertService {
     private final RoleHelperService roleHelperService;
     private final StaffHelperService staffHelperService;
     private final AccountSetupHelper accountSetupHelper;
-    private final UserTokenService userTokenService;
-    private final IDAConfigHelper idaConfigHelper;
     private final NotificationMessageHandler notificationMessageHandler;
     private final NotificationDtoHelper notificationDtoHelper;
     private final AppLinkService appLinkService;
@@ -390,21 +384,13 @@ public class StaffUpsertService {
     //#region Notification Helpers
 
     /**
-     * Creates account setup tokens and schedules notifications after transaction commit.
+     * Schedules notifications after transaction commit.
      */
     private void initiateAccountSetupAndNotify(StaffEntity staffEntity) {
-        // Create initial login token
-        int tokenExpiryMinutes = idaConfigHelper.getInitAccountSetupTokenExpiryMinutes(staffEntity.getFacilityId());
-        UserTokenEntity userToken = userTokenService.createToken(
-                UserType.STAFF,
-                staffEntity.getFacilityId(),
-                staffEntity.getStaffId(), null,
-                tokenExpiryMinutes, false
-        );
         AccountCreatedStaffDto accountCreatedStaffDto = new AccountCreatedStaffDto();
         accountCreatedStaffDto.setBase(notificationDtoHelper.buildBaseDto(staffEntity.getFacilityId()));
         accountCreatedStaffDto.setStaffFullName(staffEntity.getFullName());
-        accountCreatedStaffDto.setLoginLink(appLinkService.getTokenLoginUrl(staffEntity.getFacilityId(), userToken.getToken()));
+        accountCreatedStaffDto.setLoginLink(appLinkService.getStaffLoginUrl(staffEntity.getFacilityId()));
 
         // Send notification after transaction commits successfully
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
