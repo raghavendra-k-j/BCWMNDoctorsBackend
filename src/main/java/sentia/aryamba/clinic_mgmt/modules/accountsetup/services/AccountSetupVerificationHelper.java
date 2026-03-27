@@ -77,12 +77,13 @@ public class AccountSetupVerificationHelper {
             @NotNull Long facilityId,
             @NotBlank String otpSessionId
     ) {
-        int otpExpiryMinutes = accountSetupConfigHelper.getAccountSetupSessionExpiryMinutes(facilityId);
+        int otpExpiryMinutes = accountSetupConfigHelper.getAccountSetupOtpExpiryMinutes(facilityId);
         OtpCodeEntity otpCodeEntity = new OtpCodeEntity();
         otpCodeEntity.setOtpCodeId(uidService.generateUID());
         otpCodeEntity.setOtpSessionId(otpSessionId);
         otpCodeEntity.setCode(otpGenerator.generateOtp());
         otpCodeEntity.setExpiresAt(LocalDateTime.now().plusMinutes(otpExpiryMinutes));
+        otpCodeEntity.setExpiryMinutes(otpExpiryMinutes);
         otpCodeEntity.setStatus(OtpCodeStatus.SENT);
         return otpCodeEntity;
     }

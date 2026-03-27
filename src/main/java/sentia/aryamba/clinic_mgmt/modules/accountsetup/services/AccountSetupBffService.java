@@ -14,6 +14,8 @@ import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.*;
 import sentia.aryamba.clinic_mgmt.modules.authentication.services.AuthHelperService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.RequestMetadata;
 
+import java.util.Map;
+
 /**
  * A Backend-for-Frontend (BFF) service for account setup related operations.
  */
@@ -55,7 +57,9 @@ public class AccountSetupBffService {
             throw HttpException.fromError(HttpError.conflict(
                     ms.get(MAccountSetup.common_account_setup_already_completed_title),
                     ms.get(MAccountSetup.common_account_setup_already_completed_detail)
-            ).withCause(e));
+            ).withErrorCode(MAccountSetup.ERR_CODE_ACCOUNT_SETUP_ALREADY_COMPLETED)
+                    .withData(Map.of("userType", e.getUserType()))
+                    .withCause(e));
         } catch (AccountSetupEntityNotFoundException e) {
             throw HttpException.fromError(HttpError.notFound(
                     ms.get(MAccountSetup.common_account_setup_account_not_found_title),
@@ -65,7 +69,9 @@ public class AccountSetupBffService {
             throw HttpException.fromError(HttpError.badRequest(
                     ms.get(MAccountSetup.common_account_setup_token_expired_title),
                     ms.get(MAccountSetup.common_account_setup_token_expired_detail)
-            ).withCause(e));
+            ).withErrorCode(MAccountSetup.ERR_CODE_ACCOUNT_SETUP_TOKEN_EXPIRED)
+                    .withData(Map.of("userType", e.getUserType()))
+                    .withCause(e));
         } catch (AccountSetupException e) {
             throw HttpException.fromError(HttpError.badRequest(
                     ms.get(MAccountSetup.common_account_setup_unknow_error_title),
@@ -101,12 +107,16 @@ public class AccountSetupBffService {
             throw HttpException.fromError(HttpError.badRequest(
                     ms.get(MAccountSetup.common_account_setup_token_expired_title),
                     ms.get(MAccountSetup.common_account_setup_token_expired_detail)
-            ).withCause(e));
+            ).withErrorCode(MAccountSetup.ERR_CODE_ACCOUNT_SETUP_TOKEN_EXPIRED)
+                    .withData(Map.of("userType", e.getUserType()))
+                    .withCause(e));
         } catch (AccountSetupAlreadyCompletedException e) {
             throw HttpException.fromError(HttpError.conflict(
                     ms.get(MAccountSetup.common_account_setup_already_completed_title),
                     ms.get(MAccountSetup.common_account_setup_already_completed_detail)
-            ).withCause(e));
+            ).withErrorCode(MAccountSetup.ERR_CODE_ACCOUNT_SETUP_ALREADY_COMPLETED)
+                    .withData(Map.of("userType", e.getUserType()))
+                    .withCause(e));
         } catch (AccountSetupException e) {
             throw HttpException.fromError(HttpError.badRequest(
                     ms.get(MAccountSetup.common_account_setup_unknow_error_title),
@@ -153,12 +163,16 @@ public class AccountSetupBffService {
             throw HttpException.fromError(HttpError.badRequest(
                     ms.get(MAccountSetup.common_account_setup_token_expired_title),
                     ms.get(MAccountSetup.common_account_setup_token_expired_detail)
-            ).withCause(e));
+            ).withErrorCode(MAccountSetup.ERR_CODE_ACCOUNT_SETUP_TOKEN_EXPIRED)
+                    .withData(Map.of("userType", e.getUserType()))
+                    .withCause(e));
         } catch (AccountSetupAlreadyCompletedException e) {
             throw HttpException.fromError(HttpError.conflict(
                     ms.get(MAccountSetup.common_account_setup_already_completed_title),
                     ms.get(MAccountSetup.common_account_setup_already_completed_detail)
-            ).withCause(e));
+            ).withErrorCode(MAccountSetup.ERR_CODE_ACCOUNT_SETUP_ALREADY_COMPLETED)
+                    .withData(Map.of("userType", e.getUserType()))
+                    .withCause(e));
         } catch (AccountSetupException e) {
             throw HttpException.fromError(HttpError.badRequest(
                     ms.get(MAccountSetup.common_account_setup_unknow_error_title),
@@ -216,12 +230,16 @@ public class AccountSetupBffService {
             throw HttpException.fromError(HttpError.badRequest(
                     ms.get(MAccountSetup.common_account_setup_token_expired_title),
                     ms.get(MAccountSetup.common_account_setup_token_expired_detail)
-            ).withCause(e));
+            ).withErrorCode(MAccountSetup.ERR_CODE_ACCOUNT_SETUP_TOKEN_EXPIRED)
+                    .withData(Map.of("userType", e.getUserType()))
+                    .withCause(e));
         } catch (AccountSetupAlreadyCompletedException e) {
             throw HttpException.fromError(HttpError.conflict(
                     ms.get(MAccountSetup.common_account_setup_already_completed_title),
                     ms.get(MAccountSetup.common_account_setup_already_completed_detail)
-            ).withCause(e));
+            ).withErrorCode(MAccountSetup.ERR_CODE_ACCOUNT_SETUP_ALREADY_COMPLETED)
+                    .withData(Map.of("userType", e.getUserType()))
+                    .withCause(e));
         } catch (AccountSetupException e) {
             throw HttpException.fromError(HttpError.badRequest(
                     ms.get(MAccountSetup.common_account_setup_unknow_error_title),
@@ -268,12 +286,16 @@ public class AccountSetupBffService {
             throw HttpException.fromError(HttpError.badRequest(
                     ms.get(MAccountSetup.common_account_setup_token_expired_title),
                     ms.get(MAccountSetup.common_account_setup_token_expired_detail)
-            ).withCause(e));
+            ).withErrorCode(MAccountSetup.ERR_CODE_ACCOUNT_SETUP_TOKEN_EXPIRED)
+                    .withData(Map.of("userType", e.getUserType()))
+                    .withCause(e));
         } catch (AccountSetupAlreadyCompletedException e) {
             throw HttpException.fromError(HttpError.conflict(
                     ms.get(MAccountSetup.common_account_setup_already_completed_title),
                     ms.get(MAccountSetup.common_account_setup_already_completed_detail)
-            ).withCause(e));
+            ).withErrorCode(MAccountSetup.ERR_CODE_ACCOUNT_SETUP_ALREADY_COMPLETED)
+                    .withData(Map.of("userType", e.getUserType()))
+                    .withCause(e));
         } catch (AccountSetupException e) {
             throw HttpException.fromError(HttpError.badRequest(
                     ms.get(MAccountSetup.common_account_setup_unknow_error_title),
@@ -300,12 +322,16 @@ public class AccountSetupBffService {
             throw HttpException.fromError(HttpError.badRequest(
                     ms.get(MAccountSetup.common_account_setup_token_expired_title),
                     ms.get(MAccountSetup.common_account_setup_token_expired_detail)
-            ).withCause(e));
+            ).withErrorCode(MAccountSetup.ERR_CODE_ACCOUNT_SETUP_TOKEN_EXPIRED)
+                    .withData(Map.of("userType", e.getUserType()))
+                    .withCause(e));
         } catch (AccountSetupAlreadyCompletedException e) {
             throw HttpException.fromError(HttpError.conflict(
                     ms.get(MAccountSetup.common_account_setup_already_completed_title),
                     ms.get(MAccountSetup.common_account_setup_already_completed_detail)
-            ).withCause(e));
+            ).withErrorCode(MAccountSetup.ERR_CODE_ACCOUNT_SETUP_ALREADY_COMPLETED)
+                    .withData(Map.of("userType", e.getUserType()))
+                    .withCause(e));
         } catch (AccountSetupException e) {
             throw HttpException.fromError(HttpError.badRequest(
                     ms.get(MAccountSetup.common_account_setup_unknow_error_title),
@@ -341,12 +367,16 @@ public class AccountSetupBffService {
             throw HttpException.fromError(HttpError.badRequest(
                     ms.get(MAccountSetup.common_account_setup_token_expired_title),
                     ms.get(MAccountSetup.common_account_setup_token_expired_detail)
-            ).withCause(e));
+            ).withErrorCode(MAccountSetup.ERR_CODE_ACCOUNT_SETUP_TOKEN_EXPIRED)
+                    .withData(Map.of("userType", e.getUserType()))
+                    .withCause(e));
         } catch (AccountSetupAlreadyCompletedException e) {
             throw HttpException.fromError(HttpError.conflict(
                     ms.get(MAccountSetup.common_account_setup_already_completed_title),
                     ms.get(MAccountSetup.common_account_setup_already_completed_detail)
-            ).withCause(e));
+            ).withErrorCode(MAccountSetup.ERR_CODE_ACCOUNT_SETUP_ALREADY_COMPLETED)
+                    .withData(Map.of("userType", e.getUserType()))
+                    .withCause(e));
         } catch (AccountSetupStepNotMatchException e) {
             throw HttpException.fromError(HttpError.badRequest(
                     ms.get(MAccountSetup.common_account_setup_step_mismatch_title),
@@ -397,12 +427,16 @@ public class AccountSetupBffService {
             throw HttpException.fromError(HttpError.badRequest(
                     ms.get(MAccountSetup.common_account_setup_token_expired_title),
                     ms.get(MAccountSetup.common_account_setup_token_expired_detail)
-            ).withCause(e));
+            ).withErrorCode(MAccountSetup.ERR_CODE_ACCOUNT_SETUP_TOKEN_EXPIRED)
+                    .withData(Map.of("userType", e.getUserType()))
+                    .withCause(e));
         } catch (AccountSetupAlreadyCompletedException e) {
             throw HttpException.fromError(HttpError.conflict(
                     ms.get(MAccountSetup.common_account_setup_already_completed_title),
                     ms.get(MAccountSetup.common_account_setup_already_completed_detail)
-            ).withCause(e));
+            ).withErrorCode(MAccountSetup.ERR_CODE_ACCOUNT_SETUP_ALREADY_COMPLETED)
+                    .withData(Map.of("userType", e.getUserType()))
+                    .withCause(e));
         } catch (AccountSetupStepNotMatchException e) {
             throw HttpException.fromError(HttpError.badRequest(
                     ms.get(MAccountSetup.common_account_setup_step_mismatch_title),

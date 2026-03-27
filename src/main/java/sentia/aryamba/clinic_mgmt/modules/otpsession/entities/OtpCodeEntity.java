@@ -38,6 +38,9 @@ public class OtpCodeEntity implements AuditTrackable<OtpCodeEntity>, Cloneable {
     @Column(name = OtpCodeConst.COL_EXPIRES_AT)
     private LocalDateTime expiresAt;
 
+    @Column(name = OtpCodeConst.COL_EXPIRY_MINUTES)
+    private Integer expiryMinutes;
+
     @Column(name = OtpCodeConst.COL_STATUS)
     @Convert(converter = OtpCodeStatusConverter.class)
     private OtpCodeStatus status;

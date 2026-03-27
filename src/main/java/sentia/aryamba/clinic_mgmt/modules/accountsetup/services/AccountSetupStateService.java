@@ -16,7 +16,7 @@ import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.AccountSetupStep;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.VerificationMode;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.VerificationStepState;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.repos.AccountSetupRepo;
-import sentia.aryamba.clinic_mgmt.modules.otpsession.enums.OtpDeliveryChannel;
+
 import sentia.aryamba.clinic_mgmt.modules.otpsession.models.OtpSessionAndCurrentOtp;
 import sentia.aryamba.clinic_mgmt.modules.otpsession.models.OtpSessionData;
 import sentia.aryamba.clinic_mgmt.modules.otpsession.services.OtpSessionFetchHelper;
@@ -58,7 +58,7 @@ public class AccountSetupStateService {
                 .orElseThrow(AccountSetupEntityNotFoundException::new);
 
         if (entity.isNotActiveOrExpiredNow()) {
-            throw new AccountSetupEntityExpiredException();
+            throw new AccountSetupEntityExpiredException(entity.getUserType());
         }
         return entity;
     }
@@ -169,7 +169,7 @@ public class AccountSetupStateService {
         AccountSetupEntity entity = requireActiveAccountSetupEntity(accountSetupId);
 
         if (isAccountSetupCompleted(entity)) {
-            throw new AccountSetupAlreadyCompletedException();
+            throw new AccountSetupAlreadyCompletedException(entity.getUserType());
         }
 
         AccountSetupStep currentStep = computeCurrentStep(entity);
@@ -233,14 +233,21 @@ public class AccountSetupStateService {
         }
         LocalDateTime createdAt = otpSessionAndCurrentOtp.otpCode().getCreatedAt();
         LocalDateTime expiresAt = otpSessionAndCurrentOtp.otpCode().getExpiresAt();
-        int expiryMinutes = (createdAt != null && expiresAt != null)
-                ? (int) Math.max(0, Duration.between(createdAt, expiresAt).toMinutes())
-                : 0;
+        
+        int expiryMinutes = otpSessionAndCurrentOtp.otpCode().getExpiryMinutes() != null
+                ? otpSessionAndCurrentOtp.otpCode().getExpiryMinutes()
+                : (createdAt != null && expiresAt != null)
+                        ? (int) Math.max(0, Math.round(Duration.between(createdAt, expiresAt).toMillis() / 60000.0))
+                        : 0;
+
+        LocalDateTime nextResendAt = createdAt != null
+                ? createdAt.plusSeconds(accountSetupConfigHelper.getOtpResendCooldownSeconds(facilityId))
+                : LocalDateTime.now().plusSeconds(accountSetupConfigHelper.getOtpResendCooldownSeconds(facilityId));
 
         return new OtpSessionData(
                 otpSessionAndCurrentOtp.otpSession().getOtpSessionId(),
-                OtpDeliveryChannel.SMS,
-                LocalDateTime.now().plusSeconds(accountSetupConfigHelper.getOtpResendCooldownSeconds(facilityId)),
+                otpSessionAndCurrentOtp.otpSession().getOtpDeliveryChannel(),
+                nextResendAt,
                 expiryMinutes
         );
     }
