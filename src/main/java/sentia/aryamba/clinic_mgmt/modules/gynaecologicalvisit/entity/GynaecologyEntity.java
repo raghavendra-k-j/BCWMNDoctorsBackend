@@ -87,7 +87,7 @@ public class GynaecologyEntity  extends AuditableEntity
     private String painWithPeriods;
 
     @Column(name = GynaecologyConstants.COL_PAIN_DURATION)
-    private Integer painDuration;
+    private String  painDuration;
 
     @Column(name = GynaecologyConstants.COL_INTER_MENSTRUAL_SPOTTING)
     private Boolean interMenstrualSpotting;

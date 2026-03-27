@@ -21,7 +21,7 @@ public class ConditionsDetailHelper {
             return null;
         }
         List<ConditionsEntity> currentConditionOpt =
-                conditionsRepository.findByApplicableForAndTypeAndIsActiveTrue(applicableFor,type);
+                conditionsRepository.findByApplicableForAndTypeAndIsActiveTrueOrderByConditionNameAsc(applicableFor,type);
 
         return currentConditionOpt.stream()
                 .map(this::mapToDetails)

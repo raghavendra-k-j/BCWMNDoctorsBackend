@@ -11,6 +11,9 @@ public enum MDoctorNonWorkingDays  implements Msg {
     create_doctor_failed_title("Create Doctor Non Working days Failed"),
     update_doctor_failed_title("Update Doctor Non Working days Failed"),
 
+    doctornonworkingdays_can_not_be_deleted("Cannot delete doctor unavailability for past dates."),
+
+
 
     doctor_not_found_title("Doctor Non Working days Not Found"),
     doctor_not_found_details("The requested Doctor Non Working days could not be found."),

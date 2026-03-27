@@ -9,5 +9,5 @@ import java.util.List;
 public interface ConditionsRepository extends
         JpaRepository<ConditionsEntity, Long>,
         JpaSpecificationExecutor<ConditionsEntity> {
-    List<ConditionsEntity> findByApplicableForAndTypeAndIsActiveTrue(String applicableFor, String type);
+    List<ConditionsEntity> findByApplicableForAndTypeAndIsActiveTrueOrderByConditionNameAsc(String applicableFor, String type);
 }

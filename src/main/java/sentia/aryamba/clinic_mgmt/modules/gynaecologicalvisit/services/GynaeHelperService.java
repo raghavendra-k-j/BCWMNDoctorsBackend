@@ -126,7 +126,7 @@ public class GynaeHelperService {
 
         entity.setPresentComplaints(req.getPresentComplaints());
         entity.setMenarche(req.getMenarche());
-        entity.setMicturition(req.getMicturition());
+        entity.setMicturition(req.getMicturition() != null ? String.join(",", req.getMicturition()) : "");
         entity.setMicturitionComments(req.getMicturitionComments());
         entity.setMenstrualStatus(req.getMenstrualStatus());
         entity.setMenopauseAttainedYear(req.getMenopauseAttainedYear());
@@ -143,7 +143,7 @@ public class GynaeHelperService {
         entity.setCycleLength(req.getCycleLength());
 
         entity.setBleedingDuration(req.getBleedingDuration());
-        entity.setPainDuration(req.getPainDuration());
+        entity.setPainDuration(req.getPainDuration()!= null ? String.join(",",req.getPainDuration()) : "");
         entity.setPainWithPeriods(req.getPainWithPeriods());
         entity.setLmp(req.getLmp());
         entity.setInterMenstrualSpotting(req.getInterMenstrualSpotting());

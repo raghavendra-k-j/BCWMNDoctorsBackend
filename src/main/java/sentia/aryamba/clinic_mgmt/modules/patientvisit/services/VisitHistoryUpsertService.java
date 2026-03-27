@@ -287,12 +287,12 @@ public class VisitHistoryUpsertService {
         CurrentStaff actor = ctx.getActor();
 
         if (!ctx.isUpdate()) {
-            entity.setBranchId(actor.getBranchId());
+            entity.setBranchId(req.getBranchId());
             entity.setCreatedBy(actor.getId());
             entity.setVisitId(req.getVisitId());
             entity.setVisitDate(LocalDate.now());
 //            entity.setAppointmentId(req.getApptId().intValue()); //TODO: Convert to Long and Fix it
-            entity.setConsultationMode("Online");
+            entity.setConsultationMode(req.getConsultationMode());
             entity.setPatientId(req.getPatientId());
             entity.setDoctorId(actor.getId());
             entity.setPaymentStatus(req.getPaymentStatus());

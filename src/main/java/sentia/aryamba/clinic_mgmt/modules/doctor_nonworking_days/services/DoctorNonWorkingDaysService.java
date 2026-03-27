@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MDoctorNonWorkingDays;
+import sentia.aryamba.clinic_mgmt.i18n.MFacilityHoliday;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.DoctorNonWorkingDay;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.service.TimeSlotGenerationService;
@@ -74,6 +75,13 @@ public class DoctorNonWorkingDaysService {
             if (Boolean.FALSE.equals(patientEntity.getIsActive())) {
                 continue;
 //                return docNonWorkingDaysDetailHelper.buildPatientDetailsFromId(patientEntity.getDoctorId(), patientEntity.getBatchId(),patientEntity.getLeaveId());
+            }
+
+            if(patientEntity.getLeaveDate().isBefore(LocalDate.now()))
+            {
+                throw HttpException.notFound(
+                        ms.get(MDoctorNonWorkingDays
+                                .doctornonworkingdays_can_not_be_deleted));
             }
 
             // Clone old entity for audit

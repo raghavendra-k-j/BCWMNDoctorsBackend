@@ -31,10 +31,10 @@ public class GynaecologyReq {
     private String  cycleLength;
     private Integer bleedingDuration;
     private String painWithPeriods;
-    private Integer painDuration;
+    private String[] painDuration;
     private Boolean interMenstrualSpotting;
     private Boolean postcoitalBleeding;
-    private String micturition;
+    private String[] micturition;
     private String bowels;
     private String weightChanges;
     private String micturitionComments;
