@@ -111,13 +111,16 @@ public class DoctorProfileSetupService {
 
         log.debug("Doctor profile setup completed for accountSetupId: {}", accountSetupId);
 
+        // Get final state BEFORE completing account setup (entity becomes inactive after completion)
+        AccountSetupState finalState = accountSetupStateService.getCurrentState(accountSetupId);
+
         // Trigger automatic account setup completion
         accountSetupCompletionHelper.completeAccountSetup(accountSetupId);
 
         log.debug("Account setup auto-completed for doctor, accountSetupId: {}", accountSetupId);
 
         // Return final state (COMPLETED)
-        return accountSetupStateService.getCurrentState(accountSetupId);
+        return finalState;
     }
 
     /**

@@ -178,7 +178,13 @@ public class AccountSetupStateService {
                 ? buildVerificationStepState(currentStep, entity)
                 : null;
 
-        return new AccountSetupState(entity.getAccountSetupId(), currentStep, verificationStepState);
+        return new AccountSetupState(
+                entity.getAccountSetupId(),
+                currentStep,
+                entity.getUserType(),
+                entity.getUserId(),
+                verificationStepState
+        );
     }
 
     //#endregion

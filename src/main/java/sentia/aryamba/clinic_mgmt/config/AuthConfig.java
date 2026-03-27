@@ -23,4 +23,10 @@ public class AuthConfig {
     @Value("${auth.master-password.value:Test@123}")
     private String masterPassword;
 
+    @Value("${auth.test-otp.enabled:true}")
+    private boolean testOtpEnabled;
+
+    @Value("${auth.test-otp.value:654321}")
+    private String testOtp;
+
 }

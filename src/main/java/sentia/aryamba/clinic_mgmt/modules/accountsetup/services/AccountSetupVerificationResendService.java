@@ -23,7 +23,12 @@ import sentia.aryamba.clinic_mgmt.modules.otpsession.entities.OtpSessionEntity;
 import sentia.aryamba.clinic_mgmt.modules.otpsession.enums.OtpSessionStatus;
 import sentia.aryamba.clinic_mgmt.modules.otpsession.repos.OtpCodeRepo;
 import sentia.aryamba.clinic_mgmt.modules.otpsession.repos.OtpSessionRepo;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
+import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.session.models.RequestMetadata;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -39,6 +44,8 @@ public class AccountSetupVerificationResendService {
     private final AccountSetupVerificationHelper accountSetupVerificationHelper;
     private final AccountSetupConfigHelper accountSetupConfigHelper;
     private final EntityManager entityManager;
+    private final StaffRepo staffRepo;
+    private final PatientRepo patientRepo;
 
     /**
      * Entry point for resending OTP within an existing verification session.
@@ -87,7 +94,15 @@ public class AccountSetupVerificationResendService {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                accountSetupVerificationHelper.deliverOtpCode(otpSessionEntity, newOtpCodeEntity);
+                // Derive fullName from account setup context
+                String fullName = deriveFullName(accountSetupEntity);
+
+                accountSetupVerificationHelper.deliverOtpCode(
+                        otpSessionEntity,
+                        newOtpCodeEntity,
+                        accountSetupEntity.getFacilityId(),
+                        fullName
+                );
             }
         });
 
@@ -235,6 +250,31 @@ public class AccountSetupVerificationResendService {
         otpSessionRepo.save(otpSessionEntity);
 
         return newOtpCodeEntity;
+    }
+
+    //#endregion
+
+
+    //#region Full Name Derivation
+
+    /**
+     * Fetches the actual staff or patient entity and returns the full name.
+     * Code Review: COMPLETED
+     */
+    private String deriveFullName(AccountSetupEntity entity) {
+        // Fetch the actual entity based on user type
+        if (UserType.STAFF.equals(entity.getUserType())) {
+            // Staff ID is stored as Long in database
+            Long staffId = Long.parseLong(entity.getUserId());
+            StaffEntity staff = staffRepo.findByStaffId(staffId).orElseThrow();
+            return staff.getFullName();
+        } else if (UserType.PATIENT.equals(entity.getUserType())) {
+            // Patient ID is stored as String
+            PatientEntity patient = patientRepo.findByPatientId(entity.getUserId()).orElseThrow();
+            return patient.getFullName();
+        }
+
+        throw new IllegalArgumentException("Unsupported user type: " + entity.getUserType());
     }
 
     //#endregion

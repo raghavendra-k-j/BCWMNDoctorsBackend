@@ -19,6 +19,7 @@ import sentia.aryamba.clinic_mgmt.modules.otpsession.enums.OtpCodeStatus;
 import sentia.aryamba.clinic_mgmt.modules.otpsession.enums.OtpSessionStatus;
 import sentia.aryamba.clinic_mgmt.modules.otpsession.repos.OtpCodeRepo;
 import sentia.aryamba.clinic_mgmt.modules.otpsession.repos.OtpSessionRepo;
+import sentia.aryamba.clinic_mgmt.modules.security.services.OtpGenerator;
 import sentia.aryamba.clinic_mgmt.modules.session.models.RequestMetadata;
 
 import java.time.LocalDateTime;
@@ -34,6 +35,7 @@ public class AccountSetupVerificationVerifyService {
     private final OtpCodeRepo otpCodeRepo;
     private final AccountSetupConfigHelper accountSetupConfigHelper;
     private final EntityManager entityManager;
+    private final OtpGenerator otpGenerator;
 
     /**
      * Verifies the OTP code submitted by the user.
@@ -153,16 +155,17 @@ public class AccountSetupVerificationVerifyService {
         String storedValue = storedCode.getCode() != null ? storedCode.getCode().trim() : "";
         String submittedValue = submittedCode != null ? submittedCode.trim() : "";
 
-        if (!storedValue.equalsIgnoreCase(submittedValue)) {
+        // Use centralized OTP verification (handles test OTP internally)
+        if (!otpGenerator.verifyOtpWithTestSupport(submittedValue, storedValue)) {
             // Increment retry count
             int currentRetries = session.getRetryCount() != null ? session.getRetryCount() : 0;
             session.setRetryCount(currentRetries + 1);
             otpSessionRepo.save(session);
-            
+
             // Re-enforce limit after increment to correctly expire session if last attempt was just used
             int maxRetries = accountSetupConfigHelper.getOtpMaxRetryAttempts(facilityId);
             int remaining = maxRetries - session.getRetryCount();
-            
+
             if (remaining <= 0) {
                 session.setStatus(OtpSessionStatus.EXPIRED);
                 otpSessionRepo.save(session);

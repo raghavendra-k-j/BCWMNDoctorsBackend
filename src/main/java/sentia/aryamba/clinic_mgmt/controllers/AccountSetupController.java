@@ -38,92 +38,92 @@ public class AccountSetupController {
 
     @Operation(summary = "Initiate Account Setup")
     @PostMapping("/init")
-    public ResponseEntity<AccountSetupState> initAccountSetup(
+    public ResponseEntity<AccountSetupStateRes> initAccountSetup(
             HttpServletRequest request,
             @RequestBody @Valid @NotNull AccountSetupInitReq req
     ) {
         RequestMetadata requestMetadata = requestMetaDataHelper.getRequestMetaData(request);
-        AccountSetupState accountSetupState = accountSetupBffService.initAccountSetup(req, requestMetadata);
-        return ResponseEntity.ok(accountSetupState);
+        AccountSetupStateRes accountSetupStateRes = accountSetupBffService.initAccountSetup(req, requestMetadata);
+        return ResponseEntity.ok(accountSetupStateRes);
     }
 
     @Operation(summary = "Initiate Verification for Account Setup")
     @PostMapping("/verification/init")
-    public ResponseEntity<AccountSetupState> initVerification(
+    public ResponseEntity<AccountSetupStateRes> initVerification(
             HttpServletRequest request,
             @RequestBody @Valid @NotNull AccountSetupVerificationInitReq req
     ) {
         RequestMetadata requestMetadata = requestMetaDataHelper.getRequestMetaData(request);
-        AccountSetupState accountSetupState = accountSetupBffService.initVerification(req, requestMetadata);
-        return ResponseEntity.ok(accountSetupState);
+        AccountSetupStateRes accountSetupStateRes = accountSetupBffService.initVerification(req, requestMetadata);
+        return ResponseEntity.ok(accountSetupStateRes);
     }
 
     @Operation(summary = "Resend OTP for Account Setup Verification")
     @PostMapping("/verification/resend")
-    public ResponseEntity<AccountSetupState> resendVerification(
+    public ResponseEntity<AccountSetupStateRes> resendVerification(
             HttpServletRequest request,
             @RequestBody @Valid @NotNull AccountSetupVerificationResendReq req
     ) {
         RequestMetadata requestMetadata = requestMetaDataHelper.getRequestMetaData(request);
-        AccountSetupState accountSetupState = accountSetupBffService.resendVerification(req, requestMetadata);
-        return ResponseEntity.ok(accountSetupState);
+        AccountSetupStateRes accountSetupStateRes = accountSetupBffService.resendVerification(req, requestMetadata);
+        return ResponseEntity.ok(accountSetupStateRes);
     }
 
     @Operation(summary = "Verify OTP for Account Setup Verification")
     @PostMapping("/verification/verify")
-    public ResponseEntity<AccountSetupState> verifyOtp(
+    public ResponseEntity<AccountSetupStateRes> verifyOtp(
             HttpServletRequest request,
             @RequestBody @Valid @NotNull AccountSetupVerificationVerifyReq req
     ) {
         RequestMetadata requestMetadata = requestMetaDataHelper.getRequestMetaData(request);
-        AccountSetupState accountSetupState = accountSetupBffService.verifyOtp(req, requestMetadata);
-        return ResponseEntity.ok(accountSetupState);
+        AccountSetupStateRes accountSetupStateRes = accountSetupBffService.verifyOtp(req, requestMetadata);
+        return ResponseEntity.ok(accountSetupStateRes);
     }
 
     @Operation(summary = "Skip Verification for Account Setup")
     @PostMapping("/verification/skip")
-    public ResponseEntity<AccountSetupState> skipVerification(
+    public ResponseEntity<AccountSetupStateRes> skipVerification(
             HttpServletRequest request,
             @RequestBody @Valid @NotNull AccountSetupVerificationSkipReq req
     ) {
         RequestMetadata requestMetadata = requestMetaDataHelper.getRequestMetaData(request);
-        AccountSetupState accountSetupState = accountSetupBffService.skipVerification(req, requestMetadata);
-        return ResponseEntity.ok(accountSetupState);
+        AccountSetupStateRes accountSetupStateRes = accountSetupBffService.skipVerification(req, requestMetadata);
+        return ResponseEntity.ok(accountSetupStateRes);
     }
 
     @Operation(summary = "Get Current Account Setup State")
     @GetMapping("/{accountSetupId}/state")
-    public ResponseEntity<AccountSetupState> getCurrentState(
+    public ResponseEntity<AccountSetupStateRes> getCurrentState(
             HttpServletRequest request,
             @PathVariable @NotNull String accountSetupId
     ) {
         RequestMetadata requestMetadata = requestMetaDataHelper.getRequestMetaData(request);
-        AccountSetupState accountSetupState = accountSetupBffService.getCurrentState(accountSetupId, requestMetadata);
-        return ResponseEntity.ok(accountSetupState);
+        AccountSetupStateRes accountSetupStateRes = accountSetupBffService.getCurrentState(accountSetupId, requestMetadata);
+        return ResponseEntity.ok(accountSetupStateRes);
     }
 
     @Operation(summary = "Set Password for Account Setup")
     @PostMapping("/{accountSetupId}/password")
-    public ResponseEntity<AccountSetupState> setPassword(
+    public ResponseEntity<AccountSetupStateRes> setPassword(
             HttpServletRequest request,
             @PathVariable @NotNull String accountSetupId,
             @RequestBody @Valid @NotNull SetPasswordRequest req
     ) {
         RequestMetadata requestMetadata = requestMetaDataHelper.getRequestMetaData(request);
-        AccountSetupState accountSetupState = accountSetupBffService.setPassword(accountSetupId, req, requestMetadata);
-        return ResponseEntity.ok(accountSetupState);
+        AccountSetupStateRes accountSetupStateRes = accountSetupBffService.setPassword(accountSetupId, req, requestMetadata);
+        return ResponseEntity.ok(accountSetupStateRes);
     }
 
     @Operation(summary = "Setup Doctor Profile for Account Setup")
     @PostMapping("/{accountSetupId}/doctor-profile")
-    public ResponseEntity<AccountSetupState> setupDoctorProfile(
+    public ResponseEntity<AccountSetupStateRes> setupDoctorProfile(
             HttpServletRequest request,
             @PathVariable @NotNull String accountSetupId,
             @Valid @ModelAttribute DoctorProfileSetupRequest req
     ) {
         RequestMetadata requestMetadata = requestMetaDataHelper.getRequestMetaData(request);
-        AccountSetupState accountSetupState = accountSetupBffService.setupDoctorProfile(accountSetupId, req, requestMetadata);
-        return ResponseEntity.ok(accountSetupState);
+        AccountSetupStateRes accountSetupStateRes = accountSetupBffService.setupDoctorProfile(accountSetupId, req, requestMetadata);
+        return ResponseEntity.ok(accountSetupStateRes);
     }
 
     @Operation(summary = "Account Setup Policy")

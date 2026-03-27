@@ -11,6 +11,7 @@ import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MAccountSetup;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.exceptions.*;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.*;
+import sentia.aryamba.clinic_mgmt.modules.authentication.services.AuthHelperService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.RequestMetadata;
 
 /**
@@ -30,17 +31,21 @@ public class AccountSetupBffService {
     private final SetPasswordService setPasswordService;
     private final DoctorProfileSetupService doctorProfileSetupService;
     private final AppMessageSource ms;
+    private final AuthHelperService authHelperService;
 
     /**
      * Initiates the account setup process
      * Code Review: COMPLETED
      */
-    public AccountSetupState initAccountSetup(
+    public AccountSetupStateRes initAccountSetup(
             @NotNull @Valid AccountSetupInitReq req,
             @NotNull RequestMetadata requestMetadata
     ) {
         try {
-            return accountSetupInitService.initAccountSetup(req, requestMetadata);
+            AccountSetupStateRes accountSetupStateRes = new AccountSetupStateRes();
+            var res = accountSetupInitService.initAccountSetup(req, requestMetadata);
+            accountSetupStateRes.setAccountSetupState(res);
+            return accountSetupStateRes;
         } catch (AccountSetupUserNotFoundException e) {
             throw HttpException.fromError(HttpError.notFound(
                     ms.get(MAccountSetup.common_account_setup_user_not_found_title),
@@ -73,12 +78,15 @@ public class AccountSetupBffService {
      * Initiates verification for a verification step (primary or secondary).
      * Creates a new OTP session and sends OTP to the user.
      */
-    public AccountSetupState initVerification(
+    public AccountSetupStateRes initVerification(
             @NotNull @Valid AccountSetupVerificationInitReq req,
             @NotNull RequestMetadata requestMetadata
     ) {
         try {
-            return accountSetupVerificationInitService.initVerification(req, requestMetadata);
+            AccountSetupStateRes accountSetupStateRes = new AccountSetupStateRes();
+            var res = accountSetupVerificationInitService.initVerification(req, requestMetadata);
+            accountSetupStateRes.setAccountSetupState(res);
+            return accountSetupStateRes;
         } catch (AccountSetupStepNotMatchException e) {
             throw HttpException.fromError(HttpError.badRequest(
                     ms.get(MAccountSetup.common_account_setup_step_mismatch_title),
@@ -107,12 +115,15 @@ public class AccountSetupBffService {
         }
     }
 
-    public AccountSetupState resendVerification(
+    public AccountSetupStateRes resendVerification(
             @NotNull @Valid AccountSetupVerificationResendReq req,
             @NotNull RequestMetadata requestMetadata
     ) {
         try {
-            return accountSetupVerificationResendService.resendVerification(req, requestMetadata);
+            AccountSetupStateRes accountSetupStateRes = new AccountSetupStateRes();
+            var res = accountSetupVerificationResendService.resendVerification(req, requestMetadata);
+            accountSetupStateRes.setAccountSetupState(res);
+            return accountSetupStateRes;
         } catch (AccountSetupStepNotMatchException e) {
             throw HttpException.fromError(HttpError.badRequest(
                     ms.get(MAccountSetup.common_account_setup_step_mismatch_title),
@@ -156,12 +167,15 @@ public class AccountSetupBffService {
         }
     }
 
-    public AccountSetupState verifyOtp(
+    public AccountSetupStateRes verifyOtp(
             @NotNull @Valid AccountSetupVerificationVerifyReq req,
             @NotNull RequestMetadata requestMetadata
     ) {
         try {
-            return accountSetupVerificationVerifyService.verifyOtp(req, requestMetadata);
+            AccountSetupStateRes accountSetupStateRes = new AccountSetupStateRes();
+            var res = accountSetupVerificationVerifyService.verifyOtp(req, requestMetadata);
+            accountSetupStateRes.setAccountSetupState(res);
+            return accountSetupStateRes;
         } catch (IncorrectOtpException e) {
             throw HttpException.fromError(HttpError.badRequest(
                     ms.get(MAccountSetup.common_account_setup_incorrect_otp_title),
@@ -216,12 +230,15 @@ public class AccountSetupBffService {
         }
     }
 
-    public AccountSetupState skipVerification(
+    public AccountSetupStateRes skipVerification(
             @NotNull @Valid AccountSetupVerificationSkipReq req,
             @NotNull RequestMetadata requestMetadata
     ) {
         try {
-            return accountSetupVerificationSkipService.skipVerification(req, requestMetadata);
+            AccountSetupStateRes accountSetupStateRes = new AccountSetupStateRes();
+            var res = accountSetupVerificationSkipService.skipVerification(req, requestMetadata);
+            accountSetupStateRes.setAccountSetupState(res);
+            return accountSetupStateRes;
         } catch (VerificationSkipNotAllowedException e) {
             throw HttpException.fromError(HttpError.forbidden(
                     ms.get(MAccountSetup.common_account_setup_skip_not_allowed_title),
@@ -265,12 +282,15 @@ public class AccountSetupBffService {
         }
     }
 
-    public AccountSetupState getCurrentState(
+    public AccountSetupStateRes getCurrentState(
             @NotNull String accountSetupId,
             @NotNull RequestMetadata requestMetadata
     ) {
         try {
-            return accountSetupStateService.getCurrentState(accountSetupId);
+            AccountSetupStateRes accountSetupStateRes = new AccountSetupStateRes();
+            var res = accountSetupStateService.getCurrentState(accountSetupId);
+            accountSetupStateRes.setAccountSetupState(res);
+            return accountSetupStateRes;
         } catch (AccountSetupEntityNotFoundException e) {
             throw HttpException.fromError(HttpError.notFound(
                     ms.get(MAccountSetup.common_account_setup_account_not_found_title),
@@ -294,13 +314,24 @@ public class AccountSetupBffService {
         }
     }
 
-    public AccountSetupState setPassword(
+    public AccountSetupStateRes setPassword(
             @NotNull String accountSetupId,
             @NotNull @Valid SetPasswordRequest req,
             @NotNull RequestMetadata requestMetadata
     ) {
         try {
-            return setPasswordService.setPassword(accountSetupId, req);
+            AccountSetupStateRes accountSetupStateRes = new AccountSetupStateRes();
+            AccountSetupState accountSetupState = setPasswordService.setPassword(accountSetupId, req);
+            if (accountSetupState.getCurrentStep().equals(AccountSetupStep.COMPLETED)) {
+                accountSetupStateRes.setLoginRes(authHelperService.createLoginSessionForAccountSetupCompletion(
+                        accountSetupState.getUserType(),
+                        accountSetupState.getUserId(),
+                        requestMetadata
+                ));
+                return accountSetupStateRes;
+            }
+            accountSetupStateRes.setAccountSetupState(accountSetupState);
+            return accountSetupStateRes;
         } catch (AccountSetupEntityNotFoundException e) {
             throw HttpException.fromError(HttpError.notFound(
                     ms.get(MAccountSetup.common_account_setup_account_not_found_title),
@@ -329,13 +360,24 @@ public class AccountSetupBffService {
         }
     }
 
-    public AccountSetupState setupDoctorProfile(
+    public AccountSetupStateRes setupDoctorProfile(
             @NotNull String accountSetupId,
             @NotNull @Valid DoctorProfileSetupRequest req,
             @NotNull RequestMetadata requestMetadata
     ) {
         try {
-            return doctorProfileSetupService.setupDoctorProfile(accountSetupId, req);
+            AccountSetupStateRes accountSetupStateRes = new AccountSetupStateRes();
+            AccountSetupState accountSetupState = doctorProfileSetupService.setupDoctorProfile(accountSetupId, req);
+            if (accountSetupState.getCurrentStep().equals(AccountSetupStep.COMPLETED)) {
+                accountSetupStateRes.setLoginRes(authHelperService.createLoginSessionForAccountSetupCompletion(
+                        accountSetupState.getUserType(),
+                        accountSetupState.getUserId(),
+                        requestMetadata
+                ));
+                return accountSetupStateRes;
+            }
+            accountSetupStateRes.setAccountSetupState(accountSetupState);
+            return accountSetupStateRes;
         } catch (MultipartFileValidationException e) {
             throw HttpException.fromError(HttpError.badRequest(
                     ms.get(MAccountSetup.common_account_setup_file_validation_error_title),

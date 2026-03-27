@@ -254,6 +254,27 @@ public class AuthHelperService {
     //#endregion
 
 
+    //#region Create Login Session for Account Setup Completion
+    public LoginRes createLoginSessionForAccountSetupCompletion(
+            @NotNull UserType userType,
+            @NotBlank String userId,
+            @NotNull RequestMetadata requestMetadata
+    ) {
+        UserEntity userEntity;
+        RoleEntity roleEntity = null;
+        if (UserType.STAFF.equals(userType)) {
+            userEntity = staffRepo.findById(Long.parseLong(userId)).orElseThrow();
+            roleEntity = roleRepo.findByFacilityIdAndRoleId(userEntity.getFacilityId(), ((StaffEntity) userEntity).getRoleId()).orElse(null);
+        } else if (UserType.PATIENT.equals(userType)) {
+            userEntity = patientRepo.findById(userId).orElseThrow();
+        } else {
+            throw new IllegalArgumentException("Unsupported user type: " + userType);
+        }
+        return createTokenLoginSession(userEntity, roleEntity, userEntity.getEmail(), requestMetadata);
+    }
+    //#endregion
+
+
     //#region Expire Login Session
 
     /**
@@ -297,5 +318,6 @@ public class AuthHelperService {
         log.debug("Session expired: sessionId={}", sessionId);
     }
     //#endregion
+
 
 }
