@@ -55,7 +55,7 @@ public class DoctorAvailHelperService {
         entity.setBufferTime(req.getBufferTime());
         entity.setEffectiveFrom(req.getEffectiveFrom());
         entity.setEffectiveTo(req.getEffectiveTo());
-        entity.setIncludeFacilityHoliday(req.getIncludeFacilityHoliday());
+        entity.setGenerateSlotsOnFacHoliday(req.getGenerateSlotsOnFacHoliday());
 
 
         entity.setCreatedAt(req.getCreatedAt());

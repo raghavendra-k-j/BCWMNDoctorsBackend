@@ -27,7 +27,7 @@ public class DoctorAvailabilityDetails {
     private List<BreakSlotDTO>  breakSlots; // "11:30-12:00,15:00-15:15"
     private LocalDate effectiveFrom;
     private LocalDate effectiveTo;
-    private Boolean includeFacilityHoliday;
+    private Boolean generateSlotsOnFacHoliday;
 
     // Status
     private Boolean isActive;

@@ -21,7 +21,7 @@ public class DoctorAvailabilityResponseDTO {
         dto.setEndTime(entity.getEndTime());
         dto.setSlotDuration(entity.getSlotDuration());
         dto.setBreakSlots(entity.getBreakSlots());
-        dto.setIncludeFacilityHoliday(entity.getIncludeFacilityHoliday());
+        dto.setIncludeFacilityHoliday(entity.getGenerateSlotsOnFacHoliday());
         dto.setEffectiveFrom(entity.getEffectiveFrom());
         dto.setEffectiveTo(entity.getEffectiveTo());
         dto.setIsActive(entity.getIsActive());
@@ -64,7 +64,7 @@ public class DoctorAvailabilityResponseDTO {
         entity.setEndTime(dto.getEndTime());
         entity.setSlotDuration(dto.getSlotDuration());
         entity.setBreakSlots(dto.getBreakSlots());
-        entity.setIncludeFacilityHoliday(dto.getIncludeFacilityHoliday());
+        entity.setGenerateSlotsOnFacHoliday(dto.getIncludeFacilityHoliday());
         entity.setEffectiveFrom(dto.getEffectiveFrom());
         entity.setEffectiveTo(dto.getEffectiveTo());
         entity.setIsActive(dto.getIsActive());

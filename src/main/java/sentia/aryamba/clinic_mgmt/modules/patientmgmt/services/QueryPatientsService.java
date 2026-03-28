@@ -50,6 +50,8 @@ public class QueryPatientsService {
         specs.setFacilityId(staff.getFacilityId());
         specs.setFromDate(req.getFromDate());
         specs.setToDate(req.getToDate());
+        specs.setMinAgeInMonths(req.getMinAgeInMonths());
+        specs.setMaxAgeInMonths(req.getMaxAgeInMonths());
 
 
 

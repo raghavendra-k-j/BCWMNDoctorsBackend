@@ -15,6 +15,7 @@ import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -36,10 +37,10 @@ public class TimeSlotService {
         String[] status = new String[]{"Booked","On Hold"};
 
         return doctorTimeslotRepository
-                .existsByDoctorIdAndStatusInAndIsActiveTrueAndSlotStartBetween(
+                .existsByDoctorIdAndStatusInAndIsActiveTrueAndSlotStartBetweenAndSlotStartGreaterThanEqual(
                         doctorId,status,
                         start,
-                        end);
+                        end, LocalDateTime.now());
     }
 
     public boolean checkByFaclityAreSlotsBooked(CurrentActor actor, Long facilityId, LocalDateTime start, LocalDateTime end)

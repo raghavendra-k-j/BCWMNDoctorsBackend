@@ -3,17 +3,11 @@ package sentia.aryamba.clinic_mgmt.modules.doctor_availability.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.DoctorAvailability;
-import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.DoctorNonWorkingDay;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.models.DoctorAvailabilityDetails;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.repository.DoctorAvailabilityRepository;
-import sentia.aryamba.clinic_mgmt.modules.doctor_nonworking_days.models.DoctorNonworkingDaysDetails;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.models.PatientDetails;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffActorService;
 
 import java.util.HashSet;
-import java.util.Optional;
 import java.util.Set;
 
 @Service
@@ -44,7 +38,7 @@ public class DocAvailDetailHelper {
 
         // Contact Details
         details.setEffectiveTo(entity.getEffectiveTo());
-        details.setIncludeFacilityHoliday(entity.getIncludeFacilityHoliday());
+        details.setGenerateSlotsOnFacHoliday(entity.getGenerateSlotsOnFacHoliday());
         details.setBufferTime(entity.getBufferTime());
         details.setSlotDuration(entity.getSlotDuration());
         details.setBreakSlots(entity.getBreakSlots());

@@ -70,6 +70,7 @@ public class QueryPatientsRepoImpl implements QueryPatientsRepo {
             searchConditions.add("LOWER(p.email) LIKE LOWER(CONCAT('%', :searchQuery, '%'))");
             searchConditions.add("LOWER(p.phone) LIKE LOWER(CONCAT('%', :searchQuery, '%'))");
             searchConditions.add("LOWER(p.hospitalNo) LIKE LOWER(CONCAT('%', :searchQuery, '%'))");
+            searchConditions.add("LOWER(p.patientId) LIKE LOWER(CONCAT('%', :searchQuery, '%'))");
             builder.param("searchQuery", searchQuery);
 
             // Salutation-aware name search
@@ -96,6 +97,27 @@ public class QueryPatientsRepoImpl implements QueryPatientsRepo {
         if (specs.getHasRisks() != null) {
             builder.where("p.hasRisks = :hasRisks", specs.getHasRisks());
         }
+
+        if (specs.getFromDate() != null && specs.getToDate() != null) {
+            builder.where(
+                    "p.createdDate BETWEEN :startDate AND :endDate",
+                    Map.of(
+                            "startDate", specs.getFromDate(),
+                            "endDate", specs.getToDate()));
+        }
+
+        if (specs.getFromDate() != null && specs.getToDate() != null) {
+            builder.where(
+                    "(p.ageInYears * 12 + p.ageInMonths) >= :minAgeInMonths AND :maxAgeInMonths",
+                    Map.of("minAgeInMonths", specs.getMinAgeInMonths(),
+                            "maxAgeInMonths", specs.getMinAgeInMonths()));
+        }
+
+/*
+//         Age filter
+        builder.where("(p.ageInYears * 12 + p.ageInMonths) >= :minAgeInMonths", specs.getMinAgeInMonths());
+        builder.where("(p.ageInYears * 12 + p.ageInMonths) <= :maxAgeInMonths", specs.getMinAgeInMonths());
+*/
 
         SortBuilder sortBuilder = new SortBuilder(PATIENT_SORT_FIELDS, DEFAULT_SORT);
         String orderBy = sortBuilder.buildOrderBy(specs.getSort());

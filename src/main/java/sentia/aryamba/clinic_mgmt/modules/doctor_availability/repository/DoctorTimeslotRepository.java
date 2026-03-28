@@ -66,18 +66,19 @@ WHERE d.doctorId = :doctorId
                 LocalDateTime end
         );
 
-    boolean existsByDoctorIdAndStatusInAndIsActiveTrueAndSlotStartBetween(
+    boolean existsByDoctorIdAndStatusInAndIsActiveTrueAndSlotStartBetweenAndSlotStartGreaterThanEqual(
             Long doctorId,
             String[] status,
+            LocalDateTime start,
             LocalDateTime end,
-            LocalDateTime start
+            LocalDateTime today
     );
 
     boolean existsByFacilityIdAndStatusInAndIsActiveTrueAndSlotStartBetween(
             Long facilityId,
             String[] status,
-            LocalDateTime end,
-            LocalDateTime start
+            LocalDateTime start,
+            LocalDateTime end
     );
 
 

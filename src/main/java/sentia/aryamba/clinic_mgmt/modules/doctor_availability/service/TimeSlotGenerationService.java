@@ -4,7 +4,6 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
-import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
@@ -23,7 +22,6 @@ import sentia.aryamba.clinic_mgmt.modules.facility_holiday.repository.FacilityHo
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffActor;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -124,7 +122,7 @@ public class TimeSlotGenerationService {
         // Fetch Holidays
         List<LocalDate> holidays = null;
 
-        if(availability.getIncludeFacilityHoliday() != null && availability.getIncludeFacilityHoliday()) {
+        if(availability.getGenerateSlotsOnFacHoliday() != null && availability.getGenerateSlotsOnFacHoliday()) {
             holidays = holidayRepo
                     .findByFacilityIdAndHolidayDateBetweenAndIsActiveTrue(availability.getFacilityId(), startDate, endDate)
                     .stream().map(FacilityHoliday::getHolidayDate)

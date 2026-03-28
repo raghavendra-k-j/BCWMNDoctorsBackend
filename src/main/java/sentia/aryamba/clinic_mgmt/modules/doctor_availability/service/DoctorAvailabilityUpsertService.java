@@ -140,7 +140,7 @@ public class DoctorAvailabilityUpsertService {
         entity.setEffectiveTo(req.getEffectiveTo());
 
         // Address Details
-        entity.setIncludeFacilityHoliday(req.getIncludeFacilityHoliday());
+        entity.setGenerateSlotsOnFacHoliday(req.getGenerateSlotsOnFacHoliday());
 
         return entity;
     }
