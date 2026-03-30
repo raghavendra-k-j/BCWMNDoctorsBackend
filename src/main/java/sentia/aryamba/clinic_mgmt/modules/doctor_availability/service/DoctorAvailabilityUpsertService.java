@@ -78,6 +78,8 @@ public class DoctorAvailabilityUpsertService {
             if(timeSlotGenerationService.checkIsSlotsAvailableForAvailabilityId(savedEntity.getAvailabilityId()))
                 timeSlotGenerationService.deleteSlotsByAvailability(savedEntity.getAvailabilityId());
 
+            timeSlotGenerationService.updateTimeSlotMetaData(savedEntity.getAvailabilityId());
+
             timeSlotGenerationService.generateDoctorTimeslotsAsync(actor);
 
         }

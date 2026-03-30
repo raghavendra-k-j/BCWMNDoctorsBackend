@@ -75,7 +75,6 @@ public class TimeSlotGenerationService {
 
                         // 🔥 Only generate next chunk AFTER 1 month
                         if (meta.getLastGeneratedDate()
-                                .plusMonths(1)
                                 .isAfter(LocalDate.now())) {
                             continue;
                         }
@@ -478,11 +477,10 @@ public class TimeSlotGenerationService {
     @Transactional
     public void deleteSlotsByAvailability(Long availabilityId) {
         timeslotRepo.deleteByAvailabilityId(availabilityId);
-        updateTimeSlotMetaData(availabilityId);
 
     }
 
-    private void updateTimeSlotMetaData(Long availabilityId) {
+    void updateTimeSlotMetaData(Long availabilityId) {
 
         TimeslotsMetadataEntity entity = timeSlotMetaDataRepository
                 .findByLastGeneratedAvailabilityIdAndIsActiveTrue(availabilityId)
