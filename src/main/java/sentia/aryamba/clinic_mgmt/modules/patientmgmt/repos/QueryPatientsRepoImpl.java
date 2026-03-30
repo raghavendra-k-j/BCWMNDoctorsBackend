@@ -98,20 +98,42 @@ public class QueryPatientsRepoImpl implements QueryPatientsRepo {
             builder.where("p.hasRisks = :hasRisks", specs.getHasRisks());
         }
 
-        if (specs.getFromDate() != null && specs.getToDate() != null) {
+       /* if (specs.getFromDate() != null && specs.getToDate() != null) {
             builder.where(
-                    "p.createdDate BETWEEN :startDate AND :endDate",
+                    "p.createdAt BETWEEN :startDate AND :endDate",
                     Map.of(
                             "startDate", specs.getFromDate(),
                             "endDate", specs.getToDate()));
+        }*/
+
+        if (specs.getFromDate() != null) {
+            builder.where(
+                    "p.createdAt >= :startDate",
+                    specs.getFromDate().atStartOfDay()
+            );
         }
 
-        if (specs.getFromDate() != null && specs.getToDate() != null) {
+        if (specs.getToDate() != null) {
+            builder.where(
+                    "p.createdAt <= :endDate",
+                    specs.getToDate().atTime(23, 59, 59)
+            );
+        }
+
+        if (specs.getMinAgeInMonths() != null) {
+            builder.where("((p.ageInYears * 12) + p.ageInMonths) >= :minAgeInMonths", specs.getMinAgeInMonths());
+        }
+
+        if (specs.getMaxAgeInMonths() != null) {
+            builder.where("((p.ageInYears * 12) + p.ageInMonths) <= :maxAgeInMonths", specs.getMaxAgeInMonths());
+        }
+
+     /*   if (specs.getFromDate() != null && specs.getToDate() != null) {
             builder.where(
                     "(p.ageInYears * 12 + p.ageInMonths) >= :minAgeInMonths AND :maxAgeInMonths",
                     Map.of("minAgeInMonths", specs.getMinAgeInMonths(),
                             "maxAgeInMonths", specs.getMinAgeInMonths()));
-        }
+        }*/
 
 /*
 //         Age filter
@@ -124,6 +146,8 @@ public class QueryPatientsRepoImpl implements QueryPatientsRepo {
         if (orderBy != null) {
             builder.orderBy(orderBy);
         }
+
+        String  sql = builder.buildDataQuery();
 
         return builder
                 .selectNew(

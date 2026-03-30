@@ -122,7 +122,7 @@ public class TimeSlotGenerationService {
         // Fetch Holidays
         List<LocalDate> holidays = null;
 
-        if(availability.getGenerateSlotsOnFacHoliday() != null && availability.getGenerateSlotsOnFacHoliday()) {
+        if(availability.getGenerateSlotsOnFacHoliday() != null && !availability.getGenerateSlotsOnFacHoliday()) {
             holidays = holidayRepo
                     .findByFacilityIdAndHolidayDateBetweenAndIsActiveTrue(availability.getFacilityId(), startDate, endDate)
                     .stream().map(FacilityHoliday::getHolidayDate)
