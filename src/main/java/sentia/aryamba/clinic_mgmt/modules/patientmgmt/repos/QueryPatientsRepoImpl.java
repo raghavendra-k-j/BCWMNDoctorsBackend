@@ -120,12 +120,15 @@ public class QueryPatientsRepoImpl implements QueryPatientsRepo {
             );
         }
 
-        if (specs.getMinAgeInMonths() != null) {
-            builder.where("((p.ageInYears * 12) + p.ageInMonths) >= :minAgeInMonths", specs.getMinAgeInMonths());
+
+        if (specs.getMinAge() != null) {
+            Integer minAgeInMonths = specs.getMinAge()*12;
+            builder.where("((p.ageInYears * 12) + p.ageInMonths) >= :minAgeInMonths", minAgeInMonths);
         }
 
-        if (specs.getMaxAgeInMonths() != null) {
-            builder.where("((p.ageInYears * 12) + p.ageInMonths) <= :maxAgeInMonths", specs.getMaxAgeInMonths());
+        if (specs.getMaxAge() != null) {
+            Integer maxAgeInMonths = specs.getMaxAge()*12;
+            builder.where("((p.ageInYears * 12) + p.ageInMonths) <= :maxAgeInMonths", maxAgeInMonths);
         }
 
      /*   if (specs.getFromDate() != null && specs.getToDate() != null) {

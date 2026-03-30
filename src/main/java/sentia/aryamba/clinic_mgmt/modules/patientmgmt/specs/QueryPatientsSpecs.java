@@ -27,7 +27,7 @@ public class QueryPatientsSpecs {
     private LocalDate fromDate;
     private LocalDate toDate;
 
-    private Integer minAgeInMonths;
-    private Integer maxAgeInMonths;
+    private Integer minAge;
+    private Integer maxAge;
 
 }
