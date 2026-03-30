@@ -485,7 +485,7 @@ public class TimeSlotGenerationService {
     private void updateTimeSlotMetaData(Long availabilityId) {
 
         TimeslotsMetadataEntity entity = timeSlotMetaDataRepository
-                .findByLastGeneratedAvailabilityId(availabilityId)
+                .findByLastGeneratedAvailabilityIdAndIsActiveTrue(availabilityId)
                 .orElseThrow(() -> new RuntimeException("Not found"));
 
         entity.setIsActive(false);
