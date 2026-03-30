@@ -63,6 +63,7 @@ public class ApptAutoCancellationService {
             cancelApptApi.cancel(
                     apptId,
                     null,
+                    null,
                     true,
                     null,
                     null,

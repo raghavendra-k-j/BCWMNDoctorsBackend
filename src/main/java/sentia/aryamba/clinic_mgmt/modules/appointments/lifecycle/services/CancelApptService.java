@@ -19,6 +19,7 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptHelper;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.DateTimeUtils;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 
 import java.time.LocalDateTime;
 
@@ -44,11 +45,14 @@ public class CancelApptService {
                 actor, req.getApptId(),
                 Permissions.ONLINE_APPOINTMENTS_CANCEL, ms.get(MApptMgmt.cancel_appt_failed_title));
 
+        validateCustomRefundUsage(actor, req);
+
         // Perform Cancellation
         try {
             cancelApptApi.cancel(
                     req.getApptId(),
                     req.getReason(),
+                    req.getCustomRefundAmount(),
                     false,
                     actor.getType(),
                     actor.getActorId(),
@@ -64,6 +68,13 @@ public class CancelApptService {
             String formattedDeadline = dateTimeUtils.fmtDateTime(deadline);
             String msg = ms.get(MApptMgmt.cancel_appt_window_expired_detail, formattedDeadline);
             HttpError error = HttpError.badRequest(msg);
+            throw failCancel(error);
+        }
+    }
+
+    private void validateCustomRefundUsage(CurrentActor actor, CancelApptReq req) {
+        if (req.getCustomRefundAmount() != null && !UserType.STAFF.equals(actor.getType())) {
+            HttpError error = HttpError.badRequest("Only staff can provide a custom refund amount.");
             throw failCancel(error);
         }
     }

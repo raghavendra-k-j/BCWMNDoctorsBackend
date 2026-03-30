@@ -56,6 +56,7 @@ public class CancelMultipleApptService {
                 cancelApptApi.cancel(
                         apptId,
                         req.getReason(),
+                        null,
                         false,
                         actor.getType(),
                         actor.getActorId(),

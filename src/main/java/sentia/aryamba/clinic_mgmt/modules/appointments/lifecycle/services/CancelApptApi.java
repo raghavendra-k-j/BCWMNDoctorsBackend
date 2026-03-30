@@ -94,12 +94,13 @@ public class CancelApptApi {
     public ApptDetails cancel(
             @NotNull Long apptId,
             String reason,
+            BigDecimal customRefundAmount,
             boolean isSystemInitiated,
             UserType actorType, String actorId,
             String errorTitle
     ) throws CancelNotAllowedInThisStatusException, CancelWindowExpiredException {
         // Validate method arguments
-        validateCancelMethodArguments(reason, isSystemInitiated, actorType, actorId);
+        validateCancelMethodArguments(reason, customRefundAmount, isSystemInitiated, actorType, actorId);
 
         // Check permissions and lock appointment
         LocalDateTime now = LocalDateTime.now();
@@ -136,6 +137,8 @@ public class CancelApptApi {
             }
         }
 
+        validateCustomRefundAmount(customRefundAmount, isSystemInitiated, actorType, isFreeAppt, apptPayment, errorTitle);
+
         // Update appointment status
         updateApptStatusToCancelled(appt, now, actorType, actorId);
 
@@ -152,7 +155,7 @@ public class CancelApptApi {
         }
 
         // Create Cancellation Entity
-        createCancellationEntity(appt, isFreeAppt, apptPayment, reason, isSystemInitiated, actorType, actorId, now);
+        createCancellationEntity(appt, isFreeAppt, apptPayment, reason, customRefundAmount, isSystemInitiated, actorType, actorId, now);
 
 
         // If online consultation, ensure meeting participants are cleared
@@ -180,13 +183,14 @@ public class CancelApptApi {
             ApptEntity appt, boolean isFreeAppt,
             ApptPaymentEntity apptPayment,
             String reason,
+            BigDecimal customRefundAmount,
             boolean isSystemInitiated,
             UserType actorType, String actorId, LocalDateTime now
     ) {
-        boolean isPaymentReceived = !isFreeAppt && apptPayment.getIsPaymentReceived();
+        boolean isPaymentReceived = !isFreeAppt && Boolean.TRUE.equals(apptPayment.getIsPaymentReceived());
         RefundCalculation refundCalc = null;
-        BigDecimal totalAmount;
-        BigDecimal netAmount;
+        BigDecimal totalAmount = null;
+        BigDecimal netAmount = null;
         if (!isFreeAppt) {
             totalAmount = apptPayment.getTotalAmount();
             if (isPaymentReceived) {
@@ -216,14 +220,25 @@ public class CancelApptApi {
             entity.setRefundTier(refundCalc.getRefundTier());
             entity.setRefundPercentage(refundCalc.getRefundPercentage());
             entity.setCalculatedRefundAmount(refundCalc.getCalculatedRefundAmount());
-            entity.setRefundAmount(refundCalc.getRefundAmount());
+            BigDecimal finalRefundAmount = refundCalc.getRefundAmount();
+            boolean isRefundIneligible = Boolean.TRUE.equals(refundCalc.getIsBelowMinRefundThreshold());
+
+            if (customRefundAmount != null) {
+                BigDecimal minRefundThreshold = refundCalc.getMinRefundProcessingThreshold();
+                finalRefundAmount = customRefundAmount;
+                isRefundIneligible = finalRefundAmount.compareTo(BigDecimal.ZERO) <= 0
+                        || finalRefundAmount.compareTo(minRefundThreshold) < 0;
+            }
+
+            BigDecimal persistedRefundAmount = isRefundIneligible ? BigDecimal.ZERO : finalRefundAmount;
+            entity.setRefundAmount(persistedRefundAmount);
 
             // Update refundedAmount on ApptPaymentEntity for quick list queries
-            apptPayment.setRefundedAmount(refundCalc.getRefundAmount());
+            apptPayment.setRefundedAmount(persistedRefundAmount);
             apptPayment.setUpdatedAt(now);
             apptPaymentRepo.save(apptPayment);
 
-            if (refundCalc.getIsBelowMinRefundThreshold()) {
+            if (isRefundIneligible) {
                 entity.setRefundStatus(CancellationRefundStatus.INELIGIBLE);
                 entity.setIneligibleReason(RefundIneligibleReason.BELOW_MIN_AMOUNT);
             } else {
@@ -239,7 +254,10 @@ public class CancelApptApi {
                         .refundTier(refundCalc.getRefundTier())
                         .refundPercentage(refundCalc.getRefundPercentage())
                         .calculatedRefundAmount(refundCalc.getCalculatedRefundAmount())
-                        .finalRefundAmount(refundCalc.getRefundAmount())
+                        .finalRefundAmount(persistedRefundAmount)
+                        .amountEditedReason(customRefundAmount != null
+                                ? "customRefundAmount override during cancellation"
+                                : null)
                         .createdAt(now)
                         .updatedAt(now)
                         .build();
@@ -371,7 +389,7 @@ public class CancelApptApi {
      * Validate the arguments for the cancel method
      * Code Review: COMPLETED
      */
-    private void validateCancelMethodArguments(String reason, boolean isSystemInitiated, UserType actorType, String actorId) {
+    private void validateCancelMethodArguments(String reason, BigDecimal customRefundAmount, boolean isSystemInitiated, UserType actorType, String actorId) {
         // If system initiated, actorType and actorId must be null
         if (!isSystemInitiated && (actorType == null || actorId == null)) {
             throw new IllegalArgumentException("Actor type and ID must be provided for non-system initiated cancellations.");
@@ -384,6 +402,44 @@ public class CancelApptApi {
             throw new IllegalArgumentException("Cancellation reason must be provided for non-system initiated cancellations.");
         } else if (isSystemInitiated && StringUtils.isNotBlank(reason)) {
             throw new IllegalArgumentException("Cancellation reason must be null or blank for system initiated cancellations.");
+        }
+
+        if (customRefundAmount != null && isSystemInitiated) {
+            throw new IllegalArgumentException("Custom refund amount must be null for system initiated cancellations.");
+        }
+        if (customRefundAmount != null && !UserType.STAFF.equals(actorType)) {
+            throw new IllegalArgumentException("Custom refund amount is only supported for staff initiated cancellations.");
+        }
+    }
+
+    private void validateCustomRefundAmount(
+            BigDecimal customRefundAmount,
+            boolean isSystemInitiated,
+            UserType actorType,
+            boolean isFreeAppt,
+            ApptPaymentEntity apptPayment,
+            String errorTitle
+    ) {
+        if (customRefundAmount == null) {
+            return;
+        }
+
+        if (isSystemInitiated || !UserType.STAFF.equals(actorType)) {
+            throw new IllegalArgumentException("Custom refund amount can only be provided for staff initiated cancellations.");
+        }
+        if (isFreeAppt) {
+            throw new IllegalArgumentException("Custom refund amount is not allowed for free appointments.");
+        }
+        if (apptPayment == null || !Boolean.TRUE.equals(apptPayment.getIsPaymentReceived())) {
+            throw new IllegalArgumentException("Custom refund amount is allowed only when payment has been received.");
+        }
+        if (customRefundAmount.compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("Custom refund amount cannot be negative.");
+        }
+
+        BigDecimal maxRefundAmount = apptPayment.getTotalAmount() != null ? apptPayment.getTotalAmount() : BigDecimal.ZERO;
+        if (customRefundAmount.compareTo(maxRefundAmount) > 0) {
+            throw new IllegalArgumentException(String.format("Custom refund amount cannot exceed total amount of %s.", maxRefundAmount));
         }
     }
 
