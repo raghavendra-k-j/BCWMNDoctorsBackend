@@ -22,15 +22,19 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.Canc
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.CancelWindowExpiredException;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.ApptCancellationWindow;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.RefundCalculation;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptRefundPolicy;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptRefundPolicyType;
 import sentia.aryamba.clinic_mgmt.modules.appointments.meeting.ApptMeetingHelper;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDetails;
 import sentia.aryamba.clinic_mgmt.modules.appointments.notification.services.ApptNotificationDtoMapper;
 import sentia.aryamba.clinic_mgmt.modules.appointments.refund.services.ApptRefundExecutorService;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptCancellationRepo;
+import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptCancellationReasonMasterRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptPaymentRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRefundRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.AppSlotBookingHelper;
+import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptDtoBuilder;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptHelper;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.notification.config.MessageTemplateKeys;
@@ -40,6 +44,9 @@ import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.han
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.use_case.NotificationUseCase;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.services.PatientHelperService;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentPatient;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.slotmgmt.entity.DoctorSlotEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.DoctorEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
@@ -47,6 +54,7 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.services.StaffHelperService;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.concurrent.ExecutorService;
 
@@ -67,9 +75,11 @@ public class CancelApptApi {
     private final ApptMeetingHelper apptMeetingHelper;
     private final AppSlotBookingHelper slotBookingHelper;
     private final ApptCancellationRepo apptCancellationRepo;
+    private final ApptCancellationReasonMasterRepo apptCancellationReasonMasterRepo;
     private final ApptRefundRepo apptRefundRepo;
     private final ApptRefundExecutorService apptRefundExecutorService;
     private final StaffHelperService staffHelperService;
+    private final ApptDtoBuilder apptDtoBuilder;
 
     @Qualifier(ApptThreadConfiguration.APPT_REFUND_EXECUTOR)
     private final ExecutorService apptRefundExecutor;
@@ -93,6 +103,7 @@ public class CancelApptApi {
     @Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.READ_COMMITTED)
     public ApptDetails cancel(
             @NotNull Long apptId,
+            String reasonCode,
             String reason,
             BigDecimal customRefundAmount,
             boolean isSystemInitiated,
@@ -100,7 +111,7 @@ public class CancelApptApi {
             String errorTitle
     ) throws CancelNotAllowedInThisStatusException, CancelWindowExpiredException {
         // Validate method arguments
-        validateCancelMethodArguments(reason, customRefundAmount, isSystemInitiated, actorType, actorId);
+        validateCancelMethodArguments(reasonCode, reason, customRefundAmount, isSystemInitiated, actorType, actorId);
 
         // Check permissions and lock appointment
         LocalDateTime now = LocalDateTime.now();
@@ -118,7 +129,7 @@ public class CancelApptApi {
                 apptStatus, isSystemInitiated, appt.getFacilityId(), actorType, appt.getStartsAt(), now);
 
         // Check if meeting is live before allowing cancellation
-        if (apptMeetingHelper.shouldBlockModifyForLiveMeeting(appt, actorType)) {
+        if (!isSystemInitiated && apptMeetingHelper.shouldBlockModifyForLiveMeeting(appt, actorType)) {
             HttpError error = HttpError.conflict(ms.get(MApptMgmt.cancel_appt_meeting_live_detail));
             throw HttpException.fromError(ms.get(MApptMgmt.cancel_appt_failed_title), error);
         }
@@ -138,6 +149,7 @@ public class CancelApptApi {
         }
 
         validateCustomRefundAmount(customRefundAmount, isSystemInitiated, actorType, isFreeAppt, apptPayment, errorTitle);
+        ApptCancellationReasonMasterEntity reasonMaster = resolveCancellationReason(appt.getFacilityId(), reasonCode, isSystemInitiated, actorType);
 
         // Update appointment status
         updateApptStatusToCancelled(appt, now, actorType, actorId);
@@ -155,7 +167,7 @@ public class CancelApptApi {
         }
 
         // Create Cancellation Entity
-        createCancellationEntity(appt, isFreeAppt, apptPayment, reason, customRefundAmount, isSystemInitiated, actorType, actorId, now);
+        createCancellationEntity(appt, isFreeAppt, apptPayment, reasonMaster, reasonCode, reason, customRefundAmount, isSystemInitiated, actorType, actorId, now);
 
 
         // If online consultation, ensure meeting participants are cleared
@@ -169,7 +181,7 @@ public class CancelApptApi {
         }
 
 
-        return null;
+        return apptDtoBuilder.buildApptDetails(appt, buildCurrentActor(appt.getFacilityId(), actorType, actorId));
     }
 
     //#endregion
@@ -182,6 +194,8 @@ public class CancelApptApi {
     private void createCancellationEntity(
             ApptEntity appt, boolean isFreeAppt,
             ApptPaymentEntity apptPayment,
+            ApptCancellationReasonMasterEntity reasonMaster,
+            String reasonCode,
             String reason,
             BigDecimal customRefundAmount,
             boolean isSystemInitiated,
@@ -200,8 +214,19 @@ public class CancelApptApi {
                 );
             }
         }
+        RefundOutcome refundOutcome = determineRefundOutcome(
+                reasonMaster,
+                customRefundAmount,
+                isPaymentReceived,
+                totalAmount,
+                netAmount,
+                refundCalc,
+                actorType
+        );
+
         ApptCancellationEntity entity = new ApptCancellationEntity();
         entity.setApptId(appt.getApptId());
+        entity.setApptCancellationReasonCode(reasonCode);
         entity.setCancellationReason(reason);
         entity.setCancelledAt(now);
         entity.setIsSystemInitiated(isSystemInitiated);
@@ -216,19 +241,11 @@ public class CancelApptApi {
         Long refundIdForAsyncExecution = null;
 
         if (isPaymentReceived) {
-            assert refundCalc != null;
-            entity.setRefundTier(refundCalc.getRefundTier());
-            entity.setRefundPercentage(refundCalc.getRefundPercentage());
+            entity.setRefundTier(refundOutcome.refundTier());
+            entity.setRefundPercentage(refundOutcome.refundPercentage());
             entity.setCalculatedRefundAmount(refundCalc.getCalculatedRefundAmount());
-            BigDecimal finalRefundAmount = refundCalc.getRefundAmount();
-            boolean isRefundIneligible = Boolean.TRUE.equals(refundCalc.getIsBelowMinRefundThreshold());
-
-            if (customRefundAmount != null) {
-                BigDecimal minRefundThreshold = refundCalc.getMinRefundProcessingThreshold();
-                finalRefundAmount = customRefundAmount;
-                isRefundIneligible = finalRefundAmount.compareTo(BigDecimal.ZERO) <= 0
-                        || finalRefundAmount.compareTo(minRefundThreshold) < 0;
-            }
+            BigDecimal finalRefundAmount = refundOutcome.finalRefundAmount();
+            boolean isRefundIneligible = refundOutcome.isRefundIneligible();
 
             BigDecimal persistedRefundAmount = isRefundIneligible ? BigDecimal.ZERO : finalRefundAmount;
             entity.setRefundAmount(persistedRefundAmount);
@@ -251,13 +268,11 @@ public class CancelApptApi {
                         .apptId(appt.getApptId())
                         .apptPaymentId(apptPayment.getApptPaymentId())
                         .status(ApptRefundStatus.PENDING)
-                        .refundTier(refundCalc.getRefundTier())
-                        .refundPercentage(refundCalc.getRefundPercentage())
+                        .refundTier(refundOutcome.refundTier())
+                        .refundPercentage(refundOutcome.refundPercentage())
                         .calculatedRefundAmount(refundCalc.getCalculatedRefundAmount())
                         .finalRefundAmount(persistedRefundAmount)
-                        .amountEditedReason(customRefundAmount != null
-                                ? "customRefundAmount override during cancellation"
-                                : null)
+                        .amountEditedReason(refundOutcome.amountEditedReason())
                         .createdAt(now)
                         .updatedAt(now)
                         .build();
@@ -298,9 +313,6 @@ public class CancelApptApi {
                         StaffEntity staff = staffHelperService.fetchAndAssertDoctor(appt.getFacilityId(), appt.getDoctorId(), "Failed to fetch doctor for notification after cancellation");
                         DoctorEntity doctorEntity = staffHelperService.requireDoctorEntityDoctor(staff);
                         sendNotification(appt, patient, staff, doctorEntity, isSystemInitiated, actorType, reason, finalIsPaymentReceived);
-                        // Send SMS/WhatsApp notification to patient
-                        ApptMessageData apptMessageData = apptMessageDataMapper.cancelAppointment(appt, patient, staff);
-                        notificationMessageHandler.triggerNotification(apptMessageData, NotificationUseCase.AppointmentCancelledPatient, patient.getPhone(), patient.getWhatsappNo());
                     } catch (Exception e) {
                         log.error("Failed to send cancellation notification for apptId: {}", appt.getApptId(), e);
                     }
@@ -389,12 +401,16 @@ public class CancelApptApi {
      * Validate the arguments for the cancel method
      * Code Review: COMPLETED
      */
-    private void validateCancelMethodArguments(String reason, BigDecimal customRefundAmount, boolean isSystemInitiated, UserType actorType, String actorId) {
+    private void validateCancelMethodArguments(String reasonCode, String reason, BigDecimal customRefundAmount, boolean isSystemInitiated, UserType actorType, String actorId) {
         // If system initiated, actorType and actorId must be null
         if (!isSystemInitiated && (actorType == null || actorId == null)) {
             throw new IllegalArgumentException("Actor type and ID must be provided for non-system initiated cancellations.");
         } else if (isSystemInitiated && (actorType != null || actorId != null)) {
             throw new IllegalArgumentException("Actor type and ID must be null for system initiated cancellations.");
+        }
+
+        if (isSystemInitiated && StringUtils.isBlank(reasonCode)) {
+            throw new IllegalArgumentException("Cancellation reason code must be provided for system initiated cancellations.");
         }
 
         // if not system initiated, reason must be provided
@@ -410,6 +426,141 @@ public class CancelApptApi {
         if (customRefundAmount != null && !UserType.STAFF.equals(actorType)) {
             throw new IllegalArgumentException("Custom refund amount is only supported for staff initiated cancellations.");
         }
+    }
+
+    private ApptCancellationReasonMasterEntity resolveCancellationReason(Long facilityId, String reasonCode, boolean isSystemInitiated, UserType actorType) {
+        if (StringUtils.isBlank(reasonCode)) {
+            return null;
+        }
+
+        ApptCancellationReasonMasterEntity reason = apptCancellationReasonMasterRepo
+                .findByFacilityIdAndApptCancellationReasonCodeAndIsActiveTrue(facilityId, reasonCode)
+                .orElseThrow(() -> new IllegalArgumentException("Invalid cancellation reason code for facility: " + reasonCode));
+
+        if (!Boolean.TRUE.equals(reason.getIsActive())) {
+            throw new IllegalArgumentException("Cancellation reason is inactive: " + reasonCode);
+        }
+
+        if (isSystemInitiated) {
+            return reason;
+        }
+
+        if (UserType.STAFF.equals(actorType) && !Boolean.TRUE.equals(reason.getShowToStaff())) {
+            throw new IllegalArgumentException("Cancellation reason is not allowed for staff: " + reasonCode);
+        }
+        if (UserType.PATIENT.equals(actorType) && !Boolean.TRUE.equals(reason.getShowToPatient())) {
+            throw new IllegalArgumentException("Cancellation reason is not allowed for patient: " + reasonCode);
+        }
+        return reason;
+    }
+
+    private RefundOutcome determineRefundOutcome(
+            ApptCancellationReasonMasterEntity reasonMaster,
+            BigDecimal customRefundAmount,
+            boolean isPaymentReceived,
+            BigDecimal totalAmount,
+            BigDecimal netAmount,
+            RefundCalculation refundCalc,
+            UserType actorType
+    ) {
+        if (!isPaymentReceived) {
+            return new RefundOutcome(null, null, BigDecimal.ZERO, true, null);
+        }
+        if (refundCalc == null) {
+            throw new IllegalStateException("Refund calculation is required when payment is received.");
+        }
+        if (reasonMaster == null || reasonMaster.getRefundPolicy() == null || reasonMaster.getRefundPolicy().getType() == null) {
+            return buildManualOrLegacyOutcome(customRefundAmount, refundCalc);
+        }
+
+        ApptRefundPolicy policy = reasonMaster.getRefundPolicy();
+
+        if (ApptRefundPolicyType.TIME_BASED.equals(policy.getType())) {
+            if (customRefundAmount != null) {
+                throw new IllegalArgumentException("Custom refund amount is not allowed for TIME_BASED reasons.");
+            }
+            return new RefundOutcome(
+                    refundCalc.getRefundTier(),
+                    refundCalc.getRefundPercentage(),
+                    refundCalc.getRefundAmount(),
+                    Boolean.TRUE.equals(refundCalc.getIsBelowMinRefundThreshold()),
+                    null
+            );
+        }
+
+        if (ApptRefundPolicyType.FIXED_PERCENTAGE.equals(policy.getType())) {
+            if (customRefundAmount != null) {
+                throw new IllegalArgumentException("Custom refund amount is not allowed for FIXED_PERCENTAGE reasons.");
+            }
+
+            Integer refundPercentage = policy.getRefundPercentage();
+            Boolean absorbPgFee = policy.getAbsorbPgFee();
+            if (refundPercentage == null || refundPercentage < 0 || refundPercentage > 100) {
+                throw new IllegalArgumentException("refundPercentage must be in range [0,100].");
+            }
+            if (absorbPgFee == null) {
+                throw new IllegalArgumentException("absorbPgFee is required for FIXED_PERCENTAGE reasons.");
+            }
+
+            BigDecimal baseAmount = absorbPgFee ? totalAmount : netAmount;
+            BigDecimal finalRefundAmount = baseAmount
+                    .multiply(BigDecimal.valueOf(refundPercentage))
+                    .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+            boolean isRefundIneligible = finalRefundAmount.compareTo(BigDecimal.ZERO) <= 0
+                    || finalRefundAmount.compareTo(refundCalc.getMinRefundProcessingThreshold()) < 0;
+
+            return new RefundOutcome(
+                    refundCalc.getRefundTier(),
+                    refundPercentage,
+                    finalRefundAmount,
+                    isRefundIneligible,
+                    "fixed refund policy applied during cancellation"
+            );
+        }
+
+        if (ApptRefundPolicyType.CUSTOM_FIXED_AMOUNT.equals(policy.getType())) {
+            if (!UserType.STAFF.equals(actorType)) {
+                throw new IllegalArgumentException("CUSTOM_FIXED_AMOUNT reasons are only supported for staff.");
+            }
+            if (customRefundAmount == null) {
+                throw new IllegalArgumentException("customRefundAmount is required for CUSTOM_FIXED_AMOUNT reasons.");
+            }
+            return buildManualOrLegacyOutcome(customRefundAmount, refundCalc);
+        }
+
+        return buildManualOrLegacyOutcome(customRefundAmount, refundCalc);
+    }
+
+    private RefundOutcome buildManualOrLegacyOutcome(BigDecimal customRefundAmount, RefundCalculation refundCalc) {
+        if (customRefundAmount == null) {
+            return new RefundOutcome(
+                    refundCalc.getRefundTier(),
+                    refundCalc.getRefundPercentage(),
+                    refundCalc.getRefundAmount(),
+                    Boolean.TRUE.equals(refundCalc.getIsBelowMinRefundThreshold()),
+                    null
+            );
+        }
+
+        BigDecimal minRefundThreshold = refundCalc.getMinRefundProcessingThreshold();
+        boolean isRefundIneligible = customRefundAmount.compareTo(BigDecimal.ZERO) <= 0
+                || customRefundAmount.compareTo(minRefundThreshold) < 0;
+        return new RefundOutcome(
+                refundCalc.getRefundTier(),
+                refundCalc.getRefundPercentage(),
+                customRefundAmount,
+                isRefundIneligible,
+                "customRefundAmount override during cancellation"
+        );
+    }
+
+    private record RefundOutcome(
+            RefundTier refundTier,
+            Integer refundPercentage,
+            BigDecimal finalRefundAmount,
+            boolean isRefundIneligible,
+            String amountEditedReason
+    ) {
     }
 
     private void validateCustomRefundAmount(
@@ -441,6 +592,30 @@ public class CancelApptApi {
         if (customRefundAmount.compareTo(maxRefundAmount) > 0) {
             throw new IllegalArgumentException(String.format("Custom refund amount cannot exceed total amount of %s.", maxRefundAmount));
         }
+    }
+
+    private CurrentActor buildCurrentActor(Long facilityId, UserType actorType, String actorId) {
+        if (actorType == null || actorId == null) {
+            return null;
+        }
+
+        if (UserType.STAFF.equals(actorType)) {
+            CurrentStaff actor = new CurrentStaff();
+            actor.setType(actorType);
+            actor.setFacilityId(facilityId);
+            actor.setId(Long.valueOf(actorId));
+            return actor;
+        }
+
+        if (UserType.PATIENT.equals(actorType)) {
+            CurrentPatient actor = new CurrentPatient();
+            actor.setType(actorType);
+            actor.setFacilityId(facilityId);
+            actor.setPatientId(actorId);
+            return actor;
+        }
+
+        throw new IllegalArgumentException("Unsupported actor type: " + actorType);
     }
 
     /**
