@@ -95,7 +95,7 @@ public class ObstetricHistoryService {
                     patientRiskService.markPatientRisk(
                             req.getPatientId(),
                             actor.getId(),
-                            req.getPregnancyNo(), "");
+                            req.getPregnancyNo(), "",actor);
                     riskFound = true;
                     break;
                 }
@@ -106,7 +106,7 @@ public class ObstetricHistoryService {
                Optional<PatientEntity> patientEntity =  patientRepo.findByPatientId(req.getPatientId());
                if(patientEntity.get().getAgeInYears() >= 35)
                {
-                   patientRiskService.markPatientRisk(req.getPatientId(),actor.getId(),req.getPregnancyNo(),gestationAge);
+                   patientRiskService.markPatientRisk(req.getPatientId(),actor.getId(),req.getPregnancyNo(),gestationAge,actor);
                }
             }
         }

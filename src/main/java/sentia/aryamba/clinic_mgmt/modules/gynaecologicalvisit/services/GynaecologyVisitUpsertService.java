@@ -521,7 +521,7 @@ public class GynaecologyVisitUpsertService {
                 patientRiskService.markPatientRisk(
                         req.getPatientId(),
                         actor.getId(),
-                       0, "");
+                       0, "",actor);
                 riskFound = true;
                 break;
             }
@@ -532,7 +532,7 @@ public class GynaecologyVisitUpsertService {
             Optional<PatientEntity> patientEntity =  patientRepo.findByPatientId(medHistoryReqs.get(0).getPatientId());
             if(patientEntity.get().getAgeInYears() >= 35)
             {
-                patientRiskService.markPatientRisk(medHistoryReqs.get(0).getPatientId(),actor.getId(),0,"Gynae");
+                patientRiskService.markPatientRisk(medHistoryReqs.get(0).getPatientId(),actor.getId(),0,"Gynae",actor);
             }
         }
     }

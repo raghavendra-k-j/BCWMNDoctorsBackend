@@ -59,7 +59,7 @@ public class PatientMedHistoryController {
         });
 
         // Perform upsert
-        patientMedHistoryPersistApi.upsertBatchInSelfContainedTxn(reqs);
+        patientMedHistoryPersistApi.upsertBatchInSelfContainedTxn(reqs,staff);
 
         // After upsert, fetch updated records for all categories involved in the request
         List<PatientMedHistoryRes> results = reqs.stream()

@@ -26,6 +26,7 @@ import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
 import sentia.aryamba.clinic_mgmt.modules.patientstatus.service.PatientRiskService;
+import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 import sentia.aryamba.clinic_mgmt.modules.visits.common.entities.VisitCategory;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.entities.MedHistoryCategory;
@@ -84,7 +85,7 @@ public class PatientMedHistoryPersistApi {
      * Code Review: COMPLETED
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public void upsert(@NotNull @Valid PatientMedHistoryUpsertReq req) {
+    public void upsert(@NotNull @Valid PatientMedHistoryUpsertReq req, CurrentActor actor) {
         boolean riskFound = false;
         upsertBatch(List.of(req));
 
@@ -96,7 +97,7 @@ public class PatientMedHistoryPersistApi {
                     patientRiskService.markPatientRisk(
                             request.getPatientId(),
                             request.getActorId(),
-                            0, "");
+                            0, "",actor);
                     riskFound = true;
                     break;
                 }
@@ -107,7 +108,7 @@ public class PatientMedHistoryPersistApi {
             Optional<PatientEntity> patientEntity =  patientRepo.findByPatientId(req.getPatientId());
             if(patientEntity.get().getAgeInYears() >= 35)
             {
-                patientRiskService.markPatientRisk(req.getPatientId(),req.getActorId(),0,"ANC");
+                patientRiskService.markPatientRisk(req.getPatientId(),req.getActorId(),0,"ANC",actor);
             }
         }
     }
@@ -179,7 +180,7 @@ public class PatientMedHistoryPersistApi {
      * Code Review: COMPLETED
      */
     @Transactional
-    public void upsertBatchInSelfContainedTxn(@NotNull List<@Valid PatientMedHistoryUpsertReq> reqs) {
+    public void upsertBatchInSelfContainedTxn(@NotNull List<@Valid PatientMedHistoryUpsertReq> reqs,CurrentActor actor) {
         boolean riskFound = false;
         upsertBatch(reqs);
 
@@ -191,7 +192,7 @@ public class PatientMedHistoryPersistApi {
                     patientRiskService.markPatientRisk(
                             req.getPatientId(),
                             req.getActorId(),
-                            0, "");
+                            0, "",actor);
                     riskFound = true;
                     break;
                 }
@@ -202,7 +203,7 @@ public class PatientMedHistoryPersistApi {
             Optional<PatientEntity> patientEntity =  patientRepo.findByPatientId(reqs.get(0).getPatientId());
             if(patientEntity.get().getAgeInYears() >= 35)
             {
-                patientRiskService.markPatientRisk(reqs.get(0).getPatientId(),reqs.get(0).getActorId(),0,"ANC");
+                patientRiskService.markPatientRisk(reqs.get(0).getPatientId(),reqs.get(0).getActorId(),0,"ANC",actor);
             }
         }
 
