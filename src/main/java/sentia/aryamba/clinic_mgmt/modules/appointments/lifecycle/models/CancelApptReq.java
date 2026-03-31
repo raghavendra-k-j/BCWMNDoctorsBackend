@@ -10,6 +10,7 @@ import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.constants.EntityConst;
 import sentia.aryamba.clinic_mgmt.core.validations.TrimmedSize;
 import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptCancellationConst;
+import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptCancellationReasonConst;
 
 import java.math.BigDecimal;
 
@@ -20,6 +21,10 @@ import java.math.BigDecimal;
 public class CancelApptReq {
 
     private Long apptId;
+
+    @NotBlank
+    @TrimmedSize(max = ApptCancellationReasonConst.REASON_CODE_MAX_LENGTH)
+    private String reasonCode;
 
     @NotBlank
     @TrimmedSize(max = ApptCancellationConst.CANCELLATION_REASON_MAX_LENGTH)
