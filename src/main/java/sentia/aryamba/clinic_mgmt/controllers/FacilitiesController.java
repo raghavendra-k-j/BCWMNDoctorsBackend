@@ -11,13 +11,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.DeactivateEntityReq;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
-import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.FacilityDetails;
-import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.FacilityListItem;
-import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.QueryFacilitiesReq;
-import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.UpsertFacilityReq;
-import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.FacilityUpsertPolicy;
-import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.CreateFacilityReq;
-import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.CreateFacilityRes;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.*;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.FacilityDeactivateService;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.FacilityUpdateService;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.services.QueryFacilitiesService;
@@ -57,10 +51,10 @@ public class FacilitiesController {
      */
     @GetMapping("/{facilityId}")
     @Operation(summary = "Get facility details")
-    public ResponseEntity<FacilityDetails> getFacilityDetails(HttpServletRequest request,
-                                                              @PathVariable Long facilityId) {
+    public ResponseEntity<FacilityDetailsWithAdminDetails> getFacilityDetails(HttpServletRequest request,
+                                                                              @PathVariable Long facilityId) {
         CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
-        FacilityDetails details = queryFacilitiesService.getFacilityDetails(actor, facilityId);
+        FacilityDetailsWithAdminDetails details = queryFacilitiesService.getFacilityDetails(actor, facilityId);
         return ResponseEntity.ok(details);
     }
 

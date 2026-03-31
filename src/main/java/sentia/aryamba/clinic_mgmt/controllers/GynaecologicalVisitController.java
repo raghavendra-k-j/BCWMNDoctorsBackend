@@ -29,6 +29,7 @@ public class GynaecologicalVisitController {
     private final GynaeVisitHistoryService gynaeVisitHistoryService;
 
 
+
     @PostMapping
     @Operation(summary = "Create Gynaecology  Visit ", description = "Create Gynaecology Visit")
     public ResponseEntity<CompleteGynaecologyVisitDetails> createGynecologyVisit(HttpServletRequest request, @Valid @RequestBody GynaecologyVisitUpsertReq req) {

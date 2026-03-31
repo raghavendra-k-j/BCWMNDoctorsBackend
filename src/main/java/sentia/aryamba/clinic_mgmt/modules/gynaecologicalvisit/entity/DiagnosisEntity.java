@@ -45,6 +45,9 @@ public class DiagnosisEntity extends AuditableEntity
     @Column(name = DiagnosisConstants.DIAG_NAME)
     private String diagnosisName;
 
+    @Column(name = DiagnosisConstants.Identified_Date)
+    private LocalDate identifiedDate;
+
     @Column(name = DiagnosisConstants.ICD_CODE)
     private String icdCode;
 

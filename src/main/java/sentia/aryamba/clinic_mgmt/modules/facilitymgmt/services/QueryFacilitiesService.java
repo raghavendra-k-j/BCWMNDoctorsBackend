@@ -20,14 +20,19 @@ import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedRes;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.SortCriteria;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.entity.FacilityEntity;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.FacilityDetails;
+import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.FacilityDetailsWithAdminDetails;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.FacilityListItem;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.QueryFacilitiesReq;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.repos.FacilityRepo;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.specs.FacilitySpecs;
 import sentia.aryamba.clinic_mgmt.modules.facilitymgmt.specs.QueryFacilitiesSpecs;
+import sentia.aryamba.clinic_mgmt.modules.security.services.PasswordService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -43,6 +48,9 @@ public class QueryFacilitiesService {
     private final FacilityRepo facilityRepo;
     private final FacilityDtoMapper facilityDtoMapper;
     private final AppMessageSource ms;
+    private final StaffRepo staffRepo;
+    private final PasswordService passwordService;
+
 
 
     //#region Query Facilities
@@ -124,13 +132,17 @@ public class QueryFacilitiesService {
      * Gets facility details by ID.
      * Code Review: COMPLETED
      */
-    public FacilityDetails getFacilityDetails(@NotNull CurrentStaff actor, @NotNull Long facilityId) {
+    public FacilityDetailsWithAdminDetails getFacilityDetails(@NotNull CurrentStaff actor, @NotNull Long facilityId) {
         if (!actor.isSuperAdmin() && !actor.getFacilityId().equals(facilityId)) {
             String errorTitle = ms.get(MError.forbidden, "facility", "access denied");
             throw failGetFacilityDetails(HttpError.forbidden(errorTitle));
         }
         FacilityEntity facility = facilityRepo.findById(facilityId).orElseThrow(() -> failGetFacilityDetails(HttpError.notFound(ms.get(MFacility.common_facility_not_found_detail))));
-        return facilityDtoMapper.mapToDetails(facility);
+       FacilityDetails facilityDetails = facilityDtoMapper.mapToDetails(facility);
+
+        Optional<StaffEntity> staffEntity = staffRepo.findAdminByStaffIdAndIsActiveTrue(facilityId);
+       FacilityDetailsWithAdminDetails facilityDetailsWithAdminDetails = new FacilityDetailsWithAdminDetails(facilityDetails,staffEntity.get().getEmail(),staffEntity.get().getPhone());
+        return facilityDetailsWithAdminDetails;
     }
 
     /**
