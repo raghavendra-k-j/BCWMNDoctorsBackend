@@ -15,10 +15,13 @@ import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RoleEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.AdminContactDTO;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.QueryStaffsReq;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffDetails;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.StaffListItem;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.RoleRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 
 @Service
@@ -30,6 +33,7 @@ public class StaffsQueryService {
     private final StaffDetailsHelper staffDetailsHelper;
     private final StaffAccessService staffAccessService;
     private final AppMessageSource ms;
+    private final RoleRepo roleRepo;
 
     //#region Query Staffs
     public PagedRes<StaffListItem> queryStaffs(@NotNull CurrentActor actor, QueryStaffsReq req) {
@@ -77,5 +81,22 @@ public class StaffsQueryService {
     }
     //#endregion
 
+    public AdminContactDTO getAdminContact() {
+
+        RoleEntity role = roleRepo.findByName("Admin").get();
+        if(role != null) {
+            StaffEntity admin = staffRepo
+                    .findTopByRoleIdAndIsActiveTrue(role.getRoleId())
+                    .orElseThrow(() -> new RuntimeException("Admin not found"));
+
+
+            return new AdminContactDTO(
+                    admin.getEmail(),
+                    admin.getPhone(),
+                    admin.getPasswordHash()
+            );
+        }else
+            return null;
+    }
 
 }

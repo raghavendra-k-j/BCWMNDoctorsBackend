@@ -73,4 +73,5 @@ public interface StaffRepo extends JpaRepository<StaffEntity, Long>, QueryStaffs
     @Query("SELECT s.staffId FROM StaffEntity s WHERE s.staffId IN :ids")
     Set<Long> findExistingIdsByIdIn(@Param("ids") List<Long> ids);
 
+    Optional<StaffEntity> findTopByRoleIdAndIsActiveTrue(Long roleId);
 }

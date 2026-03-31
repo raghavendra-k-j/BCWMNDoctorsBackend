@@ -27,4 +27,7 @@ public interface RoleRepo extends JpaRepository<RoleEntity, Long>, QueryRolesRep
      */
     @Query("SELECT r.roleId FROM RoleEntity r WHERE r.roleId IN :ids")
     Set<Long> findExistingIdsByIdIn(@Param("ids") List<Long> ids);
+
+    Optional<RoleEntity> findByName(String roleName);
+
 }

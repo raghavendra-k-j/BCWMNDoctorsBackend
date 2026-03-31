@@ -185,4 +185,13 @@ public class StaffMgmtController {
     }
 
     //#endregion
+
+//     end point to fetch admin details
+    @GetMapping("/admin/contact")
+    public ResponseEntity<AdminContactDTO> getAdminContact(HttpServletRequest request) {
+        CurrentStaff actor = currentActorService.requireStaffFromRequest(request);
+
+        AdminContactDTO admin = staffsQueryService.getAdminContact();
+        return ResponseEntity.ok(admin);
+    }
 }

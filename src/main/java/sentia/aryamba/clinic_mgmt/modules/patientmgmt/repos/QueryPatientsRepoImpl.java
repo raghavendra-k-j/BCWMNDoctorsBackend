@@ -95,6 +95,9 @@ public class QueryPatientsRepoImpl implements QueryPatientsRepo {
         }
 
         if (specs.getHasRisks() != null) {
+            if(!specs.getHasRisks())
+                builder.where("p.hasRisks is null or p.hasRisks = :hasRisks",specs.getHasRisks());
+                else
             builder.where("p.hasRisks = :hasRisks", specs.getHasRisks());
         }
 
