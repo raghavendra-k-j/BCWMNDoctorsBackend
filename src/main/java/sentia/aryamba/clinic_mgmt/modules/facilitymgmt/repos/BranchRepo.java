@@ -25,13 +25,13 @@ public interface BranchRepo extends JpaRepository<BranchEntity, Long>, JpaSpecif
      * Checks if a branch name is already taken within a specific facility (case-insensitive) to prevent duplicates during creation.
      * Code Review: COMPLETED
      */
-    boolean existsByFacilityIdAndNameIgnoreCase(Long facilityId, String name);
+    boolean existsByFacilityIdAndNameIgnoreCaseAndIsActiveTrue(Long facilityId, String name);
 
     /**
      * Checks if a branch name is taken by *another* branch in the same facility, used during rename operations.
      * Code Review: COMPLETED
      */
-    boolean existsByFacilityIdAndNameIgnoreCaseAndBranchIdNot(Long facilityId, String name, Long branchId);
+    boolean existsByFacilityIdAndNameIgnoreCaseAndBranchIdNotAndIsActiveTrue(Long facilityId, String name, Long branchId);
 
     /**
      * Efficiently checks if a specific branch exists, belongs to the facility, and is currently marked as active.

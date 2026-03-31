@@ -142,9 +142,9 @@ public class BranchUpsertService {
     private void checkBranchNameUniqueness(Long facilityId, String name, Long branchId, boolean isUpdate) {
         boolean nameExists;
         if (branchId == null) {
-            nameExists = branchRepo.existsByFacilityIdAndNameIgnoreCase(facilityId, name);
+            nameExists = branchRepo.existsByFacilityIdAndNameIgnoreCaseAndIsActiveTrue(facilityId, name);
         } else {
-            nameExists = branchRepo.existsByFacilityIdAndNameIgnoreCaseAndBranchIdNot(facilityId, name, branchId);
+            nameExists = branchRepo.existsByFacilityIdAndNameIgnoreCaseAndBranchIdNotAndIsActiveTrue(facilityId, name, branchId);
         }
 
         if (nameExists) {
