@@ -7,6 +7,7 @@ import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * Context information for appointment cancellation preview.
@@ -33,4 +34,6 @@ public class ApptCancellationPreview {
      * If not free appointment, contains payment related cancellation info
      */
     private CancellationPaymentPreview payment;
+
+    private List<CancellationReasonInfo> cancellationReasons;
 }

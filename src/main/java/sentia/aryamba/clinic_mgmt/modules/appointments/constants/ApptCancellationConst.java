@@ -17,6 +17,7 @@ public class ApptCancellationConst {
     public static final String COL_APPT_ID = "appointment_id";
 
     // Cancellation Details
+    public static final String COL_APPT_CANCELLATION_REASON_CODE = "appt_cancellation_reason_code";
     public static final String COL_CANCELLATION_REASON = "apcl_cancellation_reason";
     public static final String COL_CANCELLED_AT = "apcl_cancelled_at";
     public static final String COL_IS_SYSTEM_INITIATED = "apcl_is_system_initiated";

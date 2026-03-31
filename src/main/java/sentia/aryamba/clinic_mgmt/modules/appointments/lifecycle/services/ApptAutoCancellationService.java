@@ -4,6 +4,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
+import sentia.aryamba.clinic_mgmt.i18n.MApptMgmt;
+import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptCancellationReasonConst;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
 
 import java.time.LocalDateTime;
@@ -22,6 +25,7 @@ public class ApptAutoCancellationService {
 
     private final ApptRepo apptRepo;
     private final CancelApptApi cancelApptApi;
+    private final AppMessageSource ms;
 
     /**
      * Periodically check for appointments with expired holds and cancel them.
@@ -62,11 +66,13 @@ public class ApptAutoCancellationService {
         try {
             cancelApptApi.cancel(
                     apptId,
+                    ApptCancellationReasonConst.REASON_CODE_UNPAID_AUTO_CANCEL,
+                    null,
                     null,
                     true,
                     null,
                     null,
-                    "Auto Cancellation Failed"
+                    ms.get(MApptMgmt.cancel_appt_failed_title)
             );
             log.info("Successfully auto-cancelled appointment ID: {}", apptId);
         } catch (Exception e) {

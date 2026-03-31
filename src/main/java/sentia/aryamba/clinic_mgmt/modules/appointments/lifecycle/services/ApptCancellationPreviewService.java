@@ -11,12 +11,15 @@ import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MApptMgmt;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptCancellationReasonMasterEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptPaymentEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.ApptCancellationPreview;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.ApptCancellationWindow;
+import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.CancellationReasonInfo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.CancellationPaymentPreview;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.RefundCalculation;
 import sentia.aryamba.clinic_mgmt.modules.appointments.meeting.ApptMeetingHelper;
+import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptCancellationReasonMasterRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptHelper;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
@@ -24,6 +27,7 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * Generates a preview of the consequences of cancelling an appointment.
@@ -39,6 +43,7 @@ public class ApptCancellationPreviewService {
     private final AppMessageSource ms;
     private final ApptCancellationHelper apptCancellationHelper;
     private final ApptMeetingHelper apptMeetingHelper;
+    private final ApptCancellationReasonMasterRepo apptCancellationReasonMasterRepo;
 
     /**
      * Generates a preview of the cancellation consequences.
@@ -82,8 +87,22 @@ public class ApptCancellationPreviewService {
         // Calculate Payment & Refund details if applicable
         CancellationPaymentPreview paymentPreview = buildPaymentPreviewIfApplicable(facilityId, appt, now, cancellationWindow);
         preview.setPayment(paymentPreview);
+        preview.setCancellationReasons(buildCancellationReasons(facilityId, actor.getType()));
 
         return preview;
+    }
+
+    private List<CancellationReasonInfo> buildCancellationReasons(Long facilityId, UserType actorType) {
+        List<ApptCancellationReasonMasterEntity> reasons = UserType.STAFF.equals(actorType)
+                ? apptCancellationReasonMasterRepo.findAllByFacilityIdAndIsActiveTrueAndShowToStaffTrueOrderByStaffDisplayOrderAscLabelAsc(facilityId)
+                : apptCancellationReasonMasterRepo.findAllByFacilityIdAndIsActiveTrueAndShowToPatientTrueOrderByPatientDisplayOrderAscLabelAsc(facilityId);
+
+        return reasons.stream()
+                .map(reason -> new CancellationReasonInfo(
+                        reason.getApptCancellationReasonCode(),
+                        reason.getLabel(),
+                        reason.getRefundPolicy()))
+                .toList();
     }
 
     /**

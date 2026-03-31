@@ -13,6 +13,8 @@ import java.time.LocalDateTime;
 @Setter
 @Getter
 public class ApptCancellationInfo {
+    private String reasonCode;
+    private String reasonLabel;
     private String cancellationReason;
     private LocalDateTime canceledAt;
     private Boolean isSystemInitiated;

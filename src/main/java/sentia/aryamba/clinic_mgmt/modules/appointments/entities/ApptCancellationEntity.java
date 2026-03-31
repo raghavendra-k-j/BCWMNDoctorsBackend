@@ -38,6 +38,9 @@ public class ApptCancellationEntity implements AuditTrackable<ApptCancellationEn
     @Column(name = ApptCancellationConst.COL_APPT_ID)
     private Long apptId;
 
+    @Column(name = ApptCancellationConst.COL_APPT_CANCELLATION_REASON_CODE)
+    private String apptCancellationReasonCode;
+
     @Column(name = ApptCancellationConst.COL_CANCELLATION_REASON)
     private String cancellationReason;
 
