@@ -121,8 +121,9 @@ public class DoctorNonWorkingDaysUpsertService {
             if (!existingDates.contains(date)) {
                 boolean duplicate =
                         doctorNonWorkingDayRepository
-                                .existsByDoctorIdAndLeaveDateAndIsActiveTrue(
-                                        req.getDoctorId(), date);
+                                .existsOverlappingDoctorHoliday(
+                                        req.getDoctorId(), date,req.getBatchId(),req.getFromTime(),req.getToTime());
+
 
                 if (duplicate) {
                     throw HttpException.notFound(

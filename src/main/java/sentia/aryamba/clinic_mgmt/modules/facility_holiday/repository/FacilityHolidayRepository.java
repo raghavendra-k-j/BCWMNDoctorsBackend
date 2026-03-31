@@ -8,6 +8,7 @@ import org.springframework.stereotype.Repository;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.FacilityHoliday;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 
 @Repository
@@ -40,20 +41,31 @@ public interface FacilityHolidayRepository extends JpaRepository<FacilityHoliday
     );*/
 
 
-    @Query("""
-    SELECT CASE WHEN COUNT(h) > 0 THEN true ELSE false END
+   /* @Query("""
+    SELECT h
     FROM FacilityHoliday h
     WHERE h.facilityId = :facilityId
       AND h.isActive = true
       AND h.holidayDate = :holidayDate
-      AND h.transId != :transId
+       AND ( (h.fromTime != null AND h.toTime != null) AND :fromTime BETWEEN h.fromTime AND h.toTime
+       OR :toTime BETWEEN h.fromTime AND h.toTime)
+   AND ( :transId IS NULL OR :transId = 0  OR h.transId <> null )
+""")*/
+   @Query("""
+    SELECT  CASE WHEN COUNT(*) > 0 THEN true ELSE false END
+    FROM FacilityHoliday h
+    WHERE h.facilityId = :facilityId
+      AND h.isActive = true
+      AND h.holidayDate = :holidayDate
+       AND ( (h.fromTime != null AND h.toTime != null) AND (h.fromTime < :fromTime or h.toTime > :toTime))
+   AND ( :transId IS NULL OR :transId = 0  OR h.transId <> null ) 
 """)
     boolean existsOverlappingHoliday(
             @Param("facilityId") Long facilityId,
             @Param("holidayDate") LocalDate leaveDate,
-            @Param("transId") Long transId
-
-            );
+            @Param("transId") Long transId,
+            @Param("fromTime") LocalTime fromTime,
+            @Param("toTime") LocalTime toTime);
 
     boolean existsByFacilityIdAndHolidayDateAndIsActiveTrue(Long facilityId, LocalDate date);
 

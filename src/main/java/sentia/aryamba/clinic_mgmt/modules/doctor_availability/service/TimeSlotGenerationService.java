@@ -421,36 +421,38 @@ public class TimeSlotGenerationService {
     }
 
     private ResEither<HttpError, List<DoctorTimeslot>>  reactivateTimeSlot(List<DoctorTimeslot> slots, CurrentActor actor) {
+        List<DoctorTimeslot> updatedSlots = new ArrayList<>();
 
-        if (slots.isEmpty()) {
+       /* if (slots.isEmpty()) {
             return ResEither.error(
                     HttpError.notFound("No timeslots found for doctor on the given date")
             );
-        }
+        }*/
 
-        List<DoctorTimeslot> updatedSlots = new ArrayList<>();
+        if (!slots.isEmpty()) {
 
-        for (DoctorTimeslot slot : slots) {
+            for (DoctorTimeslot slot : slots) {
 
-            // 2. Clone for audit BEFORE changes
-            DoctorTimeslot oldSlot = slot.clone();
+                // 2. Clone for audit BEFORE changes
+                DoctorTimeslot oldSlot = slot.clone();
 
-            // 3. Apply update
-            slot.setIsActive(true);
-            slot.setStatus("Available");
-            slot.setInactivatedAt(null);
-            slot.setInactivatedReason(null);
-            slot.setUpdatedBy(actor.getId());
-            ;
-            slot.setUpdatedAt(LocalDateTime.now());
+                // 3. Apply update
+                slot.setIsActive(true);
+                slot.setStatus("Available");
+                slot.setInactivatedAt(null);
+                slot.setInactivatedReason(null);
+                slot.setUpdatedBy(actor.getId());
+                ;
+                slot.setUpdatedAt(LocalDateTime.now());
 
-            // 4. Save slot
-            DoctorTimeslot saved = timeslotRepo.save(slot);
+                // 4. Save slot
+                DoctorTimeslot saved = timeslotRepo.save(slot);
 
-            // 5. Audit changes
-            auditHelperService.auditUpdates(saved, oldSlot, actor);
+                // 5. Audit changes
+                auditHelperService.auditUpdates(saved, oldSlot, actor);
 
-            updatedSlots.add(saved);
+                updatedSlots.add(saved);
+            }
         }
         return  ResEither.value(updatedSlots);
     }
@@ -579,39 +581,41 @@ public class TimeSlotGenerationService {
 
     ResEither<HttpError, List<DoctorTimeslot>> deactivateSlots(List<DoctorTimeslot> slots, CurrentActor actor, String reason)
     {
-
-        if (slots.isEmpty()) {
-            return ResEither.error(
-                    HttpError.notFound("No timeslots found for the facility on the given date")
-            );
-        }
-
         List<DoctorTimeslot> updatedSlots = new ArrayList<>();
 
-        for (DoctorTimeslot slot : slots) {
+        if (!slots.isEmpty()) {
+           /* return ResEither.error(
+                    HttpError.notFound("No timeslots found for the facility on the given date")
+            );*/
 
-            // 2. Clone for audit BEFORE changes
-            DoctorTimeslot oldSlot = slot.clone();
 
-            // 3. Apply update
-            slot.setIsActive(false);
-            slot.setStatus("Unavailable");
-            slot.setInactivatedAt(LocalDateTime.now());
-            slot.setInactivatedReason(reason);
-            slot.setUpdatedBy(actor.getId());
-            slot.setUpdatedByUserType(actor.getType());
-            slot.setUpdatedAt(LocalDateTime.now());
+            for (DoctorTimeslot slot : slots) {
 
-            // 4. Save slot
-            DoctorTimeslot saved = timeslotRepo.save(slot);
+                // 2. Clone for audit BEFORE changes
+                DoctorTimeslot oldSlot = slot.clone();
 
-            // 5. Audit changes
-            auditHelperService.auditUpdates(saved, oldSlot, actor);
+                // 3. Apply update
+                slot.setIsActive(false);
+                slot.setStatus("Unavailable");
+                slot.setInactivatedAt(LocalDateTime.now());
+                slot.setInactivatedReason(reason);
+                slot.setUpdatedBy(actor.getId());
+                slot.setUpdatedByUserType(actor.getType());
+                slot.setUpdatedAt(LocalDateTime.now());
 
-            updatedSlots.add(saved);
+                // 4. Save slot
+                DoctorTimeslot saved = timeslotRepo.save(slot);
+
+                // 5. Audit changes
+                auditHelperService.auditUpdates(saved, oldSlot, actor);
+
+                updatedSlots.add(saved);
+            }
+
+
         }
-
         return ResEither.value(updatedSlots);
+
     }
 
 

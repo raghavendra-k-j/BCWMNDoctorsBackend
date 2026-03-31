@@ -105,10 +105,14 @@ public class FacilityHolidayUpsertService {
 
             // Duplicate check (skip same-batch existing dates)
             if (!existingDates.contains(date)) {
-                boolean duplicate =
+                /*boolean duplicate =
                         facilityHolidayRepository
                                 .existsByFacilityIdAndHolidayDateAndIsActiveTrue(
                                         req.getFacilityId(), date);
+*/
+                boolean duplicate = facilityHolidayRepository
+                        .existsOverlappingHoliday(req.getFacilityId(), req.getHolidayDate(),req.getTransId(),req.getFromTime(),req.getToTime());
+
 
                 if (duplicate) {
                     throw HttpException.notFound(
@@ -204,7 +208,7 @@ public class FacilityHolidayUpsertService {
     private HttpError performUniquenessValidation(FacilityHolidayUpsertReq req) {
 
         boolean exists = facilityHolidayRepository
-                .existsOverlappingHoliday(req.getFacilityId(), req.getHolidayDate(),req.getTransId());
+                .existsOverlappingHoliday(req.getFacilityId(), req.getHolidayDate(),req.getTransId(),req.getFromTime(),req.getToTime());
 
         if (exists) {
             return HttpError.conflict(ms.get(MFacilityHoliday.faciityholiday_exists_for_selecteddates_details));

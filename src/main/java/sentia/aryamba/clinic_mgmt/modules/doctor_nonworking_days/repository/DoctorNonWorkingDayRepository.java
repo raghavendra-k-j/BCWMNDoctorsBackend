@@ -8,6 +8,7 @@ import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.DoctorNonWo
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.CurrentPregnancyEntity;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -80,4 +81,21 @@ WHERE dn.doctorId = :doctorId
   AND dn.isActive = true
 """)
     boolean existsFullDayLeave(Long doctorId, LocalDate date);
+
+
+    @Query("""
+    SELECT  CASE WHEN COUNT(*) > 0 THEN true ELSE false END
+    FROM DoctorNonWorkingDay dn
+    WHERE dn.doctorId = :doctorId
+      AND dn.isActive = true
+      AND dn.leaveDate = :leaveDate
+       AND ( (dn.fromDateTime != null AND dn.toDateTime != null) AND (dn.fromDateTime < :fromDateTime or dn.toDateTime > :toDateTime))
+   AND ( :batchId IS NULL OR :batchId = 0  OR dn.batchId <> null ) 
+""")
+    boolean existsOverlappingDoctorHoliday(
+            @Param("doctorId") Long doctorId,
+            @Param("leaveDate") LocalDate leaveDate,
+            @Param("batchId") Long batchId,
+            @Param("fromDateTime") LocalTime fromDateTime,
+            @Param("toDateTime") LocalTime toDateTime);
 }
