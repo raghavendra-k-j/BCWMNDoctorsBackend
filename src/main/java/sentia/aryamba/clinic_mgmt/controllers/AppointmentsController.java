@@ -69,6 +69,7 @@ public class AppointmentsController {
     private final SlotAvailabilityService slotAvailabilityService;
     private final MultipleApptCancellationPreviewService multipleApptCancellationPreviewService;
     private final CancelMultipleApptService cancelMultipleApptService;
+    private final ExpiredApptCountService expiredApptCountService;
 
 
     //#region Scheduling Policy
@@ -164,6 +165,22 @@ public class AppointmentsController {
     public ResponseEntity<QueryApptListRes> queryAppts(HttpServletRequest request, @RequestBody QueryApptListReq req) {
         CurrentActor actor = currentActorService.requireActorFromRequest(request);
         QueryApptListRes result = queryApptListService.queryApptList(actor, req);
+        return ResponseEntity.ok(result);
+    }
+
+    @GetMapping("/expired-count")
+    @Operation(summary = "Get expired appointment count for the current actor")
+    public ResponseEntity<ExpiredApptCountRes> getExpiredAppointmentCount(HttpServletRequest request) {
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
+        ExpiredApptCountRes result = expiredApptCountService.getExpiredCount(actor);
+        return ResponseEntity.ok(result);
+    }
+
+    @GetMapping("/expired-reminder-status")
+    @Operation(summary = "Get expired appointment reminder status for the current actor")
+    public ResponseEntity<ExpiredApptReminderStatusRes> getExpiredAppointmentReminderStatus(HttpServletRequest request) {
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
+        ExpiredApptReminderStatusRes result = expiredApptCountService.getExpiredReminderStatus(actor);
         return ResponseEntity.ok(result);
     }
 

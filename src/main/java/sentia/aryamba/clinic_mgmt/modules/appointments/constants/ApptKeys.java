@@ -78,6 +78,13 @@ public class ApptKeys {
      * */
     public static final String APPT_AUTO_EXPIRY_BUFFER_MINUTES = "appointments.auto-expiry-buffer-minutes";
 
+    /**
+     * Reminder interval in minutes for staff/doctor expired appointment nudges.
+     * Example: 60 -> Show reminder again 60 minutes after the user last dismissed it,
+     * if expired appointments still exist. Set to 0 or less to disable reminders.
+     */
+    public static final String APPT_EXPIRED_REMINDER_INTERVAL_MINUTES = "appointments.expired-reminder-interval-minutes";
+
     //#endregion
 
     //#region Refunds

@@ -148,6 +148,14 @@ public class ApptConfigHelper {
     public int getApptAutoExpiryBufferMinutes(@NotNull Long facilityId) {
         return configService.getIntegerValue(facilityId, ApptKeys.APPT_AUTO_EXPIRY_BUFFER_MINUTES).orElse(0);
     }
+
+    /**
+     * Gets the expired appointment reminder interval in minutes.
+     * Default: 60 minutes.
+     */
+    public int getExpiredReminderIntervalMinutes(@NotNull Long facilityId) {
+        return configService.getIntegerValue(facilityId, ApptKeys.APPT_EXPIRED_REMINDER_INTERVAL_MINUTES).orElse(60);
+    }
     //#endregion
 
     //#region Refund Configuration

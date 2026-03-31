@@ -215,4 +215,34 @@ public interface ApptRepo extends JpaRepository<ApptEntity, Long> {
             LocalDateTime startTime,
             LocalDateTime endTime
     );
+
+    @Query("""
+            SELECT COUNT(a.apptId) FROM ApptEntity a
+            WHERE a.facilityId = :facilityId
+            AND a.status = sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus.CONFIRMED
+            AND a.isExpired = true
+            """)
+    long countExpiredAppointmentsByFacilityId(@Param("facilityId") Long facilityId);
+
+    @Query("""
+            SELECT COUNT(a.apptId) FROM ApptEntity a
+            WHERE a.facilityId = :facilityId
+            AND a.patientId = :patientId
+            AND a.status = sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus.CONFIRMED
+            AND a.isExpired = true
+            """)
+    long countExpiredAppointmentsByFacilityIdAndPatientId(
+            @Param("facilityId") Long facilityId,
+            @Param("patientId") String patientId);
+
+    @Query("""
+            SELECT COUNT(a.apptId) FROM ApptEntity a
+            WHERE a.facilityId = :facilityId
+            AND a.doctorId = :doctorId
+            AND a.status = sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus.CONFIRMED
+            AND a.isExpired = true
+            """)
+    long countExpiredAppointmentsByFacilityIdAndDoctorId(
+            @Param("facilityId") Long facilityId,
+            @Param("doctorId") Long doctorId);
 }
