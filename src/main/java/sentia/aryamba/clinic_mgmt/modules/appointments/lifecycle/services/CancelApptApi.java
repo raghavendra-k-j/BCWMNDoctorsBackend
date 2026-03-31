@@ -243,6 +243,17 @@ public class CancelApptApi {
             entity.setCancelledBy(null);
         }
 
+        // Determine if PG fee was absorbed by clinic (only set for FIXED_PERCENTAGE policy).
+        // null = TIME_BASED or CUSTOM (not applicable); true = clinic absorbed; false = user absorbed.
+        Boolean pgFeeAbsorbed = null;
+        if (isPaymentReceived && reasonMaster != null && reasonMaster.getRefundPolicy() != null) {
+            ApptRefundPolicy policy = reasonMaster.getRefundPolicy();
+            if (ApptRefundPolicyType.FIXED_PERCENTAGE.equals(policy.getType())) {
+                pgFeeAbsorbed = Boolean.TRUE.equals(policy.getAbsorbPgFee());
+            }
+        }
+        entity.setPgFeeAbsorbed(pgFeeAbsorbed);
+
         Long refundIdForAsyncExecution = null;
 
         if (isPaymentReceived) {

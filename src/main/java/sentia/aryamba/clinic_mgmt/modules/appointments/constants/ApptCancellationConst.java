@@ -29,6 +29,7 @@ public class ApptCancellationConst {
     public static final String COL_REFUND_PERCENTAGE = "apcl_refund_percentage";
     public static final String COL_CALCULATED_REFUND_AMOUNT = "apcl_calculated_refund_amount";
     public static final String COL_REFUND_AMOUNT = "apcl_refund_amount";
+    public static final String COL_PG_FEE_ABSORBED = "apcl_pg_fee_absorbed";
 
     // Refund Status & Logic
     public static final String COL_REFUND_STATUS = "apcl_refund_status";

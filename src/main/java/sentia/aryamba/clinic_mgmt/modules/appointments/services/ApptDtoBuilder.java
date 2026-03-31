@@ -269,6 +269,7 @@ public class ApptDtoBuilder {
         if (cancellation.getRefundedAt() != null) {
             info.setRefundedAt(cancellation.getRefundedAt());
         }
+        info.setPgFeeAbsorbed(cancellation.getPgFeeAbsorbed());
         return info;
     }
 

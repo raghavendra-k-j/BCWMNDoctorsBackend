@@ -85,6 +85,18 @@ public class ApptCancellationEntity implements AuditTrackable<ApptCancellationEn
     @Column(name = ApptCancellationConst.COL_APPT_PG_REFUND_ID)
     private Long apptPgRefundId;
 
+    /**
+     * Whether the payment gateway (PG) fee was absorbed by the clinic during this cancellation.
+     * Only set when the cancellation reason uses the {@code FIXED_PERCENTAGE} refund policy.
+     * <ul>
+     *   <li>{@code null}  – not applicable (TIME_BASED or CUSTOM_FIXED_AMOUNT policy)</li>
+     *   <li>{@code true}  – clinic absorbed the fee; refund was calculated on {@code totalAmount}</li>
+     *   <li>{@code false} – user absorbed the fee; refund was calculated on {@code netAmount}</li>
+     * </ul>
+     */
+    @Column(name = ApptCancellationConst.COL_PG_FEE_ABSORBED)
+    private Boolean pgFeeAbsorbed;
+
     @Column(name = ApptCancellationConst.COL_REFUNDED_AT)
     private LocalDateTime refundedAt;
 
