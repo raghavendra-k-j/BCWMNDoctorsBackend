@@ -34,6 +34,7 @@ import java.util.Optional;
 public class ApptDtoBuilder {
 
     private final ApptCancellationRepo apptCancellationRepo;
+    private final ApptCancellationReasonMasterRepo apptCancellationReasonMasterRepo;
     private final ApptPersonInfoBuilder apptPersonInfoBuilder;
     private final DoctorSlotRepo doctorSlotRepo;
     private final BranchRepo branchRepo;
@@ -118,7 +119,7 @@ public class ApptDtoBuilder {
 
         apptDetails.setLastRescheduleInfo(buildLastRescheduleInfo(appt.getApptId()));
         if (ApptStatus.CANCELLED.equals(appt.getStatus())) {
-            apptDetails.setCancellationInfo(buildCancellationInfo(appt.getApptId()));
+            apptDetails.setCancellationInfo(buildCancellationInfo(appt.getApptId(), appt.getFacilityId()));
         }
 
         apptDetails.setClinicalCategory(buildClinicalCategory(appt.getClinicalCategoryId()));
@@ -222,13 +223,21 @@ public class ApptDtoBuilder {
      * Builds appointment cancellation info DTO from appointment entity.
      * Code Review: COMPLETED
      */
-    public ApptCancellationInfo buildCancellationInfo(@NotNull Long apptId) {
+    public ApptCancellationInfo buildCancellationInfo(@NotNull Long apptId, @NotNull Long facilityId) {
         var cancellationOpt = apptCancellationRepo.findByApptId(apptId);
         if (cancellationOpt.isEmpty()) {
             throw new IllegalStateException("Cancellation info not found for cancelled appointment with ID: " + apptId);
         }
         ApptCancellationEntity entity = cancellationOpt.get();
         ApptCancellationInfo cancellationInfo = new ApptCancellationInfo();
+        cancellationInfo.setReasonCode(entity.getApptCancellationReasonCode());
+        if (entity.getApptCancellationReasonCode() != null) {
+            var apptCancellationReasonOpt = apptCancellationReasonMasterRepo.findByFacilityIdAndApptCancellationReasonCodeAndIsActiveTrue(
+                    facilityId,
+                    entity.getApptCancellationReasonCode()
+            );
+            apptCancellationReasonOpt.ifPresent(apptCancellationReasonMasterEntity -> cancellationInfo.setReasonLabel(apptCancellationReasonMasterEntity.getLabel()));
+        }
         cancellationInfo.setCancellationReason(entity.getCancellationReason());
         cancellationInfo.setCanceledAt(entity.getCreatedAt());
         cancellationInfo.setIsSystemInitiated(entity.getIsSystemInitiated());

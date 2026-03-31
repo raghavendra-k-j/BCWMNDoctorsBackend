@@ -10,16 +10,16 @@ import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MApptMgmt;
+import sentia.aryamba.clinic_mgmt.modules.appointments.constants.ApptCancellationReasonConst;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.CancelNotAllowedInThisStatusException;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.CancelWindowExpiredException;
-import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.CancelApptReq;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.CancelMultipleApptReq;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptDetails;
-import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptDetailsService;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptHelper;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.DateTimeUtils;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -32,7 +32,6 @@ import java.util.List;
 public class CancelMultipleApptService {
 
     private final CancelApptApi cancelApptApi;
-    private final ApptDetailsService apptDetailsService;
     private final ApptHelper apptHelper;
     private final AppMessageSource ms;
     private final DateTimeUtils dateTimeUtils;
@@ -42,6 +41,7 @@ public class CancelMultipleApptService {
      * <li>Validates actor permissions.</li>
      */
     public List<ApptDetails> cancel(@NotNull CurrentActor actor, @NotNull @Valid CancelMultipleApptReq req) {
+        validateReasonCode(actor, req);
 
         List<ApptDetails> cancelledAptList = new ArrayList<>();
         List<Long> apptIdList = req.getApptIdList();
@@ -53,16 +53,16 @@ public class CancelMultipleApptService {
 
             // Perform Cancellation
             try {
-                cancelApptApi.cancel(
+                cancelledAptList.add(cancelApptApi.cancel(
                         apptId,
+                        req.getReasonCode(),
                         req.getReason(),
+                        null,
                         false,
                         actor.getType(),
                         actor.getActorId(),
                         ms.get(MApptMgmt.cancel_appt_failed_title)
-                );
-               // return apptDetailsService.getApptDetailsById(actor, req.getApptId());
-                cancelledAptList.add(apptDetailsService.getApptDetailsById(actor, apptId));
+                ));
 
             } catch (CancelNotAllowedInThisStatusException e) {
                 HttpError error = HttpError.badRequest(ms.get(MApptMgmt.cancel_appt_invalid_status_detail));
@@ -77,6 +77,17 @@ public class CancelMultipleApptService {
             }
         }
         return cancelledAptList;
+    }
+
+    private void validateReasonCode(CurrentActor actor, CancelMultipleApptReq req) {
+        if (req.getReasonCode() == null || req.getReasonCode().isBlank()) {
+            HttpError error = HttpError.badRequest("Cancellation reason code is required.");
+            throw failCancel(error);
+        }
+        if (ApptCancellationReasonConst.REASON_CODE_OTHER.equals(req.getReasonCode()) && !UserType.STAFF.equals(actor.getType())) {
+            HttpError error = HttpError.badRequest("Only staff can use the selected cancellation reason.");
+            throw failCancel(error);
+        }
     }
 
     /**
