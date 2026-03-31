@@ -54,6 +54,7 @@ public enum MApptMgmt implements Msg {
     reschedule_appt_outside_window_detail("This appointment cannot be rescheduled at this time. Please reschedule at least {0} minutes before the appointment start time."),
     reschedule_appt_self_reschedule_disabled_detail("Self-rescheduling is currently not available. Please contact staff for assistance."),
     reschedule_appt_meeting_live_detail("Cannot reschedule this appointment as the video consultation is currently in progress."),
+    reschedule_appt_after_both_joined_for_patient_detail("Once the consultation has started and both doctor and patient have joined, this appointment can only be rescheduled by the clinic staff. Please contact the clinic staff for help."),
     //#endregion
 
     //#region Complete Appointment Errors
@@ -104,7 +105,7 @@ public enum MApptMgmt implements Msg {
     appt_cancel_common_cancellation_unavailable_now_title("Cancellation unavailable right now"),
     appt_cancel_common_pg_fee_exceeds_amount("An internal error occurred while calculating refund. Please contact support."),
     appt_cancel_common_invalid_refund_percentage("An internal error occurred with refund configuration. Please contact support."),
-    appt_cancel_common_cancellation_unavailable_after_patient_joined_for_patient_detail(""),
+    appt_cancel_common_cancellation_unavailable_after_patient_joined_for_patient_detail("Once the consultation has started and both doctor and patient have joined, this appointment can only be cancelled by the clinic staff. Please contact the clinic staff for help."),
     //#endregion
 
 

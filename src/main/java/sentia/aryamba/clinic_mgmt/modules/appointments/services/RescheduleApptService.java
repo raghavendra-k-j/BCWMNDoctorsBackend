@@ -154,6 +154,11 @@ public class RescheduleApptService {
             throw failRescheduleAppt(error);
         }
 
+        if (shouldBlockPatientAfterBothJoined(apptEntity, actor.getType())) {
+            HttpError error = HttpError.conflict(ms.get(MApptMgmt.reschedule_appt_after_both_joined_for_patient_detail));
+            throw failRescheduleAppt(error);
+        }
+
         // Validate and acquire new slot and entities
         RescheduleContext rescheduleContext = resolveRescheduleContext(actor, apptEntity, req, now);
 
@@ -280,6 +285,10 @@ public class RescheduleApptService {
         }
 
         return null;
+    }
+
+    private boolean shouldBlockPatientAfterBothJoined(ApptEntity apptEntity, UserType actorType) {
+        return apptMeetingHelper.shouldBlockPatientCancellationAfterBothJoined(apptEntity, actorType);
     }
 
     /**
