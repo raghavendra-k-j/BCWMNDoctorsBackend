@@ -124,6 +124,11 @@ public class CancelApptApi {
         ApptEntity appt = apptHelper.fetchAndAssertApptById(apptId, errorTitle);
         ApptStatus apptStatus = appt.getStatus();
 
+        // Clear expiry flags if appointment was expired (being explicitly cancelled now)
+        if (Boolean.TRUE.equals(appt.getIsExpired())) {
+            apptHelper.clearExpiryFlags(appt);
+        }
+
         // Validate if cancellation is allowed
         validateCancellationAllowed(
                 apptStatus, isSystemInitiated, appt.getFacilityId(), actorType, appt.getStartsAt(), now);
