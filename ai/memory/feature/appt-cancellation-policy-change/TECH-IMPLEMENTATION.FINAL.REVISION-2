@@ -1,0 +1,978 @@
+# Appointment Cancellation — Technical Implementation Plan (Revision 1)
+
+> Refined from TASK-BREAKDOWN.FINAL.md and REQUIREMENTS-AND-BUSINESS-RULES.FINAL.md.
+> Grounded against actual codebase as of March 30, 2026.
+> Approach: Display-first, two-iteration delivery. MVP first with minimal changes, full policy engine second.
+
+---
+
+## 0. Two-Iteration Strategy
+
+### The Problem with the Full Approach
+
+The full plan (TASK-BREAKDOWN.FINAL.md) requires building an `ApptRefundPolicyConfig` JSON-based policy system,
+4 new read endpoints, a refund resolver with TIME_BASED/FIXED_PERCENTAGE/CUSTOM_AMOUNT logic, a policy catalog
+service, etc. **None of this infrastructure exists yet.** That's ~20 new files, 11 modified files, and 11 deleted
+files — a massive change surface.
+
+### The Simplification
+
+**Core insight**: Staff can always enter a custom refund amount. This eliminates the need for the policy resolution
+engine in the first iteration. The existing early/late refund logic already works for patient cancellations.
+
+| Aspect | Iteration 1 (MVP) | Iteration 2 (Full) |
+|--------|--------------------|---------------------|
+| Patient cancel refund | Existing early/late logic (untouched) | Policy-based (TIME_BASED) |
+| Staff cancel refund | Staff enters custom amount OR system-calculated | Policy-based per reason code |
+| System auto-cancel | No refund (unchanged) | No refund (unchanged) |
+| Reason codes | Added to request + stored | Same |
+| Refund breakdown display | Full 5-figure breakdown in ApptDetails | Same |
+| Policy config (ApptRefundPolicyEntity) | **NOT BUILT** | Built |
+| New read endpoints (eligibility, reasons, policies, preview) | **NOT BUILT** | Built |
+| Refund resolver (TIME_BASED/FIXED/CUSTOM) | **NOT BUILT** | Built |
+| Cancellation preview | Keep existing (unchanged) | Replace with 4 new endpoints |
+
+### Iteration 1 Scope (This Document)
+
+**What we build:**
+1. Add `reasonCode` to cancellation flow
+2. Store refund breakdown values on `ApptCancellationEntity` at cancel time
+3. Support `customRefundAmount` from staff on cancel request
+4. Display `refundSummary` in `ApptCancellationInfo` (in `ApptDetails`)
+5. Update `PostCancelPaymentAcceptService` to populate new fields
+
+**What we DON'T build:**
+- `ApptRefundPolicyEntity` / `ApptRefundPolicyConfig` JSON config system
+- `FacilityRefundPolicyService`
+- `CancellationRefundResolver` (complex policy resolution)
+- `CancellationEligibilityService` (new service — existing checks in `CancelApptApi` are sufficient)
+- 4 new read endpoints (eligibility, reasons, policies, preview)
+- `CancellationExecutionService` orchestrator (CancelApptApi stays as entry point)
+- `RefundPolicyType`, `CancellationBlockCode`, `RefundNotApplicableCode` enums (not needed without policy engine)
+
+**Files changed: ~8 modified, ~3 new. Compared to full plan: ~11 modified, ~20 new.**
+
+---
+
+## 1. Display Goal — `cancellationInfo` in `ApptDetails`
+
+### Normal refund (payment received, refund applicable):
+
+```json
+{
+  "cancellationInfo": {
+    "reasonCode": "PATIENT_NOT_AVAILABLE",
+    "reasonLabel": "Patient not available",
+    "comment": "Had an emergency",
+    "cancelledAt": "2026-03-30T10:00:00",
+    "isSystemInitiated": false,
+    "cancelledBy": { "id": "PAT-001", "name": "John Doe", "type": "PATIENT" },
+
+    "refundSummary": {
+      "amountPaid": 500.00,
+      "pgFeeDeduction": 10.00,
+      "refundableBaseAmount": 490.00,
+      "cancellationCharges": 245.00,
+      "finalRefundAmount": 245.00,
+
+      "refundPercentage": 50,
+      "isCustomRefundAmount": false,      "isPgFeeDeducted": true,      "isPgFeeDeducted": true,
+
+      "refundProcessable": true,
+      "refundIneligibleReason": null,
+      "refundStatus": "COMPLETED",
+      "refundedAt": "2026-03-30T10:01:00"
+    }
+  }
+}
+```
+
+### Staff custom refund amount:
+
+```json
+{
+  "cancellationInfo": {
+    "reasonCode": "DOCTOR_NOT_AVAILABLE",
+    "reasonLabel": "Doctor not available",
+    "comment": "Doctor had an emergency surgery",
+    "cancelledAt": "2026-03-30T10:00:00",
+    "isSystemInitiated": false,
+    "cancelledBy": { "id": "5", "name": "Dr. Admin", "type": "STAFF" },
+
+    "refundSummary": {
+      "amountPaid": 500.00,
+      "pgFeeDeduction": 0.00,
+      "refundableBaseAmount": 500.00,
+      "cancellationCharges": 0.00,
+      "finalRefundAmount": 500.00,
+
+      "refundPercentage": null,
+      "isCustomRefundAmount": true,
+      "isPgFeeDeducted": false,
+
+      "refundProcessable": true,
+      "refundIneligibleReason": null,
+      "refundStatus": "CREATED",
+      "refundedAt": null
+    }
+  }
+}
+```
+
+### Free appointment OR paid but payment not received OR system auto-cancel (unpaid):
+
+```json
+{
+  "cancellationInfo": {
+    "reasonCode": "UNPAID_AUTO_CANCEL",
+    "reasonLabel": "Unpaid auto-cancel",
+    "comment": null,
+    "cancelledAt": "2026-03-30T10:00:00",
+    "isSystemInitiated": true,
+    "cancelledBy": null,
+
+    "refundSummary": null
+  }
+}
+```
+
+### Below minimum refund threshold:
+
+```json
+{
+  "refundSummary": {
+    "amountPaid": 50.00,
+    "pgFeeDeduction": 5.00,
+    "refundableBaseAmount": 45.00,
+    "cancellationCharges": 42.75,
+    "finalRefundAmount": 0.00,
+
+    "refundPercentage": 5,
+    "isCustomRefundAmount": false,
+
+    "refundProcessable": false,
+    "refundIneligibleReason": "BELOW_MIN_AMOUNT",
+    "refundStatus": "INELIGIBLE",
+    "refundedAt": null
+  }
+}
+```
+
+### `refundSummary` Rules:
+
+| Condition | `refundSummary` |
+|-----------|-----------------|
+| Free appointment (`isFreeAppointment == true`) | `null` |
+| Payment not received (`isPaymentReceived == false`) | `null` |
+| Payment received, refund applicable | Fully populated |
+| Payment received, below threshold | Populated, `refundProcessable=false` |
+
+**Why null for both free AND unpaid**: In both cases there's no money to show a breakdown for. The frontend can
+derive "why no refund" from `isFreeAppointment` and `paymentInfo.isPaymentReceived` if it needs to display a message.
+One less state to render = simpler frontend.
+
+---
+
+## 2. Cancel Flow — Who Decides the Refund Amount?
+
+### Current State (What Exists Today)
+
+```
+CancelApptService.cancel(actor, req)
+  → CancelApptApi.cancel(apptId, reason, isSystemInitiated, actorType, actorId, errorTitle)
+    → validateCancellationAllowed(status, isSystemInitiated, facilityId, actorType, startsAt, now)
+    → apptMeetingHelper.shouldBlockModifyForLiveMeeting(appt, actorType)
+    → updateApptStatusToCancelled(appt, now, actorType, actorId)
+    → slotBookingHelper.releaseSlot(...)
+    → updateApptPaymentToCancelled(apptPayment, now, actorType, actorId)
+    → createCancellationEntity(appt, isFreeAppt, apptPayment, reason, isSystemInitiated, actorType, actorId, now)
+      → cancellationHelper.calculateRefund(facilityId, startsAt, now, totalAmount, netAmount, false)
+        → determines EARLY/LATE tier, applies percentage to netAmount
+      → creates ApptCancellationEntity (stores tier, percentage, calculatedAmount, refundAmount)
+      → creates ApptRefundEntity if eligible (stores same fields)
+      → scheduleRefundExecution(refundId)  // async PG refund after commit
+      → sends notification after commit
+```
+
+### MVP Changes to This Flow
+
+The change is **inside `createCancellationEntity()`** — after the existing refund calculation, we additionally
+compute and store the 5 breakdown values. For staff custom amounts, we use the provided amount instead of the
+system-calculated one.
+
+```
+createCancellationEntity(appt, isFreeAppt, apptPayment, reason, reasonCode,
+                         isSystemInitiated, actorType, actorId, now,
+                         customRefundAmount)    // ← NEW params
+  → [existing] cancellationHelper.calculateRefund(...)   // still used for patient + default staff
+  → [NEW] computeAndStoreBreakdown(entity, apptPayment, refundCalc, customRefundAmount)
+  → [existing] create ApptRefundEntity if eligible
+  → [existing] scheduleRefundExecution, send notification
+```
+
+### Per-Actor Refund Decision (MVP)
+
+| Actor | Refund Calculation | Custom Amount? |
+|-------|-------------------|----------------|
+| **PATIENT** | Existing `cancellationHelper.calculateRefund()` → early/late percentage of netAmount | NO — always system-calculated |
+| **STAFF** (no custom amount) | Same as patient — existing early/late logic | NO — system-calculated |
+| **STAFF** (with custom amount) | Staff-provided `customRefundAmount` becomes `finalRefundAmount` | YES — staff decides |
+| **SYSTEM** | No refund (unpaid appointment, `isPaymentReceived == false`) | N/A |
+
+### PG Fee Deduction Config (NEW — Facility-Level)
+
+A new facility-level configuration determines whether PG fee is deducted from the refundable base:
+
+**Config key**: `appointments.deduct-pg-fee-from-refund`
+**Default**: `true` (matches current behavior — early/late calc uses `netAmount`)
+
+| Config Value | Refundable Base | PG Fee Deduction | Who Absorbs PG Fee |
+|-------------|-----------------|------------------|--------------------|
+| `true` (default) | `totalAmount - pgFee` (= netAmount) | `pgFee` | Patient absorbs |
+| `false` | `totalAmount` | `0` | Clinic absorbs |
+
+**Affects**:
+1. **System-calculated refunds** — the base that the early/late percentage is applied to
+2. **Breakdown display** — `pgFeeDeduction` and `refundableBaseAmount` values
+3. **Custom amounts** — does NOT affect the range (always 0 to totalAmount), but IS stored for audit
+
+**Implementation**: At the call site in `CancelApptApi`, determine the base before calling
+`cancellationHelper.calculateRefund()`:
+
+```java
+boolean deductPgFee = apptConfigHelper.isDeductPgFeeFromRefund(facilityId);
+BigDecimal refundBase = deductPgFee ? netAmount : totalAmount;
+RefundCalculation refundCalc = cancellationHelper.calculateRefund(
+    facilityId, startsAt, now, totalAmount, refundBase, false);
+```
+
+The existing `calculateRefund()` signature already separates `totalAmount` and `netAmount` — we just pass
+`totalAmount` instead of `netAmount` when `deductPgFee = false`. **No change to `calculateRefund()` itself.**
+
+**Cancellation Preview**: This config value must be exposed in the preview response so the frontend can:
+- Show staff which base is being used for system-calculated refunds
+- Display the correct breakdown context before staff decides on a custom amount
+
+### Staff Custom Amount Rules (MVP — Relaxed Validation)
+
+When staff provides `customRefundAmount`:
+- Must be `>= 0`
+- Must be `<= payment.totalAmount` (can't refund more than paid)
+- Becomes the `finalRefundAmount` directly
+- `refundPercentage` = `null` (**NOT derived** — staff enters a numeric value, not a percentage; deriving
+  a percentage from a numeric amount would be incorrect/misleading)
+- `isCustomRefundAmount` = `true` (stored on entity for audit)
+- `isPgFeeDeducted` = `false` (PG fee is implicitly absorbed within the custom amount decision)
+- Threshold check still applies (if custom amount < minThreshold, `refundProcessable = false`)
+- `pgFeeDeduction` = `0` (staff is deciding the exact refund figure; PG fee is implicitly handled)
+- `refundableBaseAmount` = `amountPaid` (= totalAmount)
+- `cancellationCharges` = `refundableBaseAmount - finalRefundAmount`
+
+When staff does NOT provide `customRefundAmount`:
+- Falls through to existing early/late calculation (same as patient)
+- `isCustomRefundAmount` = `false`
+- `isPgFeeDeducted` = value from facility config (`appointments.deduct-pg-fee-from-refund`)
+
+---
+
+## 3. Data Model Changes
+
+### 3.1 New Columns — `appointment_cancellation`
+
+| Column | Type | Purpose |
+|--------|------|---------|
+| `apcl_reason_code` | VARCHAR(50) | CancellationReasonCode enum value |
+| `apcl_amount_paid` | DECIMAL(10,2) | Snapshot of payment.totalAmount at cancel time |
+| `apcl_pg_fee_deduction` | DECIMAL(10,2) | PG fee deducted (0 for custom amount / post-cancel) |
+| `apcl_refundable_base_amount` | DECIMAL(10,2) | amountPaid - pgFeeDeduction |
+| `apcl_cancellation_charge_amount` | DECIMAL(10,2) | refundableBase - finalRefundAmount |
+| `apcl_is_custom_refund_amount` | BIT | Whether staff provided a custom refund amount |
+| `apcl_is_pg_fee_deducted` | BIT | Whether PG fee was deducted from refund base (snapshot of config at cancel time) |
+| `apcl_is_refund_applicable` | BIT | Whether refund applies (true when payment received) |
+
+**Total: 8 new columns.** All nullable (backward compat with old records).
+
+No policy-related columns (`refund_policy_id`, `refund_policy_type`, `matched_rule_id`, `matched_rule_label`,
+`refund_not_applicable_reason`, `is_pg_fee_absorbed`, `is_refund_processable`, `min_refundable_threshold`)
+in iteration 1. These are only needed when the policy engine is built.
+
+**Existing columns reused** (no change):
+- `apcl_refund_percentage` — percentage applied (system-calc or derived from custom amount)
+- `apcl_calculated_refund_amount` — system-calculated refund amount
+- `apcl_refund_amount` — final refund amount (= calculated OR custom)
+- `apcl_refund_status` — CREATED/PROCESSING/COMPLETED/FAILED/INELIGIBLE
+- `apcl_refund_ineligible_reason` — BELOW_MIN_AMOUNT
+- `apcl_appt_pg_refund_id` — FK to ApptRefundEntity
+- `apcl_refunded_at` — when refund completed
+- `apcl_cancellation_reason` — free-text (now semantically "comment")
+
+**Existing columns kept but not written by new code** (will remove in iteration 2):
+- `apcl_refund_tier` — EARLY/LATE/FULL_REFUND (still written for backward compat until cleanup)
+- `apcl_refund_mode` — PG/OTHER (still written for backward compat until cleanup)
+
+### 3.2 New Columns — `appointment_refund`
+
+**None in iteration 1.** The `ApptRefundEntity` already has `refundPercentage`, `calculatedRefundAmount`,
+`finalRefundAmount`, `amountEditedReason`. The policy-related columns (`reason_code`, `refund_policy_id`, etc.)
+are deferred to iteration 2.
+
+### 3.3 No Changes — `appointment_payment`
+
+Already has `totalAmount`, `pgFee`, `netAmount`, `refundedAmount`.
+
+---
+
+## 4. Migration SQL
+
+### 4.1 Single Migration — Add cancellation breakdown columns
+
+```sql
+-- V0026_add_cancellation_breakdown_fields.sql
+
+ALTER TABLE appointment_cancellation
+  ADD COLUMN apcl_reason_code VARCHAR(50) NULL AFTER apcl_cancellation_reason,
+  ADD COLUMN apcl_amount_paid DECIMAL(10,2) NULL,
+  ADD COLUMN apcl_pg_fee_deduction DECIMAL(10,2) NULL,
+  ADD COLUMN apcl_refundable_base_amount DECIMAL(10,2) NULL,
+  ADD COLUMN apcl_cancellation_charge_amount DECIMAL(10,2) NULL,
+  ADD COLUMN apcl_is_custom_refund_amount BIT NULL,
+  ADD COLUMN apcl_is_pg_fee_deducted BIT NULL,
+  ADD COLUMN apcl_is_refund_applicable BIT NULL;
+```
+
+That's it. One migration. 8 columns.
+
+---
+
+## 5. New Enum
+
+### 5.1 `CancellationReasonCode` (NEW — does not exist yet)
+
+```java
+// File: src/main/java/.../entities/CancellationReasonCode.java
+public enum CancellationReasonCode {
+    PATIENT_NOT_AVAILABLE("PATIENT_NOT_AVAILABLE", "Patient not available"),
+    DOCTOR_NOT_AVAILABLE("DOCTOR_NOT_AVAILABLE", "Doctor not available"),
+    PATIENT_NO_SHOW("PATIENT_NO_SHOW", "Patient no-show"),
+    DOCTOR_NO_SHOW("DOCTOR_NO_SHOW", "Doctor no-show"),
+    MUTUAL_NO_SHOW("MUTUAL_NO_SHOW", "Mutual no-show"),
+    DOCTOR_TECHNICAL_ISSUE("DOCTOR_TECHNICAL_ISSUE", "Doctor technical issue"),
+    PATIENT_TECHNICAL_ISSUE("PATIENT_TECHNICAL_ISSUE", "Patient technical issue"),
+    APPLICATION_ISSUE("APPLICATION_ISSUE", "Application issue"),
+    UNPAID_AUTO_CANCEL("UNPAID_AUTO_CANCEL", "Unpaid auto-cancel"),
+    OTHER("OTHER", "Other");
+
+    private final String value;
+    private final String label;
+    // constructor, getters, fromValue() — follow existing enum pattern (e.g. RefundTier)
+}
+```
+
+### 5.2 `CancellationReasonCodeConverter` (NEW)
+
+Standard JPA `AttributeConverter<CancellationReasonCode, String>`, same pattern as `RefundTierConverter`.
+
+### 5.3 No Other New Enums in Iteration 1
+
+`CancellationActorType`, `RefundPolicyType`, `CancellationBlockCode`, `RefundNotApplicableCode` are
+deferred to iteration 2. Not needed without the policy engine.
+
+---
+
+## 6. Entity Changes
+
+### 6.1 `ApptCancellationEntity` — Add 8 Fields
+
+```java
+// Add after existing fields, before audit section
+
+@Column(name = ApptCancellationConst.COL_REASON_CODE)
+@Convert(converter = CancellationReasonCodeConverter.class)
+private CancellationReasonCode reasonCode;
+
+@Column(name = ApptCancellationConst.COL_AMOUNT_PAID,
+        precision = EntityConst.AMOUNT_MAX_PRECISION, scale = EntityConst.AMOUNT_MAX_SCALE)
+private BigDecimal amountPaid;
+
+@Column(name = ApptCancellationConst.COL_PG_FEE_DEDUCTION,
+        precision = EntityConst.AMOUNT_MAX_PRECISION, scale = EntityConst.AMOUNT_MAX_SCALE)
+private BigDecimal pgFeeDeduction;
+
+@Column(name = ApptCancellationConst.COL_REFUNDABLE_BASE_AMOUNT,
+        precision = EntityConst.AMOUNT_MAX_PRECISION, scale = EntityConst.AMOUNT_MAX_SCALE)
+private BigDecimal refundableBaseAmount;
+
+@Column(name = ApptCancellationConst.COL_CANCELLATION_CHARGE_AMOUNT,
+        precision = EntityConst.AMOUNT_MAX_PRECISION, scale = EntityConst.AMOUNT_MAX_SCALE)
+private BigDecimal cancellationChargeAmount;
+
+@Column(name = ApptCancellationConst.COL_IS_CUSTOM_REFUND_AMOUNT)
+private Boolean isCustomRefundAmount;
+
+@Column(name = ApptCancellationConst.COL_IS_PG_FEE_DEDUCTED)
+private Boolean isPgFeeDeducted;
+
+@Column(name = ApptCancellationConst.COL_IS_REFUND_APPLICABLE)
+private Boolean isRefundApplicable;
+```
+
+### 6.2 `ApptRefundEntity` — No Changes in Iteration 1
+
+### 6.3 `ApptCancellationConst` — Add Constants
+
+```java
+public static final String COL_REASON_CODE = "apcl_reason_code";
+public static final String COL_AMOUNT_PAID = "apcl_amount_paid";
+public static final String COL_PG_FEE_DEDUCTION = "apcl_pg_fee_deduction";
+public static final String COL_REFUNDABLE_BASE_AMOUNT = "apcl_refundable_base_amount";
+public static final String COL_CANCELLATION_CHARGE_AMOUNT = "apcl_cancellation_charge_amount";
+public static final String COL_IS_CUSTOM_REFUND_AMOUNT = "apcl_is_custom_refund_amount";
+public static final String COL_IS_PG_FEE_DEDUCTED = "apcl_is_pg_fee_deducted";
+public static final String COL_IS_REFUND_APPLICABLE = "apcl_is_refund_applicable";
+```
+
+---
+
+## 7. DTO Changes
+
+### 7.1 `ApptCancellationInfo` — Updated
+
+```java
+@AllArgsConstructor
+@NoArgsConstructor
+@Setter
+@Getter
+public class ApptCancellationInfo {
+    private CancellationReasonCode reasonCode;       // NEW
+    private String reasonLabel;                       // NEW (reasonCode.getLabel())
+    private String comment;                           // RENAMED from cancellationReason
+    private LocalDateTime canceledAt;                 // existing
+    private Boolean isSystemInitiated;                // existing
+    private Actor cancelledBy;                        // existing
+    private CancellationRefundSummary refundSummary;  // NEW (null for free/unpaid)
+}
+```
+
+**Note**: Old field `cancellationReason` is renamed to `comment` in the DTO. The entity column
+`apcl_cancellation_reason` stays unchanged — only the DTO field name changes.
+
+### 7.2 `CancellationRefundSummary` (NEW DTO)
+
+```java
+// File: src/main/java/.../models/CancellationRefundSummary.java
+@AllArgsConstructor
+@NoArgsConstructor
+@Setter
+@Getter
+public class CancellationRefundSummary {
+    // --- The 5 Display Figures ---
+    private BigDecimal amountPaid;
+    private BigDecimal pgFeeDeduction;
+    private BigDecimal refundableBaseAmount;
+    private BigDecimal cancellationCharges;
+    private BigDecimal finalRefundAmount;
+
+    // --- Metadata ---
+    private Integer refundPercentage;           // null when isCustomRefundAmount = true
+    private Boolean isCustomRefundAmount;
+    private Boolean isPgFeeDeducted;            // snapshot of config at cancel time
+
+    // --- Status ---
+    private Boolean refundProcessable;
+    private RefundIneligibleReason refundIneligibleReason;
+    private CancellationRefundStatus refundStatus;
+    private LocalDateTime refundedAt;
+}
+```
+
+**Stripped compared to original plan**: No `isPgFeeAbsorbed`, `matchedRuleLabel`, `refundApplicable`,
+`refundNotApplicableReason`. These are only meaningful with the policy engine (iteration 2).
+
+### 7.3 `ApptDetails` — No Change
+
+`cancellationInfo` field already exists. Type `ApptCancellationInfo` is updated (7.1).
+
+### 7.4 `ApptRefundInfo` / `ApptPaymentInfo` — No Change
+
+Keep as-is. The new `CancellationRefundSummary` in `cancellationInfo` is the canonical display object.
+`ApptRefundInfo` stays for backward compatibility in `ApptPaymentInfo`.
+
+---
+
+## 8. Request Changes
+
+### 8.1 `CancelApptReq` — Updated
+
+```java
+public class CancelApptReq {
+    private Long apptId;                        // existing
+
+    private String reasonCode;                  // NEW: CancellationReasonCode value (nullable for patient)
+
+    @TrimmedSize(max = ApptCancellationConst.CANCELLATION_REASON_MAX_LENGTH)
+    private String comment;                     // RENAMED from "reason" (nullable for all)
+
+    private BigDecimal customRefundAmount;      // NEW: staff only, nullable
+}
+```
+
+**Removed from original plan**: `refundPolicyId`, `absorbPgFee` — not needed without policy engine.
+
+### 8.2 Validation Rules (MVP — Relaxed)
+
+| Field | PATIENT | STAFF |
+|-------|---------|-------|
+| `reasonCode` | Nullable → defaults to `PATIENT_NOT_AVAILABLE` | Required |
+| `comment` | Optional, max 500 | Optional, max 500 |
+| `customRefundAmount` | Must be null (400 if provided) | Optional. If provided: `>= 0` AND `<= payment.totalAmount` |
+
+**What we skip in MVP validation:**
+- We don't reject specific reason codes per actor (e.g., patient sending `DOCTOR_NOT_AVAILABLE`).
+  Patient always defaults to `PATIENT_NOT_AVAILABLE` regardless of what they send.
+- We don't reject `UNPAID_AUTO_CANCEL` from public API — it's just a reason code stored for display.
+  The system auto-cancel path sets it internally; public users have no incentive to use it.
+
+**These validations are added in iteration 2.**
+
+---
+
+## 9. Logic Changes — `CancelApptApi`
+
+### 9.1 Method Signature Update
+
+```java
+// CURRENT:
+public ApptDetails cancel(
+    Long apptId, String reason, boolean isSystemInitiated,
+    UserType actorType, String actorId, String errorTitle)
+
+// NEW (MVP):
+public ApptDetails cancel(
+    Long apptId, String comment, CancellationReasonCode reasonCode,
+    boolean isSystemInitiated,
+    UserType actorType, String actorId, String errorTitle,
+    BigDecimal customRefundAmount)
+```
+
+### 9.2 Updated `createCancellationEntity()` — Breakdown Computation
+
+The existing method already:
+1. Calls `cancellationHelper.calculateRefund()` → gets `RefundCalculation`
+2. Creates `ApptCancellationEntity` with `refundTier`, `refundPercentage`, `calculatedRefundAmount`, `refundAmount`
+3. Creates `ApptRefundEntity` if eligible
+
+**New code added after step 1** (inside the `isPaymentReceived` branch):
+
+```java
+// ── NEW: Compute and store breakdown values ──
+
+// Read PG fee deduction config
+boolean deductPgFee = apptConfigHelper.isDeductPgFeeFromRefund(facilityId);
+
+// Determine if this is a staff custom amount
+boolean isCustom = customRefundAmount != null;
+
+BigDecimal amountPaid = apptPayment.getTotalAmount();
+BigDecimal pgFeeDeduction;
+BigDecimal refundableBaseAmount;
+BigDecimal finalRefundAmount;
+
+if (isCustom) {
+    // Staff custom: PG fee is implicitly absorbed within the custom amount decision
+    pgFeeDeduction = BigDecimal.ZERO;
+    refundableBaseAmount = amountPaid;
+    finalRefundAmount = customRefundAmount;
+    // NOTE: refundPercentage is NOT derived — staff enters a numeric value, not a percentage
+} else {
+    // System-calculated: existing early/late logic already computed refundCalc
+    // (refundCalc was called with deductPgFee-aware base — see 9.1.1 below)
+    pgFeeDeduction = deductPgFee
+        ? (apptPayment.getPgFee() != null ? apptPayment.getPgFee() : BigDecimal.ZERO)
+        : BigDecimal.ZERO;
+    refundableBaseAmount = amountPaid.subtract(pgFeeDeduction);
+    finalRefundAmount = refundCalc.getRefundAmount();    // already threshold-checked
+}
+
+BigDecimal cancellationChargeAmount = refundableBaseAmount.subtract(finalRefundAmount);
+
+// Apply threshold to custom amount too
+BigDecimal minThreshold = appApptConfig.getApptMinRefundAmt();
+boolean isBelowThreshold = finalRefundAmount.compareTo(BigDecimal.ZERO) > 0
+    && finalRefundAmount.compareTo(minThreshold) < 0;
+if (isCustom && isBelowThreshold) {
+    finalRefundAmount = BigDecimal.ZERO;
+    cancellationChargeAmount = refundableBaseAmount;
+}
+
+// Store on entity
+entity.setReasonCode(reasonCode);
+entity.setAmountPaid(amountPaid);
+entity.setPgFeeDeduction(pgFeeDeduction);
+entity.setRefundableBaseAmount(refundableBaseAmount);
+entity.setCancellationChargeAmount(cancellationChargeAmount);
+entity.setIsCustomRefundAmount(isCustom);
+entity.setIsPgFeeDeducted(isCustom ? false : deductPgFee);
+entity.setIsRefundApplicable(true);
+
+// Override calculated values when custom
+if (isCustom) {
+    entity.setRefundPercentage(null);                        // not applicable for custom
+    entity.setCalculatedRefundAmount(customRefundAmount);    // original custom value
+    entity.setRefundAmount(finalRefundAmount);               // after threshold check
+}
+```
+
+**9.1.1 — PG fee config at `calculateRefund()` call site**:
+
+The existing call already passes `totalAmount` and `netAmount` separately. We change the base:
+
+```java
+BigDecimal refundBase = deductPgFee ? apptPayment.getNetAmount() : apptPayment.getTotalAmount();
+RefundCalculation refundCalc = cancellationHelper.calculateRefund(
+    facilityId, appt.getStartsAt(), now, totalAmount, refundBase, false);
+```
+
+**No change to `calculateRefund()` itself.** It already uses its `netAmount` parameter as the base.
+
+**For non-payment-received case**:
+
+```java
+entity.setReasonCode(reasonCode);
+entity.setIsRefundApplicable(false);
+// All breakdown fields stay null
+```
+
+**For free appointments** (before the payment check):
+
+```java
+entity.setReasonCode(reasonCode);
+entity.setIsRefundApplicable(null);  // null signals "not a paid appointment"
+// All breakdown fields stay null → refundSummary will be null in DTO
+```
+
+### 9.3 Updated `CancelApptService`
+
+```java
+// Map request fields to CancelApptApi params:
+CancellationReasonCode reasonCode = null;
+if (StringUtils.isNotBlank(req.getReasonCode())) {
+    reasonCode = CancellationReasonCode.fromValue(req.getReasonCode());
+}
+// Patient default:
+if (actor.getType() == UserType.PATIENT && reasonCode == null) {
+    reasonCode = CancellationReasonCode.PATIENT_NOT_AVAILABLE;
+}
+
+cancelApptApi.cancel(
+    req.getApptId(),
+    req.getComment(),           // was req.getReason()
+    reasonCode,
+    false,
+    actor.getType(),
+    actor.getActorId(),
+    ms.get(MApptMgmt.cancel_appt_failed_title),
+    req.getCustomRefundAmount()
+);
+```
+
+### 9.4 Updated `ApptAutoCancellationService`
+
+```java
+cancelApptApi.cancel(
+    apptId,
+    null,                                        // no comment
+    CancellationReasonCode.UNPAID_AUTO_CANCEL,   // NEW: reason code
+    true,
+    null, null,
+    errorTitle,
+    null                                         // no custom amount
+);
+```
+
+### 9.5 Updated `CancelMultipleApptService`
+
+Same pattern — pass `reasonCode` and `null` for `customRefundAmount`.
+
+---
+
+## 10. Display Logic — `ApptDtoBuilder`
+
+### 10.1 Updated `buildCancellationInfo()`
+
+```java
+public ApptCancellationInfo buildCancellationInfo(@NotNull Long apptId) {
+    var entity = apptCancellationRepo.findByApptId(apptId)
+        .orElseThrow(() -> new IllegalStateException(
+            "Cancellation info not found for cancelled appointment with ID: " + apptId));
+
+    ApptCancellationInfo info = new ApptCancellationInfo();
+
+    // Reason info (new)
+    info.setReasonCode(entity.getReasonCode());
+    info.setReasonLabel(entity.getReasonCode() != null ? entity.getReasonCode().getLabel() : null);
+    info.setComment(entity.getCancellationReason());  // existing column, renamed in DTO
+
+    // Existing fields
+    info.setCanceledAt(entity.getCancelledAt());
+    info.setIsSystemInitiated(entity.getIsSystemInitiated());
+    if (!Boolean.TRUE.equals(entity.getIsSystemInitiated())) {
+        Actor cancelledBy = actorService.getActor(entity.getCreatedByUserType(), entity.getCancelledBy());
+        info.setCancelledBy(cancelledBy);
+    }
+
+    // Refund summary — only when refund is applicable (payment was received)
+    if (Boolean.TRUE.equals(entity.getIsRefundApplicable())) {
+        CancellationRefundSummary summary = new CancellationRefundSummary();
+        summary.setAmountPaid(entity.getAmountPaid());
+        summary.setPgFeeDeduction(entity.getPgFeeDeduction());
+        summary.setRefundableBaseAmount(entity.getRefundableBaseAmount());
+        summary.setCancellationCharges(entity.getCancellationChargeAmount());
+        summary.setFinalRefundAmount(entity.getRefundAmount());
+        summary.setRefundPercentage(
+            Boolean.TRUE.equals(entity.getIsCustomRefundAmount()) ? null : entity.getRefundPercentage());
+        summary.setIsCustomRefundAmount(entity.getIsCustomRefundAmount());
+        summary.setIsPgFeeDeducted(entity.getIsPgFeeDeducted());
+        summary.setRefundProcessable(
+            CancellationRefundStatus.INELIGIBLE.equals(entity.getRefundStatus()) ? false : true);
+        summary.setRefundIneligibleReason(entity.getIneligibleReason());
+        summary.setRefundStatus(entity.getRefundStatus());
+        summary.setRefundedAt(entity.getRefundedAt());
+        info.setRefundSummary(summary);
+    }
+    // else: refundSummary stays null (free appointment, payment not received, legacy records)
+
+    return info;
+}
+```
+
+**Key**: Display logic is pure field mapping. All computation happens at cancel time and is stored.
+No joins, no re-computation.
+
+---
+
+## 11. Post-Cancel Payment Update
+
+### 11.1 `PostCancelPaymentAcceptService.createRefund()` — Add Breakdown
+
+After the existing refund entity creation and cancellation entity update, add:
+
+```java
+// Populate breakdown for post-cancel 100% refund
+cancellation.setIsRefundApplicable(true);
+cancellation.setIsCustomRefundAmount(false);
+cancellation.setIsPgFeeDeducted(false);        // post-cancel = clinic absorbs PG fee
+cancellation.setAmountPaid(payment.getTotalAmount());
+cancellation.setPgFeeDeduction(BigDecimal.ZERO);            // clinic absorbs PG fee
+cancellation.setRefundableBaseAmount(payment.getTotalAmount());
+cancellation.setCancellationChargeAmount(BigDecimal.ZERO);
+// reasonCode: keep whatever was already set on the cancellation entity
+// (was set during original cancel, e.g. PATIENT_NOT_AVAILABLE)
+```
+
+This ensures that if a cancellation was unpaid at cancel time (`refundSummary = null`), and then payment
+arrives later, the updated cancellation entity now has the breakdown and `refundSummary` will be populated.
+
+---
+
+## 11A. Cancellation Preview Updates
+
+The existing `ApptCancellationPreviewService` and `CancellationPaymentPreview` must expose the PG fee
+deduction config so the frontend can display the correct context to staff before they enter a custom amount.
+
+### 11A.1 `CancellationPaymentPreview` — Add Fields
+
+```java
+// Existing fields kept:
+private ApptPaymentStatus apptPaymentStatus;
+private Boolean isPaymentReceived;
+private Boolean isPaymentApproved;
+private BigDecimal totalAmount;
+private BigDecimal pgFee;
+private BigDecimal netAmount;
+private RefundCalculation refundCalculation;
+
+// NEW fields:
+private Boolean isPgFeeDeductedFromRefund;   // facility config snapshot
+private BigDecimal maxCustomRefundAmount;     // = totalAmount (staff can enter 0 to this)
+```
+
+### 11A.2 Updated `ApptCancellationPreviewService.buildPaymentPreviewIfApplicable()`
+
+```java
+// Read PG fee config
+boolean deductPgFee = apptConfigHelper.isDeductPgFeeFromRefund(facilityId);
+
+// Determine refund base for system-calculated preview
+BigDecimal refundBase = deductPgFee ? netAmount : totalAmount;
+
+RefundCalculation refundCalc = null;
+if (Boolean.TRUE.equals(apptPayment.getIsPaymentReceived())) {
+    refundCalc = apptCancellationHelper.calculateRefund(
+            facilityId, appt.getStartsAt(), wrtDateTime, totalAmount, refundBase, false);
+}
+
+return CancellationPaymentPreview.builder()
+        .totalAmount(totalAmount)
+        .pgFee(pgFee)
+        .netAmount(netAmount)
+        .refundCalculation(refundCalc)
+        .apptPaymentStatus(apptPayment.getStatus())
+        .isPaymentReceived(apptPayment.getIsPaymentReceived())
+        .isPaymentApproved(apptPayment.getIsPaymentApproved())
+        .isPgFeeDeductedFromRefund(deductPgFee)             // NEW
+        .maxCustomRefundAmount(totalAmount)                   // NEW: 0 to totalAmount
+        .build();
+```
+
+### 11A.3 New Config Method in `ApptConfigHelper`
+
+```java
+// In ApptConfigHelper.java:
+public boolean isDeductPgFeeFromRefund(@NotNull Long facilityId) {
+    return configService.getBooleanValue(facilityId, ApptKeys.DEDUCT_PG_FEE_FROM_REFUND).orElse(true);
+}
+```
+
+### 11A.4 New Config Key in `ApptKeys`
+
+```java
+/**
+ * Whether PG fee should be deducted from the refund calculation base.
+ * When true: refundable base = totalAmount - pgFee (patient absorbs PG fee).
+ * When false: refundable base = totalAmount (clinic absorbs PG fee).
+ * Default: true
+ */
+public static final String DEDUCT_PG_FEE_FROM_REFUND = "appointments.deduct-pg-fee-from-refund";
+```
+
+---
+
+## 12. Complete File Inventory (MVP)
+
+### New Files (4)
+
+| File | Package | Description |
+|------|---------|-------------|
+| `CancellationReasonCode.java` | entities/ | Enum with 10 values |
+| `CancellationReasonCodeConverter.java` | entities/ | JPA converter |
+| `CancellationRefundSummary.java` | models/ | Display DTO (12 fields) |
+| `V0026_add_cancellation_breakdown_fields.sql` | mysql/migrations/ | 7 new columns |
+
+### Modified Files (7)
+
+| File | Change Summary |
+|------|---------------|
+| `ApptCancellationConst.java` | Add 8 column name constants |
+| `ApptCancellationEntity.java` | Add 8 new `@Column` fields |
+| `ApptCancellationInfo.java` | Add `reasonCode`, `reasonLabel`, rename `cancellationReason→comment`, add `refundSummary` |
+| `CancelApptReq.java` | Add `reasonCode`, rename `reason→comment`, add `customRefundAmount` |
+| `CancelApptApi.java` | Updated signature + breakdown computation in `createCancellationEntity()` |
+| `CancelApptService.java` | Map new request fields |
+| `ApptDtoBuilder.java` | Update `buildCancellationInfo()` to build `CancellationRefundSummary` |
+
+### Touched But Minimal Change (3)
+
+| File | Change |
+|------|--------|
+| `ApptAutoCancellationService.java` | Pass `CancellationReasonCode.UNPAID_AUTO_CANCEL` + `null` for custom amount |
+| `CancelMultipleApptService.java` | Same pattern as auto-cancel |
+| `PostCancelPaymentAcceptService.java` | Populate 6 breakdown fields on cancellation entity |
+| `ApptKeys.java` | Add `DEDUCT_PG_FEE_FROM_REFUND` constant |
+| `ApptConfigHelper.java` | Add `isDeductPgFeeFromRefund()` method |
+| `ApptCancellationPreviewService.java` | Read PG fee config, pass to preview |
+| `CancellationPaymentPreview.java` | Add `isPgFeeDeductedFromRefund`, `maxCustomRefundAmount` fields |
+
+**Total: 4 new + 14 modified = 18 files.** (Down from ~32 in original plan.)
+
+---
+
+## 13. What's Deferred to Iteration 2
+
+| Feature | Why Deferred |
+|---------|-------------|
+| `ApptRefundPolicyEntity` + `ApptRefundPolicyConfig` JSON config | Policy engine not needed when staff enters custom amounts |
+| `FacilityRefundPolicyService` | No policies to load |
+| `CancellationRefundResolver` (TIME_BASED/FIXED_PERCENTAGE/CUSTOM) | Existing early/late calc + custom amount covers all cases |
+| `CancellationEligibilityService` | Existing validation in `CancelApptApi` works fine |
+| `CancellationActorResolver`, `CancellationReasonResolver`, `CancellationReasonCatalogService` | Simple enough to handle inline for MVP |
+| 4 new read endpoints (eligibility, reasons, policies, preview) | Frontend can use existing preview endpoint |
+| `CancellationExecutionService` orchestrator | `CancelApptApi` stays as the entry point |
+| `CancellationStateTransitionService`, `CancellationPersistenceService`, `CancellationNotificationService` | Extraction not needed until the orchestrator is built |
+| `RefundPolicyType`, `CancellationBlockCode`, `RefundNotApplicableCode` enums | Only needed with policy engine |
+| Policy-related columns on `appointment_cancellation` and `appointment_refund` | Added when policy engine is built |
+| `RefundTier` / `RefundMode` removal | Done when iteration 2 replaces the early/late system |
+| Strict per-actor reason validation | Added in iteration 2 (e.g., patient can't send DOCTOR_NOT_AVAILABLE) |
+| `refundPolicyId` on cancel request | Not needed without policy engine |
+| `absorbPgFee` on cancel request | Not needed — facility config `deduct-pg-fee-from-refund` handles this globally |
+
+---
+
+## 14. Implementation Phases (MVP)
+
+### Phase 1: Schema + Foundation (no behavior change)
+
+1. Create `V0026_add_cancellation_breakdown_fields.sql`
+2. Create `CancellationReasonCode.java` + `CancellationReasonCodeConverter.java`
+3. Add 8 column constants to `ApptCancellationConst.java`
+4. Add 8 fields to `ApptCancellationEntity.java`
+5. Add `DEDUCT_PG_FEE_FROM_REFUND` to `ApptKeys.java` + `isDeductPgFeeFromRefund()` to `ApptConfigHelper.java`
+
+**Verify**: `mvn compile`. Existing tests pass. No behavior change.
+
+### Phase 2: DTOs (no behavior change)
+
+1. Create `CancellationRefundSummary.java`
+2. Update `ApptCancellationInfo.java` (add fields, keep old `cancellationReason` for now alongside new `comment`)
+3. Update `CancelApptReq.java` (add `reasonCode`, `customRefundAmount`, rename `reason→comment`)
+
+**Verify**: `mvn compile`. DTO changes are additive. No behavior change.
+
+### Phase 3: Cancel Logic (behavior change — new fields populated)
+
+1. Update `CancelApptApi.cancel()` signature to accept `reasonCode` + `customRefundAmount`
+2. Update `createCancellationEntity()` to compute and store breakdown
+3. Update `CancelApptService.cancel()` to map new request fields
+4. Update `ApptAutoCancellationService` to pass reason code
+5. Update `CancelMultipleApptService` to pass reason code
+
+**Verify**: Manual test — cancel an appointment → check DB for new column values.
+
+### Phase 4: Display (behavior change — API response enriched)
+
+1. Update `ApptDtoBuilder.buildCancellationInfo()` to populate `CancellationRefundSummary`
+
+**Verify**: Cancel → fetch ApptDetails → verify JSON contains `refundSummary` with all 5 figures.
+
+### Phase 5: Post-Cancel Payment (behavior change)
+
+1. Update `PostCancelPaymentAcceptService.createRefund()` to populate breakdown fields
+
+**Verify**: Simulate post-cancel payment → verify breakdown populated.
+
+### Phase 6: Cancellation Preview (behavior change — preview enriched)
+
+1. Add `isPgFeeDeductedFromRefund` + `maxCustomRefundAmount` to `CancellationPaymentPreview`
+2. Update `ApptCancellationPreviewService.buildPaymentPreviewIfApplicable()` to read PG fee config
+3. Pass config-aware refund base to `calculateRefund()` call in preview
+
+**Verify**: Fetch cancellation preview → verify `isPgFeeDeductedFromRefund` and `maxCustomRefundAmount` present.
+
+---
+
+## 15. Key Design Decisions (MVP)
+
+| Decision | Rationale |
+|----------|-----------|
+| `refundSummary = null` for free AND unpaid | Both have no money to show. Frontend derives "why" from existing fields. Simpler frontend rendering. |
+| Staff custom amount overrides system calculation | Eliminates need for policy engine. Staff is the policy. |
+| `refundPercentage = null` for custom amounts | Staff enters an exact numeric value, not a percentage. Deriving a percentage from a numeric amount is misleading/incorrect. |
+| `pgFeeDeduction = 0` for custom amount | Staff enters the exact refund figure. PG fee is implicitly absorbed within their decision. |
+| `isPgFeeDeducted` stored on entity | Snapshot of the facility config at cancel time. Config could change later; the record must reflect what was applied. |
+| PG fee config in preview | Staff needs to see the refundable base context before deciding on a custom amount. |
+| `maxCustomRefundAmount = totalAmount` | Per requirement: staff can enter any amount from 0 up to the total amount paid. |
+| No new enums beyond `CancellationReasonCode` | Policy-related enums deferred. One enum is all we need for MVP. |
+| Keep early/late refund logic unchanged | It works. Only the base changes (totalAmount vs netAmount) depending on PG fee config. |
+| `isCustomRefundAmount` flag on entity | Audit trail: was this system-calculated or staff-decided? Important for reporting. |
+| Don't break `ApptRefundInfo` / existing cancel preview | Zero impact on existing consumers. New display object is additive. |
+| Keep `refundTier` written (for now) | Backward compatibility with any existing consumers reading it. Removed in iteration 2. |
+| 8 columns instead of 14 | Policy-related columns deferred. Fewer columns = smaller migration, fewer entity fields, less to test. |

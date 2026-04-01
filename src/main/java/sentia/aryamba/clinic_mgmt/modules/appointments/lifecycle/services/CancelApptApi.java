@@ -128,8 +128,13 @@ public class CancelApptApi {
         validateCancellationAllowed(
                 apptStatus, isSystemInitiated, appt.getFacilityId(), actorType, appt.getStartsAt(), now);
 
+        if (!isSystemInitiated) {
+            cancellationHelper.assertNoCancellationRestriction(
+                    appt, actorType, ms.get(MApptMgmt.cancel_appt_failed_title));
+        }
+
         // Check if meeting is live before allowing cancellation
-        if (!isSystemInitiated && apptMeetingHelper.shouldBlockModifyForLiveMeeting(appt, actorType)) {
+        if (!isSystemInitiated && shouldBlockForGenericLiveMeeting(appt, actorType)) {
             HttpError error = HttpError.conflict(ms.get(MApptMgmt.cancel_appt_meeting_live_detail));
             throw HttpException.fromError(ms.get(MApptMgmt.cancel_appt_failed_title), error);
         }
@@ -237,6 +242,17 @@ public class CancelApptApi {
             entity.setCancelledByUserType(null);
             entity.setCancelledBy(null);
         }
+
+        // Determine if PG fee was absorbed by clinic (only set for FIXED_PERCENTAGE policy).
+        // null = TIME_BASED or CUSTOM (not applicable); true = clinic absorbed; false = user absorbed.
+        Boolean pgFeeAbsorbed = null;
+        if (isPaymentReceived && reasonMaster != null && reasonMaster.getRefundPolicy() != null) {
+            ApptRefundPolicy policy = reasonMaster.getRefundPolicy();
+            if (ApptRefundPolicyType.FIXED_PERCENTAGE.equals(policy.getType())) {
+                pgFeeAbsorbed = Boolean.TRUE.equals(policy.getAbsorbPgFee());
+            }
+        }
+        entity.setPgFeeAbsorbed(pgFeeAbsorbed);
 
         Long refundIdForAsyncExecution = null;
 
@@ -616,6 +632,13 @@ public class CancelApptApi {
         }
 
         throw new IllegalArgumentException("Unsupported actor type: " + actorType);
+    }
+
+    private boolean shouldBlockForGenericLiveMeeting(ApptEntity appt, UserType actorType) {
+        if (!apptMeetingHelper.shouldBlockModifyForLiveMeeting(appt, actorType)) {
+            return false;
+        }
+        return !(UserType.STAFF.equals(actorType) && apptMeetingHelper.haveDoctorAndPatientJoined(appt));
     }
 
     /**

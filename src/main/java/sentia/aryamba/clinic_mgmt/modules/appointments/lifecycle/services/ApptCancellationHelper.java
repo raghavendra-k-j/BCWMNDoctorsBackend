@@ -12,9 +12,12 @@ import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MApptMgmt;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.RefundTier;
+import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.ApptCancellationRestriction;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.ApptCancellationWindow;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.RefundCalculation;
+import sentia.aryamba.clinic_mgmt.modules.appointments.meeting.ApptMeetingHelper;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptConfigHelper;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
@@ -39,6 +42,7 @@ public class ApptCancellationHelper {
     private final ApptConfigHelper apptConfigHelper;
     private final StaffAccessService staffAccessService;
     private final AppMessageSource ms;
+    private final ApptMeetingHelper apptMeetingHelper;
 
     /**
      * Calculates the appointment cancellation window details.
@@ -147,5 +151,25 @@ public class ApptCancellationHelper {
             String error = ms.get(MApptMgmt.appt_cancel_common_not_in_cancellable_status_detail);
             throw HttpException.fromError(errorTitle, HttpError.conflict(error));
         }
+    }
+
+    public ApptCancellationRestriction getCancellationRestriction(@NotNull ApptEntity appt, @NotNull UserType userType) {
+        if (!apptMeetingHelper.shouldBlockPatientCancellationAfterBothJoined(appt, userType)) {
+            return null;
+        }
+
+        return new ApptCancellationRestriction(
+                ApptCancellationRestriction.PATIENT_ONLY_BLOCK_AFTER_BOTH_JOINED,
+                ms.get(MApptMgmt.appt_cancel_common_cancellation_unavailable_after_patient_joined_for_patient_detail)
+        );
+    }
+
+    public void assertNoCancellationRestriction(@NotNull ApptEntity appt, @NotNull UserType userType, @NotNull String errorTitle) {
+        ApptCancellationRestriction restriction = getCancellationRestriction(appt, userType);
+        if (restriction == null) {
+            return;
+        }
+
+        throw HttpException.fromError(errorTitle, HttpError.conflict(restriction.getMessage()));
     }
 }

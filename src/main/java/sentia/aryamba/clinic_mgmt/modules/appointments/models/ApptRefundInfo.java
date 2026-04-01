@@ -29,4 +29,5 @@ public class ApptRefundInfo {
     private RefundMode refundMode;
     private String pgRefundId;
     private LocalDateTime refundedAt;
+    private Boolean pgFeeAbsorbed;
 }

@@ -528,6 +528,30 @@ public class ApptMeetingHelper {
         throw new IllegalArgumentException("Unknow UserType: " + userType);
     }
 
+    /**
+     * Returns true only for patient cancellation flow when both key participants have joined
+     * the online meeting at least once.
+     */
+    public boolean shouldBlockPatientCancellationAfterBothJoined(@NotNull ApptEntity appt, @NotNull UserType userType) {
+        if (!UserType.PATIENT.equals(userType)) {
+            return false;
+        }
+        if (!ConsultationMode.ONLINE.equals(appt.getConsultationMode()) || appt.getMeetingId() == null) {
+            return false;
+        }
+        return haveDoctorAndPatientJoined(appt);
+    }
+
+    /**
+     * Returns true when both doctor and patient have joined the appointment meeting.
+     */
+    public boolean haveDoctorAndPatientJoined(@NotNull ApptEntity appt) {
+        if (!ConsultationMode.ONLINE.equals(appt.getConsultationMode()) || appt.getMeetingId() == null) {
+            return false;
+        }
+        return isDoctorAttended(appt.getApptId()) && isPatientAttended(appt.getApptId());
+    }
+
     // #endregion
 
 

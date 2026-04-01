@@ -106,16 +106,16 @@ public class ApptExpirationApi {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                notificationExecutor.submit(() -> {
-                    try {
-                        PatientEntity patient = patientHelperService.getByFacilityIdAndPatientId(appt.getFacilityId(), appt.getPatientId());
-                        StaffEntity staff = staffHelperService.fetchAndAssertDoctor(appt.getFacilityId(), appt.getDoctorId(), "Failed to fetch doctor for notification after expiration");
-                        DoctorEntity doctorEntity = staffHelperService.requireDoctorEntityDoctor(staff);
-                        sendNotification(appt, patient, staff, doctorEntity);
-                    } catch (Exception e) {
-                        log.error("Failed to send expiration notification for apptId: {}", appt.getApptId(), e);
-                    }
-                });
+                // notificationExecutor.submit(() -> {
+                //     try {
+                //         PatientEntity patient = patientHelperService.getByFacilityIdAndPatientId(appt.getFacilityId(), appt.getPatientId());
+                //         StaffEntity staff = staffHelperService.fetchAndAssertDoctor(appt.getFacilityId(), appt.getDoctorId(), "Failed to fetch doctor for notification after expiration");
+                //         DoctorEntity doctorEntity = staffHelperService.requireDoctorEntityDoctor(staff);
+                //         sendNotification(appt, patient, staff, doctorEntity);
+                //     } catch (Exception e) {
+                //         log.error("Failed to send expiration notification for apptId: {}", appt.getApptId(), e);
+                //     }
+                // });
             }
         });
 
