@@ -24,6 +24,7 @@ public class DiagnosisFollowUpChildDetails {
 
 
     private String diagnosisName;
+    private LocalDate identifiedDate;
     private Long visitDiagnosisId;
     private String diagnosisStatus;
 

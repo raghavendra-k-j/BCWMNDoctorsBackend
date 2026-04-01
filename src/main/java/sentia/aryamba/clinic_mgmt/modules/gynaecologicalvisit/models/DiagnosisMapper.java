@@ -12,6 +12,7 @@ public class DiagnosisMapper {
                 .visitType(entity.getVisitType())
                 .diagCode(entity.getDiagCode())
                 .diagnosisName(entity.getDiagnosisName())
+//                .identifiedDate(entity.getIdentifiedDate())
                 .icdCode(entity.getIcdCode())
                 .diagnosisInitialStatus(entity.getDiagnosisInitialStatus())
                 .diagnosisFinalStatus(entity.getDiagnosisFinalStatus())

@@ -19,6 +19,7 @@ public class DiagnosisDetails {
     private String visitType;
     private Integer diagCode;
     private String diagnosisName;
+    private LocalDate identifiedDate;
     private String icdCode;
     private String diagnosisInitialStatus;
     private String diagnosisTreatment;
