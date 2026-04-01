@@ -16,7 +16,7 @@ public class DiagnosisReq {
     private Integer visitId;
     private Integer diagCode;
     private String diagnosisName;
-    private LocalDate identifiedDate;
+//    private LocalDate identifiedDate;
     private String icdCode;
 
 

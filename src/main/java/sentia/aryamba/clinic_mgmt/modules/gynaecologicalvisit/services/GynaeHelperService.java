@@ -330,7 +330,7 @@ public class GynaeHelperService {
 
                 diagnosisEntity.setDiagCode(req.getDiagCode());
                 diagnosisEntity.setDiagnosisName(req.getDiagnosisName());
-                diagnosisEntity.setIdentifiedDate(req.getIdentifiedDate());
+//                diagnosisEntity.setIdentifiedDate(req.getIdentifiedDate());
                 diagnosisEntity.setIcdCode(req.getIcdCode());
                 diagnosisEntity.setDiagnosisInitialStatus(req.getDiagnosisInitialStatus());
                 diagnosisEntity.setDiagnosisTreatment(req.getDiagnosisTreatment());
@@ -369,7 +369,7 @@ public class GynaeHelperService {
         details.setVisitId(entity.getVisitId());
         details.setDiagCode(entity.getDiagCode());
         details.setDiagnosisName(entity.getDiagnosisName());
-        details.setIdentifiedDate(entity.getIdentifiedDate());
+//        details.setIdentifiedDate(entity.getIdentifiedDate());
         details.setDiagnosisTreatment(entity.getDiagnosisTreatment());
         details.setDiagnosisInitialStatus(entity.getDiagnosisInitialStatus());
         details.setNotes(entity.getNotes());
