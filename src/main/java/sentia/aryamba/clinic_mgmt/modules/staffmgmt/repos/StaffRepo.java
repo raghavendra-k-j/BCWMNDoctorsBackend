@@ -1,6 +1,7 @@
 package sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos;
 
 import jakarta.validation.constraints.NotNull;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -76,8 +77,19 @@ public interface StaffRepo extends JpaRepository<StaffEntity, Long>, QueryStaffs
 
     Optional<StaffEntity> findTopByRoleIdAndIsActiveTrue(Long roleId);
 
-    @Query("SELECT s FROM StaffEntity s join RoleEntity r on s.roleId = r.roleId WHERE s.facilityId = :facilityId AND r.name = 'Admin' AND s.isActive = true limit 1")
-    Optional<StaffEntity> findAdminByStaffIdAndIsActiveTrue(@NotNull Long facilityId);
+    @Query("""
+SELECT s 
+FROM StaffEntity s 
+JOIN RoleEntity r ON s.roleId = r.roleId
+WHERE s.facilityId = :facilityId 
+  AND r.name = 'Admin' 
+  AND s.isActive = true
+""")
+    Optional<StaffEntity> findFirstAdminByFacilityId(@Param("facilityId") Long facilityId);
+
+   /* @Query("SELECT s FROM StaffEntity s join RoleEntity r on s.roleId = r.roleId WHERE s.facilityId = :facilityId AND r.name = 'Admin' AND s.isActive = true ")
+    Optional<StaffEntity> findAdminByStaffIdAndIsActiveTrue(@NotNull Long facilityId,
+                                                            Pageable pageable);*/
 
     /*@Query("""
         SELECT new sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.FacilityDetailsWithAdminDetails(

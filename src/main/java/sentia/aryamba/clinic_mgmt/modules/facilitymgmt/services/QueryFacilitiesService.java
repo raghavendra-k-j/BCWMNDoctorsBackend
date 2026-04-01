@@ -133,6 +133,7 @@ public class QueryFacilitiesService {
      * Code Review: COMPLETED
      */
     public FacilityDetailsWithAdminDetails getFacilityDetails(@NotNull CurrentStaff actor, @NotNull Long facilityId) {
+        FacilityDetailsWithAdminDetails facilityDetailsWithAdminDetails   = null;
         if (!actor.isSuperAdmin() && !actor.getFacilityId().equals(facilityId)) {
             String errorTitle = ms.get(MError.forbidden, "facility", "access denied");
             throw failGetFacilityDetails(HttpError.forbidden(errorTitle));
@@ -140,8 +141,28 @@ public class QueryFacilitiesService {
         FacilityEntity facility = facilityRepo.findById(facilityId).orElseThrow(() -> failGetFacilityDetails(HttpError.notFound(ms.get(MFacility.common_facility_not_found_detail))));
        FacilityDetails facilityDetails = facilityDtoMapper.mapToDetails(facility);
 
-        Optional<StaffEntity> staffEntity = staffRepo.findAdminByStaffIdAndIsActiveTrue(facilityId);
-       FacilityDetailsWithAdminDetails facilityDetailsWithAdminDetails = new FacilityDetailsWithAdminDetails(facilityDetails,staffEntity.get().getEmail(),staffEntity.get().getPhone());
+        Pageable pageable = PageRequest.of(0, 1);
+
+       /* Optional<StaffEntity> staffEntity = Optional.ofNullable(staffRepo.findAdminByStaffIdAndIsActiveTrue(facilityId, pageable).stream()
+                .findFirst()
+                .orElse(null));*/
+
+       /* StaffEntity staffEntity = staffRepo
+                .findAdminByStaffIdAndIsActiveTrue(facilityId, PageRequest.of(0, 1))
+                .stream()
+                .findFirst()
+                .orElse(null);*/
+
+        StaffEntity staffEntity = staffRepo
+                .findFirstAdminByFacilityId(facilityId)
+                .orElse(null);
+
+
+        if(staffEntity != null)
+        facilityDetailsWithAdminDetails = new FacilityDetailsWithAdminDetails(facilityDetails,staffEntity.getEmail(),staffEntity.getPhone());
+       else
+            facilityDetailsWithAdminDetails = new FacilityDetailsWithAdminDetails(facilityDetails,"","");
+
         return facilityDetailsWithAdminDetails;
     }
 
