@@ -77,6 +77,16 @@ public interface StaffRepo extends JpaRepository<StaffEntity, Long>, QueryStaffs
 
     Optional<StaffEntity> findTopByRoleIdAndIsActiveTrue(Long roleId);
 
+    /*@Query("""
+SELECT s 
+FROM StaffEntity s 
+JOIN RoleEntity r ON s.roleId = r.roleId
+WHERE s.facilityId = :facilityId 
+  AND r.name = 'Admin' 
+  AND s.isActive = true
+""")
+    Optional<StaffEntity> findFirstAdminByFacilityId(@Param("facilityId") Long facilityId);*/
+
     @Query("""
 SELECT s 
 FROM StaffEntity s 
@@ -85,32 +95,8 @@ WHERE s.facilityId = :facilityId
   AND r.name = 'Admin' 
   AND s.isActive = true
 """)
-    Optional<StaffEntity> findFirstAdminByFacilityId(@Param("facilityId") Long facilityId);
-
-   /* @Query("SELECT s FROM StaffEntity s join RoleEntity r on s.roleId = r.roleId WHERE s.facilityId = :facilityId AND r.name = 'Admin' AND s.isActive = true ")
-    Optional<StaffEntity> findAdminByStaffIdAndIsActiveTrue(@NotNull Long facilityId,
-                                                            Pageable pageable);*/
-
-    /*@Query("""
-        SELECT new sentia.aryamba.clinic_mgmt.modules.facilitymgmt.models.FacilityDetailsWithAdminDetails(
-            v.visitId,
-            v.consultationMode,
-            d.firstName,
-            v.visitCategory,
-            v.visitType,
-              v.visitTime,
-            v.complaints,
-            v.diagnosis,
-            v.followupDate,
-            v.visitDate,
-            v.risks,
-            v.planOfManagement
-
-        )
-        FROM FacilityEntity f
-        LEFT JOIN StaffEntity s ON f.facilityId = s.facilityId
-        WHERE v.patientId = :patientId
-        ORDER BY v.visitId DESC
-    """)
-    List<VisitListItemDTO> getVisitList(@Param("patientId") String patientId);*/
+    List<StaffEntity> findAdminByFacilityId(
+            @Param("facilityId") Long facilityId,
+            Pageable pageable
+    );
 }

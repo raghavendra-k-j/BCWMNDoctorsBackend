@@ -153,8 +153,14 @@ public class QueryFacilitiesService {
                 .findFirst()
                 .orElse(null);*/
 
-        StaffEntity staffEntity = staffRepo
+       /* StaffEntity staffEntity = staffRepo
                 .findFirstAdminByFacilityId(facilityId)
+                .orElse(null);*/
+
+        StaffEntity staffEntity = staffRepo
+                .findAdminByFacilityId(facilityId, PageRequest.of(0, 1))
+                .stream()
+                .findFirst()
                 .orElse(null);
 
 
