@@ -35,5 +35,10 @@ public class ApptCancellationPreview {
      */
     private CancellationPaymentPreview payment;
 
+    /**
+     * Explicit restriction details for cancellation attempts blocked by business rules.
+     */
+    private ApptCancellationRestriction restriction;
+
     private List<CancellationReasonInfo> cancellationReasons;
 }

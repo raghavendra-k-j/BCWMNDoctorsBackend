@@ -14,6 +14,7 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptCancellationReasonMasterEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptPaymentEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.ApptCancellationPreview;
+import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.ApptCancellationRestriction;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.ApptCancellationWindow;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.CancellationReasonInfo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.CancellationPaymentPreview;
@@ -65,8 +66,10 @@ public class ApptCancellationPreviewService {
         // Check appointment is in cancellable status
         apptCancellationHelper.assertApptInCancellableStatus(appt.getStatus(), ms.get(MApptMgmt.appt_cancel_preview_failed_title));
 
+        ApptCancellationRestriction restriction = apptCancellationHelper.getCancellationRestriction(appt, actor.getType());
+
         // Check if meeting is live
-        if (apptMeetingHelper.shouldBlockModifyForLiveMeeting(appt, actor.getType())) {
+        if (restriction == null && shouldBlockForGenericLiveMeeting(appt, actor.getType())) {
             HttpError error = HttpError.conflict(ms.get(MApptMgmt.appt_cancel_preview_meeting_live_detail));
             throw HttpException.fromError(ms.get(MApptMgmt.appt_cancel_common_cancellation_unavailable_now_title), error);
         }
@@ -84,12 +87,27 @@ public class ApptCancellationPreviewService {
 
         preview.setCancellationWindow(cancellationWindow);
 
+        preview.setRestriction(restriction);
+
+        if (restriction != null) {
+            preview.setPayment(null);
+            preview.setCancellationReasons(List.of());
+            return preview;
+        }
+
         // Calculate Payment & Refund details if applicable
         CancellationPaymentPreview paymentPreview = buildPaymentPreviewIfApplicable(facilityId, appt, now, cancellationWindow);
         preview.setPayment(paymentPreview);
         preview.setCancellationReasons(buildCancellationReasons(facilityId, actor.getType()));
 
         return preview;
+    }
+
+    private boolean shouldBlockForGenericLiveMeeting(ApptEntity appt, UserType actorType) {
+        if (!apptMeetingHelper.shouldBlockModifyForLiveMeeting(appt, actorType)) {
+            return false;
+        }
+        return !(UserType.STAFF.equals(actorType) && apptMeetingHelper.haveDoctorAndPatientJoined(appt));
     }
 
     private List<CancellationReasonInfo> buildCancellationReasons(Long facilityId, UserType actorType) {
