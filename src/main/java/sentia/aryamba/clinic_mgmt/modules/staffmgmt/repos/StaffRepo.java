@@ -76,7 +76,7 @@ public interface StaffRepo extends JpaRepository<StaffEntity, Long>, QueryStaffs
 
     Optional<StaffEntity> findTopByRoleIdAndIsActiveTrue(Long roleId);
 
-    @Query("SELECT s FROM StaffEntity s join RoleEntity r on s.roleId = r.roleId WHERE s.facilityId = :facilityId AND r.name = 'Admin' AND s.isActive = true")
+    @Query("SELECT s FROM StaffEntity s join RoleEntity r on s.roleId = r.roleId WHERE s.facilityId = :facilityId AND r.name = 'Admin' AND s.isActive = true limit 1")
     Optional<StaffEntity> findAdminByStaffIdAndIsActiveTrue(@NotNull Long facilityId);
 
     /*@Query("""
