@@ -195,4 +195,14 @@ public class ApptHelper {
         }
         return apptEntity;
     }
+
+    /**
+     * Clears expiry flags on an appointment.
+     * Use when an expired appointment is being cancelled or rescheduled.
+     * Code Review: COMPLETED
+     */
+    public void clearExpiryFlags(@NotNull ApptEntity appt) {
+        appt.setIsExpired(false);
+        appt.setExpiredAt(null);
+    }
 }

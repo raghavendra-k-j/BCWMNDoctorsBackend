@@ -12,6 +12,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.ApptCancellationPreview;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.CancelApptReq;
+import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.CancellationReasonInfo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.CancelMultipleApptReq;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.services.*;
 import sentia.aryamba.clinic_mgmt.modules.appointments.meeting.ApptMeetingService;
@@ -125,6 +126,14 @@ public class AppointmentsController {
         CurrentActor actor = currentActorService.requireActorFromRequest(request);
         ApptCancellationPreview apptCancellationPreview = apptCancellationPreviewService.getCancellationPreview(actor, apptId);
         return ResponseEntity.ok(apptCancellationPreview);
+    }
+
+    @GetMapping("/cancellation-reasons")
+    @Operation(summary = "Get cancellation reasons for the current actor")
+    public ResponseEntity<List<CancellationReasonInfo>> getCancellationReasons(HttpServletRequest request) {
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
+        List<CancellationReasonInfo> reasons = apptCancellationPreviewService.getCancellationReasons(actor);
+        return ResponseEntity.ok(reasons);
     }
 
     @PostMapping("/{apptId}/cancel")
