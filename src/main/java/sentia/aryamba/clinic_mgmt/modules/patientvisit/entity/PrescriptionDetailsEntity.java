@@ -104,6 +104,11 @@ public class PrescriptionDetailsEntity extends AuditableEntity
     }
 
     @Override
+    protected void onUpdate() {
+        if (isActive == null) isActive = Boolean.TRUE;
+    }
+
+    @Override
     @JsonIgnore
     public List<AuditValue> getAuditData(PrescriptionDetailsEntity oldEntity) {
         return AuditUtils.compareEntities(oldEntity, this);
