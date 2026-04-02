@@ -110,6 +110,15 @@ public class ApptCancellationPreviewService {
         return !(UserType.STAFF.equals(actorType) && apptMeetingHelper.haveDoctorAndPatientJoined(appt));
     }
 
+    /**
+     * Get cancellation reasons for the current actor.
+     * Code Review: PENDING
+     */
+    public List<CancellationReasonInfo> getCancellationReasons(@NotNull @Valid CurrentActor actor) {
+        Long facilityId = actor.getFacilityId();
+        return buildCancellationReasons(facilityId, actor.getType());
+    }
+
     private List<CancellationReasonInfo> buildCancellationReasons(Long facilityId, UserType actorType) {
         List<ApptCancellationReasonMasterEntity> reasons = UserType.STAFF.equals(actorType)
                 ? apptCancellationReasonMasterRepo.findAllByFacilityIdAndIsActiveTrueAndShowToStaffTrueOrderByStaffDisplayOrderAscLabelAsc(facilityId)
