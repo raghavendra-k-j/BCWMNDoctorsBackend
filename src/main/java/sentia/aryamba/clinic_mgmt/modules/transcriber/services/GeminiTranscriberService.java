@@ -181,15 +181,92 @@ public class GeminiTranscriberService implements Transcriber {
             ResponseEntity<JsonNode> response = restTemplate.postForEntity(url, httpEntity, JsonNode.class);
             return response.getBody();
         } catch (HttpClientErrorException e) {
-            // Handle rate limit exceeded (HTTP 429)
-            if (e.getStatusCode() == HttpStatus.TOO_MANY_REQUESTS) {
-                log.warn("Gemini API rate limit exceeded");
-                throw new TranscriptionException(
-                        TranscriptionException.API_RATE_LIMIT_EXCEEDED,
-                        "Rate Limit Exceeded",
-                        "The API rate limit has been exceeded. Please try again later or use a different API key.");
+            throw handleHttpClientError(e);
+        }
+    }
+
+    /**
+     * Converts an HttpClientErrorException from the Gemini API into a specific TranscriptionException.
+     * Parses the Gemini error response body to determine the exact error reason.
+     */
+    private TranscriptionException handleHttpClientError(HttpClientErrorException e) {
+        HttpStatus status = (HttpStatus) e.getStatusCode();
+        String errorBody = e.getResponseBodyAsString();
+        String errorReason = extractGeminiErrorReason(errorBody);
+        String errorMessage = extractGeminiErrorMessage(errorBody);
+
+        log.error("Gemini API error: status={}, reason={}, message={}", status, errorReason, errorMessage);
+
+        if (status == HttpStatus.TOO_MANY_REQUESTS) {
+            return new TranscriptionException(
+                    TranscriptionException.API_RATE_LIMIT_EXCEEDED,
+                    "Rate Limit Exceeded",
+                    "The API rate limit has been exceeded. Please try again later or use a different API key.");
+        }
+
+        if (status == HttpStatus.BAD_REQUEST) {
+            if ("API_KEY_INVALID".equals(errorReason)) {
+                return new TranscriptionException(
+                        TranscriptionException.API_KEY_INVALID,
+                        "Invalid API Key",
+                        errorMessage != null ? errorMessage : "The API key is invalid or missing.");
             }
-            throw e;
+            return new TranscriptionException(
+                    TranscriptionException.API_BAD_REQUEST,
+                    "Bad Request",
+                    errorMessage != null ? errorMessage : "The request was rejected by the API.");
+        }
+
+        if (status == HttpStatus.FORBIDDEN) {
+            return new TranscriptionException(
+                    TranscriptionException.API_PERMISSION_DENIED,
+                    "Permission Denied",
+                    errorMessage != null ? errorMessage : "The API key does not have permission for this operation.");
+        }
+
+        if (status.is5xxServerError()) {
+            return new TranscriptionException(
+                    TranscriptionException.API_SERVER_ERROR,
+                    "Server Error",
+                    errorMessage != null ? errorMessage : "The API service is experiencing issues.");
+        }
+
+        return new TranscriptionException(
+                TranscriptionException.API_CALL_FAILED,
+                errorMessage != null ? errorMessage : "API call failed: " + status,
+                e);
+    }
+
+    /**
+     * Extracts the error reason from a Gemini API error response body.
+     * Example response: {"error":{"status":"INVALID_ARGUMENT","details":[{"reason":"API_KEY_INVALID",...}]}}
+     */
+    private String extractGeminiErrorReason(String errorBody) {
+        try {
+            JsonNode body = objectMapper.readTree(errorBody);
+            JsonNode details = body.path("error").path("details");
+            if (details.isArray()) {
+                for (JsonNode detail : details) {
+                    if (detail.has("reason")) {
+                        return detail.get("reason").asText();
+                    }
+                }
+            }
+            return body.path("error").path("status").asText(null);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /**
+     * Extracts the error message from a Gemini API error response body.
+     */
+    private String extractGeminiErrorMessage(String errorBody) {
+        try {
+            JsonNode body = objectMapper.readTree(errorBody);
+            return body.path("error").path("message").asText(null);
+        } catch (Exception e) {
+            return null;
         }
     }
 
@@ -218,10 +295,21 @@ public class GeminiTranscriberService implements Transcriber {
             // Use ModelJsonExtractor for robust JSON parsing
             JsonNode parsedData = modelJsonExtractor.extractJson(transcription).orElse(null);
 
+            if (parsedData == null) {
+                throw new TranscriptionException(TranscriptionException.API_RESPONSE_JSON_PARSE_ERROR,
+                        "Failed to parse transcription response as valid JSON");
+            }
+
+            // Extract usage metadata and model name from response
+            JsonNode usageMetadata = response.path("usageMetadata");
+            String modelName = response.has("modelVersion") ? response.get("modelVersion").asText() : null;
+
             return TranscriberResponse.builder()
                     .rawApiResponse(response)
                     .transcription(transcription)
                     .parsedData(parsedData)
+                    .usageMetadata(usageMetadata.isMissingNode() ? null : usageMetadata)
+                    .modelName(modelName)
                     .build();
 
         } catch (TranscriptionException e) {
