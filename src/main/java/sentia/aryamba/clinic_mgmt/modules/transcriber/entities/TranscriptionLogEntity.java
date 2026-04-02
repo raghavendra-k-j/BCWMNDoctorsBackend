@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 import lombok.*;
 import sentia.aryamba.clinic_mgmt.modules.transcriber.constants.TranscriptionConst;
 
+import java.math.BigDecimal;
+
 import java.time.LocalDateTime;
 
 /**
@@ -49,6 +51,18 @@ public class TranscriptionLogEntity {
     @Lob
     @Column(name = TranscriptionConst.COL_MODEL_RESPONSE, columnDefinition = "LONGTEXT")
     private String modelResponse;
+
+    @Column(name = TranscriptionConst.COL_MODEL_NAME)
+    private String modelName;
+
+    @Column(name = TranscriptionConst.COL_USAGE_TOKENS, columnDefinition = "JSON")
+    private String usageTokens;
+
+    @Column(name = TranscriptionConst.COL_USAGE_METADATA, columnDefinition = "JSON")
+    private String usageMetadata;
+
+    @Column(name = TranscriptionConst.COL_COST_USD, precision = 16, scale = 8)
+    private BigDecimal costUsd;
 
     @Enumerated(EnumType.STRING)
     @Column(name = TranscriptionConst.COL_STATUS)
