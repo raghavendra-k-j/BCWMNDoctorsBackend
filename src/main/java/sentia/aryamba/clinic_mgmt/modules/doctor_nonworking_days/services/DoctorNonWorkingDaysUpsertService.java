@@ -122,7 +122,7 @@ public class DoctorNonWorkingDaysUpsertService {
                 boolean duplicate =
                         doctorNonWorkingDayRepository
                                 .existsOverlappingDoctorHoliday(
-                                        req.getDoctorId(), date,req.getBatchId(),req.getFromTime(),req.getToTime());
+                                        req.getDoctorId(), date,req.getDoctorNonworkingDaysId(),req.getFromTime(),req.getToTime());
 
 
                 if (duplicate) {

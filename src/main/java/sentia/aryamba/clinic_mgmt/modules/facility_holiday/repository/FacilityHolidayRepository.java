@@ -57,13 +57,13 @@ public interface FacilityHolidayRepository extends JpaRepository<FacilityHoliday
     WHERE h.facilityId = :facilityId
       AND h.isActive = true
       AND h.holidayDate = :holidayDate
-       AND ( (h.fromTime != null AND h.toTime != null) AND (h.fromTime < :fromTime or h.toTime > :toTime))
-   AND ( :transId IS NULL OR :transId = 0  OR h.transId <> null ) 
+       AND ( (h.fromTime is not null AND h.toTime is not null) AND (h.fromTime < :toTime or h.toTime > :fromTime))
+   AND ( :holidayId IS NULL OR :holidayId = 0  OR h.holidayId <> null or h.holidayId = :holidayId) 
 """)
     boolean existsOverlappingHoliday(
             @Param("facilityId") Long facilityId,
             @Param("holidayDate") LocalDate leaveDate,
-            @Param("transId") Long transId,
+            @Param("holidayId") Long holidayId,
             @Param("fromTime") LocalTime fromTime,
             @Param("toTime") LocalTime toTime);
 
