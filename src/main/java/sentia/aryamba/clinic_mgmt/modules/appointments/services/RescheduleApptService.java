@@ -136,6 +136,11 @@ public class RescheduleApptService {
         // Refresh appointment entity to get latest state after acquiring locks
         entityManager.refresh(apptEntity);
 
+        // Clear expiry flags if appointment was expired (getting a fresh slot now)
+        if (Boolean.TRUE.equals(apptEntity.getIsExpired())) {
+            apptHelper.clearExpiryFlags(apptEntity);
+        }
+
         // Validate reschedulable status
         HttpError statusError = validateApptIsReschedulable(apptEntity, now);
         if (statusError != null) {

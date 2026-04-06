@@ -164,7 +164,6 @@ public class ApptMeetingHelper {
         String userId = String.valueOf(staffId);
         Optional<MeetingParticipantEntity> participantOpt;
 
-        // Fetch participant where live is true for this staff ID and user type staff
         try {
             participantOpt = participantRepo.findByUserTypeAndUserIdAndIsLiveTrue(UserType.STAFF, userId);
         } catch (IncorrectResultSizeDataAccessException e) {
@@ -336,16 +335,22 @@ public class ApptMeetingHelper {
         List<AuditReq> auditReqs = new ArrayList<>();
 
         for (var participant : allParticipants) {
-            // Only clear if session token is not null (avoid unnecessary updates)
+            var oldParticipant = participant.clone();
+
             if (participant.getSessionToken() != null) {
-                var oldParticipant = participant.clone();
-
                 participant.setSessionToken(null);
-                participant.setUpdatedAt(now);
+            }
 
-                AuditReq auditReq = auditHelperService.prepareAuditUpdates(participant, oldParticipant, actorType, actorId);
-                if (auditReq != null)
-                    auditReqs.add(auditReq);
+            if (Boolean.TRUE.equals(participant.getIsLive())) {
+                participant.setIsLive(false);
+                participant.setPresenceLocation(PresenceLocation.OFFLINE);
+            }
+
+            participant.setUpdatedAt(now);
+
+            AuditReq auditReq = auditHelperService.prepareAuditUpdates(participant, oldParticipant, actorType, actorId);
+            if (auditReq != null) {
+                auditReqs.add(auditReq);
             }
         }
 

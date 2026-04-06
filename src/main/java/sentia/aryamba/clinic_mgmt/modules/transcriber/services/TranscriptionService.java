@@ -1,5 +1,8 @@
 package sentia.aryamba.clinic_mgmt.modules.transcriber.services;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FilenameUtils;
@@ -45,6 +48,8 @@ public class TranscriptionService {
     private final TranscriptionLogRepo transcriptionLogRepo;
     private final UIDService uidService;
     private final AppMessageSource ms;
+    private final ObjectMapper objectMapper;
+    private final GeminiCostCalculator costCalculator;
 
     /**
      * Gets the transcription policy for a facility.
@@ -168,6 +173,13 @@ public class TranscriptionService {
             logEntity.setStatus(TranscriptionStatus.SUCCESS);
             logEntity.setModelResponse(response.getRawApiResponse() != null ? response.getRawApiResponse().toString() : null);
             logEntity.setDurationMs(System.currentTimeMillis() - startTime);
+
+            // Store model name
+            logEntity.setModelName(response.getModelName());
+
+            // Extract and store usage metadata
+            saveUsageData(logEntity, response.getUsageMetadata());
+
             transcriptionLogRepo.save(logEntity);
 
             // Return client-facing result (without raw API response)
@@ -261,6 +273,36 @@ public class TranscriptionService {
     }
 
     /**
+     * Extracts and stores usage metadata and simplified token counts on the log entity.
+     */
+    private void saveUsageData(TranscriptionLogEntity logEntity, JsonNode usageMetadata) {
+        if (usageMetadata == null || usageMetadata.isMissingNode()) {
+            return;
+        }
+
+        try {
+            logEntity.setUsageMetadata(objectMapper.writeValueAsString(usageMetadata));
+
+            long promptTokens = usageMetadata.has("promptTokenCount")
+                    ? usageMetadata.get("promptTokenCount").asLong() : 0;
+            long candidatesTokens = usageMetadata.has("candidatesTokenCount")
+                    ? usageMetadata.get("candidatesTokenCount").asLong() : 0;
+            long totalTokens = usageMetadata.has("totalTokenCount")
+                    ? usageMetadata.get("totalTokenCount").asLong() : 0;
+
+            ObjectNode tokensNode = objectMapper.createObjectNode();
+            tokensNode.put("promptTokenCount", promptTokens);
+            tokensNode.put("candidatesTokenCount", candidatesTokens);
+            tokensNode.put("totalTokenCount", totalTokens);
+            logEntity.setUsageTokens(objectMapper.writeValueAsString(tokensNode));
+
+            logEntity.setCostUsd(costCalculator.calculateCost(promptTokens, candidatesTokens));
+        } catch (Exception e) {
+            log.warn("Failed to serialize usage metadata", e);
+        }
+    }
+
+    /**
      * Converts a TranscriptionException to a user-friendly HttpException.
      */
     private HttpException convertToHttpException(TranscriptionException e) {
@@ -287,6 +329,22 @@ public class TranscriptionService {
             return HttpException.badRequest(
                     ms.get(MTranscriber.transcription_failed_title),
                     ms.get(MTranscriber.api_call_failed_detail));
+        } else if (TranscriptionException.API_KEY_INVALID.equals(errorCode)) {
+            return HttpException.badRequest(
+                    ms.get(MTranscriber.api_key_invalid_title),
+                    ms.get(MTranscriber.api_key_invalid_detail));
+        } else if (TranscriptionException.API_BAD_REQUEST.equals(errorCode)) {
+            return HttpException.badRequest(
+                    ms.get(MTranscriber.api_bad_request_title),
+                    ms.get(MTranscriber.api_bad_request_detail));
+        } else if (TranscriptionException.API_PERMISSION_DENIED.equals(errorCode)) {
+            return HttpException.badRequest(
+                    ms.get(MTranscriber.api_permission_denied_title),
+                    ms.get(MTranscriber.api_permission_denied_detail));
+        } else if (TranscriptionException.API_SERVER_ERROR.equals(errorCode)) {
+            return HttpException.badRequest(
+                    ms.get(MTranscriber.api_server_error_title),
+                    ms.get(MTranscriber.api_server_error_detail));
         } else if (TranscriptionException.API_RESPONSE_PARSE_ERROR.equals(errorCode)) {
             return HttpException.badRequest(
                     ms.get(MTranscriber.transcription_failed_title),
@@ -296,6 +354,10 @@ public class TranscriptionService {
             return HttpException.fromError(HttpError.tooManyRequests(
                     ms.get(MTranscriber.rate_limit_exceeded_title),
                     ms.get(MTranscriber.rate_limit_exceeded_detail)));
+        } else if (TranscriptionException.API_RESPONSE_JSON_PARSE_ERROR.equals(errorCode)) {
+            return HttpException.badRequest(
+                    ms.get(MTranscriber.json_parse_error_title),
+                    ms.get(MTranscriber.json_parse_error_detail));
         } else {
             return HttpException.badRequest(
                     ms.get(MTranscriber.transcription_failed_title),
