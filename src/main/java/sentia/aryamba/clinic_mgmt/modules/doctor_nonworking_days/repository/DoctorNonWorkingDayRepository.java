@@ -89,13 +89,13 @@ WHERE dn.doctorId = :doctorId
     WHERE dn.doctorId = :doctorId
       AND dn.isActive = true
       AND dn.leaveDate = :leaveDate
-       AND ( (dn.fromDateTime != null AND dn.toDateTime != null) AND (dn.fromDateTime < :fromDateTime or dn.toDateTime > :toDateTime))
-   AND ( :batchId IS NULL OR :batchId = 0  OR dn.batchId <> null ) 
+       AND ( (dn.fromDateTime is not null AND dn.toDateTime is not null) AND (dn.fromDateTime < :toDateTime or dn.toDateTime > :fromDateTime))
+   AND ( :leaveId IS NULL OR :leaveId = 0  OR dn.leaveId <> null OR dn.leaveId = leaveId )
 """)
     boolean existsOverlappingDoctorHoliday(
             @Param("doctorId") Long doctorId,
             @Param("leaveDate") LocalDate leaveDate,
-            @Param("batchId") Long batchId,
+            @Param("leaveId") Long leaveId,
             @Param("fromDateTime") LocalTime fromDateTime,
             @Param("toDateTime") LocalTime toDateTime);
 }

@@ -111,7 +111,7 @@ public class FacilityHolidayUpsertService {
                                         req.getFacilityId(), date);
 */
                 boolean duplicate = facilityHolidayRepository
-                        .existsOverlappingHoliday(req.getFacilityId(), req.getHolidayDate(),req.getTransId(),req.getFromTime(),req.getToTime());
+                        .existsOverlappingHoliday(req.getFacilityId(), req.getHolidayDate(),req.getHolidayId(),req.getFromTime(),req.getToTime());
 
 
                 if (duplicate) {
@@ -153,7 +153,7 @@ public class FacilityHolidayUpsertService {
         }
 
 
-    @Transactional
+   /* @Transactional
     private ResEither<HttpError, FacilityHoliday> doUpdateFacilityHoliday(CurrentStaff actor, FacilityHolidayUpsertReq req, FacilityHolidayUpsertContext ctx) {
         // Perform Db Uniqueness Validation
         boolean isCreateForDate = !ctx.isUpdate() ;
@@ -204,11 +204,11 @@ public class FacilityHolidayUpsertService {
 
         return ResEither.value(entity);
     }
-
+*/
     private HttpError performUniquenessValidation(FacilityHolidayUpsertReq req) {
 
         boolean exists = facilityHolidayRepository
-                .existsOverlappingHoliday(req.getFacilityId(), req.getHolidayDate(),req.getTransId(),req.getFromTime(),req.getToTime());
+                .existsOverlappingHoliday(req.getFacilityId(), req.getHolidayDate(),req.getHolidayId(),req.getFromTime(),req.getToTime());
 
         if (exists) {
             return HttpError.conflict(ms.get(MFacilityHoliday.faciityholiday_exists_for_selecteddates_details));
