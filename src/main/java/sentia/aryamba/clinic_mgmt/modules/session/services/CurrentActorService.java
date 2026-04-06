@@ -1,5 +1,7 @@
 package sentia.aryamba.clinic_mgmt.modules.session.services;
 
+import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
@@ -140,6 +142,11 @@ public class CurrentActorService {
         try {
             details = authTokenService.decodeFromAuthHeader(authHeader);
         } catch (IllegalArgumentException ex) {
+            if (shouldReturnNullForJwtException(ex)) {
+                return null;
+            }
+            // This should never be reached since shouldReturnNullForJwtException
+            // always either throws or returns true, but added for compiler safety
             return null;
         }
 
@@ -169,6 +176,11 @@ public class CurrentActorService {
         try {
             details = authTokenService.decodeFromAuthHeader("Bearer " + token);
         } catch (IllegalArgumentException ex) {
+            if (shouldReturnNullForJwtException(ex)) {
+                return null;
+            }
+            // This should never be reached since shouldReturnNullForJwtException
+            // always either throws or returns true, but added for compiler safety
             return null;
         }
 
@@ -293,6 +305,32 @@ public class CurrentActorService {
         }
 
         return authDtoBuilder.buildCurrentStaff(staff, role);
+    }
+
+    /**
+     * Handles JWT decode exceptions. Checks if the exception is caused by an expired JWT token
+     * and throws the appropriate session expiry error. Returns false for other JWT errors
+     * (indicating the caller should return null).
+     *
+     * @throws HttpException if the JWT token is expired
+     * @return false if the exception should result in returning null
+     */
+    private boolean shouldReturnNullForJwtException(IllegalArgumentException ex) {
+        Throwable cause = ex.getCause();
+        if (cause instanceof JwtException) {
+            // Find the root cause - it might be wrapped
+            Throwable rootCause = cause;
+            while (rootCause.getCause() != null) {
+                rootCause = rootCause.getCause();
+            }
+            if (rootCause instanceof ExpiredJwtException) {
+                throw HttpException.unauthorized(
+                        ms.get(MIdentityAccess.session_expired_title),
+                        ms.get(MIdentityAccess.session_expired_detail)
+                );
+            }
+        }
+        return true; // For other JWT errors, return null
     }
 
 }

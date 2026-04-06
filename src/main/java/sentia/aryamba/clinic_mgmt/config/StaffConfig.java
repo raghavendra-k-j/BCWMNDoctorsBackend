@@ -28,7 +28,7 @@ public class StaffConfig {
     /**
      * TTL for staff sessions. Default is 8 hours (PT8H).
      */
-    @Value("${auth.staff.session-ttl:PT8H}")
+    @Value("${auth.staff.session-ttl:PT12H}")
     private Duration sessionTtl;
 
     //endregion

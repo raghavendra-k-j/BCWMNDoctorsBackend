@@ -46,7 +46,7 @@ public enum MIdentityAccess implements Msg {
     // Details - Session
     session_not_found_detail("You've been logged out. Please log in again."),
     session_inactive_detail("You've been logged out. Please log in again to continue."),
-    session_expired_detail("You've been logged out due to inactivity. Please log in again."),
+    session_expired_detail("Your session has expired. Please log in again to continue."),
     session_logged_out_elsewhere_detail("Your account was signed in on another device or browser tab, so you've been logged out here. Please log in again to continue."),
     session_mismatch_detail("There's a problem with your session. Please log in again."),
     session_type_invalid_detail("This page requires a different account type. Please log in with the right account."),

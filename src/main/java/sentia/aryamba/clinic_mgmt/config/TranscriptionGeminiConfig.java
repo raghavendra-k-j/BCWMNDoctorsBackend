@@ -47,6 +47,18 @@ public class TranscriptionGeminiConfig {
     private Integer maxOutputTokens = 8192;
 
     /**
+     * Cost per 1,000,000 input tokens in USD.
+     * Gemini 2.5 Flash pricing: $0.30 per 1M input tokens.
+     */
+    private Double inputCostPerMillion = 0.30;
+
+    /**
+     * Cost per 1,000,000 output tokens in USD.
+     * Gemini 2.5 Flash pricing: $2.50 per 1M output tokens.
+     */
+    private Double outputCostPerMillion = 2.50;
+
+    /**
      * Builds the full API endpoint URL for generating content.
      *
      * @return The complete URL for the generateContent endpoint

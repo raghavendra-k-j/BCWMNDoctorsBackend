@@ -31,4 +31,14 @@ public class TranscriberResponse {
      * Parsed JSON data if transcription is valid JSON.
      */
     private JsonNode parsedData;
+
+    /**
+     * Usage metadata from the Gemini API response (token counts, modality details).
+     */
+    private JsonNode usageMetadata;
+
+    /**
+     * The model version/name that processed the request (e.g., "gemini-2.5-flash").
+     */
+    private String modelName;
 }
