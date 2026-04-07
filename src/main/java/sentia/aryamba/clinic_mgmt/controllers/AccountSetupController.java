@@ -126,6 +126,17 @@ public class AccountSetupController {
         return ResponseEntity.ok(accountSetupStateRes);
     }
 
+    @Operation(summary = "Get Doctor Profile Prefill Data for Account Setup")
+    @GetMapping("/{accountSetupId}/doctor-profile/prefill")
+    public ResponseEntity<DoctorProfilePrefillRes> getDoctorProfilePrefill(
+            HttpServletRequest request,
+            @PathVariable @NotNull String accountSetupId
+    ) {
+        RequestMetadata requestMetadata = requestMetaDataHelper.getRequestMetaData(request);
+        DoctorProfilePrefillRes prefillRes = accountSetupBffService.getDoctorProfilePrefill(accountSetupId, requestMetadata);
+        return ResponseEntity.ok(prefillRes);
+    }
+
     @Operation(summary = "Account Setup Policy")
     @GetMapping("/policy")
     public ResponseEntity<AccountSetupPolicy> accountSetupPolicy(HttpServletRequest request) {

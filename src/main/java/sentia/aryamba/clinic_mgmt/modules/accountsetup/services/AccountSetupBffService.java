@@ -340,6 +340,42 @@ public class AccountSetupBffService {
         }
     }
 
+    /**
+     * Returns existing doctor profile data for pre-filling the account setup form.
+     */
+    public DoctorProfilePrefillRes getDoctorProfilePrefill(
+            @NotNull String accountSetupId,
+            @NotNull RequestMetadata requestMetadata
+    ) {
+        try {
+            return doctorProfileSetupService.getDoctorProfilePrefill(accountSetupId);
+        } catch (AccountSetupEntityNotFoundException e) {
+            throw HttpException.fromError(HttpError.notFound(
+                    ms.get(MAccountSetup.common_account_setup_account_not_found_title),
+                    ms.get(MAccountSetup.common_account_setup_account_not_found_detail)
+            ).withCause(e));
+        } catch (AccountSetupEntityExpiredException e) {
+            throw HttpException.fromError(HttpError.badRequest(
+                    ms.get(MAccountSetup.common_account_setup_token_expired_title),
+                    ms.get(MAccountSetup.common_account_setup_token_expired_detail)
+            ).withErrorCode(MAccountSetup.ERR_CODE_ACCOUNT_SETUP_TOKEN_EXPIRED)
+                    .withData(Map.of("userType", e.getUserType()))
+                    .withCause(e));
+        } catch (AccountSetupAlreadyCompletedException e) {
+            throw HttpException.fromError(HttpError.conflict(
+                    ms.get(MAccountSetup.common_account_setup_already_completed_title),
+                    ms.get(MAccountSetup.common_account_setup_already_completed_detail)
+            ).withErrorCode(MAccountSetup.ERR_CODE_ACCOUNT_SETUP_ALREADY_COMPLETED)
+                    .withData(Map.of("userType", e.getUserType()))
+                    .withCause(e));
+        } catch (AccountSetupException e) {
+            throw HttpException.fromError(HttpError.badRequest(
+                    ms.get(MAccountSetup.common_account_setup_unknow_error_title),
+                    ms.get(MAccountSetup.common_account_setup_unknow_error_detail)
+            ).withCause(e));
+        }
+    }
+
     public AccountSetupStateRes setPassword(
             @NotNull String accountSetupId,
             @NotNull @Valid SetPasswordRequest req,

@@ -12,7 +12,8 @@ import java.time.LocalDate;
 
 /**
  * Request DTO for doctor profile setup during account setup.
- * Includes both form fields and mandatory file uploads.
+ * File uploads (registration certificate and digital signature) are optional
+ * if they already exist in the DoctorEntity.
  */
 @Getter
 @Setter
@@ -33,9 +34,7 @@ public class DoctorProfileSetupRequest {
     @NotNull
     private LocalDate careerStartDate;
 
-    @NotNull
     private MultipartFile registrationCertificate;
 
-    @NotNull
     private MultipartFile digitalSignature;
 }
