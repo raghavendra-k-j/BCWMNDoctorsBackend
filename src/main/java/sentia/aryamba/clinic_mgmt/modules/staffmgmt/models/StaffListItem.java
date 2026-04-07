@@ -32,6 +32,7 @@ public class StaffListItem {
 
     // Role
     private String roleName;
+    private Boolean isSuperAdmin;
 
     // Status
     private Boolean isActive;
