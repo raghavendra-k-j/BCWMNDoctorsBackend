@@ -98,6 +98,7 @@ public class AuthDtoBuilder {
         roleBase.setRoleId(roleEntity.getRoleId());
         roleBase.setType(roleEntity.getType());
         roleBase.setIsDefault(roleEntity.getIsDefault());
+        roleBase.setIsSuperAdmin(roleEntity.getIsSuperAdmin());
         roleBase.setName(roleEntity.getName());
 
         List<String> assignedPermissions = rolePermissionRepo.findByRoleId(roleEntity.getRoleId())

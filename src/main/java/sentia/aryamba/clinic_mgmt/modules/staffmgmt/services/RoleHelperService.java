@@ -106,6 +106,7 @@ public class RoleHelperService {
         roleBase.setRoleId(roleEntity.getRoleId());
         roleBase.setType(roleEntity.getType());
         roleBase.setIsDefault(roleEntity.getIsDefault());
+        roleBase.setIsSuperAdmin(roleEntity.getIsSuperAdmin());
         roleBase.setName(roleEntity.getName());
         return roleBase;
     }
