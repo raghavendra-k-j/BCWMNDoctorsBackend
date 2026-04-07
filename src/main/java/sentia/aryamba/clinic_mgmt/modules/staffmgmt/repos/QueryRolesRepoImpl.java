@@ -41,6 +41,7 @@ public class QueryRolesRepoImpl implements QueryRolesRepo {
               r.roleId,
               r.type,
               r.isDefault,
+              r.isSuperAdmin,
               r.name,
               r.description,
               r.isActive,

@@ -230,6 +230,13 @@ public class RoleUpsertService {
         // Fetch the role
         RoleEntity roleEntity = roleHelperService.findInScopeByIdOrThrow(actor, roleId);
 
+        // Prevent deactivation of superadmin roles
+        if (Boolean.TRUE.equals(roleEntity.getIsSuperAdmin())) {
+            throw HttpException.fromError(HttpError.badRequest(
+                ms.get(MRoleMgmt.deactivate_role_failed_title),
+                ms.get(MRoleMgmt.deactivate_role_super_admin_detail)));
+        }
+
         // Check if status change is needed
         if (!Boolean.TRUE.equals(roleEntity.getIsActive())) {
             return roleHelperService.buildRoleDetails(roleEntity);

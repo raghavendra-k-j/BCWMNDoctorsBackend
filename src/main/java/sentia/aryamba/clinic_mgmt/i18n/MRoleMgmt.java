@@ -12,6 +12,8 @@ public enum MRoleMgmt implements Msg {
     role_not_active_title("Role Inactive"),
     role_not_active_details("This role has been deactivated and is no longer accessible."),
     upsert_role_name_already_exists_detail("A role with the same name already exists. Please choose a different name."),
+    deactivate_role_failed_title("Unable to Deactivate Role"),
+    deactivate_role_super_admin_detail("Super admin roles cannot be deactivated."),
     ;
 
     public static final String PREFIX = "role-mgmt.";
