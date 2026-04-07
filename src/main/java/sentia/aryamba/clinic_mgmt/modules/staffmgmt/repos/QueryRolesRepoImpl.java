@@ -29,7 +29,7 @@ public class QueryRolesRepoImpl implements QueryRolesRepo {
 
     private static final String LOOKUP_QUERY_JPQL_TEMPLATE = """
             SELECT new ${roleBaseClass}(
-              r.roleId, r.type, r.isDefault, r.name
+              r.roleId, r.type, r.isDefault, r.isSuperAdmin, r.name
             ) FROM ${roleEntity} r
             WHERE r.facilityId = :facilityId
               ${whereClause}

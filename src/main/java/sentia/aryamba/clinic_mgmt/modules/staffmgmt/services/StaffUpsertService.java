@@ -85,6 +85,14 @@ public class StaffUpsertService {
 
         // Resolve role and validate uniqueness
         RoleEntity roleEntity = roleHelperService.findActiveInScopeByIdOrThrow(actor, req.getRoleId());
+
+        // Prevent non-super-admins from creating super admin staff
+        if (Boolean.TRUE.equals(roleEntity.getIsSuperAdmin()) && !actor.isSuperAdmin()) {
+            throw HttpException.fromError(HttpError.forbidden(
+                ms.get(MStaffMgmt.create_staff_super_admin_title),
+                ms.get(MStaffMgmt.create_staff_super_admin_detail)));
+        }
+
         assertUniqueness(actor.getFacilityId(), req, null);
 
         // Create and persist staff entity
