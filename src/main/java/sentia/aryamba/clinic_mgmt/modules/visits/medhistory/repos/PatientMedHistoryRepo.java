@@ -114,6 +114,25 @@ public interface PatientMedHistoryRepo extends JpaRepository<PatientMedHistoryEn
             @Param("category") MedHistoryCategory category
     );
 
+
+    /**
+     * Retrieve all patient medical history records for a given patient ID, visit category,
+     * and med history category using JOIN.
+     * Code Review: COMPLETED
+     */
+    @Query("""
+            SELECT p FROM PatientMedHistoryEntity p
+            JOIN MedHistoryMasterEntity m ON p.medHistoryMasterId = m.medHistoryMasterId
+            WHERE p.patientId = :patientId
+            AND p.visitCategory = :visitCategory
+            AND m.category = :category
+            """)
+    List<PatientMedHistoryEntity> findAllByPatientIdAndVisitCategoryAndMedHistoryCategory(
+            @Param("patientId") String patientId,
+            @Param("visitCategory") VisitCategory visitCategory,
+            @Param("category") MedHistoryCategory category
+    );
+
     @Query("""
 SELECT new sentia.aryamba.clinic_mgmt.modules.patientoverview.models.PatientMedHistoryRiskDTO(
     p.patientMedHistoryId,

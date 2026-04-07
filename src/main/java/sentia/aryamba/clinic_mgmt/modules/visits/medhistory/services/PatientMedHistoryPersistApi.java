@@ -134,7 +134,7 @@ public class PatientMedHistoryPersistApi {
             return;
         }
 
-        // All requests must share the samea patientId, visitCategory, facilityId, and actorId for consistent processing
+        // All requests must share the same patientId, visitCategory, facilityId, and actorId for consistent processing
         PatientMedHistoryUpsertReq firstReq = reqs.get(0);
         validateSharedContext(reqs, firstReq);
 

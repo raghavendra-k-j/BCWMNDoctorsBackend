@@ -484,8 +484,7 @@ public class GynaecologyVisitUpsertService {
 
     /**
      * Persists medical history using PatientMedHistoryPersistApi.
-     * PERSONAL_HISTORY: pass visitId (visit-specific)
-     * Other categories: null visitId (patient-level for GYNAE)
+     * Gyne snapshot categories are stored against visitHeaderId.
      */
     private void persistMedicalHistory(
             List<PatientMedHistoryUpsertReq> medHistoryReqs,
@@ -502,14 +501,7 @@ public class GynaecologyVisitUpsertService {
             req.setFacilityId(actor.getFacilityId());
             req.setActorId(actor.getId());
             req.setVisitCategory(VisitCategory.GYNAE);
-
-            // PERSONAL_HISTORY: pass visitId (visit-specific)
-            // Other categories: null visitId (patient-level for GYNAE)
-            if (MedHistoryCategory.PERSONAL_HISTORY.equals(req.getCategory())) {
-                req.setVisitId(visit.getVisitHeaderId() != null ? visit.getVisitHeaderId() : null);
-            } else {
-                req.setVisitId(null);
-            }
+            req.setVisitId(isGyneVisitScopedMedHistoryCategory(req.getCategory()) ? visit.getVisitHeaderId() : null);
         }
         patientMedHistoryPersistApi.upsertBatch(medHistoryReqs);
 
@@ -539,8 +531,7 @@ public class GynaecologyVisitUpsertService {
 
     /**
      * Queries medical history for the response.
-     * PERSONAL_HISTORY: with visitId
-     * Other categories: without visitId
+     * Gyne snapshot categories are loaded against visitHeaderId.
      * Code Review: COMPLETED
      */
     private Map<MedHistoryCategory, List<PatientMedHistoryItem>> queryMedicalHistory(
@@ -550,7 +541,7 @@ public class GynaecologyVisitUpsertService {
         Map<MedHistoryCategory, List<PatientMedHistoryItem>> result = new HashMap<>();
 
         for (MedHistoryCategory category : MedHistoryCategory.values()) {
-            Long visitIdForQuery = MedHistoryCategory.PERSONAL_HISTORY.equals(category)
+            Long visitIdForQuery = isGyneVisitScopedMedHistoryCategory(category)
                     ? visit.getVisitHeaderId()
                     : null;
 
@@ -576,7 +567,7 @@ public class GynaecologyVisitUpsertService {
     /**
      * Validates medical history consistency:
      * - All medical history requests must have the same patientId as visitHeaderReq
-     * - visitId handling is verified (PERSONAL_HISTORY only gets visitId)
+     * - visitId is assigned later based on the saved visit context
      * Code Review: COMPLETED
      */
     private void validateMedicalHistoryConsistency(GynaecologyVisitUpsertReq req) {
@@ -602,16 +593,20 @@ public class GynaecologyVisitUpsertService {
                 );
                 throw new IllegalArgumentException(error);
             }
-
-            // Auto-clear visitId for non-personal history categories (patient-level data)
-            // PERSONAL_HISTORY is visit-specific, other categories (PAST_MEDICAL_HISTORY, SURGICAL_HISTORY, etc.) are patient-level
-            if (mhReq.getCategory() != null && mhReq.getVisitId() != null) {
-                if (!MedHistoryCategory.PERSONAL_HISTORY.equals(mhReq.getCategory())) {
-                    // Clear visitId for patient-level categories
-                    mhReq.setVisitId(null);
-                }
-            }
         }
+    }
+
+    private boolean isGyneVisitScopedMedHistoryCategory(MedHistoryCategory category) {
+        if (category == null) {
+            return false;
+        }
+        return switch (category) {
+            case PAST_MEDICAL_HISTORY,
+                 SURGICAL_HISTORY,
+                 FAMILY_HISTORY,
+                 PERSONAL_HISTORY,
+                 DRUG_ALLERGIES -> true;
+        };
     }
 
 
