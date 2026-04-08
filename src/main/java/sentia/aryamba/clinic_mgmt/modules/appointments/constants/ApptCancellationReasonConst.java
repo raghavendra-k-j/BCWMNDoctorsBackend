@@ -7,7 +7,7 @@ public class ApptCancellationReasonConst {
     public static final String REASON_CODE_UNPAID_AUTO_CANCEL = "UNPAID_AUTO_CANCEL";
 
     // Table Name
-    public static final String TBL_APPT_CANCELLATION_REASON_MASTER = "appoinment_cancellation_reason_master";
+    public static final String TBL_APPT_CANCELLATION_REASON_MASTER = "appointment_cancellation_reason_master";
 
     // Primary Identifier
     public static final String COL_APPT_CANCELLATION_REASON_MASTER_ID = "appointment_cancellation_reason_master_id";
