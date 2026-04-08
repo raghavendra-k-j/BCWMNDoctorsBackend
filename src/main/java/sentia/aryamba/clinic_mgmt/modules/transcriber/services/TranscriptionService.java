@@ -157,6 +157,7 @@ public class TranscriptionService {
                     ms.get(MTranscriber.audio_read_error_detail));
         }
         logEntity.setAudioFilePath(savedFile.getAbsolutePath());
+        logEntity.setAudioFileName(savedFile.getName());
 
         try {
             // Build request using the saved file (with optional client API key)
