@@ -86,10 +86,10 @@ public final class PatientConst {
     public static final String COL_EMAIL_VERIFICATION_SKIPPED_AT = "pati_email_verification_skipped_at";
 
     public static final String COL_ACCOUNT_SETUP_COMPLETED = "account_setup_completed";
-    public static final String COL_ONBOARDING_COMPLETED = "onboarding_completed";
 
     public static final String COL_AUTHORIZE = "pati_authorize";
     public static final String COL_AGREE = "pati_agree";
+
     public static final String COL_ACCOUNT_CREATED_BY = "pati_account_created_by";
     public static final String COL_REGDATE = "pati_regdate";
     public static final String COL_REGTIME = "pati_regtime";

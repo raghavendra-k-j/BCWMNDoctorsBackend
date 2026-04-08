@@ -31,9 +31,7 @@ public interface UserEntity {
 
     // Setup and Onboarding
     Boolean getAccountSetupCompleted();
-    Boolean getOnboardingCompleted();
     void setAccountSetupCompleted(Boolean accountSetupCompleted);
-    void setOnboardingCompleted(Boolean onboardingCompleted);
 
     // Password
     String getPasswordHash();

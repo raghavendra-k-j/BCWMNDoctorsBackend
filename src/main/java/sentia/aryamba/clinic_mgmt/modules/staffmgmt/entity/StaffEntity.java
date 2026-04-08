@@ -124,9 +124,6 @@ public class StaffEntity extends AbstractNotifiableData implements AuditTrackabl
     //#region Computed Account Setup and Onboarding
     @Column(name = PatientConst.COL_ACCOUNT_SETUP_COMPLETED)
     private Boolean accountSetupCompleted;
-
-    @Column(name = PatientConst.COL_ONBOARDING_COMPLETED)
-    private Boolean onboardingCompleted;
     //#endregion
 
     //#region Status and Audit Fields
@@ -157,7 +154,6 @@ public class StaffEntity extends AbstractNotifiableData implements AuditTrackabl
     protected void onCreate() {
         if (initPasswordChanged == null) initPasswordChanged = Boolean.FALSE;
         if (accountSetupCompleted == null) accountSetupCompleted = Boolean.FALSE;
-        if (onboardingCompleted == null) onboardingCompleted = Boolean.FALSE;
         if (isActive == null) isActive = Boolean.TRUE;
         if (createdAt == null) createdAt = LocalDateTime.now();
         if (updatedAt == null) updatedAt = LocalDateTime.now();
