@@ -41,6 +41,7 @@ public class AccountSetupStateService {
     private final PatientRepo patientRepo;
     private final RoleRepo roleRepo;
     private final AccountSetupConfigHelper accountSetupConfigHelper;
+    private final AccountSetupVerificationIdentifierPolicyService accountSetupVerificationIdentifierPolicyService;
     private final OtpSessionFetchHelper otpSessionFetchHelper;
 
     //#region Get Active Account Setup Entity
@@ -220,6 +221,9 @@ public class AccountSetupStateService {
         state.setVerificationMode(mode);
         state.setMaskedIdentifier(maskedIdentifier);
         state.setMustVerify(resolveMustVerifyContact(currentStep, entity.getUserType(), mode, entity.getFacilityId()));
+        state.setCanEditIdentifier(
+                accountSetupVerificationIdentifierPolicyService.canEditIdentifier(entity, currentStep, mode)
+        );
         state.setOtpSessionData(buildOtpSessionData(otpData, entity.getFacilityId()));
         return state;
     }

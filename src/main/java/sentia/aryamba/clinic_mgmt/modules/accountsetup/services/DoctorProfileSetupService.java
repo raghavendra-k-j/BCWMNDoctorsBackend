@@ -26,6 +26,8 @@ import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.DoctorProfileSetup
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.repos.AccountSetupRepo;
 import sentia.aryamba.clinic_mgmt.modules.filestorage.LocalFileStorageService;
 import sentia.aryamba.clinic_mgmt.modules.filestorage.SaveFileRes;
+import sentia.aryamba.clinic_mgmt.modules.session.services.IDAConfigHelper;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.DoctorConst;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.DoctorEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.DoctorRepo;
@@ -53,6 +55,7 @@ public class DoctorProfileSetupService {
     private final AccountSetupCompletionHelper accountSetupCompletionHelper;
     private final DoctorRepo doctorRepo;
     private final ObjectMapper objectMapper;
+    private final IDAConfigHelper idaConfigHelper;
 
     /**
      * Returns existing doctor profile data for pre-filling the form during account setup.
@@ -67,11 +70,21 @@ public class DoctorProfileSetupService {
         Long staffId = Long.valueOf(entity.getUserId());
         DoctorEntity doctor = doctorRepo.findById(staffId).orElse(null);
 
+        DoctorProfilePrefillRes.DoctorProfilePrefillResBuilder builder = DoctorProfilePrefillRes.builder()
+                .qualificationMaxLength(DoctorConst.QUALIFICATION_MAX_LEN)
+                .specialityMaxLength(DoctorConst.SPECIALITY_MAX_LEN)
+                .registrationNoMaxLength(DoctorConst.REGISTRATION_NO_MAX_LEN)
+                .registrationCertificateMaxFileSizeInBytes(staffConfig.getRegistrationCertificateMaxFileSize().toBytes())
+                .registrationCertificateAllowedExtensions(staffConfig.getRegistrationCertificateAllowedExtensions().stream().toList())
+                .digitalSignatureMaxFileSizeInBytes(staffConfig.getDigitalSignatureMaxFileSize().toBytes())
+                .digitalSignatureAllowedExtensions(staffConfig.getDigitalSignatureAllowedExtensions().stream().toList())
+                .digitalSignatureAspectRatio(idaConfigHelper.getDoctorSignatureAspectRatio(entity.getFacilityId()));
+
         if (doctor == null) {
-            return DoctorProfilePrefillRes.builder().build();
+            return builder.build();
         }
 
-        return DoctorProfilePrefillRes.builder()
+        return builder
                 .qualification(doctor.getQualification())
                 .speciality(doctor.getSpeciality())
                 .registrationNo(doctor.getRegistrationNo())

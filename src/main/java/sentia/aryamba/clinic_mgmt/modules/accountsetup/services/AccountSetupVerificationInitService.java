@@ -9,11 +9,13 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.validation.annotation.Validated;
+import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.entities.AccountSetupEntity;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.exceptions.AccountSetupStepNotMatchException;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.AccountSetupState;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.AccountSetupStep;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.AccountSetupVerificationInitReq;
+import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.AccountSetupRateLimitAction;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.VerificationMode;
 import sentia.aryamba.clinic_mgmt.modules.otpsession.entities.OtpCodeEntity;
 import sentia.aryamba.clinic_mgmt.modules.otpsession.entities.OtpSessionEntity;
@@ -42,6 +44,8 @@ public class AccountSetupVerificationInitService {
     private final EntityManager entityManager;
     private final StaffRepo staffRepo;
     private final PatientRepo patientRepo;
+    private final AccountSetupRateLimitService accountSetupRateLimitService;
+    private final AccountSetupVerificationIdentifierPolicyService accountSetupVerificationIdentifierPolicyService;
 
     /**
      * Entry point for initiating verification (primary or secondary).
@@ -55,6 +59,8 @@ public class AccountSetupVerificationInitService {
             @NotNull @Valid AccountSetupVerificationInitReq req,
             @NotNull @Valid RequestMetadata requestMetadata
     ) {
+        StringTrimmer.trimAllStringsToNull(req);
+
         // Load the active account setup entity, throwing if not found or inactive
         AccountSetupEntity accountSetupEntity = accountSetupStateService.requireActiveAccountSetupEntity(req.getAccountSetupId());
 
@@ -73,6 +79,12 @@ public class AccountSetupVerificationInitService {
         if (!currentStep.equals(req.getCurrentStep())) {
             throw new AccountSetupStepNotMatchException(currentStep, List.of(req.getCurrentStep()));
         }
+
+        accountSetupRateLimitService.checkAndConsume(
+                accountSetupEntity.getFacilityId(),
+                AccountSetupRateLimitAction.VERIFICATION_INIT,
+                requestMetadata
+        );
 
         // Determine whether to verify via EMAIL or PHONE based on the current step
         VerificationMode verificationMode = resolveVerificationMode(currentStep, accountSetupEntity);
@@ -199,21 +211,15 @@ public class AccountSetupVerificationInitService {
             AccountSetupStep step,
             String identifier
     ) {
-        String email;
+        String email = accountSetupVerificationIdentifierPolicyService.resolveIdentifierForVerificationInit(
+                entity,
+                step,
+                VerificationMode.EMAIL,
+                identifier
+        );
 
-        if (AccountSetupStep.PRIMARY_VERIFICATION.equals(step)) {
-            // Primary step: always use the email already on record, client identifier is ignored
-            email = entity.getEmail();
-        } else {
-            // Secondary step: prefer the client-supplied identifier, fall back to the stored email
-            email = (identifier != null && !identifier.isBlank())
-                    ? identifier
-                    : entity.getEmail();
-
-            // Persist the new email on the entity if the client supplied an override
-            if (identifier != null && !identifier.isBlank()) {
-                entity.setEmail(identifier);
-            }
+        if (AccountSetupStep.SECONDARY_VERIFICATION.equals(step) && email != null) {
+            entity.setEmail(email);
         }
 
         // Email must be present at this point; fail fast with a clear message if it is missing
@@ -238,21 +244,15 @@ public class AccountSetupVerificationInitService {
             String identifier,
             OtpDeliveryChannel userPreferredChannel
     ) {
-        String phone;
+        String phone = accountSetupVerificationIdentifierPolicyService.resolveIdentifierForVerificationInit(
+                entity,
+                step,
+                VerificationMode.PHONE,
+                identifier
+        );
 
-        if (AccountSetupStep.PRIMARY_VERIFICATION.equals(step)) {
-            // Primary step: always use the phone already on record, client identifier is ignored
-            phone = entity.getPhone();
-        } else {
-            // Secondary step: prefer the client-supplied identifier, fall back to the stored phone
-            phone = (identifier != null && !identifier.isBlank())
-                    ? identifier
-                    : entity.getPhone();
-
-            // Persist the new phone on the entity if the client supplied an override
-            if (identifier != null && !identifier.isBlank()) {
-                entity.setPhone(identifier);
-            }
+        if (AccountSetupStep.SECONDARY_VERIFICATION.equals(step) && phone != null) {
+            entity.setPhone(phone);
         }
 
         // Phone must be present at this point; fail fast with a clear message if it is missing

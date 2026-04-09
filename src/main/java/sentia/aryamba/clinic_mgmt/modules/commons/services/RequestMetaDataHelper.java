@@ -11,9 +11,10 @@ import java.util.List;
 @Service
 public class RequestMetaDataHelper {
 
+    /** Header used to capture the browser or app user-agent string. */
     public static final String UER_AGENT_HEADER = "User-Agent";
 
-    // Common headers used by proxies to pass the original client IP
+    /** Common proxy headers that may carry the original client IP. */
     private static final List<String> IP_HEADERS = Arrays.asList(
             "X-Forwarded-For",
             "Proxy-Client-IP",
@@ -30,7 +31,7 @@ public class RequestMetaDataHelper {
 
 
     /**
-     * @return RequestMetadata containing client's IP and User-Agent
+     * Extracts request metadata used by account setup, login, and rate limiting.
      */
     public RequestMetadata getRequestMetaData(HttpServletRequest request) {
         String ipAddress = extractIp(request);
@@ -39,13 +40,13 @@ public class RequestMetaDataHelper {
     }
 
     /**
-     * @return the client's IP address by checking various headers.
+     * Walks the configured proxy header list and falls back to the servlet remote address.
      */
     private String extractIp(HttpServletRequest request) {
         for (String header : IP_HEADERS) {
             String value = request.getHeader(header);
             if (isValidIp(value)) {
-                // In case of multiple IPs, first one is the client's real IP
+                // Proxies append addresses left-to-right, so the first value is the original client.
                 return value.split(",")[0].trim();
             }
         }
@@ -53,7 +54,7 @@ public class RequestMetaDataHelper {
     }
 
     /**
-     * @return true if the IP is non-empty and not "unknown"
+     * Treats blank values and the literal "unknown" as unusable metadata.
      */
     private boolean isValidIp(String ip) {
         return StringUtils.hasText(ip) && !"unknown".equalsIgnoreCase(ip);

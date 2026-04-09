@@ -9,10 +9,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.entities.AccountSetupEntity;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.exceptions.AccountSetupCompletionException;
-import sentia.aryamba.clinic_mgmt.modules.accountsetup.exceptions.AccountSetupEntityNotFoundException;
-import sentia.aryamba.clinic_mgmt.modules.accountsetup.exceptions.AccountSetupUserNotFoundException;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.AccountSetupStep;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.DoctorProfileSetupData;
+import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.VerificationMode;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.repos.AccountSetupRepo;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.commons.utils.DateFns;
@@ -28,8 +27,9 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 import java.time.LocalDateTime;
 
 /**
- * Service for completing the account setup process.
- * Copies temporary data from AccountSetupEntity to actual StaffEntity/PatientEntity.
+ * Completes account setup once all required steps are done.
+ * This service is the handoff point from temporary setup state into the real
+ * staff, patient, and doctor records.
  */
 @Slf4j
 @Service
@@ -37,7 +37,6 @@ import java.time.LocalDateTime;
 @Validated
 public class AccountSetupCompletionHelper {
 
-    private final AccountSetupHelper accountSetupHelper;
     private final AccountSetupRepo accountSetupRepo;
     private final AccountSetupStateService accountSetupStateService;
     private final StaffRepo staffRepo;
@@ -45,40 +44,28 @@ public class AccountSetupCompletionHelper {
     private final DoctorRepo doctorRepo;
     private final AuditHelperService auditHelperService;
     private final ObjectMapper objectMapper;
+    private final AccountSetupVerificationIdentifierPolicyService accountSetupVerificationIdentifierPolicyService;
 
     /**
-     * Completes the account setup process.
-     * Copies temporary data from AccountSetupEntity to actual StaffEntity/PatientEntity.
-     * For doctors, also updates DoctorEntity.
-     * Marks accountSetupCompleted=true.
-     * Deactivates the AccountSetupEntity.
-     * <p>
-     *
-     * @param accountSetupId The account setup ID
-     * @throws AccountSetupEntityNotFoundException if account setup not found
-     * @throws AccountSetupUserNotFoundException   if the user (staff/patient/doctor) is not found
-     * @throws AccountSetupCompletionException     if completion validation fails
+     * Finalizes account setup by copying temporary values onto the real staff or
+     * patient record and then deactivating the setup entity.
      */
     @Transactional
     public void completeAccountSetup(@NotBlank String accountSetupId) {
-        // Fetch active and non-expired account setup entity
         AccountSetupEntity accountSetup = accountSetupStateService.requireActiveAccountSetupEntity(accountSetupId);
 
-        // Verify all required steps are completed using AccountSetupStep
         AccountSetupStep currentStep = accountSetupStateService.getCurrentAccountStep(accountSetupId);
         if (!AccountSetupStep.COMPLETED.equals(currentStep)) {
             String errorMsg = String.format("Cannot complete account setup. Current step: %s", currentStep);
             throw new AccountSetupCompletionException(errorMsg);
         }
 
-        // Process based on user type
         if (UserType.STAFF.equals(accountSetup.getUserType())) {
             completeStaffAccountSetup(accountSetup);
         } else if (UserType.PATIENT.equals(accountSetup.getUserType())) {
             completePatientAccountSetup(accountSetup);
         }
 
-        // Deactivate account setup entity
         accountSetup.setIsActive(false);
         accountSetupRepo.save(accountSetup);
 
@@ -86,8 +73,7 @@ public class AccountSetupCompletionHelper {
     }
 
     /**
-     * Completes staff account setup by copying temporary data from AccountSetupEntity to StaffEntity.
-     * Also handles doctor profile update if the staff has a doctor role.
+     * Applies the collected account-setup data to the final staff record.
      */
     private void completeStaffAccountSetup(AccountSetupEntity accountSetup) {
         Long staffId = Long.valueOf(accountSetup.getUserId());
@@ -95,10 +81,18 @@ public class AccountSetupCompletionHelper {
         StaffEntity staff = staffRepo.findByFacilityIdAndStaffId(accountSetup.getFacilityId(), staffId).orElseThrow();
         StaffEntity oldStaff = staff.clone();
 
-        // Copy password hash
-        staff.setPasswordHash(accountSetup.getTempPasswordHash());
+        validateFinalIdentifiers(accountSetup);
 
-        // Mark account setup completed
+        staff.setPasswordHash(accountSetup.getTempPasswordHash());
+        staff.setEmail(accountSetup.getEmail());
+        staff.setPhone(accountSetup.getPhone());
+        staff.setIsEmailVerified(accountSetup.getEmailVerifiedAt() != null);
+        staff.setEmailVerifiedAt(accountSetup.getEmailVerifiedAt());
+        staff.setEmailVerificationSkippedAt(accountSetup.getEmailVerificationSkippedAt());
+        staff.setIsPhoneVerified(accountSetup.getPhoneVerifiedAt() != null);
+        staff.setPhoneVerifiedAt(accountSetup.getPhoneVerifiedAt());
+        staff.setPhoneVerificationSkippedAt(accountSetup.getPhoneVerificationSkippedAt());
+
         staff.setConsentAccepted(true);
         staff.setConsentAcceptedAt(accountSetup.getPasswordSetupCompletedAt());
         staff.setAccountSetupCompleted(true);
@@ -106,12 +100,10 @@ public class AccountSetupCompletionHelper {
 
         RoleType roleType = accountSetupStateService.getRoleType(staff);
 
-        // Handle doctor profile if applicable (completed means this is a doctor)
         if (accountSetup.getDoctorProfileSetupCompletedAt() != null && RoleType.DOCTOR.equals(roleType)) {
             updateDoctorProfile(accountSetup, staffId);
         }
 
-        // Save and Audit
         staffRepo.save(staff);
         auditHelperService.auditUpdates(staff, oldStaff, UserType.STAFF, staffId.toString());
 
@@ -119,22 +111,29 @@ public class AccountSetupCompletionHelper {
     }
 
     /**
-     * Completes patient account setup by copying temporary data from AccountSetupEntity to PatientEntity.
+     * Applies the collected account-setup data to the final patient record.
      */
     private void completePatientAccountSetup(AccountSetupEntity accountSetup) {
         PatientEntity patient = patientRepo.findById(accountSetup.getUserId()).orElseThrow();
         PatientEntity oldPatient = patient.clone();
 
-        // Copy password hash
-        patient.setPasswordHash(accountSetup.getTempPasswordHash());
+        validateFinalIdentifiers(accountSetup);
 
-        // Mark account setup completed
+        patient.setPasswordHash(accountSetup.getTempPasswordHash());
+        patient.setEmail(accountSetup.getEmail());
+        patient.setPhone(accountSetup.getPhone());
+        patient.setIsEmailVerified(accountSetup.getEmailVerifiedAt() != null);
+        patient.setEmailVerifiedAt(accountSetup.getEmailVerifiedAt());
+        patient.setEmailVerificationSkippedAt(accountSetup.getEmailVerificationSkippedAt());
+        patient.setIsPhoneVerified(accountSetup.getPhoneVerifiedAt() != null);
+        patient.setPhoneVerifiedAt(accountSetup.getPhoneVerifiedAt());
+        patient.setPhoneVerificationSkippedAt(accountSetup.getPhoneVerificationSkippedAt());
+
         patient.setConsentAccepted(true);
         patient.setConsentAcceptedAt(accountSetup.getPasswordSetupCompletedAt());
         patient.setAccountSetupCompleted(true);
         patient.setUpdatedAt(LocalDateTime.now());
 
-        // Save and audit using user's own identity
         patientRepo.save(patient);
         auditHelperService.auditUpdates(patient, oldPatient, UserType.PATIENT, patient.getPatientId());
 
@@ -142,19 +141,17 @@ public class AccountSetupCompletionHelper {
     }
 
     /**
-     * Updates the doctor profile based on already validated temporary data stored in AccountSetupEntity.
+     * Copies temporary doctor-profile values onto the persisted doctor record.
      */
     private void updateDoctorProfile(AccountSetupEntity accountSetup, Long staffId) {
         DoctorEntity doctor = doctorRepo.findById(staffId).orElseThrow();
         DoctorEntity oldDoctor = doctor.clone();
 
-        // Convert JSON Map back to DTO
         DoctorProfileSetupData profileData = objectMapper.convertValue(
                 accountSetup.getTempDoctorProfileData(),
                 DoctorProfileSetupData.class
         );
 
-        // Update doctor profile fields
         doctor.setStaffId(staffId);
         doctor.setQualification(profileData.getQualification());
         doctor.setSpeciality(profileData.getSpeciality());
@@ -166,10 +163,26 @@ public class AccountSetupCompletionHelper {
         doctor.setDoctorProfileCompleted(true);
         doctor.setUpdatedAt(LocalDateTime.now());
 
-        // Save and Audit
         doctorRepo.save(doctor);
         auditHelperService.auditUpdates(doctor, oldDoctor, UserType.STAFF, staffId.toString());
 
         log.debug("Doctor profile setup completed for staffId: {}", staffId);
+    }
+
+    /**
+     * Re-checks identifier uniqueness just before completion so a late collision
+     * cannot silently overwrite another user's email or phone.
+     */
+    private void validateFinalIdentifiers(AccountSetupEntity accountSetup) {
+        accountSetupVerificationIdentifierPolicyService.validateIdentifierAvailabilityForCompletion(
+                accountSetup,
+                VerificationMode.EMAIL,
+                accountSetup.getEmail()
+        );
+        accountSetupVerificationIdentifierPolicyService.validateIdentifierAvailabilityForCompletion(
+                accountSetup,
+                VerificationMode.PHONE,
+                accountSetup.getPhone()
+        );
     }
 }

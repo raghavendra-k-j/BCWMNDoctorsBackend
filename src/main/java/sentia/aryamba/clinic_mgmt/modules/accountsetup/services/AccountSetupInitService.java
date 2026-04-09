@@ -11,6 +11,7 @@ import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.entities.AccountSetupEntity;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.exceptions.AccountSetupAlreadyCompletedException;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.AccountSetupInitReq;
+import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.AccountSetupRateLimitAction;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.AccountSetupState;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.AccountSetupUserFetchResDto;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.VerificationMode;
@@ -38,6 +39,7 @@ public class AccountSetupInitService {
     private final AccountSetupConfigHelper accountSetupConfigHelper;
     private final UIDService uidService;
     private final AccountSetupHelper accountSetupHelper;
+    private final AccountSetupRateLimitService accountSetupRateLimitService;
 
     /**
      * Initiates account setup for a user.
@@ -52,6 +54,12 @@ public class AccountSetupInitService {
     ) {
         // Trim all strings
         StringTrimmer.trimAllStringsToNull(req);
+
+        accountSetupRateLimitService.checkAndConsume(
+                req.getFacilityId(),
+                AccountSetupRateLimitAction.INIT,
+                requestMetadata
+        );
 
         // Fetch active user by identifier and userType, ensuring the user exists and is active
         AccountSetupUserFetchResDto userFetchResDto = accountSetupHelper.fetchActiveUserByIdentifier(

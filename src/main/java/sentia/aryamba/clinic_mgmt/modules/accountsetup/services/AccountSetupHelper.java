@@ -3,60 +3,39 @@ package sentia.aryamba.clinic_mgmt.modules.accountsetup.services;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
-import sentia.aryamba.clinic_mgmt.config.StaffConfig;
-import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
 import sentia.aryamba.clinic_mgmt.core.utils.IdentifierUtil;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.exceptions.AccountSetupUserInactiveException;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.exceptions.AccountSetupUserNotFoundException;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.exceptions.InvalidIdentifierException;
-import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.*;
-import sentia.aryamba.clinic_mgmt.modules.commons.models.ConsentDocument;
+import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.AccountSetupUserFetchResDto;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.IdentifierType;
-import sentia.aryamba.clinic_mgmt.modules.commons.services.UIDService;
-import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
-import sentia.aryamba.clinic_mgmt.modules.session.services.IDAConfigHelper;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.*;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.DoctorEntity;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.UserEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.DoctorRepo;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.RoleRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 
 /**
- * Responsible for
- * - Creating account setup entity for new staff members and patients.
+ * Shared account-setup helper for user lookup and a few cross-flow checks.
+ * This class intentionally stays small so the endpoint services keep ownership of
+ * step progression while common fetch logic stays in one place.
  */
 @Service
-@Slf4j
 @RequiredArgsConstructor
 @Validated
 public class AccountSetupHelper {
 
-    private final UIDService uidService;
-    private final IDAConfigHelper idaHelper;
-    private final VerificationHelperService verificationHelperService;
     private final PatientRepo patientRepo;
     private final StaffRepo staffRepo;
-    private final RoleRepo roleRepo;
-    private final DoctorRepo doctorRepo;
-    private final StaffConfig staffConfig;
-
 
     /**
-     * Fetches an active user by identifier (email or phone) and user type within a facility for the account setup
-     * purpose.
-     * - Validates the identifier format and determines the identifier type.
-     * - Fetches the user based on the identifier type and user type.
-     * - Validates that the user is active.
+     * Resolves a staff or patient account by identifier for account setup.
+     * The identifier must already belong to an active user in the same facility.
      *
-     * @return AccountSetupUserFetchResDto containing the user entity and identifier type if found and active.
-     * @throws InvalidIdentifierException        if the identifier format is invalid or unsupported.
-     * @throws AccountSetupUserNotFoundException if no user is found with the given identifier and user type.
-     * @throws AccountSetupUserInactiveException if the user is found but is not active.
+     * @return the resolved user together with the identifier type that matched
      */
     public AccountSetupUserFetchResDto fetchActiveUserByIdentifier(
             @NotNull Long facilityId,
@@ -65,7 +44,6 @@ public class AccountSetupHelper {
     ) {
         IdentifierType idType = IdentifierUtil.getIdentifierType(identifier);
 
-        // Guard clause to handle null or unsupported identifier types early
         if (idType != IdentifierType.EMAIL && idType != IdentifierType.PHONE) {
             throw new InvalidIdentifierException(identifier);
         }
@@ -84,73 +62,20 @@ public class AccountSetupHelper {
         return new AccountSetupUserFetchResDto(idType, userEntity);
     }
 
-
     /**
-     * Business logic to determine if account setup is completed for a user based on the account setup related fields in UserEntity.
+     * Returns whether the real user account has already finished account setup.
      */
     public boolean isAccountSetupCompletedForUser(UserEntity userEntity) {
         return Boolean.TRUE.equals(userEntity.getAccountSetupCompleted());
     }
 
-
-    //#region Doctor Profile Setup Policy
-
     /**
-     * Retrieves the doctor profile setup policy for a given facility id.
+     * Computes the doctor-profile completion flag from the persisted doctor fields.
+     * Staff upsert logic uses this to keep doctor-profile state in sync with source data.
+     *
+     * @param doctorEntity the doctor record to inspect
+     * @return {@code true} when every required doctor-profile value is already present
      */
-    public DoctorProfileSetupPolicy getDoctorProfileSetupPolicy(@NotNull Long facilityId) {
-        DoctorProfileSetupPolicy policy = new DoctorProfileSetupPolicy();
-        policy.setEnabled(idaHelper.isDoctorProfileSetupEnabled(facilityId));
-        policy.setRequired(idaHelper.isDoctorProfileSetupRequired(facilityId));
-
-        policy.setRegistrationCertificateRequired(idaHelper.isDoctorProfileSetupCertificateRequired(facilityId));
-        policy.setDigitalSignatureAllowedExtensions(staffConfig.getDigitalSignatureAllowedExtensions().stream().toList());
-        policy.setDigitalSignatureMaxFileSizeInBytes(idaHelper.getDoctorSignatureMaxFileSizeBytes(facilityId));
-
-        policy.setDigitalSignatureRequired(idaHelper.isDoctorProfileSetupSignatureRequired(facilityId));
-        policy.setRegistrationCertificateAllowedExtensions(staffConfig.getRegistrationCertificateAllowedExtensions().stream().toList());
-        policy.setRegistrationCertificateMaxFileSizeInBytes(idaHelper.getDoctorCertificateMaxFileSizeBytes(facilityId));
-        policy.setDigitalSignatureAspectRatio(idaHelper.getDoctorSignatureAspectRatio(facilityId));
-        return policy;
-    }
-    //#endregion
-
-
-    //#region Get Consent Document
-
-    /**
-     * Retrieves the consent document for a given facility and user type.
-     */
-    public ConsentDocument getConsentDocument(@NotNull Long facilityId, @NotNull UserType userType) {
-        if (userType.isStaff()) {
-            return idaHelper.getStaffConsentDocument(facilityId);
-        }
-        if (userType.isPatient()) {
-            return idaHelper.getPatientConsentDocument(facilityId);
-        }
-        throw new UnsupportedOperationException("Unsupported user type: " + userType);
-    }
-    //#endregion
-
-
-    //#region Account Setup Status
-
-    /**
-     * Get Doctor Profile Setup Status for Role
-     */
-    public DoctorProfileSetupState getDoctorProfileSetupStatusForRole(@NotNull Long staffId, @NotNull Long roleId) {
-        RoleEntity roleEntity = roleRepo.findById(roleId).orElseThrow(() -> new DataIntegrityException("Role not found for id: " + roleId));
-        if (RoleType.DOCTOR.equals(roleEntity.getType())) {
-            DoctorEntity doctorEntity = doctorRepo.findById(staffId).orElseThrow(() -> new DataIntegrityException("Doctor entity not found for role id: " + roleId));
-            DoctorProfileSetupState doctorProfileSetupState = new DoctorProfileSetupState();
-            doctorProfileSetupState.setIsCompleted(Boolean.TRUE.equals(doctorEntity.getDoctorProfileCompleted()));
-            doctorProfileSetupState.setIsSkipped(doctorEntity.getDoctorProfileSetupSkippedAt() != null);
-            return doctorProfileSetupState;
-        }
-        return null;
-    }
-    //#endregion
-
     public boolean computeDoctorProfileSetupStatusBasedOnValues(@NotNull DoctorEntity doctorEntity) {
         boolean qualification = StringUtils.isNotBlank(doctorEntity.getQualification());
         boolean speciality = StringUtils.isNotBlank(doctorEntity.getSpeciality());
