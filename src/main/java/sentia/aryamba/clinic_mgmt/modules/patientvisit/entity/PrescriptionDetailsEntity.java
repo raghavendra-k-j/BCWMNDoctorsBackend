@@ -74,6 +74,9 @@ public class PrescriptionDetailsEntity extends AuditableEntity
     @JsonProperty(value = "medIntakeTiming")
     private String meanTime;
 
+    @Column(name = PrescriptionNotesConstants.COL_PRES_ROUTE_OF_ADMINISTRATION)
+    private String routeOfAdministration;
+
     @Column(name = EntityConst.COL_IS_ACTIVE)
     private Boolean isActive;
 

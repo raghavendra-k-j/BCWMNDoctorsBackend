@@ -33,6 +33,8 @@ public class PrescriptionDetailsDTO {
     private String instructions;
     private String url;
     private String meanTime;
+    private String routeOfAdministration;
+
 
 
     public Integer getPrescriptionId(){
@@ -62,6 +64,7 @@ public class PrescriptionDetailsDTO {
         dto.setInstructions(entity.getInstructions());
         dto.setUrl(entity.getUrl());
         dto.setMeanTime(entity.getMeanTime());
+        dto.setRouteOfAdministration(entity.getRouteOfAdministration());
         return dto;
     }
 }

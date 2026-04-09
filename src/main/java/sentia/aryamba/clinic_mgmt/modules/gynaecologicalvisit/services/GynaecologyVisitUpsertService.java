@@ -42,8 +42,10 @@ import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.QueryPatientM
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.services.PatientMedHistoryPersistApi;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.services.QueryPatientMedHistoryApi;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -98,6 +100,8 @@ public class GynaecologyVisitUpsertService {
             VisitHeaderEntity existing = gynaeVisitHelperService.findActiveByIdInScopeOrThrow(
                     actor, req.getVisitHeaderReq().getVisitHeaderId());
             ctx.setExistingVisitHeader(existing);
+
+
 
             List<DiagnosisEntity> existingDiagnosisList =
                     diagnosisRepository.findByPatientIdAndVisitIdAndVisitTypeAndIsActiveTrue(req.getVisitHeaderReq().getPatientId(), req.getVisitHeaderReq().getVisitId(), req.getVisitHeaderReq().getVisitType());
@@ -366,6 +370,14 @@ public class GynaecologyVisitUpsertService {
             existsByPatientIdAndVisitId = visitHeaderRepository.existsByPatientIdAndVisitId(req.getVisitHeaderReq().getPatientId(), req.getVisitHeaderReq().getVisitId());
             if (existsByPatientIdAndVisitId)
                 return HttpError.conflict(ms.get(MVisitHistory.upsert_visitid_conflict_details));
+        }
+
+        if(ctx.isUpdate())
+        {
+            if(findDiffBtwDatesInHrs(ctx.getExistingVisitHeader().getCreatedAt()) > 24){
+
+                return HttpError.conflict(ms.get(MVisitHistory.visit_edit_restricted_after_24hrs));
+            }
         }
 
         return null;
@@ -697,5 +709,20 @@ public class GynaecologyVisitUpsertService {
 
         return diagnosisDetails;
 
+    }
+
+    long findDiffBtwDatesInHrs(LocalDateTime createdAt)
+    {
+
+
+        LocalDateTime start = createdAt;
+        LocalDateTime end = LocalDateTime.now();
+
+        Duration duration = Duration.between(start, end);
+
+        long hours = duration.toHours();
+        long minutes = duration.toMinutes();
+        long seconds = duration.getSeconds();
+        return hours;
     }
 }

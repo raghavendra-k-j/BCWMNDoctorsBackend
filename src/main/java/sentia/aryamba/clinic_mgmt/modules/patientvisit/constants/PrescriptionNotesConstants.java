@@ -24,6 +24,8 @@ public class PrescriptionNotesConstants {
     public static final String COL_PRES_DURATION = "pres_duration";
     public static final String COL_PRES_INSTRUCTIONS = "pres_instructions";
     public static final String COL_PRES_URL = "pres_url";
+    public static final String COL_PRES_ROUTE_OF_ADMINISTRATION = "pres_route_of_administration";
+
     public static final String COL_PRES_MEAL_TIMING = "pres_meal_timing";
 
 

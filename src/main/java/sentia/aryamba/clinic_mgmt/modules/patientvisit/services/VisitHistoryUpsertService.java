@@ -265,6 +265,7 @@ public class VisitHistoryUpsertService {
             p.setInstructions(req.getInstructions());
             p.setMeanTime(req.getMealTime());
             p.setUrl(req.getUrl());
+            p.setRouteOfAdministration(req.getRouteOfAdministration());
 
             p.setCreatedBy(visit.getCreatedBy());
             p.setUpdatedBy(visit.getUpdatedBy());

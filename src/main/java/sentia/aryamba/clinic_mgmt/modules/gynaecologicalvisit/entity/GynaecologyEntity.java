@@ -48,16 +48,22 @@ public class GynaecologyEntity  extends AuditableEntity
     private String cervicalScreeningType;
 
     @Column(name = GynaecologyConstants.COL_CERVICAL_SCREENING_DATE)
-    private LocalDate cervicalScreeningDate;
+    private Year cervicalScreeningDate;
 
     @Column(name = GynaecologyConstants.COL_CERVICAL_SCREENING_RESULT)
     private String cervicalScreeningResult;
+
+    @Column(name = GynaecologyConstants.COL_CERVICAL_SCREENING_COMMENT)
+    private String cervicalScreeningComments;
 
     @Column(name = GynaecologyConstants.COL_MENSTRUAL_STATUS)
     private String menstrualStatus;
 
     @Column(name = GynaecologyConstants.COL_MENOPAUSE_ATTAINED_YEAR)
     private Year menopauseAttainedYear;
+
+    @Column(name = GynaecologyConstants.COL_MENSTRUAL_COMMENTS)
+    private String menstrualComments;
 
     @Column(name = GynaecologyConstants.COL_LMP)
     private LocalDate lmp;

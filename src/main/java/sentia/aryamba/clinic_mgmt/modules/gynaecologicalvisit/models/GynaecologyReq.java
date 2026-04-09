@@ -19,8 +19,10 @@ public class GynaecologyReq {
     private String menstrualStatus;
     private String cervicalScreeningDone;
     private String cervicalScreeningType;
-    private LocalDate cervicalScreeningDate;
+    private Year cervicalScreeningDate;
     private String cervicalScreeningResult;
+    private String cervicalScreeningComments;
+
     private LocalDate lmp;
     private Year menopauseAttainedYear;
     private Integer para;
@@ -32,6 +34,7 @@ public class GynaecologyReq {
     private Integer bleedingDuration;
     private String painWithPeriods;
     private String[] painDuration;
+    private String menstualComments;
     private Boolean interMenstrualSpotting;
     private Boolean postcoitalBleeding;
     private String[] micturition;

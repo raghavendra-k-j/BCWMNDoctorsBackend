@@ -165,6 +165,7 @@ public class CurrentMedicationUpsertService {
             entity.setInstructions(req.getInstructions());
             entity.setUrl(req.getUrl());
             entity.setMeanTime(req.getMealTime());
+            entity.setRouteOfAdministration(req.getRouteOfAdministration());
 
             entities.add(entity);
         }
