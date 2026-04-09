@@ -53,7 +53,7 @@ public class QueryApptListService {
                 .map(proj -> mapToApptListItem(proj, now))
                 .toList();
 
-        // Get status counts (uses same base filters, excluding derived status/payment status filters)
+        // Get status counts for the current filter set, excluding only the derived status filter.
         ApptDerivedStatusCount statusCounts = queryApptListRepo.getStatusCounts(
                 isActorPatient,
                 isActorDoctor,

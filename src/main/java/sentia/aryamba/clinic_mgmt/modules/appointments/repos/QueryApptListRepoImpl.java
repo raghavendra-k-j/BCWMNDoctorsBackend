@@ -432,6 +432,7 @@ public class QueryApptListRepoImpl implements QueryApptListRepo {
             LEFT JOIN DoctorEntity d ON a.doctorId = d.staffId
             LEFT JOIN StaffEntity s ON d.staffId = s.staffId
             LEFT JOIN DoctorSlotEntity ds ON a.slotId = ds.slotId
+            LEFT JOIN ApptPaymentEntity pay ON a.apptPaymentId = pay.apptPaymentId
             LEFT JOIN ClinicalCategoryEntity cc ON a.clinicalCategoryId = cc.clinicalCategoryId
             LEFT JOIN AppointmentTypeMasterEntity at ON a.apptTypeId = at.id
             WHERE a.facilityId = :facilityId
@@ -479,6 +480,11 @@ public class QueryApptListRepoImpl implements QueryApptListRepo {
             additionalWhere.append(buildSearchFragment(isActorPatient, isActorDoctor, req.getQuery()));
         }
 
+        String paymentFilter = buildDerivedPaymentStatusFilter(req.getDerivedPaymentStatuses());
+        String medRecFilter = buildMedicalRecordsStatusFilter(req.getMedicalRecordsStatuses());
+        if (paymentFilter != null) additionalWhere.append(paymentFilter);
+        if (medRecFilter != null) additionalWhere.append(medRecFilter);
+
         return new HashMap<>(Map.of("additionalWhere", additionalWhere.toString()));
     }
 
@@ -488,6 +494,13 @@ public class QueryApptListRepoImpl implements QueryApptListRepo {
 
         if (req.getQuery() != null && !req.getQuery().trim().isEmpty()) {
             addSearchParams(params, isActorPatient, isActorDoctor, req.getQuery());
+        }
+
+        if (hasDerivedPaymentStatusFilters(req.getDerivedPaymentStatuses())) {
+            params.put("now", LocalDateTime.now());
+            params.put("payPending", ApptPaymentStatus.PENDING);
+            params.put("paySuccess", ApptPaymentStatus.SUCCESS);
+            params.put("payCancelled", ApptPaymentStatus.CANCELLED);
         }
 
         return params;
