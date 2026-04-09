@@ -9,10 +9,13 @@ import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptVisitEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.CompleteApptException;
+import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.PatientNotJoinedForVisitLinkException;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.services.CompleteApptApi;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptVisitRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 import sentia.aryamba.clinic_mgmt.modules.visits.common.entities.VisitInternalCategory;
+
+import java.util.Optional;
 
 /**
  * Helper service for managing ApptVisitEntity persistence.
@@ -33,6 +36,16 @@ public class ApptVisitPersistenceHelper {
      */
     public boolean existsByApptId(@NotNull Long apptId) {
         return apptVisitRepo.findByApptId(apptId).isPresent();
+    }
+
+    public Optional<Long> findApptIdByVisit(
+            @NotNull String patientId,
+            @NotNull Integer visitId,
+            @NotNull VisitInternalCategory visitInternalCategory
+    ) {
+        return apptVisitRepo
+                .findByPatientIdAndVisitIdAndVisitInternalCategory(patientId, visitId.longValue(), visitInternalCategory)
+                .map(ApptVisitEntity::getApptId);
     }
 
     /**
@@ -82,8 +95,59 @@ public class ApptVisitPersistenceHelper {
                     visitInternalCategory,
                     patientId
             );
-        } else {
-            createVisitLink(apptId, visitId, visitInternalCategory, actorId, patientId);
+            return;
         }
+
+        // Validate visit link is allowed (patient joined if config enabled)
+        completeApptApi.validateVisitLinkAllowedInExistingTxn(
+                apptId,
+                facilityId,
+                errorTitle
+        );
+
+        createVisitLink(apptId, visitId, visitInternalCategory, actorId, patientId);
+    }
+
+    /**
+     * Completes an already-linked appointment.
+     * Used when updating a visit that's already linked to an appointment.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void completeExistingLinkedAppointment(
+            @NotNull Long facilityId,
+            @NotNull Long apptId,
+            @NotNull Integer visitId,
+            @NotNull VisitInternalCategory visitInternalCategory,
+            @NotNull String actorId,
+            @NotNull String errorTitle,
+            @NotNull String patientId
+    ) throws CompleteApptException {
+        completeApptApi.completeInExistingTxn(
+                apptId,
+                facilityId,
+                UserType.STAFF,
+                String.valueOf(actorId),
+                errorTitle,
+                visitId.longValue(),
+                visitInternalCategory,
+                    patientId
+            );
+    }
+
+    /**
+     * Validates whether an already-linked visit can still be saved against the
+     * appointment.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void validateExistingLinkedVisitSaveAllowed(
+            @NotNull Long facilityId,
+            @NotNull Long apptId,
+            @NotNull String errorTitle
+    ) throws PatientNotJoinedForVisitLinkException {
+        completeApptApi.validateVisitLinkAllowedInExistingTxn(
+                apptId,
+                facilityId,
+                errorTitle
+        );
     }
 }

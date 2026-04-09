@@ -22,6 +22,7 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptVisitEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ConsultationMode;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.CompleteNotAllowedInThisStatusException;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.KeyParticipantsNotJoinedException;
+import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.PatientNotJoinedForVisitLinkException;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.VisitAlreadyLinkedException;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.VisitNotExistsException;
 import sentia.aryamba.clinic_mgmt.modules.appointments.meeting.ApptMeetingHelper;
@@ -91,6 +92,17 @@ public class CompleteApptApi {
     }
 
 
+    @Transactional(propagation = Propagation.MANDATORY, isolation = Isolation.READ_COMMITTED)
+    public void validateVisitLinkAllowedInExistingTxn(
+            @NotNull Long apptId,
+            @NotNull Long facilityId,
+            @NotNull String errorTitle
+    ) throws PatientNotJoinedForVisitLinkException {
+        ApptEntity apptEntity = fetchLockedAppt(facilityId, apptId, errorTitle);
+        validatePatientJoinedForVisitLink(apptEntity);
+    }
+
+
     /**
      * Completes an appointment.
      * Code Review: COMPLETED
@@ -107,14 +119,8 @@ public class CompleteApptApi {
     ) throws CompleteNotAllowedInThisStatusException, VisitAlreadyLinkedException, VisitNotExistsException, KeyParticipantsNotJoinedException {
         LocalDateTime now = LocalDateTime.now();
 
-        // Fetch appointment entity
-        ApptEntity apptEntity = apptHelper.fetchAndAssertApptByFacilityIdAndApptId(facilityId, apptId, errorTitle);
-
-        // Lock appointment lifecycle
-        apptHelper.lockApptLifecycle(apptId);
-
-        // Refresh entity to ensure we have the latest state after acquiring lock
-        entityManager.refresh(apptEntity);
+        // Fetch and lock appointment entity
+        ApptEntity apptEntity = fetchLockedAppt(facilityId, apptId, errorTitle);
 
         // Resolve patientId from appointment if not provided by caller
         String resolvedPatientId = patientId != null ? patientId : apptEntity.getPatientId();
@@ -299,6 +305,32 @@ public class CompleteApptApi {
             return ms.get(MApptMgmt.complete_appt_doctor_not_joined_detail);
         } else {
             return ms.get(MApptMgmt.complete_appt_patient_not_joined_detail);
+        }
+    }
+
+    private ApptEntity fetchLockedAppt(
+            @NotNull Long facilityId,
+            @NotNull Long apptId,
+            @NotNull String errorTitle
+    ) {
+        ApptEntity apptEntity = apptHelper.fetchAndAssertApptByFacilityIdAndApptId(facilityId, apptId, errorTitle);
+        apptHelper.lockApptLifecycle(apptId);
+        entityManager.refresh(apptEntity);
+        return apptEntity;
+    }
+
+    private void validatePatientJoinedForVisitLink(ApptEntity apptEntity)
+            throws PatientNotJoinedForVisitLinkException {
+        if (!ConsultationMode.ONLINE.equals(apptEntity.getConsultationMode())
+                || apptEntity.getMeetingId() == null
+                || !appApptConfig.isRestrictSavingVisitIfPatientNotJoined()) {
+            return;
+        }
+
+        if (!apptMeetingHelper.isPatientAttended(apptEntity.getApptId())) {
+            throw new PatientNotJoinedForVisitLinkException(
+                    ms.get(MApptMgmt.visit_link_patient_not_joined_detail)
+            );
         }
     }
 

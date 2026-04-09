@@ -28,6 +28,7 @@ import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 
 /**
  * Applies facility-scoped abuse protection for account-setup initiation and OTP send/resend flows.
@@ -241,7 +242,7 @@ public class AccountSetupRateLimitService {
      * Applies quota checks to a single limiter row and creates the next block window
      * when the hourly or daily budget is already exhausted.
      */
-    private java.util.Optional<LimitOutcome> evaluateAndBlockIfExceeded(
+    private Optional<LimitOutcome> evaluateAndBlockIfExceeded(
             AccountSetupRateLimitStateEntity state,
             AccountSetupRateLimitPolicy rateLimitPolicy,
             AccountSetupBackoffPolicy backoffPolicy,
@@ -254,7 +255,7 @@ public class AccountSetupRateLimitService {
         boolean exceedsDaily = state.getDayCount() >= dailyLimit;
 
         if (!exceedsHourly && !exceedsDaily) {
-            return java.util.Optional.empty();
+            return Optional.empty();
         }
 
         AccountSetupRateLimitReason reason = exceedsDaily
@@ -267,7 +268,7 @@ public class AccountSetupRateLimitService {
         state.setBlockLevel(nextBlockLevel);
         state.setBlockedUntil(now.plusSeconds(blockDurationSeconds));
 
-        return java.util.Optional.of(new LimitOutcome(state, reason));
+        return Optional.of(new LimitOutcome(state, reason));
     }
 
     /**

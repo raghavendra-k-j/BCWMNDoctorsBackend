@@ -10,6 +10,7 @@ import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MApptMgmt;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.CompleteNotAllowedInThisStatusException;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.KeyParticipantsNotJoinedException;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.VisitAlreadyLinkedException;
@@ -64,8 +65,10 @@ public class ApptCompleteService {
                     null);
             return apptDetailsService.getApptDetailsById(actor, apptId);
         } catch (CompleteNotAllowedInThisStatusException e) {
-            HttpError error = HttpError.badRequest(ms.get(MApptMgmt.complete_appt_status_not_confirmed_detail));
-            throw failComplete(error);
+            String detail = ApptStatus.COMPLETED.equals(e.getApptStatus())
+                    ? ms.get(MApptMgmt.complete_appt_status_already_completed_detail)
+                    : ms.get(MApptMgmt.complete_appt_status_not_confirmed_detail);
+            throw failComplete(HttpError.badRequest(detail));
         } catch (VisitNotExistsException e) {
             HttpError error = HttpError.badRequest(ms.get(MApptMgmt.complete_appt_visit_not_found_detail));
             throw failComplete(error);

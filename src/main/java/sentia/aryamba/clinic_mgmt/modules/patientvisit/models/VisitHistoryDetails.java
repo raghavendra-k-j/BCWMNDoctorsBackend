@@ -28,7 +28,7 @@ public class VisitHistoryDetails {
     private Long doctorId;
 
     private Integer pregnancyId;
-    private Integer appointmentId;
+    private Long appointmentId;
     private String patientStatus;
     private String paymentStatus;
     private Double paymentAmount;

@@ -10,8 +10,15 @@ import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
+import sentia.aryamba.clinic_mgmt.i18n.MApptMgmt;
 import sentia.aryamba.clinic_mgmt.i18n.MVisitHistory;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.CompleteApptException;
+import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.CompleteNotAllowedInThisStatusException;
+import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.KeyParticipantsNotJoinedException;
+import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.PatientNotJoinedForVisitLinkException;
+import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.VisitAlreadyLinkedException;
+import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.VisitNotExistsException;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptVisitPersistenceHelper;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.CurrentPregnancyRepo;
@@ -142,8 +149,7 @@ public class VisitHistoryUpsertService {
                         req.getPatientId()
                         );
             } catch (CompleteApptException e) {
-                //TODO: (RKJ) Handle this properly based on the exception details. For now, just rethrowing as
-                throw new RuntimeException(e);
+                throw mapAppointmentLinkFailure(e, false);
             }
         }
 
@@ -291,7 +297,7 @@ public class VisitHistoryUpsertService {
             entity.setCreatedBy(actor.getId());
             entity.setVisitId(req.getVisitId());
             entity.setVisitDate(LocalDate.now());
-//            entity.setAppointmentId(req.getApptId().intValue()); //TODO: Convert to Long and Fix it
+            entity.setAppointmentId(req.getApptId());
             entity.setConsultationMode(req.getConsultationMode());
             entity.setPatientId(req.getPatientId());
             entity.setDoctorId(actor.getId());
@@ -385,13 +391,13 @@ public class VisitHistoryUpsertService {
     private HttpError performUpdateAppointmentLinkageValidation(VisitHistoryUpsertReq req, VisitUpsertContext ctx) {
         // Only check for UPDATE operations
         if (ctx.isUpdate() && ctx.getExistingVisitHistory() != null) {
-            Integer existingApptId = ctx.getExistingVisitHistory().getAppointmentId();
+            Long existingApptId = resolveExistingApptId(ctx.getExistingVisitHistory());
             Long requestApptId = req.getApptId();
 
             // If existing visit already has an appointmentId
             if (existingApptId != null) {
                 // Only prevent if request tries to change to a different apptId
-                if (requestApptId != null && !existingApptId.equals(requestApptId.intValue())) {
+                if (requestApptId != null && !existingApptId.equals(requestApptId)) {
                     return HttpError.conflict("Cannot change appointment linkage for existing visit");
                 }
             }
@@ -400,36 +406,107 @@ public class VisitHistoryUpsertService {
     }
 
     private void handleAppointmentLinkageForUpdate(VisitHistoryUpsertReq req, VisitHistoryEntity visit, CurrentStaff actor) {
-        // Only for UPDATE operations
-        if (visit != null && visit.getAppointmentId() == null) {
-            // If visit has no existing appointmentId and request provides one
-            if (req.getApptId() != null) {
-                // Check if appointment is already linked to another visit
-                boolean apptVisitExists = apptVisitPersistenceHelper.existsByApptId(req.getApptId());
+        if (visit == null) {
+            return;
+        }
+
+        Long requestApptId = req.getApptId();
+        Long existingApptId = resolveExistingApptId(visit);
+
+        if (existingApptId == null && requestApptId == null) {
+            return;
+        }
+
+        try {
+            if (existingApptId == null) {
+                // Case 1: Visit is not linked yet - create new link
+                boolean apptVisitExists = apptVisitPersistenceHelper.existsByApptId(requestApptId);
                 if (apptVisitExists) {
                     throw new HttpException(HttpStatus.CONFLICT, "Visit already exists for this appointment");
                 }
-                // Create the appointment-visit link and optionally complete appointment
-                try {
-                    apptVisitPersistenceHelper.createVisitLinkAndComplete(
-                            actor.getFacilityId(),
-                            req.getApptId(),
-                            visit.getVisitId(),
-                            VisitInternalCategory.ANC_PNC,
-                            Boolean.TRUE.equals(req.getCompleteAppt()),
-                            actor.getActorId(),
-                            ms.get(MVisitHistory.update_visit_failed_title),
-                            req.getPatientId()
-                    );
-                } catch (CompleteApptException e) {
-                    //TODO: (RKJ) Handle this properly based on the exception details. For now, just rethrowing as
-                    // runtime.
-                    throw new RuntimeException(e);
-                }
-                // Update the visit's appointmentId
-                visit.setAppointmentId(req.getApptId().intValue());
+
+                apptVisitPersistenceHelper.createVisitLinkAndComplete(
+                        actor.getFacilityId(),
+                        requestApptId,
+                        visit.getVisitId(),
+                        VisitInternalCategory.ANC_PNC,
+                        Boolean.TRUE.equals(req.getCompleteAppt()),
+                        actor.getActorId(),
+                        ms.get(MVisitHistory.update_visit_failed_title),
+                        req.getPatientId()
+                );
+
+                visit.setAppointmentId(requestApptId);
+                return;
             }
+
+            if (visit.getAppointmentId() == null && existingApptId != null) {
+                visit.setAppointmentId(existingApptId);
+            }
+
+            Long effectiveApptId = requestApptId != null ? requestApptId : existingApptId;
+
+            // Case 2: Visit is already linked - complete if requested
+            if (Boolean.TRUE.equals(req.getCompleteAppt())) {
+                apptVisitPersistenceHelper.completeExistingLinkedAppointment(
+                        actor.getFacilityId(),
+                        effectiveApptId,
+                        visit.getVisitId(),
+                        VisitInternalCategory.ANC_PNC,
+                        actor.getActorId(),
+                        ms.get(MVisitHistory.update_visit_failed_title),
+                        req.getPatientId()
+                );
+                return;
+            }
+
+            apptVisitPersistenceHelper.validateExistingLinkedVisitSaveAllowed(
+                    actor.getFacilityId(),
+                    effectiveApptId,
+                    ms.get(MVisitHistory.update_visit_failed_title)
+            );
+        } catch (CompleteApptException e) {
+            throw mapAppointmentLinkFailure(e, true);
         }
+    }
+
+    private Long resolveExistingApptId(VisitHistoryEntity visit) {
+        if (visit.getAppointmentId() != null) {
+            return visit.getAppointmentId();
+        }
+
+        return apptVisitPersistenceHelper
+                .findApptIdByVisit(
+                        visit.getPatientId(),
+                        visit.getVisitId(),
+                        VisitInternalCategory.ANC_PNC
+                )
+                .orElse(null);
+    }
+
+    private HttpException mapAppointmentLinkFailure(CompleteApptException e, boolean isUpdate) {
+        String title = isUpdate
+                ? ms.get(MVisitHistory.update_visit_failed_title)
+                : ms.get(MVisitHistory.create_visit_failed_title);
+
+        HttpError error;
+        if (e instanceof VisitAlreadyLinkedException) {
+            error = HttpError.conflict(ms.get(MApptMgmt.complete_appt_visit_already_linked_detail));
+        } else if (e instanceof VisitNotExistsException) {
+            error = HttpError.badRequest(ms.get(MApptMgmt.complete_appt_visit_not_found_detail));
+        } else if (e instanceof CompleteNotAllowedInThisStatusException completeNotAllowed) {
+            String detail = ApptStatus.COMPLETED.equals(completeNotAllowed.getApptStatus())
+                    ? ms.get(MApptMgmt.complete_appt_status_already_completed_detail)
+                    : ms.get(MApptMgmt.complete_appt_status_not_confirmed_detail);
+            error = HttpError.badRequest(detail);
+        } else if (e instanceof KeyParticipantsNotJoinedException
+                || e instanceof PatientNotJoinedForVisitLinkException) {
+            error = HttpError.badRequest(e.getMessage());
+        } else {
+            error = HttpError.badRequest(e.getMessage());
+        }
+
+        return HttpException.fromError(title, error);
     }
 
 
