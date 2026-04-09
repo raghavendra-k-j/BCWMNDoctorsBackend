@@ -26,7 +26,6 @@ import sentia.aryamba.clinic_mgmt.modules.notification.models.NotificationRecipi
 import sentia.aryamba.clinic_mgmt.modules.notification.services.NotificationDtoHelper;
 import sentia.aryamba.clinic_mgmt.modules.notification.services.NotificationSender;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.handler.NotificationMessageHandler;
-import sentia.aryamba.clinic_mgmt.modules.security.services.PasswordService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
@@ -53,7 +52,6 @@ public class StaffUpsertService {
     private final StaffDetailsHelper staffDetailsHelper;
     private final AppMessageSource ms;
     private final AuditHelperService auditHelperService;
-    private final PasswordService passwordService;
     private final RoleHelperService roleHelperService;
     private final StaffHelperService staffHelperService;
     private final AccountSetupHelper accountSetupHelper;
@@ -147,9 +145,6 @@ public class StaffUpsertService {
 
         // Update staff entity
         applyStaffBasicInfo(staffEntity, req);
-        if (req.getPassword() != null) {
-            staffEntity.setPasswordHash(passwordService.encode(req.getPassword()));
-        }
         staffEntity.setUpdatedBy(actor.getActorId());
         staffEntity = staffRepo.save(staffEntity);
 
@@ -287,11 +282,6 @@ public class StaffUpsertService {
 
         // Set basic information
         applyStaffBasicInfo(staffEntity, req);
-
-        // Set password if provided
-        if (req.getPassword() != null) {
-            staffEntity.setPasswordHash(passwordService.encode(req.getPassword()));
-        }
 
         // Set audit fields
         staffEntity.setCreatedBy(actor.getId());

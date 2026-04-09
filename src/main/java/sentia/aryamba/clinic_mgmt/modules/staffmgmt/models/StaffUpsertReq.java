@@ -55,10 +55,6 @@ public class StaffUpsertReq {
 
     private Boolean showProfilePicture;
 
-    // Password only applied if non-blank on update; required on create
-    @TrimmedSize(min = EntityConst.PASSWORD_MIN_LEN, max = EntityConst.PASSWORD_MAX_LEN)
-    private String password;
-
     @Valid
     private DoctorDetails doctorDetails;
 
