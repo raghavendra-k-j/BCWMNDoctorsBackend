@@ -50,12 +50,12 @@ public class AccountSetupConfigHelper {
 
     /** Returns whether staff must verify phone before moving past the phone step. */
     public boolean getStaffMustVerifyPhone(@NotNull Long facilityId) {
-        return configService.getBooleanValue(facilityId, AccountSetupKeys.STAFF_MUST_VERIFY_PHONE).orElse(false);
+        return configService.getBooleanValue(facilityId, AccountSetupKeys.STAFF_MUST_VERIFY_PHONE).orElse(true);
     }
 
     /** Returns whether patients must verify email before moving past the email step. */
     public boolean getPatientMustVerifyEmail(@NotNull Long facilityId) {
-        return configService.getBooleanValue(facilityId, AccountSetupKeys.PATIENT_MUST_VERIFY_EMAIL).orElse(true);
+        return configService.getBooleanValue(facilityId, AccountSetupKeys.PATIENT_MUST_VERIFY_EMAIL).orElse(false);
     }
 
     /** Returns whether patients must verify phone before moving past the phone step. */

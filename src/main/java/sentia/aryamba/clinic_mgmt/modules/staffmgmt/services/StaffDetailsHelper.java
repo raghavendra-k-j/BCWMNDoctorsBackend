@@ -5,6 +5,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
+import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.DoctorProfileSetupState;
+import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.EmailVerificationState;
+import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.PhoneVerificationState;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.DoctorEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.DoctorDetails;
@@ -57,6 +60,8 @@ public class StaffDetailsHelper {
         // Status
         details.setIsActive(staffEntity.getIsActive());
         details.setAccountSetupCompleted(staffEntity.getAccountSetupCompleted());
+        details.setEmailVerification(buildEmailVerificationState(staffEntity));
+        details.setPhoneVerification(buildPhoneVerificationState(staffEntity));
         details.setInactivatedAt(staffEntity.getInactivatedAt());
         details.setInactivatedReason(staffEntity.getInactivatedReason());
 
@@ -135,8 +140,35 @@ public class StaffDetailsHelper {
         if (doctorEntity != null) {
             DoctorDetails doctorDetails = buildDoctorDetailsRawFromEntity(doctorEntity);
             details.setDoctorDetails(doctorDetails);
+            details.setDoctorProfileSetup(buildDoctorProfileSetupState(doctorEntity));
         }
 
         return details;
+    }
+
+    private EmailVerificationState buildEmailVerificationState(StaffEntity staffEntity) {
+        EmailVerificationState state = new EmailVerificationState();
+        state.setEmail(staffEntity.getEmail());
+        state.setIsVerified(Boolean.TRUE.equals(staffEntity.getIsEmailVerified()));
+        state.setIsSkipped(staffEntity.getEmailVerificationSkippedAt() != null);
+        state.setSkippedAt(staffEntity.getEmailVerificationSkippedAt());
+        return state;
+    }
+
+    private PhoneVerificationState buildPhoneVerificationState(StaffEntity staffEntity) {
+        PhoneVerificationState state = new PhoneVerificationState();
+        state.setPhone(staffEntity.getPhone());
+        state.setIsVerified(Boolean.TRUE.equals(staffEntity.getIsPhoneVerified()));
+        state.setIsSkipped(staffEntity.getPhoneVerificationSkippedAt() != null);
+        state.setSkippedAt(staffEntity.getPhoneVerificationSkippedAt());
+        return state;
+    }
+
+    private DoctorProfileSetupState buildDoctorProfileSetupState(DoctorEntity doctorEntity) {
+        DoctorProfileSetupState state = new DoctorProfileSetupState();
+        state.setIsCompleted(Boolean.TRUE.equals(doctorEntity.getDoctorProfileCompleted()));
+        state.setIsSkipped(doctorEntity.getDoctorProfileSetupSkippedAt() != null);
+        state.setSkippedAt(doctorEntity.getDoctorProfileSetupSkippedAt());
+        return state;
     }
 }

@@ -6,6 +6,9 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.DoctorProfileSetupState;
+import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.EmailVerificationState;
+import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.PhoneVerificationState;
 import sentia.aryamba.clinic_mgmt.modules.commons.entities.Gender;
 
 import java.time.LocalDateTime;
@@ -42,6 +45,9 @@ public class StaffDetails {
     // Status
     private Boolean isActive;
     private Boolean accountSetupCompleted;
+    private EmailVerificationState emailVerification;
+    private PhoneVerificationState phoneVerification;
+    private DoctorProfileSetupState doctorProfileSetup;
     private LocalDateTime inactivatedAt;
     private String inactivatedReason;
 

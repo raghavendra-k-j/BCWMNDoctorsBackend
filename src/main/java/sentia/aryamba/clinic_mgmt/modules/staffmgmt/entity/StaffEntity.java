@@ -206,6 +206,18 @@ public class StaffEntity extends AbstractNotifiableData implements AuditTrackabl
         return AppStrFormatter.fullName(firstName, lastName, salutation);
     }
 
+    public void resetEmailVerification() {
+        isEmailVerified = Boolean.FALSE;
+        emailVerifiedAt = null;
+        emailVerificationSkippedAt = null;
+    }
+
+    public void resetPhoneVerification() {
+        isPhoneVerified = Boolean.FALSE;
+        phoneVerifiedAt = null;
+        phoneVerificationSkippedAt = null;
+    }
+
     @Override
     public String getUserId() {
         return getStaffIdString();
