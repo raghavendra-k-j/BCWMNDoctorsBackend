@@ -1,38 +1,38 @@
 package sentia.aryamba.clinic_mgmt.modules.appointments.models;
 
 /**
- * Derived Payment Status for Appointment
- * Code Review: COMPLETED
+ * Derived payment status computed from payment state, hold expiry, and refund details —
+ * used for display and filtering purposes.
  */
 public enum ApptDerivedPaymentStatus {
 
     /**
-     * No Payment Required(Free Appointment)
+     * No payment is required — this is a free appointment.
      */
     NO_CHARGE,
 
     /**
-     * Payment Pending(Payment Yet to be made)
+     * Payment has not yet been made and the hold is still active.
      */
     PENDING,
 
     /**
-     * Reservation Expired(Payment was not made before slot expiry)
+     * Payment was not completed before the hold expired.
      */
     RESERVATION_EXPIRED,
 
     /**
-     * Paid(Payment Completed)
+     * Payment was successfully completed.
      */
     PAID,
 
     /**
-     * Cancelled(Appointment Cancelled Before Payment)
+     * Appointment was cancelled before any payment was made.
      */
     CANCELLED,
 
     /**
-     * Refunded(Payment was Made, But Later either partially or fully refunded)
+     * Payment was made but later partially or fully refunded.
      */
     REFUNDED,
 }

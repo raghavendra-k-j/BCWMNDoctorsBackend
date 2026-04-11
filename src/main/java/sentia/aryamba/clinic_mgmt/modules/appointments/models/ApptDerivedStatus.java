@@ -1,38 +1,42 @@
 package sentia.aryamba.clinic_mgmt.modules.appointments.models;
 
 /**
- * Enum representing Appointment Derived Status
- * Code Review: COMPLETED
+ * Derived appointment status computed from the base status, hold expiry,
+ * and expiration state — used for display and filtering purposes.
  */
 public enum ApptDerivedStatus {
 
     /**
-     * Appointment Status is pending and slotExpiresAt is in the future
+     * Appointment is awaiting payment — base status is PENDING
+     * and the hold has not yet expired.
      */
     PAYMENT_PENDING,
 
     /**
-     * Appointment Status is pending and slotExpiresAt is in the past
+     * Appointment hold expired before payment was completed —
+     * base status is PENDING and the hold expiry is in the past.
      */
     RESERVATION_EXPIRED,
 
     /**
-     * Appointment Status is confirmed
+     * The appointment is confirmed — either payment was received,
+     * or no payment was required (free appointment).
      */
     CONFIRMED,
 
     /**
-     * Appointment is completed
+     * The appointment has been completed.
      */
     COMPLETED,
 
     /**
-     * Appointment is cancelled
+     * The appointment was cancelled.
      */
     CANCELLED,
 
     /**
-     * Appointment was confirmed but expired
+     * The appointment was confirmed but the status was not updated
+     * after the appointment end time passed, including the buffer period.
      */
     EXPIRED,
 }
