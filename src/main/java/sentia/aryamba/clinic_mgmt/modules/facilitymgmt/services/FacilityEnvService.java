@@ -68,6 +68,7 @@ public class FacilityEnvService {
         config.setTimeFormat(DEFAULT_TIME_FORMAT);
         config.setDateRangeFormat(buildDateRangeFormat());
         config.setFacilityName(facility.getName());
+        config.setLogo(facility.getLogo());
         config.setPrintableName(facility.getPrintableName());
         config.setBrandName(facility.getBrandName());
         config.setDeveloperBrandingName(DEVELOPER_BRANDING_NAME);

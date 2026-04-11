@@ -22,6 +22,7 @@ public class FacilityConfig {
 
     // Branding and Contact Information
     private String facilityName;
+    private String logo;
     private String printableName;
     private String brandName;
 
