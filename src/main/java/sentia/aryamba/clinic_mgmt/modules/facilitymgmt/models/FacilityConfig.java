@@ -21,7 +21,8 @@ public class FacilityConfig {
     private DateRangeFormat dateRangeFormat;
 
     // Branding and Contact Information
-    private String brandLogoName;
+    private String facilityName;
+    private String printableName;
     private String brandName;
 
     // Developer Information
