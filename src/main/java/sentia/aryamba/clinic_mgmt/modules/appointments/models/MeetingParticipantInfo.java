@@ -22,6 +22,7 @@ public class MeetingParticipantInfo {
     private String password;
     private UserType userType;
     private LocalDateTime joinedAt;
+    private PresenceLocation presenceLocation;
 
     /**
      * returns true if participant has joined the meeting.

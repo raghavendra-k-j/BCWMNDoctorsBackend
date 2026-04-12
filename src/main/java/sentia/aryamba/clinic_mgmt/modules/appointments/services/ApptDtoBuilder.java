@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.exception.DataIntegrityException;
+import sentia.aryamba.clinic_mgmt.modules.appointments.config.MeetingConstants;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.*;
 import sentia.aryamba.clinic_mgmt.modules.appointments.meeting.ApptMeetingHelper;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.*;
@@ -389,6 +390,16 @@ public class ApptDtoBuilder {
             }
             info.setUserType(p.getUserType());
             info.setJoinedAt(p.getJoinedAt());
+
+            // Set presence location based on last active time and threshold
+            LocalDateTime presenceThreshold = LocalDateTime.now().minusSeconds(MeetingConstants.PRESENCE_THRESHOLD_SECONDS);
+            PresenceLocation effectiveLocation;
+            if (p.getLastActiveAt() != null && p.getLastActiveAt().isAfter(presenceThreshold)) {
+                effectiveLocation = p.getPresenceLocation();
+            } else {
+                effectiveLocation = PresenceLocation.OFFLINE;
+            }
+            info.setPresenceLocation(effectiveLocation);
 
             // Password Visibility Logic
             if (isDoctorOwner) {

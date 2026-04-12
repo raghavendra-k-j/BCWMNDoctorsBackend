@@ -245,4 +245,28 @@ public interface ApptRepo extends JpaRepository<ApptEntity, Long> {
     long countExpiredAppointmentsByFacilityIdAndDoctorId(
             @Param("facilityId") Long facilityId,
             @Param("doctorId") Long doctorId);
+
+    /**
+     * Finds appointment IDs that currently have live participants in their meeting.
+     * Uses DB-level filtering for efficiency - only returns IDs with active participants.
+     * Filters by: ONLINE consultation mode, live participant, IN_CALL presence, recent lastActiveAt.
+     */
+    @Query("""
+            SELECT DISTINCT a.apptId as apptId
+            FROM ApptEntity a
+            INNER JOIN MeetingParticipantEntity p
+            ON p.apptMeetingId = a.meetingId
+            WHERE a.facilityId = :facilityId
+            AND a.apptId IN :apptIds
+            AND a.consultationMode = sentia.aryamba.clinic_mgmt.modules.appointments.entities.ConsultationMode.ONLINE
+            AND a.meetingId IS NOT NULL
+            AND p.isLive = true
+            AND p.presenceLocation = sentia.aryamba.clinic_mgmt.modules.appointments.models.PresenceLocation.IN_CALL
+            AND p.lastActiveAt > :threshold
+            """)
+    List<LiveParticipantStatusDto> findApptIdsWithLiveParticipants(
+            @Param("facilityId") Long facilityId,
+            @Param("apptIds") List<Long> apptIds,
+            @Param("threshold") LocalDateTime threshold
+    );
 }

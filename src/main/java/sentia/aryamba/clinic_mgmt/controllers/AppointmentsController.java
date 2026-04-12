@@ -71,6 +71,7 @@ public class AppointmentsController {
     private final MultipleApptCancellationPreviewService multipleApptCancellationPreviewService;
     private final CancelMultipleApptService cancelMultipleApptService;
     private final ExpiredApptCountService expiredApptCountService;
+    private final MeetingRealtimeStatusApi meetingRealtimeStatusApi;
 
 
     //#region Scheduling Policy
@@ -370,6 +371,21 @@ public class AppointmentsController {
             req.setApptIdList(apptIdList);
         List<ApptDetails> apptDetailsList = cancelMultipleApptService.cancel(actor, req);
         return ResponseEntity.ok(apptDetailsList);
+    }
+
+    //#endregion
+
+
+    //#region Meeting Realtime Status
+
+    @PostMapping("/meeting-realtime-status")
+    @Operation(summary = "Get realtime meeting live status for a list of appointments")
+    public ResponseEntity<MeetingRealtimeStatusListRes> getMeetingRealtimeStatus(
+            HttpServletRequest request,
+            @Valid @RequestBody MeetingRealtimeStatusListReq req) {
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
+        MeetingRealtimeStatusListRes res = meetingRealtimeStatusApi.getMeetingRealtimeStatusList(actor.getFacilityId(), req);
+        return ResponseEntity.ok(res);
     }
 
     //#endregion
