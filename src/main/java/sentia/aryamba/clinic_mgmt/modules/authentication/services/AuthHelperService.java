@@ -36,7 +36,6 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.RoleRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
 
-import java.time.Duration;
 import java.time.LocalDateTime;
 
 @Service
@@ -52,6 +51,7 @@ public class AuthHelperService {
     private final PasswordService passwordService;
     private final StaffConfig staffConfig;
     private final PatientConfig patientConfig;
+    private final AuthConfigHelper authConfigHelper;
     private final LoginSessionRepo sessionRepo;
     private final UIDService uidService;
     private final AuthDtoBuilder authDtoBuilder;
@@ -150,9 +150,8 @@ public class AuthHelperService {
 
         LocalDateTime now = LocalDateTime.now();
 
-        // Compute ExpiresAt based on user type specific TTL configuration
-        Duration expiryTtl = UserType.STAFF.equals(userType) ? staffConfig.getSessionTtl() : patientConfig.getSessionTtl();
-        LocalDateTime expiresAt = now.plus(expiryTtl);
+        // Compute ExpiresAt based on facility-specific TTL configuration
+        LocalDateTime expiresAt = now.plus(authConfigHelper.getSessionTtl(userEntity.getFacilityId(), userType));
 
         // Create new login session
         LoginSessionEntity session = new LoginSessionEntity();
@@ -221,9 +220,8 @@ public class AuthHelperService {
         UserType userType = userEntity.getUserType();
         LocalDateTime now = LocalDateTime.now();
 
-        // Compute ExpiresAt based on user type specific TTL configuration
-        Duration expiryTtl = UserType.STAFF.equals(userType) ? staffConfig.getSessionTtl() : patientConfig.getSessionTtl();
-        LocalDateTime expiresAt = now.plus(expiryTtl);
+        // Compute ExpiresAt based on facility-specific TTL configuration
+        LocalDateTime expiresAt = now.plus(authConfigHelper.getSessionTtl(userEntity.getFacilityId(), userType));
 
         // Create new login session
         LoginSessionEntity session = new LoginSessionEntity();

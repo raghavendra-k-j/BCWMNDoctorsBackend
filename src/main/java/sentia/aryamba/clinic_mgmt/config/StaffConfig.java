@@ -10,7 +10,6 @@ import org.springframework.util.unit.DataSize;
 
 import java.io.File;
 import java.math.BigDecimal;
-import java.time.Duration;
 import java.util.LinkedHashSet;
 
 @Component
@@ -24,12 +23,6 @@ public class StaffConfig {
 
     @Value("${auth.staff.logout-all-sessions-on-new-login:true}")
     private boolean logoutAllSessionsOnNewLogin;
-
-    /**
-     * TTL for staff sessions. Default is 8 hours (PT8H).
-     */
-    @Value("${auth.staff.session-ttl:PT12H}")
-    private Duration sessionTtl;
 
     //endregion
 
