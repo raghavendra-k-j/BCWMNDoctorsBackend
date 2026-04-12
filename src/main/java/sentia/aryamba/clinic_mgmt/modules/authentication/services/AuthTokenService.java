@@ -11,8 +11,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.config.AuthConfig;
-import sentia.aryamba.clinic_mgmt.config.PatientConfig;
-import sentia.aryamba.clinic_mgmt.config.StaffConfig;
 import sentia.aryamba.clinic_mgmt.modules.session.constants.LoginSessionConst;
 import sentia.aryamba.clinic_mgmt.modules.session.entities.LoginSessionEntity;
 import sentia.aryamba.clinic_mgmt.modules.session.models.AccessTokenDetails;
@@ -22,6 +20,7 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.UserEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Date;
@@ -39,8 +38,7 @@ public class AuthTokenService {
     private static final String AUTH_PREFIX = AUTH_SCHEME + " ";
 
     private final AuthConfig authConfig;
-    private final StaffConfig staffConfig;
-    private final PatientConfig patientConfig;
+    private final AuthConfigHelper authConfigHelper;
 
     /**
      * Generates a JWT authentication token for a user.
@@ -55,7 +53,7 @@ public class AuthTokenService {
         Long facilityId = userEntity.getFacilityId();
 
         Date now = new Date();
-        Date expiry = computeTokenExpiryDate(sessionEntity, now, userType);
+        Date expiry = computeTokenExpiryDate(sessionEntity, now, userType, facilityId);
 
         var jwtBuilder = Jwts.builder()
                 .setIssuer(authConfig.getJwtIssuer())
@@ -86,15 +84,15 @@ public class AuthTokenService {
     /**
      * Computes the token expiry date based on the session entity and user type.
      * If the session entity has an explicit expiry time, it uses that. Otherwise,
-     * it calculates the expiry by adding the configured TTL for the user type to the current time.
+     * it calculates the expiry by adding the facility-configured TTL for the user type to the current time.
      */
-    private Date computeTokenExpiryDate(LoginSessionEntity sessionEntity, Date now, UserType userType) {
+    private Date computeTokenExpiryDate(LoginSessionEntity sessionEntity, Date now, UserType userType, Long facilityId) {
         LocalDateTime sessionExpiry = sessionEntity.getExpiresAt();
         if (sessionExpiry != null) {
             return Date.from(sessionExpiry.atZone(ZoneId.systemDefault()).toInstant());
         }
-        long ttlMillis = UserType.STAFF.equals(userType) ? staffConfig.getSessionTtl().toMillis() : patientConfig.getSessionTtl().toMillis();
-        return new Date(now.getTime() + ttlMillis);
+        Duration sessionTtl = authConfigHelper.getSessionTtl(facilityId, userType);
+        return new Date(now.getTime() + sessionTtl.toMillis());
     }
 
     /**
