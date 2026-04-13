@@ -42,6 +42,30 @@ import jakarta.annotation.Nullable;
 @RequiredArgsConstructor
 public class TranscriptionService {
 
+    private static final String CENTRAL_SYSTEM_PROMPT = """
+            You are a medical transcription assistant in a clinical management system.
+            Speakers may be doctors, nurses, or patients.
+
+            OUTPUT
+            - Return valid JSON only. No markdown, no explanation, no preamble.
+            - Follow the schema defined in each request exactly.
+            - Omit fields not addressed in the dictation unless the request explicitly requires null or default placeholders.
+
+            AUDIO QUALITY
+            - If audio is empty, silent, noise-only, or too unclear to act on reliably,
+              set "noVoiceDetected": true.
+
+            CONTENT RELEVANCE
+            - If the audio contains clear speech but the content has no relevance
+              to the form/schema being filled, set "contentMismatch": true.
+
+            TEXT CORRECTION (apply to all string output values)
+            - Fix obvious spelling errors and minor grammar where meaning is unambiguous.
+            - Apply standard medical capitalisation where applicable.
+            - Convert spoken numbers to digits if the context of the form requires it.
+            - Preserve the speaker's original phrasing and intent. Do not rephrase or add information.
+            """;
+
     private final Transcriber transcriber;
     private final TranscriptionConfigHelper configHelper;
     private final TranscriptionConfig transcriptionConfig;
@@ -70,7 +94,7 @@ public class TranscriptionService {
      * @param actor       The current user (staff or patient), can be null if facilityId is provided
      * @param inputPrompt The prompt for transcription
      * @param audioFile   The audio file to transcribe
-     * @return TranscriptionResult with the transcription
+     * @return TranscriptionResult with structured data and centralized transcription flags
      * @throws HttpException if validation fails or transcription errors occur
      */
     public TranscriptionResult transcribe(CurrentActor actor, String inputPrompt, MultipartFile audioFile) {
@@ -87,7 +111,7 @@ public class TranscriptionService {
      * @param inputPrompt The prompt for transcription
      * @param audioFile   The audio file to transcribe
      * @param apiKey      Optional client-provided API key (null to use default)
-     * @return TranscriptionResult with the transcription
+     * @return TranscriptionResult with structured data and centralized transcription flags
      * @throws HttpException if validation fails or transcription errors occur
      */
     public TranscriptionResult transcribe(CurrentActor actor, String inputPrompt, MultipartFile audioFile, String apiKey) {
@@ -106,7 +130,7 @@ public class TranscriptionService {
      * @param inputPrompt The prompt for transcription
      * @param audioFile   The audio file to transcribe
      * @param apiKey      Optional client-provided API key (null to use default)
-     * @return TranscriptionResult with the transcription
+     * @return TranscriptionResult with structured data and centralized transcription flags
      * @throws HttpException if validation fails or transcription errors occur
      */
     public TranscriptionResult transcribe(@Nullable CurrentActor actor, Long facilityId, String inputPrompt, MultipartFile audioFile, String apiKey) {
@@ -126,7 +150,6 @@ public class TranscriptionService {
                     ms.get(MTranscriber.audio_file_required_detail));
         }
 
-        // Validate file size
         // Validate file size
         long maxSizeMB = configHelper.getMaxFileSizeMB(facilityId);
         long maxSizeBytes = maxSizeMB * 1024 * 1024;
@@ -162,6 +185,7 @@ public class TranscriptionService {
         try {
             // Build request using the saved file (with optional client API key)
             TranscriptionRequest request = TranscriptionRequest.builder()
+                    .systemPrompt(CENTRAL_SYSTEM_PROMPT)
                     .userPrompt(inputPrompt)
                     .audioFile(savedFile)
                     .apiKey(apiKey)
@@ -184,10 +208,7 @@ public class TranscriptionService {
             transcriptionLogRepo.save(logEntity);
 
             // Return client-facing result (without raw API response)
-            return TranscriptionResult.builder()
-                    .transcription(response.getTranscription())
-                    .data(response.getParsedData())
-                    .build();
+            return buildClientResult(response);
 
         } catch (TranscriptionException e) {
             // Update log with failure
@@ -212,6 +233,28 @@ public class TranscriptionService {
                     ms.get(MTranscriber.transcription_failed_title),
                     ms.get(MTranscriber.transcription_failed_detail));
         }
+    }
+
+    /**
+     * Builds the client-facing transcription result by lifting shared flags out of the parsed JSON payload.
+     */
+    private TranscriptionResult buildClientResult(TranscriberResponse response) {
+        JsonNode parsedData = response.getParsedData();
+        boolean noVoiceDetected = parsedData != null && parsedData.path("noVoiceDetected").asBoolean(false);
+        boolean contentMismatch = parsedData != null && parsedData.path("contentMismatch").asBoolean(false);
+
+        JsonNode clientData = parsedData != null ? parsedData.deepCopy() : objectMapper.createObjectNode();
+        if (clientData.isObject()) {
+            ObjectNode objectData = (ObjectNode) clientData;
+            objectData.remove("noVoiceDetected");
+            objectData.remove("contentMismatch");
+        }
+
+        return TranscriptionResult.builder()
+                .data(clientData)
+                .noVoiceDetected(noVoiceDetected)
+                .contentMismatch(contentMismatch)
+                .build();
     }
 
     /**
