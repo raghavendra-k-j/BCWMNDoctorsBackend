@@ -14,7 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 import sentia.aryamba.clinic_mgmt.config.TranscriptionGeminiConfig;
@@ -43,7 +43,8 @@ import java.util.Map;
  * - 400 -> {@link TranscriptionException#API_BAD_REQUEST} or {@link TranscriptionException#API_KEY_INVALID}
  * - 403 -> {@link TranscriptionException#API_PERMISSION_DENIED}
  * - 429 -> {@link TranscriptionException#API_RATE_LIMIT_EXCEEDED}
- * - 5xx -> {@link TranscriptionException#API_SERVER_ERROR}
+ * - 503 model busy -> {@link TranscriptionException#API_SERVICE_BUSY}
+ * - other 5xx -> {@link TranscriptionException#API_SERVER_ERROR}
  * - transport failures -> {@link TranscriptionException#API_CALL_FAILED}
  */
 @Service
@@ -196,16 +197,16 @@ public class GeminiTranscriberService implements Transcriber {
         try {
             ResponseEntity<JsonNode> response = restTemplate.postForEntity(url, httpEntity, JsonNode.class);
             return response.getBody();
-        } catch (HttpClientErrorException e) {
-            throw handleHttpClientError(e);
+        } catch (HttpStatusCodeException e) {
+            throw handleHttpStatusError(e);
         }
     }
 
     /**
      * Converts a Gemini HTTP error into the module's normalized {@link TranscriptionException} codes.
      */
-    private TranscriptionException handleHttpClientError(HttpClientErrorException e) {
-        HttpStatus status = (HttpStatus) e.getStatusCode();
+    private TranscriptionException handleHttpStatusError(HttpStatusCodeException e) {
+        HttpStatus status = HttpStatus.resolve(e.getStatusCode().value());
         String errorBody = e.getResponseBodyAsString();
         String errorReason = extractGeminiErrorReason(errorBody);
         String errorMessage = extractGeminiErrorMessage(errorBody);
@@ -239,7 +240,14 @@ public class GeminiTranscriberService implements Transcriber {
                     errorMessage != null ? errorMessage : "The API key does not have permission for this operation.");
         }
 
-        if (status.is5xxServerError()) {
+        if (status == HttpStatus.SERVICE_UNAVAILABLE && isServiceBusy(errorReason, errorMessage)) {
+            return new TranscriptionException(
+                    TranscriptionException.API_SERVICE_BUSY,
+                    "Service Busy",
+                    errorMessage != null ? errorMessage : "The API service is temporarily overloaded.");
+        }
+
+        if (status != null && status.is5xxServerError()) {
             return new TranscriptionException(
                     TranscriptionException.API_SERVER_ERROR,
                     "Server Error",
@@ -248,8 +256,17 @@ public class GeminiTranscriberService implements Transcriber {
 
         return new TranscriptionException(
                 TranscriptionException.API_CALL_FAILED,
-                errorMessage != null ? errorMessage : "API call failed: " + status,
+                errorMessage != null ? errorMessage : "API call failed: " + e.getStatusCode(),
                 e);
+    }
+
+    private boolean isServiceBusy(String errorReason, String errorMessage) {
+        String combined = ((errorReason != null ? errorReason : "") + " " + (errorMessage != null ? errorMessage : "")).toLowerCase();
+        return combined.contains("busy")
+                || combined.contains("overload")
+                || combined.contains("overloaded")
+                || combined.contains("high demand")
+                || combined.contains("resource exhausted");
     }
 
     /**

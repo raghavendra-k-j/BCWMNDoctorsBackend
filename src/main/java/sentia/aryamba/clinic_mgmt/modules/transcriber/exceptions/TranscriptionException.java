@@ -23,6 +23,7 @@ public class TranscriptionException extends AppException {
     public static final String API_KEY_INVALID = "API_KEY_INVALID";
     public static final String API_BAD_REQUEST = "API_BAD_REQUEST";
     public static final String API_PERMISSION_DENIED = "API_PERMISSION_DENIED";
+    public static final String API_SERVICE_BUSY = "API_SERVICE_BUSY";
     public static final String API_SERVER_ERROR = "API_SERVER_ERROR";
     public static final String UNEXPECTED_ERROR = "UNEXPECTED_ERROR";
 
