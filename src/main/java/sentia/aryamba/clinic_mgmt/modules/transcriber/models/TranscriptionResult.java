@@ -20,13 +20,17 @@ import lombok.Setter;
 public class TranscriptionResult {
 
     /**
-     * The extracted transcription text.
-     */
-    private String transcription;
-
-    /**
-     * If the transcription is valid JSON, this contains the parsed object.
-     * Null if transcription is plain text.
+     * Structured transcription data.
      */
     private JsonNode data;
+
+    /**
+     * True when the model reported silent, empty, noise-only, or unusable audio.
+     */
+    private boolean noVoiceDetected;
+
+    /**
+     * True when the audio contains speech but does not match the expected form/schema.
+     */
+    private boolean contentMismatch;
 }
