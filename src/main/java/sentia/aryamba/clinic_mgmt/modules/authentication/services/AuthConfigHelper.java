@@ -2,6 +2,7 @@ package sentia.aryamba.clinic_mgmt.modules.authentication.services;
 
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.modules.authentication.constants.AuthConfigKeys;
@@ -10,6 +11,7 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 
 import java.time.Duration;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Validated
@@ -91,9 +93,8 @@ public class AuthConfigHelper {
      */
     private int requirePositiveMinutes(int minutes, Long facilityId, String configKey) {
         if (minutes <= 0) {
-            throw new IllegalStateException(
-                    "Invalid session TTL minutes for facility " + facilityId + " and key " + configKey + ": " + minutes
-            );
+            log.warn("Invalid session TTL minutes for facility {} and key {}: {}. Falling back to 1 minute.", facilityId, configKey, minutes);
+            return 1;
         }
         return minutes;
     }

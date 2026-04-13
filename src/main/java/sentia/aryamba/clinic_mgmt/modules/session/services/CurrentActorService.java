@@ -1,18 +1,23 @@
 package sentia.aryamba.clinic_mgmt.modules.session.services;
 
+import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
+import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MIdentityAccess;
+import sentia.aryamba.clinic_mgmt.modules.authentication.services.AuthConfigHelper;
 import sentia.aryamba.clinic_mgmt.modules.authentication.services.AuthDtoBuilder;
 import sentia.aryamba.clinic_mgmt.modules.authentication.services.AuthTokenService;
+import sentia.aryamba.clinic_mgmt.modules.authentication.constants.AuthErrorCodes;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
+import sentia.aryamba.clinic_mgmt.modules.session.constants.LoginSessionConst;
 import sentia.aryamba.clinic_mgmt.modules.session.entities.LoginSessionEntity;
 import sentia.aryamba.clinic_mgmt.modules.session.models.*;
 import sentia.aryamba.clinic_mgmt.modules.session.repos.LoginSessionRepo;
@@ -20,8 +25,11 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.RoleEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.RoleRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Resolves the current authenticated actor (Staff or Patient) from HTTP requests or JWT tokens.
@@ -32,6 +40,7 @@ import java.time.LocalDateTime;
 public class CurrentActorService {
 
     private final AuthTokenService authTokenService;
+    private final AuthConfigHelper authConfigHelper;
     private final LoginSessionRepo sessionRepo;
     private final PatientRepo patientRepo;
     private final StaffRepo staffRepo;
@@ -199,14 +208,17 @@ public class CurrentActorService {
         LoginSessionEntity session = sessionRepo.findById(tokenDetails.getSessionId()).orElseThrow(() -> HttpException.unauthorized(ms.get(MIdentityAccess.session_invalid_title), ms.get(MIdentityAccess.session_not_found_detail)));
 
         if (Boolean.FALSE.equals(session.getIsActive()) || session.getLogoutAt() != null) {
-            // Provide specific message based on logout reason
-            String detailMessage = getLogoutReasonMessage(session.getLogoutReason());
-            throw HttpException.unauthorized(ms.get(MIdentityAccess.session_expired_title), detailMessage);
+            throw buildSessionTerminationException(tokenDetails, session.getLogoutReason());
         }
 
         LocalDateTime now = LocalDateTime.now();
         if (session.getExpiresAt() != null && !session.getExpiresAt().isAfter(now)) {
-            throw HttpException.unauthorized(ms.get(MIdentityAccess.session_expired_title), ms.get(MIdentityAccess.session_expired_detail));
+            throw buildSessionException(
+                    ms.get(MIdentityAccess.session_expired_title),
+                    ms.get(MIdentityAccess.session_expired_detail),
+                    AuthErrorCodes.SESSION_TIMEOUT,
+                    tokenDetails
+            );
         }
 
         if (StringUtils.isNotBlank(tokenDetails.getSessionSecretKey()) && !StringUtils.equals(tokenDetails.getSessionSecretKey(), session.getSecretKey())) {
@@ -225,20 +237,91 @@ public class CurrentActorService {
         return null;
     }
 
-    /**
-     * Returns an appropriate error message based on the logout reason.
-     *
-     * @param reason the logout reason from the session
-     * @return the appropriate user-facing error message
-     */
-    private String getLogoutReasonMessage(LogoutReason reason) {
-        if (reason == null) {
-            return ms.get(MIdentityAccess.session_inactive_detail);
+    private HttpException buildSessionTerminationException(AccessTokenDetails tokenDetails, LogoutReason reason) {
+        if (reason == LogoutReason.LOGGED_IN_ELSEWHERE) {
+            return buildSessionException(
+                    ms.get(MIdentityAccess.session_expired_title),
+                    ms.get(MIdentityAccess.session_logged_out_elsewhere_detail),
+                    AuthErrorCodes.SESSION_LOGGED_IN_ELSEWHERE,
+                    tokenDetails
+            );
         }
-        return switch (reason) {
-            case LOGGED_IN_ELSEWHERE -> ms.get(MIdentityAccess.session_logged_out_elsewhere_detail);
-            case USER_LOGOUT, SESSION_EXPIRED -> ms.get(MIdentityAccess.session_inactive_detail);
-        };
+
+        if (reason == LogoutReason.SESSION_EXPIRED) {
+            return buildSessionException(
+                    ms.get(MIdentityAccess.session_expired_title),
+                    ms.get(MIdentityAccess.session_expired_detail),
+                    AuthErrorCodes.SESSION_TIMEOUT,
+                    tokenDetails
+            );
+        }
+
+        return buildSessionException(
+                ms.get(MIdentityAccess.session_expired_title),
+                ms.get(MIdentityAccess.session_inactive_detail),
+                AuthErrorCodes.SESSION_ENDED,
+                tokenDetails
+        );
+    }
+
+    private HttpException buildSessionException(
+            String title,
+            String detail,
+            String errorCode,
+            AccessTokenDetails tokenDetails
+    ) {
+        HttpError error = HttpError.unauthorized(title, detail)
+                .withErrorCode(errorCode)
+                .withData(buildSessionErrorData(errorCode, tokenDetails));
+        return HttpException.fromError(error);
+    }
+
+    private Map<String, Object> buildSessionErrorData(String errorCode, AccessTokenDetails tokenDetails) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("reason", errorCode);
+
+        Integer timeoutMinutes = resolveSessionTimeoutMinutes(tokenDetails);
+        if (timeoutMinutes != null) {
+            data.put("timeoutMinutes", timeoutMinutes);
+        }
+
+        return data;
+    }
+
+    private Integer resolveSessionTimeoutMinutes(AccessTokenDetails tokenDetails) {
+        if (tokenDetails == null || tokenDetails.getFacilityId() == null || tokenDetails.getUserType() == null) {
+            return null;
+        }
+
+        try {
+            return authConfigHelper.getSessionTtlMinutes(tokenDetails.getFacilityId(), tokenDetails.getUserType());
+        } catch (RuntimeException ex) {
+            return null;
+        }
+    }
+
+    private AccessTokenDetails buildAccessTokenDetailsFromClaims(Claims claims) {
+        if (claims == null) {
+            return null;
+        }
+
+        try {
+            UserType userType = UserType.requireFromValue(claims.get(LoginSessionConst.CLAIM_USER_TYPE, String.class));
+            Long staffRoleId = UserType.STAFF.equals(userType)
+                    ? claims.get(LoginSessionConst.CLAIM_STAFF_ROLE_ID, Long.class)
+                    : null;
+
+            return new AccessTokenDetails(
+                    userType,
+                    claims.get(LoginSessionConst.CLAIM_FACILITY_ID, Long.class),
+                    claims.get(LoginSessionConst.CLAIM_USER_ID, String.class),
+                    claims.get(LoginSessionConst.CLAIM_SESSION_ID, Long.class),
+                    claims.get(LoginSessionConst.CLAIM_SESSION_SECRET, String.class),
+                    staffRoleId
+            );
+        } catch (RuntimeException ex) {
+            return null;
+        }
     }
 
     private CurrentStaff buildCurrentStaff(AccessTokenDetails tokenDetails, LoginSessionEntity session) {
@@ -323,10 +406,12 @@ public class CurrentActorService {
             while (rootCause.getCause() != null) {
                 rootCause = rootCause.getCause();
             }
-            if (rootCause instanceof ExpiredJwtException) {
-                throw HttpException.unauthorized(
+            if (rootCause instanceof ExpiredJwtException expiredJwtException) {
+                throw buildSessionException(
                         ms.get(MIdentityAccess.session_expired_title),
-                        ms.get(MIdentityAccess.session_expired_detail)
+                        ms.get(MIdentityAccess.session_expired_detail),
+                        AuthErrorCodes.SESSION_TIMEOUT,
+                        buildAccessTokenDetailsFromClaims(expiredJwtException.getClaims())
                 );
             }
         }
