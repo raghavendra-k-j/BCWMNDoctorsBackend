@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FilenameUtils;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import sentia.aryamba.clinic_mgmt.config.TranscriptionConfig;
@@ -146,8 +147,14 @@ public class TranscriptionService {
         // Validate file is provided
         if (audioFile == null || audioFile.isEmpty()) {
             throw HttpException.badRequest(
-                    ms.get(MTranscriber.transcription_failed_title),
+                    ms.get(MTranscriber.audio_file_required_title),
                     ms.get(MTranscriber.audio_file_required_detail));
+        }
+
+        if (inputPrompt == null || inputPrompt.isBlank()) {
+            throw HttpException.badRequest(
+                    ms.get(MTranscriber.prompt_required_title),
+                    ms.get(MTranscriber.prompt_required_detail));
         }
 
         // Validate file size
@@ -176,7 +183,7 @@ public class TranscriptionService {
         File savedFile = saveAudioFile(audioFile);
         if (savedFile == null) {
             throw HttpException.badRequest(
-                    ms.get(MTranscriber.transcription_failed_title),
+                    ms.get(MTranscriber.audio_read_error_title),
                     ms.get(MTranscriber.audio_read_error_detail));
         }
         logEntity.setAudioFilePath(savedFile.getAbsolutePath());
@@ -354,11 +361,11 @@ public class TranscriptionService {
 
         if (TranscriptionException.AUDIO_FILE_REQUIRED.equals(errorCode)) {
             return HttpException.badRequest(
-                    ms.get(MTranscriber.transcription_failed_title),
+                    ms.get(MTranscriber.audio_file_required_title),
                     ms.get(MTranscriber.audio_file_required_detail));
         } else if (TranscriptionException.USER_PROMPT_REQUIRED.equals(errorCode)) {
             return HttpException.badRequest(
-                    ms.get(MTranscriber.transcription_failed_title),
+                    ms.get(MTranscriber.prompt_required_title),
                     ms.get(MTranscriber.prompt_required_detail));
         } else if (TranscriptionException.UNSUPPORTED_AUDIO_FORMAT.equals(errorCode)) {
             String allowed = String.join(", ", transcriptionConfig.getAllowedExtensions());
@@ -367,11 +374,11 @@ public class TranscriptionService {
                     ms.get(MTranscriber.unsupported_format_detail, "unknown", allowed));
         } else if (TranscriptionException.AUDIO_FILE_READ_ERROR.equals(errorCode)) {
             return HttpException.badRequest(
-                    ms.get(MTranscriber.transcription_failed_title),
+                    ms.get(MTranscriber.audio_read_error_title),
                     ms.get(MTranscriber.audio_read_error_detail));
         } else if (TranscriptionException.API_CALL_FAILED.equals(errorCode)) {
             return HttpException.badRequest(
-                    ms.get(MTranscriber.transcription_failed_title),
+                    ms.get(MTranscriber.api_call_failed_title),
                     ms.get(MTranscriber.api_call_failed_detail));
         } else if (TranscriptionException.API_KEY_INVALID.equals(errorCode)) {
             return HttpException.badRequest(
@@ -385,19 +392,28 @@ public class TranscriptionService {
             return HttpException.badRequest(
                     ms.get(MTranscriber.api_permission_denied_title),
                     ms.get(MTranscriber.api_permission_denied_detail));
+        } else if (TranscriptionException.API_SERVICE_BUSY.equals(errorCode)) {
+            return HttpException.fromError(HttpError.custom(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    ms.get(MTranscriber.api_service_busy_title),
+                    ms.get(MTranscriber.api_service_busy_detail)
+            ).withErrorCode(errorCode));
         } else if (TranscriptionException.API_SERVER_ERROR.equals(errorCode)) {
-            return HttpException.badRequest(
+            return HttpException.fromError(HttpError.custom(
+                    HttpStatus.SERVICE_UNAVAILABLE,
                     ms.get(MTranscriber.api_server_error_title),
-                    ms.get(MTranscriber.api_server_error_detail));
+                    ms.get(MTranscriber.api_server_error_detail)
+            ).withErrorCode(errorCode));
         } else if (TranscriptionException.API_RESPONSE_PARSE_ERROR.equals(errorCode)) {
             return HttpException.badRequest(
-                    ms.get(MTranscriber.transcription_failed_title),
+                    ms.get(MTranscriber.api_response_error_title),
                     ms.get(MTranscriber.api_response_error_detail));
         } else if (TranscriptionException.API_RATE_LIMIT_EXCEEDED.equals(errorCode)) {
             // Return 429 Too Many Requests for rate limit exceeded
             return HttpException.fromError(HttpError.tooManyRequests(
                     ms.get(MTranscriber.rate_limit_exceeded_title),
-                    ms.get(MTranscriber.rate_limit_exceeded_detail)));
+                    ms.get(MTranscriber.rate_limit_exceeded_detail)
+            ).withErrorCode(errorCode));
         } else if (TranscriptionException.API_RESPONSE_JSON_PARSE_ERROR.equals(errorCode)) {
             return HttpException.badRequest(
                     ms.get(MTranscriber.json_parse_error_title),
