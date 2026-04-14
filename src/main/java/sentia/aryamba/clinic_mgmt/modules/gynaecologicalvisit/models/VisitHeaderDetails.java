@@ -1,5 +1,6 @@
 package sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models;
 
+import jakarta.persistence.Transient;
 import lombok.*;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.entity.GynaecologyEntity;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.entity.VisitHeaderEntity;
@@ -27,6 +28,9 @@ public class VisitHeaderDetails {
     private String doctorPrivateNotes;
     private String followUpMode;
     private String followUpInstructions;
+    private String doctorName;
+    private String branchName;
+    private String doctorSignature;
 
     public static VisitHeaderDetails toDetails(VisitHeaderEntity entity) {
         if (entity == null) return null;
@@ -47,6 +51,9 @@ public class VisitHeaderDetails {
                 .doctorPrivateNotes(entity.getDoctorPrivateNotes())
                 .followUpMode(entity.getFollowUpMode())
                 .followUpInstructions(entity.getFollowUpInstruction())
+                .doctorName(entity.getDoctorName())
+                .doctorSignature(entity.getDoctorSignature())
+                .branchName(entity.getBranchName())
 
 
                 .build();
