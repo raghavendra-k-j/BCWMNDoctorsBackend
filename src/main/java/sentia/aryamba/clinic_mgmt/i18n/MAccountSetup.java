@@ -47,7 +47,8 @@ public enum MAccountSetup implements Msg {
     common_account_setup_invalid_verification_identifier_detail("Check the {0} and try again."),
 
     common_account_setup_incorrect_otp_title("That code is not correct"),
-    common_account_setup_incorrect_otp_detail("Check the code and try again. %s"),
+    common_account_setup_incorrect_otp_detail("Check the code and try again. {{remainingAttempts}} attempts remaining."),
+    common_account_setup_incorrect_otp_detail_singular("Check the code and try again. 1 attempt remaining."),
 
     common_account_setup_otp_code_expired_title("This code has expired"),
     common_account_setup_otp_code_expired_detail("Request a new verification code and try again."),

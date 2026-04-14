@@ -65,22 +65,22 @@ public class AccountSetupConfigHelper {
 
     /** Returns whether staff may replace an existing secondary email during setup. */
     public boolean getStaffSecondaryEmailEditAllowed(@NotNull Long facilityId) {
-        return configService.getBooleanValue(facilityId, AccountSetupKeys.STAFF_SECONDARY_EMAIL_EDIT_ALLOWED).orElse(true);
+        return configService.getBooleanValue(facilityId, AccountSetupKeys.STAFF_SECONDARY_EMAIL_EDIT_ALLOWED).orElse(false);
     }
 
     /** Returns whether staff may replace an existing secondary phone during setup. */
     public boolean getStaffSecondaryPhoneEditAllowed(@NotNull Long facilityId) {
-        return configService.getBooleanValue(facilityId, AccountSetupKeys.STAFF_SECONDARY_PHONE_EDIT_ALLOWED).orElse(true);
+        return configService.getBooleanValue(facilityId, AccountSetupKeys.STAFF_SECONDARY_PHONE_EDIT_ALLOWED).orElse(false);
     }
 
     /** Returns whether patients may replace an existing secondary email during setup. */
     public boolean getPatientSecondaryEmailEditAllowed(@NotNull Long facilityId) {
-        return configService.getBooleanValue(facilityId, AccountSetupKeys.PATIENT_SECONDARY_EMAIL_EDIT_ALLOWED).orElse(true);
+        return configService.getBooleanValue(facilityId, AccountSetupKeys.PATIENT_SECONDARY_EMAIL_EDIT_ALLOWED).orElse(false);
     }
 
     /** Returns whether patients may replace an existing secondary phone during setup. */
     public boolean getPatientSecondaryPhoneEditAllowed(@NotNull Long facilityId) {
-        return configService.getBooleanValue(facilityId, AccountSetupKeys.PATIENT_SECONDARY_PHONE_EDIT_ALLOWED).orElse(true);
+        return configService.getBooleanValue(facilityId, AccountSetupKeys.PATIENT_SECONDARY_PHONE_EDIT_ALLOWED).orElse(false);
     }
 
     /** Returns the resend cooldown applied to OTP resend requests. */

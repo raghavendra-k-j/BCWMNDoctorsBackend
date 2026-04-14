@@ -172,10 +172,13 @@ public class AccountSetupBffService {
             accountSetupStateRes.setAccountSetupState(res);
             return accountSetupStateRes;
         } catch (IncorrectOtpException e) {
+            String detailMsg = e.getRemainingAttempts() == 1
+                    ? ms.get(MAccountSetup.common_account_setup_incorrect_otp_detail_singular)
+                    : ms.get(MAccountSetup.common_account_setup_incorrect_otp_detail)
+                            .replace("{{remainingAttempts}}", String.valueOf(e.getRemainingAttempts()));
             throw HttpException.fromError(HttpError.badRequest(
                     ms.get(MAccountSetup.common_account_setup_incorrect_otp_title),
-                    String.format(ms.get(MAccountSetup.common_account_setup_incorrect_otp_detail),
-                            e.getRemainingAttempts() == 1 ? "1 attempt remaining." : e.getRemainingAttempts() + " attempts remaining.")
+                    detailMsg
             ).withCause(e));
         } catch (OtpCodeExpiredException e) {
             throw HttpException.fromError(HttpError.badRequest(
