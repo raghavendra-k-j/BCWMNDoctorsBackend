@@ -126,7 +126,7 @@ public class GynaecologyEntity  extends AuditableEntity
     @Column(name = DBConstants.BasicDateColumns.CREATED_DATE)
     private LocalDateTime createdAt;
 
-    @Column(name = DBConstants.BasicDateColumns.CREATED_BY)
+    @Column(name = DBConstants.BasicDateColumns.UPDATED_BY)
     private Long updatedBy;
 
     @Column(name = DBConstants.BasicDateColumns.CREATED_DATE)

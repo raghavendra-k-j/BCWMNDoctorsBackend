@@ -16,9 +16,7 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptVisitPersist
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.context.GynaecologyVisitUpsertContext;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.entity.*;
-import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models.CompleteGynaecologyVisitDetails;
-import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models.DiagnosisDetails;
-import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models.GynaecologyVisitUpsertReq;
+import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models.*;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.repository.*;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
@@ -45,7 +43,6 @@ import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.services.QueryPatien
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -336,9 +333,9 @@ public class GynaecologyVisitUpsertService {
 
         CompleteGynaecologyVisitDetails completeVisitDetailsDTO = new CompleteGynaecologyVisitDetails();
         completeVisitDetailsDTO.setVisitHeaderEntity(visit);
-        completeVisitDetailsDTO.setGynaecologyEntity(gynecology);
+        completeVisitDetailsDTO.setGynaecologyDetails(GynaecologyDetails.toDetails(gynecology));
         completeVisitDetailsDTO.setMedicalHistoryByCategory(queryMedicalHistory(visit, actor));
-        completeVisitDetailsDTO.setExaminationEntity(examination);
+        completeVisitDetailsDTO.setExaminationDetails(ExaminationDetails.toDetails(examination));
         completeVisitDetailsDTO.setDiagnosisEntityList(diagnosisEntityList);
 
         // if (ctx.isUpdate())

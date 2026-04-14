@@ -1,6 +1,8 @@
 package sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models;
 
 import lombok.*;
+import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.entity.GynaecologyEntity;
+import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.entity.VisitHeaderEntity;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -25,4 +27,28 @@ public class VisitHeaderDetails {
     private String doctorPrivateNotes;
     private String followUpMode;
     private String followUpInstructions;
+
+    public static VisitHeaderDetails toDetails(VisitHeaderEntity entity) {
+        if (entity == null) return null;
+
+        return VisitHeaderDetails.builder()
+                .visitHeaderId(entity.getVisitHeaderId())
+                .patientId(entity.getPatientId())
+                .visitId(entity.getVisitId())
+                .parentVisitId(entity.getParentVisitId())
+
+                .visitType(entity.getVisitType())
+                .visitDate(entity.getVisitDate())
+                .visitTime(
+                        entity.getVisitTime())
+                .advice(entity.getAdvice())
+                .followUpDate(entity.getFollowUpDate())
+
+                .doctorPrivateNotes(entity.getDoctorPrivateNotes())
+                .followUpMode(entity.getFollowUpMode())
+                .followUpInstructions(entity.getFollowUpInstruction())
+
+
+                .build();
+    }
 }

@@ -19,11 +19,11 @@ import java.util.Map;
 @NoArgsConstructor
 public class CompleteGynaecologyVisitDetails {
 
-    VisitHeaderEntity visitHeaderEntity;
+    VisitHeaderDetails visitHeaderEntity;
     List<DiagnosisEntity> diagnosisEntityList;
     List<DiagnosisFollowupEntity> diagnosisFollowupEntityList;
-    ExaminationEntity examinationEntity;
-    GynaecologyEntity gynaecologyEntity;
+    ExaminationDetails examinationDetails;
+    GynaecologyDetails gynaecologyDetails;
     Map<MedHistoryCategory, List<PatientMedHistoryItem>> medicalHistoryByCategory;
     List<PrescriptionDetailsEntity> prescriptionDetailsEntities;
     List<InvestigationHistoryEntity> investigationHistoryEntity;
