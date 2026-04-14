@@ -16,6 +16,7 @@ import sentia.aryamba.clinic_mgmt.i18n.MApptMgmt;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.MeetingParticipantEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.AddMeetingParticipantReq;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.MeetingParticipantInfo;
+import sentia.aryamba.clinic_mgmt.modules.appointments.models.PresenceLocation;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptMeetingRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.MeetingParticipantRepo;
@@ -88,7 +89,8 @@ public class MeetingParticipantsService {
                 participant.getGuestName(),
                 participant.getPassword(),
                 participant.getUserType(),
-                null
+                null,
+                PresenceLocation.OFFLINE
         );
     }
 

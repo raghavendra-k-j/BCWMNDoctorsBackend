@@ -55,11 +55,6 @@ public enum MIdentityAccess implements Msg {
     //#endregion
 
 
-    //#region Onboarding Status
-    get_onboarding_status_failed_title("Unable to Retrieve Onboarding Status"),
-    //#endregion
-
-
     //#region Password Reset
     password_reset_initiate_failed_title("Unable to Send OTP"),
     password_reset_resend_failed_title("Unable to Resend OTP"),

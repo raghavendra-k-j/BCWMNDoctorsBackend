@@ -17,6 +17,7 @@ import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.VisitCategory
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.PatientMedHistoryUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.QueryPatientMedHistoryReq;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.services.PatientMedHistoryPersistApi;
+import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.services.PatientDrugAllergiesApi;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.services.QueryPatientMedHistoryApi;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.services.VisitCategoryMedHistorySummaryApi;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.services.VisitPrescriptionSummaryApi;
@@ -39,6 +40,7 @@ public class PatientMedHistoryController {
 
     private final CurrentActorService currentActorService;
     private final PatientMedHistoryPersistApi patientMedHistoryPersistApi;
+    private final PatientDrugAllergiesApi patientDrugAllergiesApi;
     private final QueryPatientMedHistoryApi queryPatientMedHistoryApi;
     private final VisitCategoryMedHistorySummaryApi visitCategoryMedHistorySummaryApi;
     private final VisitPrescriptionSummaryApi visitPrescriptionSummaryApi;
@@ -120,6 +122,22 @@ public class PatientMedHistoryController {
     ) {
         currentActorService.requireStaffFromRequest(request);
         List<VisitPrescriptionSummary> result = visitPrescriptionSummaryApi.queryPrescriptionSummary(patientId, excludeVisitId);
+        return ResponseEntity.ok(result);
+    }
+    //#endregion
+
+    //#region Drug Allergies
+    @GetMapping("/drug-allergies/{patientId}")
+    @Operation(summary = "Get deduplicated formatted patient drug allergies across obstetrics and the latest gynae visit snapshot")
+    public ResponseEntity<List<String>> getDrugAllergies(
+            HttpServletRequest request,
+            @PathVariable String patientId
+    ) {
+        CurrentStaff staff = currentActorService.requireStaffFromRequest(request);
+        List<String> result = patientDrugAllergiesApi.getPatientDrugAllergies(
+                staff.getFacilityId(),
+                patientId
+        );
         return ResponseEntity.ok(result);
     }
     //#endregion

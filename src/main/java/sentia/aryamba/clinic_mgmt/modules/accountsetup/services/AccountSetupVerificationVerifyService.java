@@ -34,6 +34,7 @@ public class AccountSetupVerificationVerifyService {
     private final OtpSessionRepo otpSessionRepo;
     private final OtpCodeRepo otpCodeRepo;
     private final AccountSetupConfigHelper accountSetupConfigHelper;
+    private final AccountSetupOtpAttemptService accountSetupOtpAttemptService;
     private final EntityManager entityManager;
     private final OtpGenerator otpGenerator;
 
@@ -157,22 +158,14 @@ public class AccountSetupVerificationVerifyService {
 
         // Use centralized OTP verification (handles test OTP internally)
         if (!otpGenerator.verifyOtpWithTestSupport(submittedValue, storedValue)) {
-            // Increment retry count
-            int currentRetries = session.getRetryCount() != null ? session.getRetryCount() : 0;
-            session.setRetryCount(currentRetries + 1);
-            otpSessionRepo.save(session);
+            AccountSetupOtpAttemptService.FailedOtpAttemptRes failedAttemptRes =
+                    accountSetupOtpAttemptService.recordFailedAttempt(session.getOtpSessionId(), facilityId);
 
-            // Re-enforce limit after increment to correctly expire session if last attempt was just used
-            int maxRetries = accountSetupConfigHelper.getOtpMaxRetryAttempts(facilityId);
-            int remaining = maxRetries - session.getRetryCount();
-
-            if (remaining <= 0) {
-                session.setStatus(OtpSessionStatus.EXPIRED);
-                otpSessionRepo.save(session);
+            if (failedAttemptRes.retryLimitExceeded()) {
                 throw new OtpRetryLimitExceededException();
-            } else {
-                throw new IncorrectOtpException(remaining);
             }
+
+            throw new IncorrectOtpException(failedAttemptRes.remainingAttempts());
         }
     }
 

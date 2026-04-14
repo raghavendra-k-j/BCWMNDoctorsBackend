@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -33,6 +34,7 @@ public class StaffUpsertReq {
 
     @NotBlank
     @TrimmedSize(min = EntityConst.USERNAME_MIN_LEN, max = EntityConst.USERNAME_MAX_LEN)
+    @Pattern(regexp = "^[a-z0-9_]+$", message = "Username can only contain lowercase letters, numbers, and underscores")
     private String username;
 
     @NotBlank
@@ -47,6 +49,7 @@ public class StaffUpsertReq {
     @TrimmedSize(min = EntityConst.EMAIL_MIN_LEN, max = EntityConst.EMAIL_MAX_LEN)
     private String email;
 
+    @NotBlank
     @TrimmedSize(min = EntityConst.PHONE_MIN_LEN, max = EntityConst.PHONE_MAX_LEN)
     private String phone;
 
@@ -54,10 +57,6 @@ public class StaffUpsertReq {
     private Gender gender;
 
     private Boolean showProfilePicture;
-
-    // Password only applied if non-blank on update; required on create
-    @TrimmedSize(min = EntityConst.PASSWORD_MIN_LEN, max = EntityConst.PASSWORD_MAX_LEN)
-    private String password;
 
     @Valid
     private DoctorDetails doctorDetails;

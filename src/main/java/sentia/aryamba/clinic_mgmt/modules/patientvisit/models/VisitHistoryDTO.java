@@ -21,7 +21,7 @@ public class VisitHistoryDTO {
     private LocalDate visitDate;
     private LocalTime visitTime;
     private String patientStatus;
-    private Integer appointmentId;
+    private Long appointmentId;
     private String patientId;
     private Integer pregnancyId;
     private Long doctorId;

@@ -3,16 +3,11 @@ package sentia.aryamba.clinic_mgmt.modules.session.services;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.AspectRatio;
-import sentia.aryamba.clinic_mgmt.modules.commons.models.ConsentDocument;
-import sentia.aryamba.clinic_mgmt.modules.commons.models.PhoneOtpChannel;
-import sentia.aryamba.clinic_mgmt.modules.commons.services.AppLinkService;
 import sentia.aryamba.clinic_mgmt.modules.configmgmt.services.ConfigService;
 import sentia.aryamba.clinic_mgmt.modules.session.constants.IDAKeys;
-import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 import sentia.aryamba.clinic_mgmt.modules.verification.models.VerificationBackoffPolicy;
 import sentia.aryamba.clinic_mgmt.modules.verification.models.VerificationRateLimitPolicy;
 
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -25,145 +20,11 @@ import java.util.Optional;
 public class IDAConfigHelper {
 
     private final ConfigService configService;
-    private final AppLinkService appLinkService;
-
-
-    //#region OTP Length Configurations
-    public int getEmailOtpLength(Long facilityId) {
-        return configService.getIntegerValue(facilityId, IDAKeys.EMAIL_OTP_LENGTH, 6);
-    }
-
-    public int getPhoneOtpLength(Long facilityId) {
-        return configService.getIntegerValue(facilityId, IDAKeys.PHONE_OTP_LENGTH, 6);
-    }
-    //#endregion
-
-
-    //#region Staff Email Verification Configurations
-    public boolean isStaffEmailVerificationEnabled(Long facilityId) {
-        return configService.getBooleanValue(facilityId, IDAKeys.STAFF_EMAIL_VERIFICATION_ENABLED, true);
-    }
-
-    public boolean isStaffEmailVerificationRequired(Long facilityId) {
-        return configService.getBooleanValue(facilityId, IDAKeys.STAFF_EMAIL_VERIFICATION_REQUIRED, false);
-    }
-    //#endregion
-
-
-    //#region Patient Email Verification Configurations
-    public boolean isPatientEmailVerificationEnabled(Long facilityId) {
-        return configService.getBooleanValue(facilityId, IDAKeys.PATIENT_EMAIL_VERIFICATION_ENABLED, true);
-    }
-
-    public boolean isPatientEmailVerificationRequired(Long facilityId) {
-        return configService.getBooleanValue(facilityId, IDAKeys.PATIENT_EMAIL_VERIFICATION_REQUIRED, false);
-    }
-    //#endregion
-
-
-    //#region Staff Phone Verification Configurations
-    public boolean isStaffPhoneVerificationEnabled(Long facilityId) {
-        return configService.getBooleanValue(facilityId, IDAKeys.STAFF_PHONE_VERIFICATION_ENABLED, false);
-    }
-
-    public boolean isStaffPhoneVerificationRequired(Long facilityId) {
-        return configService.getBooleanValue(facilityId, IDAKeys.STAFF_PHONE_VERIFICATION_REQUIRED, false);
-    }
-
-    public PhoneOtpChannel getStaffPhoneVerificationDefaultOtpChannel(Long facilityId) {
-        return getPhoneOtpChannel(facilityId, IDAKeys.STAFF_PHONE_VERIFICATION_DEFAULT_OTP_CHANNEL);
-    }
-
-    public List<PhoneOtpChannel> getStaffPhoneVerificationOtpChannels(Long facilityId) {
-        return getPhoneOtpChannels(facilityId, IDAKeys.STAFF_PHONE_VERIFICATION_OTP_CHANNELS);
-    }
-    //#endregion
-
-
-    //#region Patient Phone Verification Configurations
-    public boolean isPatientPhoneVerificationEnabled(Long facilityId) {
-        return configService.getBooleanValue(facilityId, IDAKeys.PATIENT_PHONE_VERIFICATION_ENABLED, true);
-    }
-
-    public boolean isPatientPhoneVerificationRequired(Long facilityId) {
-        return configService.getBooleanValue(facilityId, IDAKeys.PATIENT_PHONE_VERIFICATION_REQUIRED, false);
-    }
-
-    public PhoneOtpChannel getPatientPhoneVerificationDefaultOtpChannel(Long facilityId) {
-        return getPhoneOtpChannel(facilityId, IDAKeys.PATIENT_PHONE_VERIFICATION_DEFAULT_OTP_CHANNEL);
-    }
-
-    public List<PhoneOtpChannel> getPatientPhoneVerificationOtpChannels(Long facilityId) {
-        return getPhoneOtpChannels(facilityId, IDAKeys.PATIENT_PHONE_VERIFICATION_OTP_CHANNELS);
-    }
-    //#endregion
-
-
-    //#region ConsentDocument Document URL Configurations
-    public ConsentDocument getStaffConsentDocument(Long facilityId) {
-        return getConsentDocument(facilityId, IDAKeys.STAFF_CONSENT_DOCUMENT, UserType.STAFF);
-    }
-
-    public ConsentDocument getPatientConsentDocument(Long facilityId) {
-        return getConsentDocument(facilityId, IDAKeys.PATIENT_CONSENT_DOCUMENT, UserType.PATIENT);
-    }
-    //#endregion
-
-
-    //#region Profile Picture and Document Configurations
-    public long getPatientProfilePictureMaxFileSizeBytes(Long facilityId) {
-        return configService.getLongValue(facilityId, IDAKeys.PATIENT_PROFILE_PICTURE_MAX_FILE_SIZE_BYTES, 5242880L); // 5MB default
-    }
-
-    public long getStaffProfilePictureMaxFileSizeBytes(Long facilityId) {
-        return configService.getLongValue(facilityId, IDAKeys.STAFF_PROFILE_PICTURE_MAX_FILE_SIZE_BYTES, 5242880L); // 5MB default
-    }
-
-    public long getDoctorCertificateMaxFileSizeBytes(Long facilityId) {
-        return configService.getLongValue(facilityId, IDAKeys.DOCTOR_CERTIFICATE_MAX_FILE_SIZE_BYTES, 10485760L); // 10MB default
-    }
-
-    public long getDoctorSignatureMaxFileSizeBytes(Long facilityId) {
-        return configService.getLongValue(facilityId, IDAKeys.DOCTOR_SIGNATURE_MAX_FILE_SIZE_BYTES, 2097152L); // 2MB default
-    }
 
     public AspectRatio getDoctorSignatureAspectRatio(Long facilityId) {
         var aspectRatio = getAspectRatio(facilityId, IDAKeys.DOCTOR_SIGNATURE_ASPECT_RATIO);
         return aspectRatio != null ? aspectRatio : new AspectRatio(3.0, 1.0);
     }
-    //#endregion
-
-
-    //#region Doctor Profile Setup Configurations
-    public boolean isDoctorProfileSetupEnabled(Long facilityId) {
-        return configService.getBooleanValue(facilityId, IDAKeys.DOCTOR_PROFILE_SETUP_ENABLED, true);
-    }
-
-    public boolean isDoctorProfileSetupRequired(Long facilityId) {
-        return configService.getBooleanValue(facilityId, IDAKeys.DOCTOR_PROFILE_SETUP_REQUIRED, true);
-    }
-
-    public boolean isDoctorProfileSetupCertificateRequired(Long facilityId) {
-        return configService.getBooleanValue(facilityId, IDAKeys.DOCTOR_PROFILE_SETUP_CERTIFICATE_REQUIRED, true);
-    }
-
-    public boolean isDoctorProfileSetupSignatureRequired(Long facilityId) {
-        return configService.getBooleanValue(facilityId, IDAKeys.DOCTOR_PROFILE_SETUP_SIGNATURE_REQUIRED, true);
-    }
-    //#endregion
-
-
-    //#region Token Configuration
-
-    public int getInitAccountSetupTokenExpiryMinutes(Long facilityId) {
-        return configService.getIntegerValue(facilityId, IDAKeys.INIT_ACCOUNT_SETUP_TOKEN_EXPIRY_MINS, 1440); // 24 hours default
-    }
-
-    public int getResetPasswordTokenExpiryMinutes(Long facilityId) {
-        return configService.getIntegerValue(facilityId, IDAKeys.RESET_PASSWORD_TOKEN_EXPIRY_MINS, 30);
-    }
-
-    //#endregion
 
 
     //#region Email Verification Configurations
@@ -209,8 +70,6 @@ public class IDAConfigHelper {
     //#endregion
 
 
-    //#region Phone Verification Configuration
-
     public int getPhoneVerificationSessionExpiryMinutes(Long facilityId) {
         return configService.getIntegerValue(facilityId, IDAKeys.PHONE_VERIFICATION_SESSION_EXPIRY_MINS).orElse(20);
     }
@@ -250,37 +109,6 @@ public class IDAConfigHelper {
         int exponentialMaxSeconds = ConfigService.parseIntOrDefault(map.get("exponentialMaxSeconds"), 86400);
         return new VerificationBackoffPolicy(fixedAttempts, fixedIntervalSeconds, exponentialBaseSeconds, exponentialMaxSeconds);
     }
-    //#endregion
-
-
-    //#region Private Helper Methods
-
-    private PhoneOtpChannel getPhoneOtpChannel(Long facilityId, String configKey) {
-        String channelStr = configService.getStringValue(facilityId, configKey, null);
-        return channelStr != null ? PhoneOtpChannel.valueOf(channelStr) : PhoneOtpChannel.SMS;
-    }
-
-    private List<PhoneOtpChannel> getPhoneOtpChannels(Long facilityId, String configKey) {
-        var channelsStr = configService.getList(facilityId, configKey);
-        if (channelsStr.isEmpty()) {
-            return List.of(PhoneOtpChannel.SMS, PhoneOtpChannel.WHATSAPP);
-        }
-        return channelsStr.stream().map(channel -> PhoneOtpChannel.requireFromValue(String.valueOf(channel))).toList();
-    }
-
-    private ConsentDocument getConsentDocument(Long facilityId, String configKey, UserType userType) {
-        Optional<Map<String, Object>> optionalMap = configService.getMap(facilityId, configKey);
-        if (optionalMap.isEmpty()) {
-            return new ConsentDocument(appLinkService.getConsentDocumentUrl(facilityId, userType), 1);
-        }
-        Map<String, Object> consentDocumentMap = optionalMap.get();
-        String url = (String) consentDocumentMap.get("url");
-        Integer version = consentDocumentMap.get("version") != null ? Integer.parseInt(consentDocumentMap.get("version").toString()) : null;
-        if (url == null || version == null) {
-            return new ConsentDocument(appLinkService.getConsentDocumentUrl(facilityId, userType), 1);
-        }
-        return new ConsentDocument(url, version);
-    }
 
     private AspectRatio getAspectRatio(Long facilityId, String configKey) {
         Optional<Map<String, Object>> optionalMap = configService.getMap(facilityId, configKey);
@@ -295,5 +123,4 @@ public class IDAConfigHelper {
         }
         return new AspectRatio(width, height);
     }
-    //#endregion
 }

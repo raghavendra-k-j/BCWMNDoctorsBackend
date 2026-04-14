@@ -56,6 +56,14 @@ public class AppApptConfig {
     private boolean requireParticipantsJoined;
 
     /**
+     * Whether to block saving a visit when it is linked to an online appointment
+     * and the patient has not attended the online meeting.
+     * Default: true.
+     */
+    @Value("${appointment.visit.restrict-saving-if-patient-not-joined:true}")
+    private boolean restrictSavingVisitIfPatientNotJoined;
+
+    /**
      * Whether to block appointment modifications (cancel/reschedule) when meeting is live for staff.
      * Default: true (validation enabled)
      */

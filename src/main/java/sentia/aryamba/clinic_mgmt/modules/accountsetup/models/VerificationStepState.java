@@ -9,7 +9,7 @@ import sentia.aryamba.clinic_mgmt.modules.otpsession.models.OtpSessionData;
 /**
  * Current verification-state payload for primary/secondary verification steps.
  * Carries mode, masked identifier, otp session metadata, must-verify flag,
- * and skip status.
+ * and whether the identifier can be edited before OTP initiation.
  */
 @Getter
 @Setter
@@ -40,5 +40,10 @@ public class VerificationStepState {
      * For secondary verification step, this can be true or false based on the account setup configuration and user type.
      */
     private boolean mustVerify;
+
+    /**
+     * Indicates whether the client may edit the identifier used for this verification step.
+     */
+    private boolean canEditIdentifier;
 
 }

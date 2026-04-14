@@ -5,6 +5,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.LocalDateTime;
+
 /** Represents the setup state of a doctor profile. */
 @AllArgsConstructor
 @NoArgsConstructor
@@ -13,4 +15,5 @@ import lombok.Setter;
 public class DoctorProfileSetupState {
     private Boolean isCompleted;
     private Boolean isSkipped;
+    private LocalDateTime skippedAt;
 }

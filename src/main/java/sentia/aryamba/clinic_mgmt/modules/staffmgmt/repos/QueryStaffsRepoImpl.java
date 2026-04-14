@@ -41,6 +41,7 @@ public class QueryStaffsRepoImpl implements QueryStaffsRepo {
                 s.phone,
                 s.profilePictureUrl,
                 r.name,
+                r.isSuperAdmin,
                 s.isActive,
                 s.accountSetupCompleted,
                 d.speciality,

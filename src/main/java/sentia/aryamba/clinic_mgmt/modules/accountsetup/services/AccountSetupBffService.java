@@ -14,6 +14,8 @@ import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.*;
 import sentia.aryamba.clinic_mgmt.modules.authentication.services.AuthHelperService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.RequestMetadata;
 
+import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.Map;
 
 /**
@@ -54,23 +56,20 @@ public class AccountSetupBffService {
                     ms.get(MAccountSetup.common_account_setup_user_not_found_detail)
             ).withCause(e));
         } catch (AccountSetupAlreadyCompletedException e) {
-            throw HttpException.fromError(HttpError.conflict(
-                    ms.get(MAccountSetup.common_account_setup_already_completed_title),
-                    ms.get(MAccountSetup.common_account_setup_already_completed_detail)
-            ).withErrorCode(MAccountSetup.ERR_CODE_ACCOUNT_SETUP_ALREADY_COMPLETED)
-                    .withData(Map.of("userType", e.getUserType()))
-                    .withCause(e));
+            throw buildAlreadyCompletedHttpException(e);
         } catch (AccountSetupEntityNotFoundException e) {
             throw HttpException.fromError(HttpError.notFound(
                     ms.get(MAccountSetup.common_account_setup_account_not_found_title),
                     ms.get(MAccountSetup.common_account_setup_account_not_found_detail)
             ).withCause(e));
         } catch (AccountSetupEntityExpiredException e) {
-            throw HttpException.fromError(HttpError.badRequest(
-                    ms.get(MAccountSetup.common_account_setup_token_expired_title),
-                    ms.get(MAccountSetup.common_account_setup_token_expired_detail)
-            ).withErrorCode(MAccountSetup.ERR_CODE_ACCOUNT_SETUP_TOKEN_EXPIRED)
-                    .withData(Map.of("userType", e.getUserType()))
+            throw buildExpiredPageHttpException(e);
+        } catch (AccountSetupRateLimitExceededException e) {
+            throw HttpException.fromError(HttpError.tooManyRequests(
+                    ms.get(MAccountSetup.common_account_setup_rate_limited_title),
+                    ms.get(MAccountSetup.common_account_setup_rate_limited_detail)
+            ).withErrorCode(MAccountSetup.ERR_CODE_ACCOUNT_SETUP_RATE_LIMITED)
+                    .withData(buildRateLimitData(e))
                     .withCause(e));
         } catch (AccountSetupException e) {
             throw HttpException.fromError(HttpError.badRequest(
@@ -94,28 +93,25 @@ public class AccountSetupBffService {
             accountSetupStateRes.setAccountSetupState(res);
             return accountSetupStateRes;
         } catch (AccountSetupStepNotMatchException e) {
-            throw HttpException.fromError(HttpError.badRequest(
-                    ms.get(MAccountSetup.common_account_setup_step_mismatch_title),
-                    ms.get(MAccountSetup.common_account_setup_step_mismatch_detail)
-            ).withCause(e));
+            throw buildOutdatedPageHttpException(e);
         } catch (AccountSetupEntityNotFoundException e) {
-            throw HttpException.fromError(HttpError.notFound(
-                    ms.get(MAccountSetup.common_account_setup_account_not_found_title),
-                    ms.get(MAccountSetup.common_account_setup_account_not_found_detail)
-            ).withCause(e));
+            throw buildPageInactiveHttpException(e);
         } catch (AccountSetupEntityExpiredException e) {
-            throw HttpException.fromError(HttpError.badRequest(
-                    ms.get(MAccountSetup.common_account_setup_token_expired_title),
-                    ms.get(MAccountSetup.common_account_setup_token_expired_detail)
-            ).withErrorCode(MAccountSetup.ERR_CODE_ACCOUNT_SETUP_TOKEN_EXPIRED)
-                    .withData(Map.of("userType", e.getUserType()))
-                    .withCause(e));
+            throw buildExpiredPageHttpException(e);
         } catch (AccountSetupAlreadyCompletedException e) {
-            throw HttpException.fromError(HttpError.conflict(
-                    ms.get(MAccountSetup.common_account_setup_already_completed_title),
-                    ms.get(MAccountSetup.common_account_setup_already_completed_detail)
-            ).withErrorCode(MAccountSetup.ERR_CODE_ACCOUNT_SETUP_ALREADY_COMPLETED)
-                    .withData(Map.of("userType", e.getUserType()))
+            throw buildAlreadyCompletedHttpException(e);
+        } catch (IdentifierEditNotAllowedException e) {
+            throw buildIdentifierEditNotAllowedHttpException(e);
+        } catch (IdentifierAlreadyInUseException e) {
+            throw buildIdentifierAlreadyInUseHttpException(e);
+        } catch (InvalidVerificationIdentifierException e) {
+            throw buildInvalidVerificationIdentifierHttpException(e);
+        } catch (AccountSetupRateLimitExceededException e) {
+            throw HttpException.fromError(HttpError.tooManyRequests(
+                    ms.get(MAccountSetup.common_account_setup_rate_limited_title),
+                    ms.get(MAccountSetup.common_account_setup_rate_limited_detail)
+            ).withErrorCode(MAccountSetup.ERR_CODE_ACCOUNT_SETUP_RATE_LIMITED)
+                    .withData(buildRateLimitData(e))
                     .withCause(e));
         } catch (AccountSetupException e) {
             throw HttpException.fromError(HttpError.badRequest(
@@ -135,43 +131,28 @@ public class AccountSetupBffService {
             accountSetupStateRes.setAccountSetupState(res);
             return accountSetupStateRes;
         } catch (AccountSetupStepNotMatchException e) {
-            throw HttpException.fromError(HttpError.badRequest(
-                    ms.get(MAccountSetup.common_account_setup_step_mismatch_title),
-                    ms.get(MAccountSetup.common_account_setup_step_mismatch_detail)
-            ).withCause(e));
+            throw buildOutdatedPageHttpException(e);
         } catch (OtpSessionExpiredException e) {
-            throw HttpException.fromError(HttpError.badRequest(
-                    ms.get(MAccountSetup.common_account_setup_otp_session_expired_title),
-                    ms.get(MAccountSetup.common_account_setup_otp_session_expired_detail)
-            ).withCause(e));
+            throw buildOtpSessionExpiredHttpException(e);
         } catch (OtpSessionAlreadyVerifiedException e) {
             throw HttpException.fromError(HttpError.badRequest(
                     ms.get(MAccountSetup.common_account_setup_otp_already_verified_title),
                     ms.get(MAccountSetup.common_account_setup_otp_already_verified_detail)
             ).withCause(e));
         } catch (OtpResendCooldownException e) {
-            throw HttpException.fromError(HttpError.tooManyRequests(
-                    ms.get(MAccountSetup.common_account_setup_resend_cooldown_title),
-                    ms.get(MAccountSetup.common_account_setup_resend_cooldown_detail)
-            ).withCause(e));
+            throw buildResendCooldownHttpException(e);
         } catch (AccountSetupEntityNotFoundException e) {
-            throw HttpException.fromError(HttpError.notFound(
-                    ms.get(MAccountSetup.common_account_setup_account_not_found_title),
-                    ms.get(MAccountSetup.common_account_setup_account_not_found_detail)
-            ).withCause(e));
+            throw buildPageInactiveHttpException(e);
         } catch (AccountSetupEntityExpiredException e) {
-            throw HttpException.fromError(HttpError.badRequest(
-                    ms.get(MAccountSetup.common_account_setup_token_expired_title),
-                    ms.get(MAccountSetup.common_account_setup_token_expired_detail)
-            ).withErrorCode(MAccountSetup.ERR_CODE_ACCOUNT_SETUP_TOKEN_EXPIRED)
-                    .withData(Map.of("userType", e.getUserType()))
-                    .withCause(e));
+            throw buildExpiredPageHttpException(e);
         } catch (AccountSetupAlreadyCompletedException e) {
-            throw HttpException.fromError(HttpError.conflict(
-                    ms.get(MAccountSetup.common_account_setup_already_completed_title),
-                    ms.get(MAccountSetup.common_account_setup_already_completed_detail)
-            ).withErrorCode(MAccountSetup.ERR_CODE_ACCOUNT_SETUP_ALREADY_COMPLETED)
-                    .withData(Map.of("userType", e.getUserType()))
+            throw buildAlreadyCompletedHttpException(e);
+        } catch (AccountSetupRateLimitExceededException e) {
+            throw HttpException.fromError(HttpError.tooManyRequests(
+                    ms.get(MAccountSetup.common_account_setup_rate_limited_title),
+                    ms.get(MAccountSetup.common_account_setup_rate_limited_detail)
+            ).withErrorCode(MAccountSetup.ERR_CODE_ACCOUNT_SETUP_RATE_LIMITED)
+                    .withData(buildRateLimitData(e))
                     .withCause(e));
         } catch (AccountSetupException e) {
             throw HttpException.fromError(HttpError.badRequest(
@@ -191,10 +172,13 @@ public class AccountSetupBffService {
             accountSetupStateRes.setAccountSetupState(res);
             return accountSetupStateRes;
         } catch (IncorrectOtpException e) {
+            String detailMsg = e.getRemainingAttempts() == 1
+                    ? ms.get(MAccountSetup.common_account_setup_incorrect_otp_detail_singular)
+                    : ms.get(MAccountSetup.common_account_setup_incorrect_otp_detail)
+                            .replace("{{remainingAttempts}}", String.valueOf(e.getRemainingAttempts()));
             throw HttpException.fromError(HttpError.badRequest(
                     ms.get(MAccountSetup.common_account_setup_incorrect_otp_title),
-                    String.format(ms.get(MAccountSetup.common_account_setup_incorrect_otp_detail),
-                            e.getRemainingAttempts() == 1 ? "1 attempt remaining." : e.getRemainingAttempts() + " attempts remaining.")
+                    detailMsg
             ).withCause(e));
         } catch (OtpCodeExpiredException e) {
             throw HttpException.fromError(HttpError.badRequest(
@@ -207,39 +191,20 @@ public class AccountSetupBffService {
                     ms.get(MAccountSetup.common_account_setup_retry_limit_exceeded_detail)
             ).withCause(e));
         } catch (AccountSetupStepNotMatchException e) {
-            throw HttpException.fromError(HttpError.badRequest(
-                    ms.get(MAccountSetup.common_account_setup_step_mismatch_title),
-                    ms.get(MAccountSetup.common_account_setup_step_mismatch_detail)
-            ).withCause(e));
+            throw buildOutdatedPageHttpException(e);
         } catch (OtpSessionExpiredException e) {
-            throw HttpException.fromError(HttpError.badRequest(
-                    ms.get(MAccountSetup.common_account_setup_otp_session_expired_title),
-                    ms.get(MAccountSetup.common_account_setup_otp_session_expired_detail)
-            ).withCause(e));
+            throw buildOtpSessionExpiredHttpException(e);
         } catch (OtpSessionAlreadyVerifiedException e) {
             throw HttpException.fromError(HttpError.badRequest(
                     ms.get(MAccountSetup.common_account_setup_otp_already_verified_title),
                     ms.get(MAccountSetup.common_account_setup_otp_already_verified_detail)
             ).withCause(e));
         } catch (AccountSetupEntityNotFoundException e) {
-            throw HttpException.fromError(HttpError.notFound(
-                    ms.get(MAccountSetup.common_account_setup_account_not_found_title),
-                    ms.get(MAccountSetup.common_account_setup_account_not_found_detail)
-            ).withCause(e));
+            throw buildPageInactiveHttpException(e);
         } catch (AccountSetupEntityExpiredException e) {
-            throw HttpException.fromError(HttpError.badRequest(
-                    ms.get(MAccountSetup.common_account_setup_token_expired_title),
-                    ms.get(MAccountSetup.common_account_setup_token_expired_detail)
-            ).withErrorCode(MAccountSetup.ERR_CODE_ACCOUNT_SETUP_TOKEN_EXPIRED)
-                    .withData(Map.of("userType", e.getUserType()))
-                    .withCause(e));
+            throw buildExpiredPageHttpException(e);
         } catch (AccountSetupAlreadyCompletedException e) {
-            throw HttpException.fromError(HttpError.conflict(
-                    ms.get(MAccountSetup.common_account_setup_already_completed_title),
-                    ms.get(MAccountSetup.common_account_setup_already_completed_detail)
-            ).withErrorCode(MAccountSetup.ERR_CODE_ACCOUNT_SETUP_ALREADY_COMPLETED)
-                    .withData(Map.of("userType", e.getUserType()))
-                    .withCause(e));
+            throw buildAlreadyCompletedHttpException(e);
         } catch (AccountSetupException e) {
             throw HttpException.fromError(HttpError.badRequest(
                     ms.get(MAccountSetup.common_account_setup_unknow_error_title),
@@ -273,29 +238,13 @@ public class AccountSetupBffService {
                     ms.get(MAccountSetup.common_account_setup_verification_already_skipped_detail)
             ).withCause(e));
         } catch (AccountSetupStepNotMatchException e) {
-            throw HttpException.fromError(HttpError.badRequest(
-                    ms.get(MAccountSetup.common_account_setup_step_mismatch_title),
-                    ms.get(MAccountSetup.common_account_setup_step_mismatch_detail)
-            ).withCause(e));
+            throw buildOutdatedPageHttpException(e);
         } catch (AccountSetupEntityNotFoundException e) {
-            throw HttpException.fromError(HttpError.notFound(
-                    ms.get(MAccountSetup.common_account_setup_account_not_found_title),
-                    ms.get(MAccountSetup.common_account_setup_account_not_found_detail)
-            ).withCause(e));
+            throw buildPageInactiveHttpException(e);
         } catch (AccountSetupEntityExpiredException e) {
-            throw HttpException.fromError(HttpError.badRequest(
-                    ms.get(MAccountSetup.common_account_setup_token_expired_title),
-                    ms.get(MAccountSetup.common_account_setup_token_expired_detail)
-            ).withErrorCode(MAccountSetup.ERR_CODE_ACCOUNT_SETUP_TOKEN_EXPIRED)
-                    .withData(Map.of("userType", e.getUserType()))
-                    .withCause(e));
+            throw buildExpiredPageHttpException(e);
         } catch (AccountSetupAlreadyCompletedException e) {
-            throw HttpException.fromError(HttpError.conflict(
-                    ms.get(MAccountSetup.common_account_setup_already_completed_title),
-                    ms.get(MAccountSetup.common_account_setup_already_completed_detail)
-            ).withErrorCode(MAccountSetup.ERR_CODE_ACCOUNT_SETUP_ALREADY_COMPLETED)
-                    .withData(Map.of("userType", e.getUserType()))
-                    .withCause(e));
+            throw buildAlreadyCompletedHttpException(e);
         } catch (AccountSetupException e) {
             throw HttpException.fromError(HttpError.badRequest(
                     ms.get(MAccountSetup.common_account_setup_unknow_error_title),
@@ -313,6 +262,29 @@ public class AccountSetupBffService {
             var res = accountSetupStateService.getCurrentState(accountSetupId);
             accountSetupStateRes.setAccountSetupState(res);
             return accountSetupStateRes;
+        } catch (AccountSetupEntityNotFoundException e) {
+            throw buildPageInactiveHttpException(e);
+        } catch (AccountSetupEntityExpiredException e) {
+            throw buildExpiredPageHttpException(e);
+        } catch (AccountSetupAlreadyCompletedException e) {
+            throw buildAlreadyCompletedHttpException(e);
+        } catch (AccountSetupException e) {
+            throw HttpException.fromError(HttpError.badRequest(
+                    ms.get(MAccountSetup.common_account_setup_unknow_error_title),
+                    ms.get(MAccountSetup.common_account_setup_unknow_error_detail)
+            ).withCause(e));
+        }
+    }
+
+    /**
+     * Returns existing doctor profile data for pre-filling the account setup form.
+     */
+    public DoctorProfilePrefillRes getDoctorProfilePrefill(
+            @NotNull String accountSetupId,
+            @NotNull RequestMetadata requestMetadata
+    ) {
+        try {
+            return doctorProfileSetupService.getDoctorProfilePrefill(accountSetupId);
         } catch (AccountSetupEntityNotFoundException e) {
             throw HttpException.fromError(HttpError.notFound(
                     ms.get(MAccountSetup.common_account_setup_account_not_found_title),
@@ -359,29 +331,17 @@ public class AccountSetupBffService {
             accountSetupStateRes.setAccountSetupState(accountSetupState);
             return accountSetupStateRes;
         } catch (AccountSetupEntityNotFoundException e) {
-            throw HttpException.fromError(HttpError.notFound(
-                    ms.get(MAccountSetup.common_account_setup_account_not_found_title),
-                    ms.get(MAccountSetup.common_account_setup_account_not_found_detail)
-            ).withCause(e));
+            throw buildPageInactiveHttpException(e);
         } catch (AccountSetupEntityExpiredException e) {
-            throw HttpException.fromError(HttpError.badRequest(
-                    ms.get(MAccountSetup.common_account_setup_token_expired_title),
-                    ms.get(MAccountSetup.common_account_setup_token_expired_detail)
-            ).withErrorCode(MAccountSetup.ERR_CODE_ACCOUNT_SETUP_TOKEN_EXPIRED)
-                    .withData(Map.of("userType", e.getUserType()))
-                    .withCause(e));
+            throw buildExpiredPageHttpException(e);
         } catch (AccountSetupAlreadyCompletedException e) {
-            throw HttpException.fromError(HttpError.conflict(
-                    ms.get(MAccountSetup.common_account_setup_already_completed_title),
-                    ms.get(MAccountSetup.common_account_setup_already_completed_detail)
-            ).withErrorCode(MAccountSetup.ERR_CODE_ACCOUNT_SETUP_ALREADY_COMPLETED)
-                    .withData(Map.of("userType", e.getUserType()))
-                    .withCause(e));
+            throw buildAlreadyCompletedHttpException(e);
         } catch (AccountSetupStepNotMatchException e) {
-            throw HttpException.fromError(HttpError.badRequest(
-                    ms.get(MAccountSetup.common_account_setup_step_mismatch_title),
-                    ms.get(MAccountSetup.common_account_setup_step_mismatch_detail)
-            ).withCause(e));
+            throw buildOutdatedPageHttpException(e);
+        } catch (IdentifierAlreadyInUseException e) {
+            throw buildIdentifierAlreadyInUseHttpException(e);
+        } catch (InvalidVerificationIdentifierException e) {
+            throw buildInvalidVerificationIdentifierHttpException(e);
         } catch (AccountSetupException e) {
             throw HttpException.fromError(HttpError.badRequest(
                     ms.get(MAccountSetup.common_account_setup_unknow_error_title),
@@ -419,34 +379,132 @@ public class AccountSetupBffService {
                     e.getMessage()
             ).withCause(e));
         } catch (AccountSetupEntityNotFoundException e) {
-            throw HttpException.fromError(HttpError.notFound(
-                    ms.get(MAccountSetup.common_account_setup_account_not_found_title),
-                    ms.get(MAccountSetup.common_account_setup_account_not_found_detail)
-            ).withCause(e));
+            throw buildPageInactiveHttpException(e);
         } catch (AccountSetupEntityExpiredException e) {
-            throw HttpException.fromError(HttpError.badRequest(
-                    ms.get(MAccountSetup.common_account_setup_token_expired_title),
-                    ms.get(MAccountSetup.common_account_setup_token_expired_detail)
-            ).withErrorCode(MAccountSetup.ERR_CODE_ACCOUNT_SETUP_TOKEN_EXPIRED)
-                    .withData(Map.of("userType", e.getUserType()))
-                    .withCause(e));
+            throw buildExpiredPageHttpException(e);
         } catch (AccountSetupAlreadyCompletedException e) {
-            throw HttpException.fromError(HttpError.conflict(
-                    ms.get(MAccountSetup.common_account_setup_already_completed_title),
-                    ms.get(MAccountSetup.common_account_setup_already_completed_detail)
-            ).withErrorCode(MAccountSetup.ERR_CODE_ACCOUNT_SETUP_ALREADY_COMPLETED)
-                    .withData(Map.of("userType", e.getUserType()))
-                    .withCause(e));
+            throw buildAlreadyCompletedHttpException(e);
         } catch (AccountSetupStepNotMatchException e) {
-            throw HttpException.fromError(HttpError.badRequest(
-                    ms.get(MAccountSetup.common_account_setup_step_mismatch_title),
-                    ms.get(MAccountSetup.common_account_setup_step_mismatch_detail)
-            ).withCause(e));
+            throw buildOutdatedPageHttpException(e);
+        } catch (IdentifierAlreadyInUseException e) {
+            throw buildIdentifierAlreadyInUseHttpException(e);
+        } catch (InvalidVerificationIdentifierException e) {
+            throw buildInvalidVerificationIdentifierHttpException(e);
         } catch (AccountSetupException e) {
             throw HttpException.fromError(HttpError.badRequest(
                     ms.get(MAccountSetup.common_account_setup_unknow_error_title),
                     ms.get(MAccountSetup.common_account_setup_unknow_error_detail)
             ).withCause(e));
         }
+    }
+
+    private HttpException buildPageInactiveHttpException(AccountSetupEntityNotFoundException exception) {
+        return HttpException.fromError(HttpError.notFound(
+                ms.get(MAccountSetup.common_account_setup_account_not_found_title),
+                ms.get(MAccountSetup.common_account_setup_account_not_found_detail)
+        ).withErrorCode(MAccountSetup.ERR_CODE_ACCOUNT_SETUP_PAGE_INACTIVE)
+                .withCause(exception));
+    }
+
+    private HttpException buildExpiredPageHttpException(AccountSetupEntityExpiredException exception) {
+        return HttpException.fromError(HttpError.badRequest(
+                ms.get(MAccountSetup.common_account_setup_token_expired_title),
+                ms.get(MAccountSetup.common_account_setup_token_expired_detail)
+        ).withErrorCode(MAccountSetup.ERR_CODE_ACCOUNT_SETUP_TOKEN_EXPIRED)
+                .withData(Map.of("userType", exception.getUserType()))
+                .withCause(exception));
+    }
+
+    private HttpException buildAlreadyCompletedHttpException(AccountSetupAlreadyCompletedException exception) {
+        return HttpException.fromError(HttpError.conflict(
+                ms.get(MAccountSetup.common_account_setup_already_completed_title),
+                ms.get(MAccountSetup.common_account_setup_already_completed_detail)
+        ).withErrorCode(MAccountSetup.ERR_CODE_ACCOUNT_SETUP_ALREADY_COMPLETED)
+                .withData(Map.of("userType", exception.getUserType()))
+                .withCause(exception));
+    }
+
+    private HttpException buildOutdatedPageHttpException(AccountSetupStepNotMatchException exception) {
+        return HttpException.fromError(HttpError.conflict(
+                ms.get(MAccountSetup.common_account_setup_step_mismatch_title),
+                ms.get(MAccountSetup.common_account_setup_step_mismatch_detail)
+        ).withErrorCode(MAccountSetup.ERR_CODE_ACCOUNT_SETUP_OUTDATED)
+                .withCause(exception));
+    }
+
+    private HttpException buildOtpSessionExpiredHttpException(OtpSessionExpiredException exception) {
+        return HttpException.fromError(HttpError.badRequest(
+                ms.get(MAccountSetup.common_account_setup_otp_session_expired_title),
+                ms.get(MAccountSetup.common_account_setup_otp_session_expired_detail)
+        ).withErrorCode(MAccountSetup.ERR_CODE_ACCOUNT_SETUP_OTP_SESSION_EXPIRED)
+                .withCause(exception));
+    }
+
+    private HttpException buildResendCooldownHttpException(OtpResendCooldownException exception) {
+        return HttpException.fromError(HttpError.tooManyRequests(
+                ms.get(MAccountSetup.common_account_setup_resend_cooldown_title),
+                ms.get(MAccountSetup.common_account_setup_resend_cooldown_detail)
+        ).withErrorCode(MAccountSetup.ERR_CODE_ACCOUNT_SETUP_RESEND_COOLDOWN)
+                .withData(buildResendCooldownData(exception))
+                .withCause(exception));
+    }
+
+    private HttpException buildIdentifierEditNotAllowedHttpException(IdentifierEditNotAllowedException exception) {
+        String identifierLabel = getVerificationModeLabel(exception.getVerificationMode());
+        return HttpException.fromError(HttpError.forbidden(
+                ms.get(MAccountSetup.common_account_setup_identifier_edit_not_allowed_title, identifierLabel),
+                ms.get(MAccountSetup.common_account_setup_identifier_edit_not_allowed_detail, identifierLabel)
+        ).withErrorCode(MAccountSetup.ERR_CODE_ACCOUNT_SETUP_IDENTIFIER_EDIT_NOT_ALLOWED)
+                .withData(Map.of("verificationMode", exception.getVerificationMode()))
+                .withCause(exception));
+    }
+
+    private HttpException buildIdentifierAlreadyInUseHttpException(IdentifierAlreadyInUseException exception) {
+        String identifierLabel = getVerificationModeLabel(exception.getVerificationMode());
+        return HttpException.fromError(HttpError.conflict(
+                ms.get(MAccountSetup.common_account_setup_identifier_already_in_use_title, identifierLabel),
+                ms.get(MAccountSetup.common_account_setup_identifier_already_in_use_detail, identifierLabel)
+        ).withErrorCode(MAccountSetup.ERR_CODE_ACCOUNT_SETUP_IDENTIFIER_ALREADY_IN_USE)
+                .withData(Map.of("verificationMode", exception.getVerificationMode()))
+                .withCause(exception));
+    }
+
+    private HttpException buildInvalidVerificationIdentifierHttpException(InvalidVerificationIdentifierException exception) {
+        String identifierLabel = getVerificationModeLabel(exception.getVerificationMode());
+        return HttpException.fromError(HttpError.badRequest(
+                ms.get(MAccountSetup.common_account_setup_invalid_verification_identifier_title, identifierLabel),
+                ms.get(MAccountSetup.common_account_setup_invalid_verification_identifier_detail, identifierLabel)
+        ).withErrorCode(MAccountSetup.ERR_CODE_ACCOUNT_SETUP_INVALID_VERIFICATION_IDENTIFIER)
+                .withData(Map.of("verificationMode", exception.getVerificationMode()))
+                .withCause(exception));
+    }
+
+    private Map<String, Object> buildRateLimitData(AccountSetupRateLimitExceededException exception) {
+        return Map.of(
+                "action", exception.getAction(),
+                "scope", exception.getScope(),
+                "reason", exception.getReason(),
+                "blockedUntil", exception.getBlockedUntil(),
+                "retryAfterSeconds", exception.getRetryAfterSeconds()
+        );
+    }
+
+    /**
+     * Cooldown timing is returned in the error body so the frontend can render a
+     * user-friendly countdown instead of a generic retry message.
+     */
+    private Map<String, Object> buildResendCooldownData(OtpResendCooldownException exception) {
+        long retryAfterSeconds = Math.max(1L, Duration.between(LocalDateTime.now(), exception.getNextResendAt()).getSeconds());
+        return Map.of(
+                "nextResendAt", exception.getNextResendAt(),
+                "retryAfterSeconds", retryAfterSeconds
+        );
+    }
+
+    private String getVerificationModeLabel(VerificationMode verificationMode) {
+        return switch (verificationMode) {
+            case EMAIL -> "email address";
+            case PHONE -> "mobile number";
+        };
     }
 }

@@ -26,7 +26,6 @@ import sentia.aryamba.clinic_mgmt.modules.notification.models.NotificationRecipi
 import sentia.aryamba.clinic_mgmt.modules.notification.services.NotificationDtoHelper;
 import sentia.aryamba.clinic_mgmt.modules.notification.services.NotificationSender;
 import sentia.aryamba.clinic_mgmt.modules.notifications.message_notification.handler.NotificationMessageHandler;
-import sentia.aryamba.clinic_mgmt.modules.security.services.PasswordService;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
@@ -36,6 +35,7 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.StaffEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.*;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.DoctorRepo;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.StaffRepo;
+
 /**
  * Service for creating and updating staff members.
  * Handles both regular staff and doctors with their specialized information.
@@ -53,7 +53,6 @@ public class StaffUpsertService {
     private final StaffDetailsHelper staffDetailsHelper;
     private final AppMessageSource ms;
     private final AuditHelperService auditHelperService;
-    private final PasswordService passwordService;
     private final RoleHelperService roleHelperService;
     private final StaffHelperService staffHelperService;
     private final AccountSetupHelper accountSetupHelper;
@@ -85,6 +84,14 @@ public class StaffUpsertService {
 
         // Resolve role and validate uniqueness
         RoleEntity roleEntity = roleHelperService.findActiveInScopeByIdOrThrow(actor, req.getRoleId());
+
+        // Prevent non-super-admins from creating super admin staff
+        if (Boolean.TRUE.equals(roleEntity.getIsSuperAdmin()) && !actor.isSuperAdmin()) {
+            throw HttpException.fromError(HttpError.forbidden(
+                ms.get(MStaffMgmt.create_staff_super_admin_title),
+                ms.get(MStaffMgmt.create_staff_super_admin_detail)));
+        }
+
         assertUniqueness(actor.getFacilityId(), req, null);
 
         // Create and persist staff entity
@@ -139,9 +146,7 @@ public class StaffUpsertService {
 
         // Update staff entity
         applyStaffBasicInfo(staffEntity, req);
-        if (req.getPassword() != null) {
-            staffEntity.setPasswordHash(passwordService.encode(req.getPassword()));
-        }
+        resetContactVerificationIfChanged(staffEntity, oldStaffEntity);
         staffEntity.setUpdatedBy(actor.getActorId());
         staffEntity = staffRepo.save(staffEntity);
 
@@ -231,7 +236,7 @@ public class StaffUpsertService {
         if (checkEmailExists(facilityId, req.getEmail(), excludeStaffId, isUpdate)) {
             throw failUniqueness(isUpdate, MStaffMgmt.upsert_staff_email_conflict_details);
         }
-        if (req.getPhone() != null && checkPhoneExists(facilityId, req.getPhone(), excludeStaffId, isUpdate)) {
+        if (checkPhoneExists(facilityId, req.getPhone(), excludeStaffId, isUpdate)) {
             throw failUniqueness(isUpdate, MStaffMgmt.upsert_staff_phone_conflict_details);
         }
     }
@@ -280,11 +285,6 @@ public class StaffUpsertService {
         // Set basic information
         applyStaffBasicInfo(staffEntity, req);
 
-        // Set password if provided
-        if (req.getPassword() != null) {
-            staffEntity.setPasswordHash(passwordService.encode(req.getPassword()));
-        }
-
         // Set audit fields
         staffEntity.setCreatedBy(actor.getId());
         staffEntity.setUpdatedBy(actor.getActorId());
@@ -303,6 +303,19 @@ public class StaffUpsertService {
         staffEntity.setPhone(req.getPhone());
         staffEntity.setGender(req.getGender());
         staffEntity.setShowProfilePicture(req.getShowProfilePicture());
+    }
+
+    private boolean resetContactVerificationIfChanged(StaffEntity staffEntity, StaffEntity oldStaffEntity) {
+        boolean emailChanged = !StringUtils.equalsIgnoreCase(oldStaffEntity.getEmail(), staffEntity.getEmail());
+        boolean phoneChanged = !StringUtils.equals(oldStaffEntity.getPhone(), staffEntity.getPhone());
+
+        if (emailChanged) {
+            staffEntity.resetEmailVerification();
+        }
+        if (phoneChanged) {
+            staffEntity.resetPhoneVerification();
+        }
+        return emailChanged || phoneChanged;
     }
 
     //#endregion

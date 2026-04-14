@@ -67,6 +67,12 @@ public enum MStaffMgmt implements Msg {
     change_password_current_password_incorrect_details("The password you entered doesn't match your current password."),
     //#endregion
 
+    deactivate_staff_super_admin_title("Unable to Deactivate Staff"),
+    deactivate_staff_super_admin_detail("Staff with super admin role cannot be deactivated."),
+
+    create_staff_super_admin_title("Cannot Assign Super Admin Role"),
+    create_staff_super_admin_detail("Only super admins can create staff with the super admin role."),
+
     ;
 
 

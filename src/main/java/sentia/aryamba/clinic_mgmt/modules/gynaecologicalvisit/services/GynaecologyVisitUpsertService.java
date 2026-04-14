@@ -10,13 +10,22 @@ import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.ResEither;
 import sentia.aryamba.clinic_mgmt.core.utils.StringTrimmer;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
+import sentia.aryamba.clinic_mgmt.i18n.MApptMgmt;
 import sentia.aryamba.clinic_mgmt.i18n.MVisitHistory;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.CompleteApptException;
+import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.CompleteNotAllowedInThisStatusException;
+import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.KeyParticipantsNotJoinedException;
+import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.PatientNotJoinedForVisitLinkException;
+import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.VisitAlreadyLinkedException;
+import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.exceptions.VisitNotExistsException;
 import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptVisitPersistenceHelper;
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.context.GynaecologyVisitUpsertContext;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.entity.*;
-import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models.*;
+import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models.CompleteGynaecologyVisitDetails;
+import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models.DiagnosisDetails;
+import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models.GynaecologyVisitUpsertReq;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.repository.*;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
@@ -30,8 +39,8 @@ import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.StaffAccessService;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
-import sentia.aryamba.clinic_mgmt.modules.visits.common.entities.VisitInternalCategory;
 import sentia.aryamba.clinic_mgmt.modules.visits.common.entities.VisitCategory;
+import sentia.aryamba.clinic_mgmt.modules.visits.common.entities.VisitInternalCategory;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.entities.MedHistoryCategory;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.PatientMedHistoryItem;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.PatientMedHistoryRes;
@@ -97,8 +106,6 @@ public class GynaecologyVisitUpsertService {
             VisitHeaderEntity existing = gynaeVisitHelperService.findActiveByIdInScopeOrThrow(
                     actor, req.getVisitHeaderReq().getVisitHeaderId());
             ctx.setExistingVisitHeader(existing);
-
-
 
             List<DiagnosisEntity> existingDiagnosisList =
                     diagnosisRepository.findByPatientIdAndVisitIdAndVisitTypeAndIsActiveTrue(req.getVisitHeaderReq().getPatientId(), req.getVisitHeaderReq().getVisitId(), req.getVisitHeaderReq().getVisitType());

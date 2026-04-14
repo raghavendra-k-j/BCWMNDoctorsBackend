@@ -27,6 +27,26 @@ public class AccountSetupKeys {
     public static final String PATIENT_MUST_VERIFY_PHONE = "account-setup.patient-must-verify-phone";
 
     /**
+     * Whether staff may edit an existing secondary email during account setup.
+     */
+    public static final String STAFF_SECONDARY_EMAIL_EDIT_ALLOWED = "account-setup.staff-secondary-email-edit-allowed";
+
+    /**
+     * Whether staff may edit an existing secondary phone during account setup.
+     */
+    public static final String STAFF_SECONDARY_PHONE_EDIT_ALLOWED = "account-setup.staff-secondary-phone-edit-allowed";
+
+    /**
+     * Whether patients may edit an existing secondary email during account setup.
+     */
+    public static final String PATIENT_SECONDARY_EMAIL_EDIT_ALLOWED = "account-setup.patient-secondary-email-edit-allowed";
+
+    /**
+     * Whether patients may edit an existing secondary phone during account setup.
+     */
+    public static final String PATIENT_SECONDARY_PHONE_EDIT_ALLOWED = "account-setup.patient-secondary-phone-edit-allowed";
+
+    /**
      * Cooldown in seconds before resend can be attempted for account-setup OTP.
      */
     public static final String OTP_RESEND_COOLDOWN_SECONDS = "account-setup.otp-resend-cooldown-seconds";
@@ -57,4 +77,34 @@ public class AccountSetupKeys {
      * OTP code expiry time in minutes.
      */
     public static final String ACCOUNT_SETUP_OTP_CODE_EXPIRY_MINUTES = "account-setup.otp-code-expiry-minutes";
+
+    /**
+     * JSON policy containing hourly and daily quotas for account-setup initiation.
+     */
+    public static final String INIT_RATE_LIMIT_POLICY = "account-setup.init.rate-limit-policy";
+
+    /**
+     * JSON policy containing block escalation rules for account-setup initiation.
+     */
+    public static final String INIT_BACKOFF_POLICY = "account-setup.init.backoff-policy";
+
+    /**
+     * JSON policy containing hourly and daily quotas for OTP initialization.
+     */
+    public static final String VERIFICATION_INIT_RATE_LIMIT_POLICY = "account-setup.verification-init.rate-limit-policy";
+
+    /**
+     * JSON policy containing block escalation rules for OTP initialization.
+     */
+    public static final String VERIFICATION_INIT_BACKOFF_POLICY = "account-setup.verification-init.backoff-policy";
+
+    /**
+     * JSON policy containing hourly and daily quotas for OTP resend requests.
+     */
+    public static final String VERIFICATION_RESEND_RATE_LIMIT_POLICY = "account-setup.verification-resend.rate-limit-policy";
+
+    /**
+     * JSON policy containing block escalation rules for OTP resend requests.
+     */
+    public static final String VERIFICATION_RESEND_BACKOFF_POLICY = "account-setup.verification-resend.backoff-policy";
 }

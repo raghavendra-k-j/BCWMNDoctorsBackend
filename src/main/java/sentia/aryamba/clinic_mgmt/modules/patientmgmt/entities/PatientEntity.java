@@ -216,20 +216,17 @@ public class PatientEntity extends AbstractNotifiableData implements AuditTracka
     @Convert(converter = MapStringObjectJsonConverter.class)
     @Column(name = EntityConst.COL_CONSENT_ACCEPTED_META_DATA)
     private Map<String, Object> consentAcceptedMetaData;
-    //#endregion
-
-    //#region Computed Account Setup and Onboarding
-    @Column(name = PatientConst.COL_ACCOUNT_SETUP_COMPLETED)
-    private Boolean accountSetupCompleted;
-
-    @Column(name = PatientConst.COL_ONBOARDING_COMPLETED)
-    private Boolean onboardingCompleted;
 
     @Column(name = PatientConst.COL_AUTHORIZE)
     private Boolean authorize;
 
     @Column(name = PatientConst.COL_AGREE)
     private Boolean agree;
+    //#endregion
+
+    //#region Computed Account Setup and Onboarding
+    @Column(name = PatientConst.COL_ACCOUNT_SETUP_COMPLETED)
+    private Boolean accountSetupCompleted;
 
     @Column(name = PatientConst.COL_ACCOUNT_CREATED_BY)
     private String accountCreatedBy;
@@ -269,7 +266,6 @@ public class PatientEntity extends AbstractNotifiableData implements AuditTracka
     protected void onCreate() {
         if (initPasswordChanged == null) initPasswordChanged = Boolean.FALSE;
         if (accountSetupCompleted == null) accountSetupCompleted = Boolean.FALSE;
-        if (onboardingCompleted == null) onboardingCompleted = Boolean.FALSE;
         if (isActive == null) isActive = Boolean.TRUE;
         if (createdAt == null) createdAt = LocalDateTime.now();
         if (updatedAt == null) updatedAt = LocalDateTime.now();

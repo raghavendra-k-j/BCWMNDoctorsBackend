@@ -52,7 +52,14 @@ public class ModelJsonExtractor {
 
     /**
      * Attempts to extract and parse valid JSON from a raw model response.
-     * Uses multiple strategies to handle various malformed JSON scenarios.
+     *
+     * Strategy order:
+     * 1. Parse the response as-is
+     * 2. Clean BOM / whitespace artifacts and parse again
+     * 3. Extract JSON from markdown code fences
+     * 4. Extract the first balanced JSON object
+     * 5. Extract the first balanced JSON array
+     * 6. Apply targeted fixes for common model formatting mistakes
      *
      * @param rawResponse The raw text response from the AI model
      * @return Optional containing the parsed JsonNode, or empty if extraction fails

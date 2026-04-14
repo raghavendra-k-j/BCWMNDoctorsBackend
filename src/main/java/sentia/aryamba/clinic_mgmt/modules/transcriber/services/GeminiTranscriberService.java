@@ -14,7 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 import sentia.aryamba.clinic_mgmt.config.TranscriptionGeminiConfig;
@@ -30,7 +30,22 @@ import java.util.Base64;
 import java.util.Map;
 
 /**
- * Implementation of the Transcriber interface using Google's Gemini 2.5 Flash API.
+ * Gemini-backed {@link Transcriber} implementation for structured audio transcription.
+ *
+ * Request flow:
+ * 1. Validate the incoming request and audio file
+ * 2. Detect the audio MIME type and Base64-encode the file
+ * 3. Build the Gemini generateContent request body, including an optional system instruction
+ * 4. Execute the API call with either the client-provided API key or the configured default key
+ * 5. Extract raw model text, parsed JSON, usage metadata, and model name for downstream logging
+ *
+ * Error mapping:
+ * - 400 -> {@link TranscriptionException#API_BAD_REQUEST} or {@link TranscriptionException#API_KEY_INVALID}
+ * - 403 -> {@link TranscriptionException#API_PERMISSION_DENIED}
+ * - 429 -> {@link TranscriptionException#API_RATE_LIMIT_EXCEEDED}
+ * - 503 model busy -> {@link TranscriptionException#API_SERVICE_BUSY}
+ * - other 5xx -> {@link TranscriptionException#API_SERVER_ERROR}
+ * - transport failures -> {@link TranscriptionException#API_CALL_FAILED}
  */
 @Service
 @Slf4j
@@ -51,6 +66,9 @@ public class GeminiTranscriberService implements Transcriber {
             "flac", "audio/flac"
     );
 
+    /**
+     * Validates the request, prepares the Gemini payload, executes the API call, and extracts structured JSON output.
+     */
     @Override
     public TranscriberResponse transcribe(TranscriptionRequest request) {
         File audioFile = request.getAudioFile();
@@ -155,13 +173,12 @@ public class GeminiTranscriberService implements Transcriber {
     }
 
     /**
-     * Calls the Gemini API with the given request body.
-     * Uses client-provided API key if available, otherwise falls back to default config.
+     * Calls the Gemini API with the prepared request body using the client API key when present.
      *
      * @param requestBody The JSON request body
      * @param clientApiKey Optional client-provided API key (null to use default)
      * @return The API response as JsonNode
-     * @throws TranscriptionException if rate limit exceeded or API call fails
+     * @throws TranscriptionException if the API responds with a mapped client/server error
      */
     private JsonNode callGeminiApi(ObjectNode requestBody, String clientApiKey) {
         String url = geminiConfig.getGenerateContentUrl();
@@ -180,17 +197,16 @@ public class GeminiTranscriberService implements Transcriber {
         try {
             ResponseEntity<JsonNode> response = restTemplate.postForEntity(url, httpEntity, JsonNode.class);
             return response.getBody();
-        } catch (HttpClientErrorException e) {
-            throw handleHttpClientError(e);
+        } catch (HttpStatusCodeException e) {
+            throw handleHttpStatusError(e);
         }
     }
 
     /**
-     * Converts an HttpClientErrorException from the Gemini API into a specific TranscriptionException.
-     * Parses the Gemini error response body to determine the exact error reason.
+     * Converts a Gemini HTTP error into the module's normalized {@link TranscriptionException} codes.
      */
-    private TranscriptionException handleHttpClientError(HttpClientErrorException e) {
-        HttpStatus status = (HttpStatus) e.getStatusCode();
+    private TranscriptionException handleHttpStatusError(HttpStatusCodeException e) {
+        HttpStatus status = HttpStatus.resolve(e.getStatusCode().value());
         String errorBody = e.getResponseBodyAsString();
         String errorReason = extractGeminiErrorReason(errorBody);
         String errorMessage = extractGeminiErrorMessage(errorBody);
@@ -224,7 +240,14 @@ public class GeminiTranscriberService implements Transcriber {
                     errorMessage != null ? errorMessage : "The API key does not have permission for this operation.");
         }
 
-        if (status.is5xxServerError()) {
+        if (status == HttpStatus.SERVICE_UNAVAILABLE && isServiceBusy(errorReason, errorMessage)) {
+            return new TranscriptionException(
+                    TranscriptionException.API_SERVICE_BUSY,
+                    "Service Busy",
+                    errorMessage != null ? errorMessage : "The API service is temporarily overloaded.");
+        }
+
+        if (status != null && status.is5xxServerError()) {
             return new TranscriptionException(
                     TranscriptionException.API_SERVER_ERROR,
                     "Server Error",
@@ -233,8 +256,17 @@ public class GeminiTranscriberService implements Transcriber {
 
         return new TranscriptionException(
                 TranscriptionException.API_CALL_FAILED,
-                errorMessage != null ? errorMessage : "API call failed: " + status,
+                errorMessage != null ? errorMessage : "API call failed: " + e.getStatusCode(),
                 e);
+    }
+
+    private boolean isServiceBusy(String errorReason, String errorMessage) {
+        String combined = ((errorReason != null ? errorReason : "") + " " + (errorMessage != null ? errorMessage : "")).toLowerCase();
+        return combined.contains("busy")
+                || combined.contains("overload")
+                || combined.contains("overloaded")
+                || combined.contains("high demand")
+                || combined.contains("resource exhausted");
     }
 
     /**
@@ -270,6 +302,9 @@ public class GeminiTranscriberService implements Transcriber {
         }
     }
 
+    /**
+     * Extracts the raw model text, parses the structured JSON payload, and returns logging metadata.
+     */
     private TranscriberResponse extractTranscription(JsonNode response) {
         try {
             if (response == null) {

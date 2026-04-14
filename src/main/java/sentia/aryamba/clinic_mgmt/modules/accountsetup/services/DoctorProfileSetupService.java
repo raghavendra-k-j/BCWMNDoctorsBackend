@@ -20,12 +20,17 @@ import sentia.aryamba.clinic_mgmt.modules.accountsetup.exceptions.DoctorProfileS
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.exceptions.MultipartFileValidationException;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.AccountSetupState;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.AccountSetupStep;
+import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.DoctorProfilePrefillRes;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.DoctorProfileSetupData;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.DoctorProfileSetupRequest;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.repos.AccountSetupRepo;
 import sentia.aryamba.clinic_mgmt.modules.filestorage.LocalFileStorageService;
 import sentia.aryamba.clinic_mgmt.modules.filestorage.SaveFileRes;
+import sentia.aryamba.clinic_mgmt.modules.session.services.IDAConfigHelper;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.DoctorConst;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.entity.DoctorEntity;
 import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.repos.DoctorRepo;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
@@ -48,16 +53,57 @@ public class DoctorProfileSetupService {
     private final LocalFileStorageService localFileStorageService;
     private final StaffConfig staffConfig;
     private final AccountSetupCompletionHelper accountSetupCompletionHelper;
+    private final DoctorRepo doctorRepo;
     private final ObjectMapper objectMapper;
+    private final IDAConfigHelper idaConfigHelper;
+
+    /**
+     * Returns existing doctor profile data for pre-filling the form during account setup.
+     * Looks up the DoctorEntity using the staffId from the AccountSetupEntity.
+     *
+     * @param accountSetupId The account setup ID
+     * @return Pre-fill data from existing DoctorEntity, or empty response if not found
+     */
+    public DoctorProfilePrefillRes getDoctorProfilePrefill(@NotBlank String accountSetupId) {
+        AccountSetupEntity entity = accountSetupStateService.requireActiveAccountSetupEntity(accountSetupId);
+
+        Long staffId = Long.valueOf(entity.getUserId());
+        DoctorEntity doctor = doctorRepo.findById(staffId).orElse(null);
+
+        DoctorProfilePrefillRes.DoctorProfilePrefillResBuilder builder = DoctorProfilePrefillRes.builder()
+                .qualificationMaxLength(DoctorConst.QUALIFICATION_MAX_LEN)
+                .specialityMaxLength(DoctorConst.SPECIALITY_MAX_LEN)
+                .registrationNoMaxLength(DoctorConst.REGISTRATION_NO_MAX_LEN)
+                .registrationCertificateMaxFileSizeInBytes(staffConfig.getRegistrationCertificateMaxFileSize().toBytes())
+                .registrationCertificateAllowedExtensions(staffConfig.getRegistrationCertificateAllowedExtensions().stream().toList())
+                .digitalSignatureMaxFileSizeInBytes(staffConfig.getDigitalSignatureMaxFileSize().toBytes())
+                .digitalSignatureAllowedExtensions(staffConfig.getDigitalSignatureAllowedExtensions().stream().toList())
+                .digitalSignatureAspectRatio(idaConfigHelper.getDoctorSignatureAspectRatio(entity.getFacilityId()));
+
+        if (doctor == null) {
+            return builder.build();
+        }
+
+        return builder
+                .qualification(doctor.getQualification())
+                .speciality(doctor.getSpeciality())
+                .registrationNo(doctor.getRegistrationNo())
+                .careerStartDate(doctor.getCareerStartDate())
+                .yearsOfExperience(doctor.getYearsOfExperience())
+                .registrationCertificateUrl(doctor.getRegistrationCertificateUrl())
+                .digitalSignatureUrl(doctor.getDigitalSignatureUrl())
+                .build();
+    }
 
     /**
      * Completes doctor profile setup.
-     * Validates and uploads registration certificate and digital signature (both mandatory).
+     * Validates and uploads registration certificate and digital signature.
+     * If files are not provided but existing URLs exist in DoctorEntity, the existing URLs are kept.
      * Stores doctor profile data temporarily in AccountSetupEntity as JSON.
      * Triggers automatic account setup completion after successful setup.
      *
      * @param accountSetupId The account setup ID
-     * @param request        Doctor profile data with files
+     * @param request        Doctor profile data with optional files
      * @return Updated account setup state (should be COMPLETED)
      * @throws DoctorProfileSetupException       if validation fails
      * @throws AccountSetupStepNotMatchException if not on DOCTOR_PROFILE_SETUP step
@@ -84,11 +130,15 @@ public class DoctorProfileSetupService {
             throw new DoctorProfileSetupException("Doctor profile setup is only for staff accounts");
         }
 
-        // Upload and validate registration certificate
-        String certificateUrl = uploadAndValidateRegistrationCertificate(request.getRegistrationCertificate());
+        // Lookup existing DoctorEntity for optional file handling
+        Long staffId = Long.valueOf(entity.getUserId());
+        DoctorEntity existingDoctor = doctorRepo.findById(staffId).orElse(null);
 
-        // Upload and validate digital signature
-        String signatureUrl = uploadAndValidateDigitalSignature(request.getDigitalSignature());
+        // Resolve certificate URL: upload new file or keep existing
+        String certificateUrl = resolveCertificateUrl(request.getRegistrationCertificate(), existingDoctor);
+
+        // Resolve signature URL: upload new file or keep existing
+        String signatureUrl = resolveSignatureUrl(request.getDigitalSignature(), existingDoctor);
 
         // Build doctor profile DTO and convert to Map for JSON storage
         DoctorProfileSetupData profileData = DoctorProfileSetupData.builder()
@@ -121,6 +171,40 @@ public class DoctorProfileSetupService {
 
         // Return final state (COMPLETED)
         return finalState;
+    }
+
+    /**
+     * Resolves the registration certificate URL.
+     * If a new file is provided, validates and uploads it.
+     * If no file is provided, uses the existing URL from DoctorEntity.
+     * If neither is available, throws an error.
+     */
+    private String resolveCertificateUrl(MultipartFile file, DoctorEntity existingDoctor) {
+        if (file != null && !file.isEmpty()) {
+            return uploadAndValidateRegistrationCertificate(file);
+        }
+        // No new file — use existing URL if available
+        if (existingDoctor != null && existingDoctor.getRegistrationCertificateUrl() != null) {
+            return existingDoctor.getRegistrationCertificateUrl();
+        }
+        throw new MultipartFileValidationException("Registration certificate file is required");
+    }
+
+    /**
+     * Resolves the digital signature URL.
+     * If a new file is provided, validates and uploads it.
+     * If no file is provided, uses the existing URL from DoctorEntity.
+     * If neither is available, throws an error.
+     */
+    private String resolveSignatureUrl(MultipartFile file, DoctorEntity existingDoctor) {
+        if (file != null && !file.isEmpty()) {
+            return uploadAndValidateDigitalSignature(file);
+        }
+        // No new file — use existing URL if available
+        if (existingDoctor != null && existingDoctor.getDigitalSignatureUrl() != null) {
+            return existingDoctor.getDigitalSignatureUrl();
+        }
+        throw new MultipartFileValidationException("Digital signature file is required");
     }
 
     /**

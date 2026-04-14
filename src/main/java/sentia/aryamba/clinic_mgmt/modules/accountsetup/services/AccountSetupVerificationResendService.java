@@ -17,6 +17,7 @@ import sentia.aryamba.clinic_mgmt.modules.accountsetup.exceptions.OtpSessionExpi
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.AccountSetupState;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.AccountSetupStep;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.AccountSetupVerificationResendReq;
+import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.AccountSetupRateLimitAction;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.models.VerificationMode;
 import sentia.aryamba.clinic_mgmt.modules.otpsession.entities.OtpCodeEntity;
 import sentia.aryamba.clinic_mgmt.modules.otpsession.entities.OtpSessionEntity;
@@ -46,6 +47,7 @@ public class AccountSetupVerificationResendService {
     private final EntityManager entityManager;
     private final StaffRepo staffRepo;
     private final PatientRepo patientRepo;
+    private final AccountSetupRateLimitService accountSetupRateLimitService;
 
     /**
      * Entry point for resending OTP within an existing verification session.
@@ -83,6 +85,12 @@ public class AccountSetupVerificationResendService {
 
         // Look up the existing OTP session for this verification channel
         OtpSessionEntity otpSessionEntity = requireActiveOtpSession(accountSetupEntity, verificationMode);
+
+        accountSetupRateLimitService.checkAndConsume(
+                accountSetupEntity.getFacilityId(),
+                AccountSetupRateLimitAction.VERIFICATION_RESEND,
+                requestMetadata
+        );
 
         // Enforce cooldown between resends to prevent abuse
         enforceCooldown(otpSessionEntity, accountSetupEntity.getFacilityId());

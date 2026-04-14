@@ -150,7 +150,7 @@
       "description": "Able to view the list of gynaecology visits.",
       "groupId": "gynae_visit_management",
       "displayOrder": 1,
-      "requires": []
+      "requires": ["patient_view"]
     },
     {
       "id": "gynae_visit_create",
@@ -206,7 +206,7 @@
       "description": "Able to access the ANC/PNC management module.",
       "groupId": "ancpnc_management",
       "displayOrder": 1,
-      "requires": []
+      "requires": ["patient_view"]
     },
     {
       "id": "ancpnc_medical_history_view",

@@ -23,5 +23,6 @@ public class RoleBase {
 
     private RoleType type;
     private Boolean isDefault;
+    private Boolean isSuperAdmin;
     private String name;
 }

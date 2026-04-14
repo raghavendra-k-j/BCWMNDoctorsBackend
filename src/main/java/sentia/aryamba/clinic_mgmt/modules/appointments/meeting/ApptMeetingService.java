@@ -12,6 +12,7 @@ import sentia.aryamba.clinic_mgmt.core.exception.HttpError;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.i18n.AppMessageSource;
 import sentia.aryamba.clinic_mgmt.i18n.MApptMgmt;
+import sentia.aryamba.clinic_mgmt.modules.appointments.config.MeetingConstants;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptMeetingEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.MeetingParticipantEntity;
@@ -287,9 +288,26 @@ public class ApptMeetingService {
 
         boolean includePassword = AttendeeRole.DOCTOR.equals(meetingDetails.getAttendeeRole());
 
+        LocalDateTime presenceThreshold = LocalDateTime.now().minusSeconds(MeetingConstants.PRESENCE_THRESHOLD_SECONDS);
+
         var allGuests = allParticipants.stream()
                 .filter(MeetingParticipantEntity::isGuest)
-                .map(p -> new MeetingParticipantInfo(p.getMeetingParticipantId(), p.getGuestName(), includePassword ? p.getPassword() : null, p.getUserType(), p.getJoinedAt()))
+                .map(p -> {
+                    PresenceLocation effectiveLocation;
+                    if (p.getLastActiveAt() != null && p.getLastActiveAt().isAfter(presenceThreshold)) {
+                        effectiveLocation = p.getPresenceLocation();
+                    } else {
+                        effectiveLocation = PresenceLocation.OFFLINE;
+                    }
+                    return new MeetingParticipantInfo(
+                            p.getMeetingParticipantId(),
+                            p.getGuestName(),
+                            includePassword ? p.getPassword() : null,
+                            p.getUserType(),
+                            p.getJoinedAt(),
+                            effectiveLocation
+                    );
+                })
                 .toList();
         meetingDetails.setGuests(allGuests);
 

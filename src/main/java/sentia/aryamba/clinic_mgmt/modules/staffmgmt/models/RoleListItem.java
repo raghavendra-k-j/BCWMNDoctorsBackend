@@ -21,6 +21,7 @@ public class RoleListItem {
 
     private RoleType type;
     private Boolean isDefault;
+    private Boolean isSuperAdmin;
     private String name;
     private String description;
     private Boolean isActive;
