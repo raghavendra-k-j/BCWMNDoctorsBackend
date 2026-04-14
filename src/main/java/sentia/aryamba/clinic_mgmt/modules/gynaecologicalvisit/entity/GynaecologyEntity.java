@@ -4,13 +4,11 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 import sentia.aryamba.clinic_mgmt.constants.DBConstants;
-import sentia.aryamba.clinic_mgmt.constants.EntityConst;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditTrackable;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditUtils;
 import sentia.aryamba.clinic_mgmt.modules.audit.AuditValue;
 import sentia.aryamba.clinic_mgmt.modules.commons.entities.AuditableEntity;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.constants.GynaecologyConstants;
-import sentia.aryamba.clinic_mgmt.modules.patientvisit.constants.VisitHistoryConstants;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -48,16 +46,22 @@ public class GynaecologyEntity  extends AuditableEntity
     private String cervicalScreeningType;
 
     @Column(name = GynaecologyConstants.COL_CERVICAL_SCREENING_DATE)
-    private LocalDate cervicalScreeningDate;
+    private Year cervicalScreeningDate;
 
     @Column(name = GynaecologyConstants.COL_CERVICAL_SCREENING_RESULT)
     private String cervicalScreeningResult;
+
+    @Column(name = GynaecologyConstants.COL_CERVICAL_SCREENING_COMMENT)
+    private String cervicalScreeningComments;
 
     @Column(name = GynaecologyConstants.COL_MENSTRUAL_STATUS)
     private String menstrualStatus;
 
     @Column(name = GynaecologyConstants.COL_MENOPAUSE_ATTAINED_YEAR)
     private Year menopauseAttainedYear;
+
+    @Column(name = GynaecologyConstants.COL_MENSTURAL_COMMENTS)
+    private String mensturalComments;
 
     @Column(name = GynaecologyConstants.COL_LMP)
     private LocalDate lmp;
@@ -81,7 +85,7 @@ public class GynaecologyEntity  extends AuditableEntity
     private String  cycleLength;
 
     @Column(name = GynaecologyConstants.COL_BLEEDING_DURATION)
-    private Integer bleedingDuration;
+    private String bleedingDuration;
 
     @Column(name = GynaecologyConstants.COL_PAIN_WITH_PERIODS)
     private String painWithPeriods;
@@ -113,6 +117,8 @@ public class GynaecologyEntity  extends AuditableEntity
     @Column(name = GynaecologyConstants.COL_WEIGHT_CHANGE_COMMENTS)
     private String weightChangeComments;
 
+    @Column(name = GynaecologyConstants.COL_COITAL_HISTORY)
+    private String coitalHistory;
 
     @Column(name = DBConstants.BasicDateColumns.CREATED_BY)
     private Long createdBy;
@@ -120,7 +126,7 @@ public class GynaecologyEntity  extends AuditableEntity
     @Column(name = DBConstants.BasicDateColumns.CREATED_DATE)
     private LocalDateTime createdAt;
 
-    @Column(name = DBConstants.BasicDateColumns.CREATED_BY)
+    @Column(name = DBConstants.BasicDateColumns.UPDATED_BY)
     private Long updatedBy;
 
     @Column(name = DBConstants.BasicDateColumns.CREATED_DATE)

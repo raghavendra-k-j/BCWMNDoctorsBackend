@@ -1,6 +1,7 @@
 package sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models;
 
 import lombok.*;
+import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.entity.ExaminationEntity;
 
 import java.math.BigDecimal;
 
@@ -12,7 +13,7 @@ import java.math.BigDecimal;
 public class ExaminationDetails {
 
     private Long visitExaminationId;
-    private Long visitId;
+    private Integer visitId;
     private String visitType;
     private String patientId;
     private BigDecimal height;
@@ -31,4 +32,37 @@ public class ExaminationDetails {
     private String cervix;
     private String uterus;
     private String adnexa;
+
+
+    // ✅ Single Entity → DTO
+    public static ExaminationDetails toDetails(ExaminationEntity entity) {
+        if (entity == null) return null;
+
+        return ExaminationDetails.builder()
+                .visitExaminationId(entity.getVisitExaminationId())
+                .visitId(entity.getVisitId())
+                .visitType(entity.getVisitType())
+                .patientId(entity.getPatientId())
+
+                .height(entity.getExamHeight())
+                .weight(entity.getExamWeight())
+                .bmi(entity.getExamBmi())
+
+                .pulse(entity.getExamPulse())
+                .bpSystolic(entity.getExamBpSystolic())
+                .bpDiastolic(entity.getExamBpDiastolic())
+
+                .pallor(entity.getPallor())
+                .tyroid(entity.getThyroid())
+                .cvs(entity.getCvs())
+                .breasts(entity.getBreats())
+                .respiratorySystem(entity.getRespiratorySystem())
+                .perAbdomen(entity.getPerAbdomen())
+
+                .vaginaVulva(entity.getVaginaVulva())
+                .cervix(entity.getCervix())
+                .uterus(entity.getUterus())
+                .adnexa(entity.getAdnexa())
+                .build();
+    }
 }

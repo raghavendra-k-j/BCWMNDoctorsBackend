@@ -143,6 +143,7 @@ public class MedicalHistoryDataDetailService {
         entity.setInstructions(req.getInstructions());
         entity.setUrl(req.getUrl());
         entity.setMeanTime(req.getMeanTime());
+        entity.setRouteOfAdministration(req.getRouteOfAdministration());
 
 
         return entity;

@@ -23,9 +23,7 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.services.ApptVisitPersist
 import sentia.aryamba.clinic_mgmt.modules.commons.services.AuditHelperService;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.context.GynaecologyVisitUpsertContext;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.entity.*;
-import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models.CompleteGynaecologyVisitDetails;
-import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models.DiagnosisDetails;
-import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models.GynaecologyVisitUpsertReq;
+import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models.*;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.repository.*;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.entities.PatientEntity;
 import sentia.aryamba.clinic_mgmt.modules.patientmgmt.repos.PatientRepo;
@@ -49,6 +47,7 @@ import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.models.QueryPatientM
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.services.PatientMedHistoryPersistApi;
 import sentia.aryamba.clinic_mgmt.modules.visits.medhistory.services.QueryPatientMedHistoryApi;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -225,7 +224,8 @@ public class GynaecologyVisitUpsertService {
                         req.getVisitHeaderReq().getPatientId()
                 );
             } catch (CompleteApptException e) {
-                throw mapAppointmentLinkFailure(e, false);
+                //TODO: (RKJ) - Handle different types of CompleteApptException and return appropriate error messages
+                throw new RuntimeException(e);
             }
         }
 
@@ -337,10 +337,10 @@ public class GynaecologyVisitUpsertService {
         }
 
         CompleteGynaecologyVisitDetails completeVisitDetailsDTO = new CompleteGynaecologyVisitDetails();
-        completeVisitDetailsDTO.setVisitHeaderEntity(visit);
-        completeVisitDetailsDTO.setGynaecologyEntity(gynecology);
+        completeVisitDetailsDTO.setVisitHeaderEntity(VisitHeaderDetails.toDetails(visit));
+        completeVisitDetailsDTO.setGynaecologyDetails(GynaecologyDetails.toDetails(gynecology));
         completeVisitDetailsDTO.setMedicalHistoryByCategory(queryMedicalHistory(visit, actor));
-        completeVisitDetailsDTO.setExaminationEntity(examination);
+        completeVisitDetailsDTO.setExaminationDetails(ExaminationDetails.toDetails(examination));
         completeVisitDetailsDTO.setDiagnosisEntityList(diagnosisEntityList);
 
         // if (ctx.isUpdate())
@@ -372,6 +372,14 @@ public class GynaecologyVisitUpsertService {
             existsByPatientIdAndVisitId = visitHeaderRepository.existsByPatientIdAndVisitId(req.getVisitHeaderReq().getPatientId(), req.getVisitHeaderReq().getVisitId());
             if (existsByPatientIdAndVisitId)
                 return HttpError.conflict(ms.get(MVisitHistory.upsert_visitid_conflict_details));
+        }
+
+        if(ctx.isUpdate())
+        {
+            if(findDiffBtwDatesInHrs(ctx.getExistingVisitHeader().getCreatedAt()) > 24){
+
+                return HttpError.conflict(ms.get(MVisitHistory.visit_edit_restricted_after_24hrs));
+            }
         }
 
         return null;
@@ -407,87 +415,37 @@ public class GynaecologyVisitUpsertService {
     }
 
     private void handleAppointmentLinkageForUpdate(GynaecologyVisitUpsertReq req, VisitHeaderEntity visit, CurrentStaff actor) {
-        if (visit == null) {
-            return;
-        }
-
-        Long requestApptId = req.getVisitHeaderReq().getApptId();
-        Long existingApptId = visit.getAppointmentId();
-
-        if (existingApptId == null && requestApptId == null) {
-            return;
-        }
-
-        try {
-            if (existingApptId == null) {
-                boolean apptVisitExists = apptVisitPersistenceHelper.existsByApptId(requestApptId);
+        // Only for UPDATE operations
+        if (visit != null && visit.getAppointmentId() == null) {
+            // If visit has no existing appointmentId and request provides one
+            if (req.getVisitHeaderReq().getApptId() != null) {
+                // Check if appointment is already linked to another visit
+                boolean apptVisitExists = apptVisitPersistenceHelper.existsByApptId(req.getVisitHeaderReq().getApptId());
                 if (apptVisitExists) {
                     throw new HttpException(HttpStatus.CONFLICT, "Visit already exists for this appointment");
                 }
 
-                apptVisitPersistenceHelper.createVisitLinkAndComplete(
-                        actor.getFacilityId(),
-                        requestApptId,
-                        visit.getVisitId(),
-                        VisitInternalCategory.GYNAE,
-                        Boolean.TRUE.equals(req.getVisitHeaderReq().getCompleteAppt()),
-                        actor.getActorId(),
-                        ms.get(MVisitHistory.update_visit_failed_title),
-                        req.getVisitHeaderReq().getPatientId()
-                );
+                // Create the appointment-visit link and optionally complete appointment
+                try {
+                    apptVisitPersistenceHelper.createVisitLinkAndComplete(
+                            actor.getFacilityId(),
+                            req.getVisitHeaderReq().getApptId(),
+                            visit.getVisitId(),
+                            VisitInternalCategory.GYNAE,
+                            req.getVisitHeaderReq().getCompleteAppt(),
+                            actor.getActorId(),
+                            ms.get(MVisitHistory.update_visit_failed_title),
+                            req.getVisitHeaderReq().getPatientId()
+                    );
+                } catch (CompleteApptException e) {
+                    //TODO: (RKJ) - Handle different types of CompleteApptException and return appropriate error messages
+                    throw new RuntimeException(e);
+                }
 
-                visit.setAppointmentId(requestApptId);
-                return;
+                // Update the visit's appointmentId
+                visit.setAppointmentId(req.getVisitHeaderReq().getApptId());
             }
-
-            Long effectiveApptId = requestApptId != null ? requestApptId : existingApptId;
-
-            if (Boolean.TRUE.equals(req.getVisitHeaderReq().getCompleteAppt())) {
-                apptVisitPersistenceHelper.completeExistingLinkedAppointment(
-                        actor.getFacilityId(),
-                        effectiveApptId,
-                        visit.getVisitId(),
-                        VisitInternalCategory.GYNAE,
-                        actor.getActorId(),
-                        ms.get(MVisitHistory.update_visit_failed_title),
-                        req.getVisitHeaderReq().getPatientId()
-                );
-                return;
-            }
-
-            apptVisitPersistenceHelper.validateExistingLinkedVisitSaveAllowed(
-                    actor.getFacilityId(),
-                    effectiveApptId,
-                    ms.get(MVisitHistory.update_visit_failed_title)
-            );
-        } catch (CompleteApptException e) {
-            throw mapAppointmentLinkFailure(e, true);
         }
-    }
-
-    private HttpException mapAppointmentLinkFailure(CompleteApptException e, boolean isUpdate) {
-        String title = isUpdate
-                ? ms.get(MVisitHistory.update_visit_failed_title)
-                : ms.get(MVisitHistory.create_visit_failed_title);
-
-        HttpError error;
-        if (e instanceof VisitAlreadyLinkedException) {
-            error = HttpError.conflict(ms.get(MApptMgmt.complete_appt_visit_already_linked_detail));
-        } else if (e instanceof VisitNotExistsException) {
-            error = HttpError.badRequest(ms.get(MApptMgmt.complete_appt_visit_not_found_detail));
-        } else if (e instanceof CompleteNotAllowedInThisStatusException completeNotAllowed) {
-            String detail = ApptStatus.COMPLETED.equals(completeNotAllowed.getApptStatus())
-                    ? ms.get(MApptMgmt.complete_appt_status_already_completed_detail)
-                    : ms.get(MApptMgmt.complete_appt_status_not_confirmed_detail);
-            error = HttpError.badRequest(detail);
-        } else if (e instanceof KeyParticipantsNotJoinedException
-                || e instanceof PatientNotJoinedForVisitLinkException) {
-            error = HttpError.badRequest(e.getMessage());
-        } else {
-            error = HttpError.badRequest(e.getMessage());
-        }
-
-        return HttpException.fromError(title, error);
     }
 
 
@@ -540,7 +498,8 @@ public class GynaecologyVisitUpsertService {
 
     /**
      * Persists medical history using PatientMedHistoryPersistApi.
-     * Gyne snapshot categories are stored against visitHeaderId.
+     * PERSONAL_HISTORY: pass visitId (visit-specific)
+     * Other categories: null visitId (patient-level for GYNAE)
      */
     private void persistMedicalHistory(
             List<PatientMedHistoryUpsertReq> medHistoryReqs,
@@ -557,7 +516,14 @@ public class GynaecologyVisitUpsertService {
             req.setFacilityId(actor.getFacilityId());
             req.setActorId(actor.getId());
             req.setVisitCategory(VisitCategory.GYNAE);
-            req.setVisitId(isGyneVisitScopedMedHistoryCategory(req.getCategory()) ? visit.getVisitHeaderId() : null);
+
+            // PERSONAL_HISTORY: pass visitId (visit-specific)
+            // Other categories: null visitId (patient-level for GYNAE)
+            if (MedHistoryCategory.PERSONAL_HISTORY.equals(req.getCategory())) {
+                req.setVisitId(visit.getVisitHeaderId() != null ? visit.getVisitHeaderId() : null);
+            } else {
+                req.setVisitId(null);
+            }
         }
         patientMedHistoryPersistApi.upsertBatch(medHistoryReqs);
 
@@ -587,7 +553,8 @@ public class GynaecologyVisitUpsertService {
 
     /**
      * Queries medical history for the response.
-     * Gyne snapshot categories are loaded against visitHeaderId.
+     * PERSONAL_HISTORY: with visitId
+     * Other categories: without visitId
      * Code Review: COMPLETED
      */
     private Map<MedHistoryCategory, List<PatientMedHistoryItem>> queryMedicalHistory(
@@ -597,7 +564,7 @@ public class GynaecologyVisitUpsertService {
         Map<MedHistoryCategory, List<PatientMedHistoryItem>> result = new HashMap<>();
 
         for (MedHistoryCategory category : MedHistoryCategory.values()) {
-            Long visitIdForQuery = isGyneVisitScopedMedHistoryCategory(category)
+            Long visitIdForQuery = MedHistoryCategory.PERSONAL_HISTORY.equals(category)
                     ? visit.getVisitHeaderId()
                     : null;
 
@@ -623,7 +590,7 @@ public class GynaecologyVisitUpsertService {
     /**
      * Validates medical history consistency:
      * - All medical history requests must have the same patientId as visitHeaderReq
-     * - visitId is assigned later based on the saved visit context
+     * - visitId handling is verified (PERSONAL_HISTORY only gets visitId)
      * Code Review: COMPLETED
      */
     private void validateMedicalHistoryConsistency(GynaecologyVisitUpsertReq req) {
@@ -649,20 +616,16 @@ public class GynaecologyVisitUpsertService {
                 );
                 throw new IllegalArgumentException(error);
             }
-        }
-    }
 
-    private boolean isGyneVisitScopedMedHistoryCategory(MedHistoryCategory category) {
-        if (category == null) {
-            return false;
+            // Auto-clear visitId for non-personal history categories (patient-level data)
+            // PERSONAL_HISTORY is visit-specific, other categories (PAST_MEDICAL_HISTORY, SURGICAL_HISTORY, etc.) are patient-level
+            if (mhReq.getCategory() != null && mhReq.getVisitId() != null) {
+                if (!MedHistoryCategory.PERSONAL_HISTORY.equals(mhReq.getCategory())) {
+                    // Clear visitId for patient-level categories
+                    mhReq.setVisitId(null);
+                }
+            }
         }
-        return switch (category) {
-            case PAST_MEDICAL_HISTORY,
-                 SURGICAL_HISTORY,
-                 FAMILY_HISTORY,
-                 PERSONAL_HISTORY,
-                 DRUG_ALLERGIES -> true;
-        };
     }
 
 
@@ -748,5 +711,20 @@ public class GynaecologyVisitUpsertService {
 
         return diagnosisDetails;
 
+    }
+
+    long findDiffBtwDatesInHrs(LocalDateTime createdAt)
+    {
+
+
+        LocalDateTime start = createdAt;
+        LocalDateTime end = LocalDateTime.now();
+
+        Duration duration = Duration.between(start, end);
+
+        long hours = duration.toHours();
+        long minutes = duration.toMinutes();
+        long seconds = duration.getSeconds();
+        return hours;
     }
 }

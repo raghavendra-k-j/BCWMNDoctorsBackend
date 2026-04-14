@@ -20,6 +20,7 @@ public class DiagnosisMapper {
                 .diagnosisFinalVisitId(entity.getDiagnosisFinalVisitId())
                 .diagnosisResolvedDate(entity.getDiagnosisResolvedDate())
                 .notes(entity.getNotes())
+                .visitDate(entity.getCreatedAt().toLocalDate())
                 .build();
     }
 }

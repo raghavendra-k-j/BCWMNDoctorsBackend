@@ -39,4 +39,6 @@ public class PrescriptionReq {
 
     @JsonProperty(value = "medIntakeTiming")
     private String mealTime;
+    private String routeOfAdministration;
+
 }

@@ -93,7 +93,7 @@ public class GynaeVisitHistoryService {
 
 
 
-        return new CompleteGynaecologyVisitDetails(visit,diagnosisEntityList,diagnosisFollowupEntityList, examinationEntity,gynaecologyEntity,null,prescriptions,
+        return new CompleteGynaecologyVisitDetails(VisitHeaderDetails.toDetails(visit),diagnosisEntityList,diagnosisFollowupEntityList, ExaminationDetails.toDetails(examinationEntity),GynaecologyDetails.toDetails(gynaecologyEntity),null,prescriptions,
                 investigations);
                // ,patientEntity.get().getPatientId(),patientEntity.get().getName(),patientEntity.get().getAge(),patientEntity.get().getPhone(),patientEntity.get().getDob(),doctorQualification,doctorRegistrationNo);
     }

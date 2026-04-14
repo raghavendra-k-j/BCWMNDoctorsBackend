@@ -130,12 +130,15 @@ public class GynaeHelperService {
         entity.setMicturitionComments(req.getMicturitionComments());
         entity.setMenstrualStatus(req.getMenstrualStatus());
         entity.setMenopauseAttainedYear(req.getMenopauseAttainedYear());
+        entity.setMensturalComments(req.getMensturalComments());
+        entity.setMensturalComments(req.getMensturalComments());
         entity.setInterMenstrualSpotting(req.getInterMenstrualSpotting());
         entity.setMenstrualPattern(req.getMenstrualPattern());
         entity.setCervicalScreeningDone(req.getCervicalScreeningDone());
 
         entity.setCervicalScreeningDate(req.getCervicalScreeningDate());
         entity.setCervicalScreeningResult(req.getCervicalScreeningResult());
+        entity.setCervicalScreeningComments(req.getCervicalScreeningComments());
         entity.setCervicalScreeningType(req.getCervicalScreeningType());
         entity.setLmp(req.getLmp());
         entity.setContraception(req.getContraception());
@@ -154,6 +157,7 @@ public class GynaeHelperService {
         entity.setWeightChangeComments(req.getWeightChangeComments());
         entity.setWeightChanges(req.getWeightChanges());
         entity.setPara(req.getPara());
+        entity.setCoitalHistory(req.getCoitalHistory());
 
 
         return entity;
@@ -238,6 +242,7 @@ public class GynaeHelperService {
             p.setDuration(req.getDuration());
             p.setInstructions(req.getInstructions());
             p.setMeanTime(req.getMealTime());
+            p.setRouteOfAdministration(req.getRouteOfAdministration());
             p.setUrl(req.getUrl());
             p.setUpdatedBy(actor.getId());
             ;
@@ -430,6 +435,7 @@ public class GynaeHelperService {
         details.setUrl(entity.getUrl());
         details.setMedName(entity.getMedName());
         details.setMeanTime(entity.getMeanTime());
+        details.setRouteOfAdministration(entity.getRouteOfAdministration());
         details.setIsCurrentMedication(entity.getIsCurrentMedication());
 
         // Contact Details

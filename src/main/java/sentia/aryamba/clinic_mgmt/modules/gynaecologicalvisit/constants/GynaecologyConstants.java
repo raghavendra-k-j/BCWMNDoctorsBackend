@@ -14,10 +14,14 @@ public class GynaecologyConstants {
     public static final String COL_CERVICAL_SCREENING_TYPE = "gyne_cervical_screening_type";
     public static final  String COL_CERVICAL_SCREENING_DATE = "gyne_cervical_screening_date";
     public static final String COL_CERVICAL_SCREENING_RESULT= "gyne_cervical_screening_result";
+    public static final String COL_CERVICAL_SCREENING_COMMENT= "gyne_cervical_screening_comment";
+
 
 
     public static final String COL_MENSTRUAL_STATUS = "gyne_menstrual_status";
     public static final String COL_MENOPAUSE_ATTAINED_YEAR = "gyne_menopause_attained_year";
+    public static final String COL_MENSTURAL_COMMENTS = "gyne_menstural_comments";
+
 
     public static final String COL_LMP = "gyne_lmp";
     public static final  String COL_PARA = "gyne_para";
@@ -38,5 +42,8 @@ public class GynaecologyConstants {
     public static final String COL_MICTURITION_COMMENTS = "gyne_micturition_comments";
     public static final String COL_BOWELS_COMMENTS = "gyne_bowels_comments";
     public static final String COL_WEIGHT_CHANGE_COMMENTS = "gyne_weight_change_comments";
+
+    public static final String COL_COITAL_HISTORY = "gyne_coital_history";
+
 }
 

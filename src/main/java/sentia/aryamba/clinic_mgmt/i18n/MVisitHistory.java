@@ -16,6 +16,8 @@ public enum MVisitHistory implements Msg {
     upsert_visitid_conflict_details("The visit Id provided is already exists for this patient"),
     visit_upsert_common_appt_already_exists("Visit has already been created for this appointment. A visit can only be linked to an appointment once."),
 
+    visit_edit_restricted_after_24hrs("Edit is restriced after 24 hrs."),
+
 
     create_visit_failed_title("Failed to create visit"),
     update_visit_failed_title("Failed to update visit")
