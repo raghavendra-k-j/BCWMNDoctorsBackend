@@ -1,13 +1,11 @@
 package sentia.aryamba.clinic_mgmt.modules.doctor_availability.service;
 
-import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptEntity;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.*;
-import sentia.aryamba.clinic_mgmt.modules.appointments.projs.ApptListItemProj;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
-import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedDbRes;
+import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.DoctorTimeslot;
+import sentia.aryamba.clinic_mgmt.modules.doctor_availability.models.BreakSlotDTO;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.repository.DoctorAvailabilityRepository;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.repository.DoctorTimeslotRepository;
 import sentia.aryamba.clinic_mgmt.modules.doctortimeslots.repo.QueryBookedApptListRepo;
@@ -17,7 +15,7 @@ import sentia.aryamba.clinic_mgmt.modules.staffmgmt.constants.Permissions;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
+import java.time.LocalTime;
 import java.util.List;
 
 @Service
@@ -58,156 +56,85 @@ public class TimeSlotService {
         }
     }
 
-  /*  public List<ApptListItem> getConfirmedAppointments(CurrentActor actor,
+    public boolean hasImpactOnBookedSlots(
+            CurrentActor actor,
             Long doctorId,
-            LocalDateTime start,
-            LocalDateTime end) {
+            LocalDate newStartDate,
+            LocalDate newEndDate,
+            LocalTime newStartTime,
+            LocalTime newEndTime,
+            Integer newSlotDuration, Integer oldSlotDuration, List<BreakSlotDTO> newBreakSlots, Long availabilityId
+            ) {
         checkPermissions(actor);
 
-        List<ApptListItemProj> apptListRes = new ArrayList<>();
-        List<ApptEntity> apptEntityList  = apptRepo.findConfirmedAppointmentsBetween(doctorId, start, end);
+        String[] status = {"Booked", "On Hold"};
 
-        apptListRes = convertToProj(apptEntityList);
+        // 1. Fetch all booked slots in OLD availability range
+        List<DoctorTimeslot> bookedSlots =
+                doctorTimeslotRepository.findByDoctorIdAndDoctorAvailability_AvailabilityIdAndStatusInAndIsActiveTrue(
+                        doctorId,availabilityId,status
+                );
 
-        LocalDateTime now = LocalDateTime.now();
 
-        List<ApptListItem> items = apptListRes.stream()
-                .map(proj -> mapToApptListItem(proj, now))
-                .toList();
+        if (bookedSlots.isEmpty()) {
+            return false; // no impact
+        }
 
-        return items;
+        for(DoctorTimeslot doctorTimeslot : bookedSlots)
+        {
+            LocalDateTime slotStart = doctorTimeslot.getSlotStart();
+
+            // ❌ Rule 1: Slot falls outside new date range
+            if (slotStart.isBefore(newStartDate.atTime(newStartTime)) || slotStart.isAfter(newEndDate.atTime(newEndTime))) {
+                return true;
+            }
+
+            // ❌ Rule 2: Slot time outside new time window
+            LocalTime time = slotStart.toLocalTime();
+            if (time.isBefore(newStartTime) || time.plusMinutes(newSlotDuration).isAfter(newEndTime)) {
+                return true;
+            }
+
+            // ❌ Rule 3: Slot duration mismatch
+            if (!oldSlotDuration.equals(newSlotDuration)) {
+                return true;
+            }
+
+            if (isBreakSlotImpactingBookings(bookedSlots, newBreakSlots)) {
+                return true; // IMPACT EXISTS
+            }
+        }
+
+        return false; // safe to modify
     }
 
-    public List<ApptListItemProj> convertToProj(List<ApptEntity> entities) {
+    private boolean isBreakSlotImpactingBookings(
+            List<DoctorTimeslot> bookedSlots,
+            List<BreakSlotDTO> newBreakSlots) {
 
-        return entities.stream()
-                .map(a -> {
-                    ApptListItemProj proj = new ApptListItemProj();
+        if (newBreakSlots == null || newBreakSlots.isEmpty()) {
+            return false;
+        }
 
-                    proj.setApptId(a.getApptId());
-                    proj.setStatus(a.getStatus());
-                    proj.setPatientId(a.getPatientId());
-                    proj.setDoctorId(a.getDoctorId());
-                    proj.setSlotStartsAt(a.getStartsAt());
-                    proj.setSlotEndsAt(a.getEndsAt());
-                    proj.setHoldExpiresAt(a.getHoldExpiresAt());
-                    proj.setIsExpired(a.getIsExpired());
-                    proj.setExpiredAt(a.getExpiredAt());
-                    proj.setCreatedAt(a.getCreatedAt());
+        for (DoctorTimeslot slot : bookedSlots) {
 
-                    proj.setHasMedicalRecordsToUpload(a.getHasMedicalRecordsToUpload());
-                    proj.setIsMedicalRecordsUploaded(a.getIsMedicalRecordsUploaded());
+            LocalTime slotStart = slot.getSlotStart().toLocalTime();
+            LocalTime slotEnd = slot.getSlotEnd().toLocalTime();
 
-                    proj.setIsFreeAppointment(a.getIsFreeAppointment());
+            for (BreakSlotDTO breakSlot : newBreakSlots) {
 
-                    return proj;
-                })
-                .toList();
+//                LocalTime breakStart = breakSlot.getStart());
+//                LocalTime breakEnd = parseTime(breakSlot.getEnd());
+
+                // ❌ overlap condition
+                boolean isOverlap = !(slotEnd.isBefore(breakSlot.getStart()) || slotStart.isAfter(breakSlot.getEnd()));
+
+                if (isOverlap) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
-
-
-
-    private ApptListItem mapToApptListItem(ApptListItemProj proj, LocalDateTime now) {
-        ApptListItem dto = new ApptListItem();
-
-        // Basic Appointment Info
-        dto.setApptId(proj.getApptId());
-        dto.setStatus(proj.getStatus());
-        dto.setHoldExpiresAt(proj.getHoldExpiresAt());
-
-       *//* // Compute Derived Status
-        ApptDerivedStatus derivedStatus = apptStatusResolver.resolveApptStatus(
-                proj.getStatus(),
-                proj.getHoldExpiresAt(),
-                proj.getIsExpired()
-        );*//*
-//        dto.setDerivedStatus(derivedStatus);
-        dto.setIsExpired(proj.getIsExpired());
-        dto.setExpiredAt(proj.getExpiredAt());
-
-
-        // Patient Info
-        dto.setPatientId(proj.getPatientId());
-        dto.setPatientName(proj.getPatientName());
-        dto.setPatientProfilePictureUrl(proj.getPatientProfilePictureUrl());
-
-        // Doctor Info
-        dto.setDoctorId(proj.getDoctorId());
-        dto.setDoctorSalutation(proj.getDoctorSalutation());
-        dto.setDoctorFirstName(proj.getDoctorFirstName());
-        dto.setDoctorLastName(proj.getDoctorLastName());
-        dto.setDoctorProfilePictureUrl(proj.getDoctorProfilePictureUrl());
-        dto.setDoctorSpeciality(proj.getDoctorSpeciality());
-
-        // Slot Info
-        dto.setSlotStartsAt(proj.getSlotStartsAt());
-        dto.setSlotEndsAt(proj.getSlotEndsAt());
-
-        // Payment Info
-        dto.setPaymentStatus(proj.getPaymentStatus());
-        dto.setIsFreeAppointment(proj.getIsFreeAppointment());
-
-      *//*  // Compute Derived Payment Status
-        ApptDerivedPaymentStatus derivedPaymentStatus = apptStatusResolver.resolveApptPaymentStatus(
-                proj.getHoldExpiresAt(),
-                now,
-                Boolean.TRUE.equals(proj.getIsFreeAppointment()),
-                proj.getPaymentStatus(),
-                proj.getRefundedAmount()
-        );
-        dto.setDerivedPaymentStatus(derivedPaymentStatus);*//*
-
-        // Medical Records Info
-        dto.setHasMedicalRecordsToUpload(proj.getHasMedicalRecordsToUpload());
-        dto.setIsMedicalRecordsUploaded(proj.getIsMedicalRecordsUploaded());
-
-        // Clinical Category Info
-        dto.setClinicalCategoryId(proj.getClinicalCategoryId());
-        dto.setClinicalCategoryName(proj.getClinicalCategoryName());
-
-        // Appt Type Info
-        dto.setApptTypeId(proj.getApptTypeId());
-        dto.setApptTypeName(proj.getApptTypeName());
-
-        // Audit Info
-        dto.setCreatedAt(proj.getCreatedAt());
-
-        return dto;
-    }
-
-    public QueryApptListRes queryApptList(
-            @NotNull CurrentActor actor) {
-        checkPermissions(actor);
-
-        // Extract actor type info for repository layer
-        boolean isActorPatient = actor.getType().isPatient();
-        boolean isActorDoctor = actor.getType().isStaff() && actor.asStaff().getRoleType().isDoctor();
-
-        PagedDbRes<ApptListItemProj> dbRes = bookedQueryApptRepo.queryApptList(
-                isActorPatient,
-                isActorDoctor,
-                actor.getFacilityId()
-        );
-
-        LocalDateTime now = LocalDateTime.now();
-        List<ApptListItem> items = dbRes.getContent().stream()
-                .map(proj -> mapToApptListItem(proj, now))
-                .toList();
-
-        // Get status counts (uses same base filters, excluding derived status/payment status filters)
-        QueryApptListRes.ApptDerivedStatusCount statusCounts = queryApptListRepo.getStatusCounts(
-                isActorPatient,
-                isActorDoctor,
-                actor.getFacilityId(),
-                req
-        );
-
-        return new QueryApptListRes(
-                items,
-                dbRes.getTotalElements(),
-                req.getPageNumber(),
-                req.getPageSize(),
-                statusCounts
-        );
-    }*/
 }

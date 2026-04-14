@@ -270,13 +270,13 @@ public class TimeSlotGenerationService {
 
         for (BreakSlotDTO slot : breakSlots) {
 
-            String startTime = slot.getStart();
-            String endTime = slot.getEnd();
+            LocalTime startTime = slot.getStart();
+            LocalTime endTime = slot.getEnd();
 
-            if (startTime != null && !startTime.isBlank())
-                startDateTime = slotDate.atTime(LocalTime.parse(startTime));
-            if (endTime != null && !endTime.isBlank())
-                endDateTime = slotDate.atTime(LocalTime.parse(endTime));
+            if (startTime != null)
+                startDateTime = slotDate.atTime(startTime);
+            if (endTime != null)
+                endDateTime = slotDate.atTime(endTime);
 
 
             if (slot.getDay() != null && slot.getDay().equalsIgnoreCase(targetDay.name()) && startDateTime != null && endDateTime != null) {

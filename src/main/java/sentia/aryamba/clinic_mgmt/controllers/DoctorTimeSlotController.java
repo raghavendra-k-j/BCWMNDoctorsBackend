@@ -4,6 +4,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import sentia.aryamba.clinic_mgmt.modules.doctor_availability.models.AvailabilityImpactRequest;
+import sentia.aryamba.clinic_mgmt.modules.doctor_availability.models.BreakSlotDTO;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.service.TimeSlotGenerationService;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.service.TimeSlotService;
 import sentia.aryamba.clinic_mgmt.modules.doctortimeslots.models.DoctorTimeSlotCancelResponse;
@@ -12,7 +14,9 @@ import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentStaff;
 import sentia.aryamba.clinic_mgmt.modules.session.services.CurrentActorService;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 
 @RestController
@@ -56,17 +60,23 @@ public class DoctorTimeSlotController {
         return ResponseEntity.ok(booked);
     }
 
-   /* @GetMapping("/confirmed-appointments")
-    public ResponseEntity<List<ApptListItemProj>> getConfirmedAppointments(HttpServletRequest request,
-            @RequestParam Long doctorId,
-            @RequestParam LocalDateTime startTime,
-            @RequestParam LocalDateTime endTime) {
-
+    @PostMapping("/check-availability-impact")
+    public ResponseEntity<Boolean> checkAvailabilityImpact(
+            HttpServletRequest request,
+            @RequestBody AvailabilityImpactRequest requestDto
+            ) {
         CurrentActor actor = currentActorService.requireActorFromRequest(request);
-        List<ApptListItem> appts =
-                timeSlotService.getConfirmedAppointments(actor,doctorId, startTime, endTime);
 
-        return ResponseEntity.ok(appts);
-    }*/
+        boolean hasImpact = timeSlotService.hasImpactOnBookedSlots(
+                actor,
+                requestDto.getDoctorId(),
+                requestDto.getNewStartDate(),
+                requestDto.getNewEndDate(),
+                requestDto.getNewStartTime(),
+                requestDto.getNewEndTime(),
+                requestDto.getNewSlotDuration(),requestDto.getOldSlotDuration(), requestDto.getNewBreakSlot(),requestDto.getAvailabilityId());
+
+        return ResponseEntity.ok(hasImpact);
+    }
 
 }

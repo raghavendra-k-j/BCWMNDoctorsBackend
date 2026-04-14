@@ -117,4 +117,12 @@ WHERE d.facilityId = :facilityId
             @Param("endFrom") LocalDateTime endFrom,
             @Param("endTo") LocalDateTime endTo
     );
+
+    List<DoctorTimeslot> findByDoctorIdAndDoctorAvailability_AvailabilityIdAndStatusInAndIsActiveTrue(
+            Long doctorId,
+            Long availabilityId,
+            String[] status
+    );
+
+//    List<DoctorTimeslot> findByDoctorIdAndDoctorAvailabilityAndStatusInAndIsActiveTrue(Long doctorId,Long availabilityId,String[] status);
 }
