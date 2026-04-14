@@ -130,8 +130,8 @@ public class GynaeHelperService {
         entity.setMicturitionComments(req.getMicturitionComments());
         entity.setMenstrualStatus(req.getMenstrualStatus());
         entity.setMenopauseAttainedYear(req.getMenopauseAttainedYear());
-        entity.setMenstrualComments(req.getMenstualComments());
-        entity.setMenstrualComments(req.getMenstualComments());
+        entity.setMensturalComments(req.getMensturalComments());
+        entity.setMensturalComments(req.getMensturalComments());
         entity.setInterMenstrualSpotting(req.getInterMenstrualSpotting());
         entity.setMenstrualPattern(req.getMenstrualPattern());
         entity.setCervicalScreeningDone(req.getCervicalScreeningDone());
@@ -157,6 +157,7 @@ public class GynaeHelperService {
         entity.setWeightChangeComments(req.getWeightChangeComments());
         entity.setWeightChanges(req.getWeightChanges());
         entity.setPara(req.getPara());
+        entity.setCoitalHistory(req.getCoitalHistory());
 
 
         return entity;

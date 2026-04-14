@@ -1,8 +1,6 @@
 package sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.models;
 
-import jakarta.persistence.Column;
 import lombok.*;
-import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.constants.GynaecologyConstants;
 import sentia.aryamba.clinic_mgmt.modules.gynaecologicalvisit.entity.GynaecologyEntity;
 
 import java.time.LocalDate;
@@ -34,7 +32,7 @@ public class GynaecologyDetails {
     private Integer menarche;
     private String flow;
     private String cycleLength;
-    private Integer bleedingDuration;
+    private String bleedingDuration;
     private String painWithPeriods;
     private String painDuration;
     private Boolean interMenstrualSpotting;
@@ -45,6 +43,8 @@ public class GynaecologyDetails {
     private String micturitionComments;
     private String bowelsComments;
     private String weightChangeComments;
+    private String coitalHistory;
+
 
     public static GynaecologyDetails toDetails(GynaecologyEntity entity) {
         if (entity == null) return null;
@@ -64,7 +64,7 @@ public class GynaecologyDetails {
 
                 .menstrualStatus(entity.getMenstrualStatus())
                 .menopauseAttainedYear(entity.getMenopauseAttainedYear())
-                .menstrualComments(entity.getMenstrualComments())
+                .menstrualComments(entity.getMensturalComments())
 
                 .lmp(entity.getLmp())
                 .para(entity.getPara())
@@ -89,6 +89,7 @@ public class GynaecologyDetails {
                 .micturitionComments(entity.getMicturitionComments())
                 .bowelsComments(entity.getBowelsComments())
                 .weightChangeComments(entity.getWeightChangeComments())
+                .coitalHistory(entity.getCoitalHistory())
                 .build();
     }
 }

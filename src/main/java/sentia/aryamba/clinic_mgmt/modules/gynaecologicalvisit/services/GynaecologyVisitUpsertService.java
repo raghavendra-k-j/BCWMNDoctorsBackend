@@ -332,7 +332,7 @@ public class GynaecologyVisitUpsertService {
         }
 
         CompleteGynaecologyVisitDetails completeVisitDetailsDTO = new CompleteGynaecologyVisitDetails();
-        completeVisitDetailsDTO.setVisitHeaderEntity(visit);
+        completeVisitDetailsDTO.setVisitHeaderEntity(VisitHeaderDetails.toDetails(visit));
         completeVisitDetailsDTO.setGynaecologyDetails(GynaecologyDetails.toDetails(gynecology));
         completeVisitDetailsDTO.setMedicalHistoryByCategory(queryMedicalHistory(visit, actor));
         completeVisitDetailsDTO.setExaminationDetails(ExaminationDetails.toDetails(examination));

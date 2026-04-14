@@ -20,7 +20,7 @@ public class GynaecologyConstants {
 
     public static final String COL_MENSTRUAL_STATUS = "gyne_menstrual_status";
     public static final String COL_MENOPAUSE_ATTAINED_YEAR = "gyne_menopause_attained_year";
-    public static final String COL_MENSTRUAL_COMMENTS = "gyne_menstrual_comments";
+    public static final String COL_MENSTURAL_COMMENTS = "gyne_menstural_comments";
 
 
     public static final String COL_LMP = "gyne_lmp";
@@ -42,5 +42,8 @@ public class GynaecologyConstants {
     public static final String COL_MICTURITION_COMMENTS = "gyne_micturition_comments";
     public static final String COL_BOWELS_COMMENTS = "gyne_bowels_comments";
     public static final String COL_WEIGHT_CHANGE_COMMENTS = "gyne_weight_change_comments";
+
+    public static final String COL_COITAL_HISTORY = "gyne_coital_history";
+
 }
 
