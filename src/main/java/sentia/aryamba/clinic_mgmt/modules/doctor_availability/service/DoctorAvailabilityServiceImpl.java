@@ -145,7 +145,7 @@ public class DoctorAvailabilityServiceImpl implements DoctorAvailabilityService 
                         || slotStart.plusMinutes(availability.getSlotDuration()).equals(availability.getEndTime())) {
 
                     LocalDateTime slotEnd = slotStart.plusMinutes(availability.getSlotDuration());
-                    if (isInBreak(breaks, slotStart, slotEnd)) {
+                    if (isInBreak(breaks, slotStart, slotEnd,date)) {
                         slotStart = slotEnd;
                         continue;
                     }
@@ -175,11 +175,11 @@ public class DoctorAvailabilityServiceImpl implements DoctorAvailabilityService 
         }
     }
 
-    private boolean isInBreak(List<BreakSlotDTO> breaks, LocalDateTime start, LocalDateTime end) {
+    private boolean isInBreak(List<BreakSlotDTO> breaks, LocalDateTime start, LocalDateTime end, LocalDate slotDate) {
         for (BreakSlotDTO b : breaks) {
 
-            LocalDateTime startDateTime = LocalDateTime.parse(b.getStart());
-            LocalDateTime endDateTime = LocalDateTime.parse(b.getEnd());
+            LocalDateTime startDateTime = slotDate.atTime(b.getStart());
+            LocalDateTime endDateTime = slotDate.atTime(b.getEnd());
 
             if ((start.isAfter(startDateTime) || start.equals(startDateTime)) && start.isBefore(endDateTime)) {
                 return true;
