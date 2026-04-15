@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptPaymentStatus;
 import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
+import sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -66,6 +67,15 @@ public class ApptListItemProj {
     // Appt Type Info
     private Long apptTypeId;
     private String apptTypeName;
+
+    // Cancellation Info
+    private String cancellationReasonCode;
+    private String cancellationReason;
+    private LocalDateTime cancelledAt;
+    private Boolean isSystemInitiated;
+    private String cancelledById;
+    private UserType cancelledByUserType;
+    private String cancelledByName;
 
     private LocalDateTime createdAt;
 }

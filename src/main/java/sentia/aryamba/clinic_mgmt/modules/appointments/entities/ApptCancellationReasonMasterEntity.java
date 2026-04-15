@@ -39,6 +39,12 @@ public class ApptCancellationReasonMasterEntity {
     @Column(name = ApptCancellationReasonConst.COL_SHOW_TO_PATIENT, nullable = false)
     private Boolean showToPatient;
 
+    @Column(name = ApptCancellationReasonConst.COL_SHOW_IN_AVAILABILITY_MODIFICATION, nullable = false)
+    private Boolean showInAvailabilityModification;
+
+    @Column(name = ApptCancellationReasonConst.COL_AVAILABILITY_MODIFICATION_DISPLAY_ORDER)
+    private Integer availabilityModificationDisplayOrder;
+
     @Column(name = ApptCancellationReasonConst.COL_STAFF_DISPLAY_ORDER)
     private Integer staffDisplayOrder;
 
