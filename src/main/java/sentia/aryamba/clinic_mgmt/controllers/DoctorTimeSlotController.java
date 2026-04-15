@@ -69,12 +69,21 @@ public class DoctorTimeSlotController {
 
         boolean hasImpact = timeSlotService.hasImpactOnBookedSlots(
                 actor,
-                requestDto.getDoctorId(),
-                requestDto.getNewStartDate(),
-                requestDto.getNewEndDate(),
-                requestDto.getNewStartTime(),
-                requestDto.getNewEndTime(),
-                requestDto.getNewSlotDuration(),requestDto.getOldSlotDuration(), requestDto.getNewBreakSlot(),requestDto.getAvailabilityId());
+               requestDto);
+
+        return ResponseEntity.ok(hasImpact);
+    }
+
+    @PostMapping("/check-availability-impact-on-facilityunavailability")
+    public ResponseEntity<Boolean> checkAvailabilityImpactOnFacilityUnAvailability(
+            HttpServletRequest request,
+            @RequestParam Long facilityId,
+            @RequestBody AvailabilityImpactRequest requestDto) {
+        CurrentActor actor = currentActorService.requireActorFromRequest(request);
+
+        boolean hasImpact = timeSlotService.hasImpactOnBookedSlotsForFacilityUnavalability(
+                actor,facilityId,
+                requestDto);
 
         return ResponseEntity.ok(hasImpact);
     }

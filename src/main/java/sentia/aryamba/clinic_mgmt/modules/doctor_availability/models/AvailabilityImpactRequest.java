@@ -19,4 +19,8 @@ public class AvailabilityImpactRequest {
     private Integer oldSlotDuration;
     private List<BreakSlotDTO> newBreakSlot;
     private Long availabilityId;
+    private LocalDate oldStartDate;
+    private LocalDate oldEndDate;
+    private LocalTime oldStartTime;
+    private LocalTime oldEndTime;
 }
