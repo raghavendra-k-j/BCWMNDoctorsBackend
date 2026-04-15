@@ -8,12 +8,14 @@ import org.springframework.util.CollectionUtils;
 import org.springframework.validation.annotation.Validated;
 import sentia.aryamba.clinic_mgmt.core.exception.HttpException;
 import sentia.aryamba.clinic_mgmt.core.utils.AppObjUtils;
+import sentia.aryamba.clinic_mgmt.modules.appointments.entities.ApptStatus;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptListQueryCriteria;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.ApptListItem;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.QueryApptListReq;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.QueryApptListRes;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.QueryApptListRes.ApptDerivedStatusCount;
 import sentia.aryamba.clinic_mgmt.modules.appointments.projs.ApptListItemProj;
+import sentia.aryamba.clinic_mgmt.modules.commons.models.Actor;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.QueryApptListRepo;
 import sentia.aryamba.clinic_mgmt.modules.commons.models.PagedDbRes;
 import sentia.aryamba.clinic_mgmt.modules.session.models.CurrentActor;
@@ -263,6 +265,25 @@ public class QueryApptListService {
         // Appointment Type
         dto.setApptTypeId(proj.getApptTypeId());
         dto.setApptTypeName(proj.getApptTypeName());
+
+        // Cancellation Info
+        if (ApptStatus.CANCELLED.equals(proj.getStatus())) {
+            Actor cancelledByActor = null;
+            if (proj.getCancelledById() != null || proj.getCancelledByUserType() != null || proj.getCancelledByName() != null) {
+                cancelledByActor = new Actor(
+                        proj.getCancelledById(),
+                        proj.getCancelledByUserType(),
+                        proj.getCancelledByName()
+                );
+            }
+            dto.setCancellationInfo(new ApptListItem.CancellationInfo(
+                    proj.getCancellationReasonCode(),
+                    proj.getCancellationReason(),
+                    proj.getCancelledAt(),
+                    cancelledByActor,
+                    Boolean.TRUE.equals(proj.getIsSystemInitiated())
+            ));
+        }
 
         // Audit
         dto.setCreatedAt(proj.getCreatedAt());

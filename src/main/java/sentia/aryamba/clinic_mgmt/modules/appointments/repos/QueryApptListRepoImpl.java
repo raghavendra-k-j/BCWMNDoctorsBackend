@@ -51,6 +51,19 @@ public class QueryApptListRepoImpl implements QueryApptListRepo {
                 (EXISTS (SELECT 1 FROM PatientUploadedReport pur WHERE pur.appointmentId = a.apptId AND pur.isActive = true)),
                 a.clinicalCategoryId, cc.name,
                 a.apptTypeId, at.name,
+                canc.apptCancellationReasonCode,
+                canc.cancellationReason,
+                canc.cancelledAt,
+                canc.isSystemInitiated,
+                canc.cancelledBy,
+                canc.cancelledByUserType,
+                CASE
+                    WHEN canc.cancelledByUserType = sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType.STAFF
+                        THEN CONCAT_WS(' ', cancelStaff.salutation, cancelStaff.firstName, cancelStaff.lastName)
+                    WHEN canc.cancelledByUserType = sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType.PATIENT
+                        THEN CONCAT_WS(' ', cancelPatient.salutation, cancelPatient.name)
+                    ELSE NULL
+                END,
                 a.createdAt
             )
             FROM ApptEntity a
@@ -61,13 +74,22 @@ public class QueryApptListRepoImpl implements QueryApptListRepo {
             LEFT JOIN ApptPaymentEntity pay ON a.apptPaymentId = pay.apptPaymentId
             LEFT JOIN ClinicalCategoryEntity cc ON a.clinicalCategoryId = cc.clinicalCategoryId
             LEFT JOIN AppointmentTypeMasterEntity at ON a.apptTypeId = at.id
+            LEFT JOIN ApptCancellationEntity canc ON canc.apptId = a.apptId
+            LEFT JOIN StaffEntity cancelStaff ON (
+                canc.cancelledByUserType = sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType.STAFF
+                AND canc.cancelledBy = CAST(cancelStaff.staffId as string)
+            )
+            LEFT JOIN PatientEntity cancelPatient ON (
+                canc.cancelledByUserType = sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType.PATIENT
+                AND canc.cancelledBy = cancelPatient.patientId
+            )
             WHERE a.facilityId = :facilityId
             ${additionalWhere}
             ORDER BY ${orderBy}
             """;
 
     private static final String COUNT_QUERY_TEMPLATE = """
-            SELECT COUNT(a.apptId)
+            SELECT COUNT(DISTINCT a.apptId)
             FROM ApptEntity a
             LEFT JOIN PatientEntity p ON a.patientId = p.patientId
             LEFT JOIN DoctorEntity d ON a.doctorId = d.staffId
@@ -76,6 +98,7 @@ public class QueryApptListRepoImpl implements QueryApptListRepo {
             LEFT JOIN ApptPaymentEntity pay ON a.apptPaymentId = pay.apptPaymentId
             LEFT JOIN ClinicalCategoryEntity cc ON a.clinicalCategoryId = cc.clinicalCategoryId
             LEFT JOIN AppointmentTypeMasterEntity at ON a.apptTypeId = at.id
+            LEFT JOIN ApptCancellationEntity canc ON canc.apptId = a.apptId
             WHERE a.facilityId = :facilityId
             ${additionalWhere}
             """;
@@ -435,7 +458,7 @@ public class QueryApptListRepoImpl implements QueryApptListRepo {
     //#region Status Counts Implementation
 
     private static final String STATUS_COUNT_BASE_TEMPLATE = """
-            SELECT COUNT(a.apptId)
+            SELECT COUNT(DISTINCT a.apptId)
             FROM ApptEntity a
             LEFT JOIN PatientEntity p ON a.patientId = p.patientId
             LEFT JOIN DoctorEntity d ON a.doctorId = d.staffId
@@ -444,6 +467,7 @@ public class QueryApptListRepoImpl implements QueryApptListRepo {
             LEFT JOIN ApptPaymentEntity pay ON a.apptPaymentId = pay.apptPaymentId
             LEFT JOIN ClinicalCategoryEntity cc ON a.clinicalCategoryId = cc.clinicalCategoryId
             LEFT JOIN AppointmentTypeMasterEntity at ON a.apptTypeId = at.id
+            LEFT JOIN ApptCancellationEntity canc ON canc.apptId = a.apptId
             WHERE a.facilityId = :facilityId
             ${additionalWhere}
             ${statusCondition}

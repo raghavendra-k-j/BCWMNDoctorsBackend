@@ -18,6 +18,7 @@ import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.ApptCanc
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.ApptCancellationWindow;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.CancellationReasonInfo;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.CancellationPaymentPreview;
+import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.CancellationReasonPurpose;
 import sentia.aryamba.clinic_mgmt.modules.appointments.lifecycle.models.RefundCalculation;
 import sentia.aryamba.clinic_mgmt.modules.appointments.meeting.ApptMeetingHelper;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptCancellationReasonMasterRepo;
@@ -98,7 +99,7 @@ public class ApptCancellationPreviewService {
         // Calculate Payment & Refund details if applicable
         CancellationPaymentPreview paymentPreview = buildPaymentPreviewIfApplicable(facilityId, appt, now, cancellationWindow);
         preview.setPayment(paymentPreview);
-        preview.setCancellationReasons(buildCancellationReasons(facilityId, actor.getType()));
+        preview.setCancellationReasons(buildCancellationReasons(facilityId, actor.getType(), null));
 
         return preview;
     }
@@ -114,15 +115,26 @@ public class ApptCancellationPreviewService {
      * Get cancellation reasons for the current actor.
      * Code Review: PENDING
      */
-    public List<CancellationReasonInfo> getCancellationReasons(@NotNull @Valid CurrentActor actor) {
+    public List<CancellationReasonInfo> getCancellationReasons(
+            @NotNull @Valid CurrentActor actor,
+            CancellationReasonPurpose purpose) {
         Long facilityId = actor.getFacilityId();
-        return buildCancellationReasons(facilityId, actor.getType());
+        return buildCancellationReasons(facilityId, actor.getType(), purpose);
     }
 
-    private List<CancellationReasonInfo> buildCancellationReasons(Long facilityId, UserType actorType) {
-        List<ApptCancellationReasonMasterEntity> reasons = UserType.STAFF.equals(actorType)
-                ? apptCancellationReasonMasterRepo.findAllByFacilityIdAndIsActiveTrueAndShowToStaffTrueOrderByStaffDisplayOrderAscLabelAsc(facilityId)
-                : apptCancellationReasonMasterRepo.findAllByFacilityIdAndIsActiveTrueAndShowToPatientTrueOrderByPatientDisplayOrderAscLabelAsc(facilityId);
+    private List<CancellationReasonInfo> buildCancellationReasons(Long facilityId, UserType actorType, CancellationReasonPurpose purpose) {
+        List<ApptCancellationReasonMasterEntity> reasons;
+
+        if (purpose == CancellationReasonPurpose.MODIFY_AVAILABILITY) {
+            reasons = apptCancellationReasonMasterRepo
+                    .findAllByFacilityIdAndIsActiveTrueAndShowInAvailabilityModificationTrueOrderByAvailabilityModificationDisplayOrderAscLabelAsc(facilityId);
+        } else if (UserType.STAFF.equals(actorType)) {
+            reasons = apptCancellationReasonMasterRepo
+                    .findAllByFacilityIdAndIsActiveTrueAndShowToStaffTrueOrderByStaffDisplayOrderAscLabelAsc(facilityId);
+        } else {
+            reasons = apptCancellationReasonMasterRepo
+                    .findAllByFacilityIdAndIsActiveTrueAndShowToPatientTrueOrderByPatientDisplayOrderAscLabelAsc(facilityId);
+        }
 
         return reasons.stream()
                 .map(reason -> new CancellationReasonInfo(

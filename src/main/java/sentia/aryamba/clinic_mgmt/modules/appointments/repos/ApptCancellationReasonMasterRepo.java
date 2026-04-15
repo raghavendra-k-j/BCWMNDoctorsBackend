@@ -22,4 +22,8 @@ public interface ApptCancellationReasonMasterRepo extends JpaRepository<ApptCanc
     List<ApptCancellationReasonMasterEntity> findAllByFacilityIdAndIsActiveTrueAndShowToPatientTrueOrderByPatientDisplayOrderAscLabelAsc(
             Long facilityId
     );
+
+    List<ApptCancellationReasonMasterEntity> findAllByFacilityIdAndIsActiveTrueAndShowInAvailabilityModificationTrueOrderByAvailabilityModificationDisplayOrderAscLabelAsc(
+            Long facilityId
+    );
 }
