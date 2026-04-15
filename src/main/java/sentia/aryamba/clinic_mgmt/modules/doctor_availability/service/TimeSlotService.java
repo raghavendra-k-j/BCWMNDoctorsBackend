@@ -147,7 +147,7 @@ public class TimeSlotService {
         LocalDateTime oldToDate = requestDto.getOldEndDate().atTime(requestDto.getOldEndTime());
 
 
-        List<DoctorTimeslot> bookedSlots = doctorTimeslotRepository.findByFacilityIdAndStatusInAndIsActiveTrueAndSlotStartBetween(facilityId,
+        List<DoctorTimeslot> bookedSlots = doctorTimeslotRepository.findByFacilityIdAndStatusInAndIsActiveTrueAndSlotStartBetweenAndSlotStartGreaterThanEqual(facilityId,
                 status,oldFromDate,oldToDate,LocalDateTime.now());
 
         if (bookedSlots.isEmpty()) {

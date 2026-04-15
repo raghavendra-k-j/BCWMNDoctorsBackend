@@ -132,7 +132,7 @@ WHERE d.facilityId = :facilityId
             LocalDateTime today
     );
 
-    List<DoctorTimeslot>  findByFacilityIdAndStatusInAndIsActiveTrueAndSlotStartBetween(
+    List<DoctorTimeslot>  findByFacilityIdAndStatusInAndIsActiveTrueAndSlotStartBetweenAndSlotStartGreaterThanEqual(
             Long facilityId,
             String[] status,
             LocalDateTime start,
