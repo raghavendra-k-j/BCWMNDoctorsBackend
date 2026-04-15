@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import sentia.aryamba.clinic_mgmt.modules.appointments.models.*;
 import sentia.aryamba.clinic_mgmt.modules.appointments.repos.ApptRepo;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.entity.DoctorTimeslot;
+import sentia.aryamba.clinic_mgmt.modules.doctor_availability.models.AvailabilityImpactRequest;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.models.BreakSlotDTO;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.repository.DoctorAvailabilityRepository;
 import sentia.aryamba.clinic_mgmt.modules.doctor_availability.repository.DoctorTimeslotRepository;
@@ -57,24 +58,19 @@ public class TimeSlotService {
     }
 
     public boolean hasImpactOnBookedSlots(
-            CurrentActor actor,
-            Long doctorId,
-            LocalDate newStartDate,
-            LocalDate newEndDate,
-            LocalTime newStartTime,
-            LocalTime newEndTime,
-            Integer newSlotDuration, Integer oldSlotDuration, List<BreakSlotDTO> newBreakSlots, Long availabilityId
+            CurrentActor actor, AvailabilityImpactRequest requestDto
             ) {
         checkPermissions(actor);
 
         String[] status = {"Booked", "On Hold"};
 
         // 1. Fetch all booked slots in OLD availability range
-        List<DoctorTimeslot> bookedSlots =
-                doctorTimeslotRepository.findByDoctorIdAndDoctorAvailability_AvailabilityIdAndStatusInAndIsActiveTrue(
-                        doctorId,availabilityId,status
-                );
+        LocalDateTime oldFromDate = requestDto.getOldStartDate().atTime(requestDto.getOldStartTime());
+        LocalDateTime oldToDate = requestDto.getOldEndDate().atTime(requestDto.getOldEndTime());
 
+
+        List<DoctorTimeslot> bookedSlots = doctorTimeslotRepository.findByDoctorIdAndStatusInAndIsActiveTrueAndSlotStartBetweenAndSlotStartGreaterThanEqual(requestDto.getDoctorId(),
+                status,oldFromDate,oldToDate,LocalDateTime.now());
 
         if (bookedSlots.isEmpty()) {
             return false; // no impact
@@ -85,22 +81,22 @@ public class TimeSlotService {
             LocalDateTime slotStart = doctorTimeslot.getSlotStart();
 
             // ❌ Rule 1: Slot falls outside new date range
-            if (slotStart.isBefore(newStartDate.atTime(newStartTime)) || slotStart.isAfter(newEndDate.atTime(newEndTime))) {
+            if (slotStart.isBefore(requestDto.getNewEndDate().atTime(requestDto.getNewStartTime())) || slotStart.isAfter(requestDto.getNewEndDate().atTime(requestDto.getNewEndTime()))) {
                 return true;
             }
 
             // ❌ Rule 2: Slot time outside new time window
             LocalTime time = slotStart.toLocalTime();
-            if (time.isBefore(newStartTime) || time.plusMinutes(newSlotDuration).isAfter(newEndTime)) {
+            if (time.isBefore(requestDto.getNewStartTime()) || time.plusMinutes(requestDto.getNewSlotDuration()).isAfter(requestDto.getNewEndTime())) {
                 return true;
             }
 
             // ❌ Rule 3: Slot duration mismatch
-            if (!oldSlotDuration.equals(newSlotDuration)) {
+            if (!requestDto.getOldSlotDuration().equals(requestDto.getNewSlotDuration())) {
                 return true;
             }
 
-            if (isBreakSlotImpactingBookings(bookedSlots, newBreakSlots)) {
+            if (isBreakSlotImpactingBookings(bookedSlots, requestDto.getNewBreakSlot())) {
                 return true; // IMPACT EXISTS
             }
         }
@@ -136,5 +132,53 @@ public class TimeSlotService {
         }
 
         return false;
+    }
+
+
+
+    public boolean hasImpactOnBookedSlotsForFacilityUnavalability(
+            CurrentActor actor, Long facilityId,   AvailabilityImpactRequest requestDto) {
+        checkPermissions(actor);
+
+        String[] status = {"Booked", "On Hold"};
+
+        // 1. Fetch all booked slots in OLD availability range
+        LocalDateTime oldFromDate = requestDto.getOldStartDate().atTime(requestDto.getOldStartTime());
+        LocalDateTime oldToDate = requestDto.getOldEndDate().atTime(requestDto.getOldEndTime());
+
+
+        List<DoctorTimeslot> bookedSlots = doctorTimeslotRepository.findByFacilityIdAndStatusInAndIsActiveTrueAndSlotStartBetween(facilityId,
+                status,oldFromDate,oldToDate,LocalDateTime.now());
+
+        if (bookedSlots.isEmpty()) {
+            return false; // no impact
+        }
+
+        for(DoctorTimeslot doctorTimeslot : bookedSlots)
+        {
+            LocalDateTime slotStart = doctorTimeslot.getSlotStart();
+
+            // ❌ Rule 1: Slot falls outside new date range
+            if (slotStart.isBefore(requestDto.getNewEndDate().atTime(requestDto.getNewStartTime())) || slotStart.isAfter(requestDto.getNewEndDate().atTime(requestDto.getNewEndTime()))) {
+                return true;
+            }
+
+            // ❌ Rule 2: Slot time outside new time window
+            LocalTime time = slotStart.toLocalTime();
+            if (time.isBefore(requestDto.getNewStartTime()) || time.plusMinutes(requestDto.getNewSlotDuration()).isAfter(requestDto.getNewEndTime())) {
+                return true;
+            }
+
+            // ❌ Rule 3: Slot duration mismatch
+            if (!requestDto.getOldSlotDuration().equals(requestDto.getNewSlotDuration())) {
+                return true;
+            }
+
+            if (isBreakSlotImpactingBookings(bookedSlots, requestDto.getNewBreakSlot())) {
+                return true; // IMPACT EXISTS
+            }
+        }
+
+        return false; // safe to modify
     }
 }

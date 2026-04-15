@@ -118,11 +118,25 @@ WHERE d.facilityId = :facilityId
             @Param("endTo") LocalDateTime endTo
     );
 
-    List<DoctorTimeslot> findByDoctorIdAndDoctorAvailability_AvailabilityIdAndStatusInAndIsActiveTrue(
+    /*List<DoctorTimeslot> findByDoctorIdAndDoctorAvailability_AvailabilityIdAndStatusInAndIsActiveTrue(
             Long doctorId,
             Long availabilityId,
             String[] status
+    );*/
+
+    List<DoctorTimeslot> findByDoctorIdAndStatusInAndIsActiveTrueAndSlotStartBetweenAndSlotStartGreaterThanEqual(
+            Long doctorId,
+            String[] status,
+            LocalDateTime start,
+            LocalDateTime end,
+            LocalDateTime today
     );
 
-//    List<DoctorTimeslot> findByDoctorIdAndDoctorAvailabilityAndStatusInAndIsActiveTrue(Long doctorId,Long availabilityId,String[] status);
+    List<DoctorTimeslot>  findByFacilityIdAndStatusInAndIsActiveTrueAndSlotStartBetween(
+            Long facilityId,
+            String[] status,
+            LocalDateTime start,
+            LocalDateTime end, LocalDateTime today
+    );
+
 }
