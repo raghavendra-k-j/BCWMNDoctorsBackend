@@ -34,3 +34,6 @@ build/
 logs/
 /data/
 application.log
+
+### Local developer overrides (never commit) ###
+properties/application-local.properties
