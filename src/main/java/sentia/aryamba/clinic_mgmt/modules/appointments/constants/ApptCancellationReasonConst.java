@@ -20,6 +20,8 @@ public class ApptCancellationReasonConst {
     public static final String COL_LABEL = "acrm_label";
     public static final String COL_SHOW_TO_STAFF = "acrm_show_to_staff";
     public static final String COL_SHOW_TO_PATIENT = "acrm_show_to_patient";
+    public static final String COL_SHOW_IN_AVAILABILITY_MODIFICATION = "acrm_show_in_availability_modification";
+    public static final String COL_AVAILABILITY_MODIFICATION_DISPLAY_ORDER = "acrm_availability_modification_display_order";
     public static final String COL_STAFF_DISPLAY_ORDER = "acrm_staff_display_order";
     public static final String COL_PATIENT_DISPLAY_ORDER = "acrm_patient_display_order";
     public static final String COL_REFUND_POLICY = "acrm_refund_policy";

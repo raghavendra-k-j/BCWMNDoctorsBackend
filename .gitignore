@@ -34,3 +34,4 @@ build/
 logs/
 /data/
 application.log
+properties/application-local.properties
