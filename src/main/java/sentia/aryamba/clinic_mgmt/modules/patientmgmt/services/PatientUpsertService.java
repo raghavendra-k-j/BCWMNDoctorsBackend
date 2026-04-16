@@ -228,6 +228,7 @@ public class PatientUpsertService {
         entity.setAccountCreatedBy(req.getAccountCreatedBy());
         entity.setRegDate(req.getRegDate());
         entity.setRegTime(req.getRegTime());
+        entity.setOpPlusPlus(req.getOpPlusPlus());
 
         entity.setUpdatedAt(LocalDateTime.now());
 

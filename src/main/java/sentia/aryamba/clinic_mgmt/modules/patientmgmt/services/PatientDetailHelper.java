@@ -131,6 +131,7 @@ public class PatientDetailHelper {
         details.setAuthorize(entity.getAuthorize());
         details.setRegDate(entity.getRegDate());
         details.setRegTime(entity.getRegTime());
+        details.setOpPlusPlus(entity.getOpPlusPlus());
 
         // Audit Info
         details.setCreatedAt(entity.getCreatedAt());

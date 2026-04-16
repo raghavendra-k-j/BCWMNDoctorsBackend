@@ -236,6 +236,9 @@ public class PatientEntity extends AbstractNotifiableData implements AuditTracka
 
     @Column(name = PatientConst.COL_REGTIME)
     private LocalTime regTime;
+
+    @Column(name = PatientConst.COL_OP_PLUS_PLUS)
+    private Boolean opPlusPlus;
     //#endregion
 
     //#region Status and Audit Fields

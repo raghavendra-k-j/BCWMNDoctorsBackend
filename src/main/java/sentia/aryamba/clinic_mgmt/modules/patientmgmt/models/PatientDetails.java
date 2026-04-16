@@ -96,6 +96,7 @@ public class PatientDetails {
     private Boolean agree;
     private LocalDate regDate;
     private LocalTime regTime;
+    private Boolean opPlusPlus;
 
 
     // Audit Info

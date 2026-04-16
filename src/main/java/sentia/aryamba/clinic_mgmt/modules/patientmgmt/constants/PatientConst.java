@@ -94,6 +94,9 @@ public final class PatientConst {
     public static final String COL_REGDATE = "pati_regdate";
     public static final String COL_REGTIME = "pati_regtime";
 
+    public static final String COL_OP_PLUS_PLUS = "pati_op_plus_plus";
+
+
 
     // Length Constants - ONLY declare those NOT already present in EntityConst
     public static final int PATIENT_ID_MAX_LEN = 20;

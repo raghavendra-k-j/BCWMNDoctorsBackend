@@ -126,4 +126,6 @@ public class PatientUpsertReq {
     private Boolean authorize;
     private LocalDate regDate;
     private LocalTime regTime;
+    private Boolean opPlusPlus;
+
 }
