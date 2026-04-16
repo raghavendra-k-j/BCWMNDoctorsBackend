@@ -31,6 +31,7 @@ public class VisitHeaderDetails {
     private String doctorName;
     private String branchName;
     private String doctorSignature;
+    private Long appointmentId;
 
     public static VisitHeaderDetails toDetails(VisitHeaderEntity entity) {
         if (entity == null) return null;
@@ -53,6 +54,7 @@ public class VisitHeaderDetails {
                 .followUpInstructions(entity.getFollowUpInstruction())
                 .doctorName(entity.getDoctorName())
                 .doctorSignature(entity.getDoctorSignature())
+                .appointmentId(entity.getAppointmentId())
                 .branchName(entity.getBranchName())
 
 

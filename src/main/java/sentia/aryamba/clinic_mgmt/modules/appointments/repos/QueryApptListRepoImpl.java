@@ -57,13 +57,13 @@ public class QueryApptListRepoImpl implements QueryApptListRepo {
                 canc.isSystemInitiated,
                 canc.cancelledBy,
                 canc.cancelledByUserType,
-                CASE
+                CAST(CASE
                     WHEN canc.cancelledByUserType = sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType.STAFF
                         THEN CONCAT_WS(' ', cancelStaff.salutation, cancelStaff.firstName, cancelStaff.lastName)
                     WHEN canc.cancelledByUserType = sentia.aryamba.clinic_mgmt.modules.staffmgmt.models.UserType.PATIENT
                         THEN CONCAT_WS(' ', cancelPatient.salutation, cancelPatient.name)
                     ELSE NULL
-                END,
+                END as string),
                 a.createdAt
             )
             FROM ApptEntity a

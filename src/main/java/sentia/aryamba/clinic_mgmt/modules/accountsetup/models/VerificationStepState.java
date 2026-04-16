@@ -23,11 +23,11 @@ public class VerificationStepState {
     private VerificationMode verificationMode;
 
     /**
-     * Masked form of the verification identifier shown to the client.
+     * The verification identifier shown to the client.
      * Not null for primary verification step; may be null for secondary verification step.
-     * If null client can send the identifier again for secondary verification step.
+     * If null, the client must supply the identifier before OTP can be initiated.
      */
-    private String maskedIdentifier;
+    private String identifier;
 
     /**
      * Current OTP session metadata when an active session is available or null if not available.
