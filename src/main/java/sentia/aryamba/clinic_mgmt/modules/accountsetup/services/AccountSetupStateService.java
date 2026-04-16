@@ -6,7 +6,6 @@ import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
-import sentia.aryamba.clinic_mgmt.core.utils.IdentifierUtil;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.entities.AccountSetupEntity;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.exceptions.AccountSetupAlreadyCompletedException;
 import sentia.aryamba.clinic_mgmt.modules.accountsetup.exceptions.AccountSetupEntityExpiredException;
@@ -207,8 +206,6 @@ public class AccountSetupStateService {
         VerificationMode mode = resolveVerificationMode(currentStep, entity.getPrimaryVerificationMode());
 
         String identifier = VerificationMode.EMAIL.equals(mode) ? entity.getEmail() : entity.getPhone();
-        String maskedIdentifier = StringUtils.isBlank(identifier) ? null
-                : VerificationMode.EMAIL.equals(mode) ? IdentifierUtil.maskEmail(identifier) : IdentifierUtil.maskPhone(identifier);
 
         String otpSessionId = VerificationMode.EMAIL.equals(mode)
                 ? entity.getCurrentEmailVerificationSessionId()
@@ -219,7 +216,7 @@ public class AccountSetupStateService {
 
         VerificationStepState state = new VerificationStepState();
         state.setVerificationMode(mode);
-        state.setMaskedIdentifier(maskedIdentifier);
+        state.setIdentifier(StringUtils.isBlank(identifier) ? null : identifier);
         state.setMustVerify(resolveMustVerifyContact(currentStep, entity.getUserType(), mode, entity.getFacilityId()));
         state.setCanEditIdentifier(
                 accountSetupVerificationIdentifierPolicyService.canEditIdentifier(entity, currentStep, mode)
